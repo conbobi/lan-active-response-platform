@@ -599,7 +599,7 @@ def check_dashboard(base_url):
 
 class DashboardFiles(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path.startswith("/incidents/"):
+        if self.path == "/login" or self.path.startswith("/incidents/"):
             self.path = "/index.html"
         super().do_GET()
 

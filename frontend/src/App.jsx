@@ -1,6 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/layout/Layout';
+import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Agents from './pages/Agents';
 import Incidents from './pages/Incidents';
@@ -18,6 +19,7 @@ import CveMonitoring from './pages/CveMonitoring';
 export default function App() {
   return (
     <Routes>
+      <Route path="/login" element={<Login />} />
       <Route element={<Layout />}>
         {/* Operations Hub */}
         <Route path="/" element={<Dashboard />} />

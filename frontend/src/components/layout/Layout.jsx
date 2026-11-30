@@ -1,13 +1,14 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import LoginForm from '../common/LoginForm';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { bootstrapAuth, logoutSession } from '../../api/api';
 import { readSession, readUser, subscribeSession } from '../../api/operatorSession';
-import { Outlet, useLocation } from 'react-router-dom';
 import Header from './Header';
 import Sidebar from './Sidebar';
 
 export default function Layout() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { pathname, search } = location;
   const token = useSyncExternalStore(subscribeSession, readSession);
   const user = useSyncExternalStore(subscribeSession, readUser);
   const [reason, setReason] = useState('');
@@ -15,6 +16,10 @@ export default function Layout() {
 
   useEffect(() => {
     let mounted = true;
+    if (readSession()) {
+      setAuthReady(true);
+      return undefined;
+    }
     bootstrapAuth().finally(() => {
       if (mounted) setAuthReady(true);
     });
@@ -24,11 +29,46 @@ export default function Layout() {
   }, []);
 
   useEffect(() => {
-    const show = (event) =>
-      setReason((previous) => (previous === 'Phiên đã hết hạn.' ? previous : event.detail));
+    const show = (event) => {
+      const detail = event?.detail || 'Phiên đã hết hạn. Vui lòng đăng nhập lại.';
+      setReason(detail);
+      navigate('/login', {
+        replace: true,
+        state: { from: `${pathname}${search}`, reason: detail },
+      });
+    };
     window.addEventListener('larp-sign-in', show);
     return () => window.removeEventListener('larp-sign-in', show);
-  }, []);
+  }, [navigate, pathname, search]);
+
+  if (!authReady) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#050a14',
+          color: '#94a3b8',
+          fontSize: '0.9rem',
+          letterSpacing: '0.02em',
+        }}
+      >
+        Đang kiểm tra phiên đăng nhập SOC…
+      </div>
+    );
+  }
+
+  if (!token) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: `${pathname}${search}`, reason }}
+      />
+    );
+  }
 
   const sessionControl = (
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -40,15 +80,12 @@ export default function Layout() {
       <button
         className="btn btn-secondary"
         onClick={async () => {
-          if (token) {
-            await logoutSession();
-            setReason('');
-          } else {
-            setReason('Đăng nhập bằng tài khoản SOC được cấp.');
-          }
+          await logoutSession();
+          setReason('');
+          navigate('/login', { replace: true });
         }}
       >
-        {token ? 'Đăng xuất' : 'Đăng nhập'}
+        Đăng xuất
       </button>
     </div>
   );
@@ -56,18 +93,11 @@ export default function Layout() {
   return (
     <div className="app">
       <Header sessionControl={sessionControl} />
-      {reason && (
-        <LoginForm
-          reason={reason}
-          onClose={() => setReason('')}
-          onSaved={() => setReason('')}
-        />
-      )}
       <div className="main-container">
         <Sidebar />
         <main className="content" key={pathname}>
           <div className="page-motion">
-            {authReady ? <Outlet /> : null}
+            <Outlet />
           </div>
         </main>
       </div>
