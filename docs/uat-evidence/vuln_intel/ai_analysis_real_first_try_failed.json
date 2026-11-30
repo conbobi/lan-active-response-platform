@@ -1,0 +1,647 @@
+{
+ "run": {
+  "analysis_run_id": "run_859e5e295cea4179",
+  "run_id": "run_859e5e295cea4179",
+  "task_type": "vulnerability_analysis",
+  "actor": "uat",
+  "subject_id": "ip-172-31-32-238",
+  "question": null,
+  "current_stage": "RESULT_SYNTHESIS",
+  "current_phase": "RESULT_SYNTHESIS",
+  "stage_status": "COMPLETED",
+  "result": {
+   "task_type": "vulnerability_analysis",
+   "agent_id": "ip-172-31-32-238",
+   "finding_id": null,
+   "conclusion": "7 CVE liên quan tới Agent (7 xác nhận, 0 nhiều khả năng, 0 có thể). Không CVE nào nằm trong CISA KEV. Không có bằng chứng khai thác trên máy từ dữ liệu này.",
+   "conclusion_source": "DETERMINISTIC",
+   "impact": "Xem mức phơi nhiễm (đang lắng nghe/đang chạy) của từng finding.",
+   "recommendations": [
+    {
+     "text": "Theo dõi bản vá của distro; chưa có bản vá cho các CVE đang mở.",
+     "requires_approval": true
+    }
+   ],
+   "verification_steps": [
+    "Kiểm tra phiên bản đã cài bằng `dpkg-query -W <package>` (chỉ đọc).",
+    "Đối chiếu với trang Debian Security Tracker của CVE."
+   ],
+   "observed_facts": [
+    {
+     "fact_id": "F1",
+     "statement": "Inventory của Agent ip-172-31-32-238: 414 package, hệ Debian:13, nhận cách đây 0 giờ.",
+     "certainty": "OBSERVED",
+     "evidence_ids": [
+      "ip-172-31-32-238"
+     ],
+     "source_type": "ENDPOINT_AGENT"
+    },
+    {
+     "fact_id": "F2",
+     "statement": "Lần đồng bộ intelligence gần nhất: SUCCESS, cách đây 0 giờ.",
+     "certainty": "OBSERVED",
+     "evidence_ids": [
+      "2376fb11851d4af7b7c04f48b1ae5a74"
+     ],
+     "source_type": "MANAGER_STORE"
+    },
+    {
+     "fact_id": "F3",
+     "statement": "CVE-2026-60002: source package openssh 1:10.0p1-7+deb13u4 — XÁC NHẬN bị ảnh hưởng (phương pháp distro_tracker); chưa có bản vá; CVSS 9.4 (CRITICAL); không có trong CISA KEV; mức phơi nhiễm LISTENING; Debian đánh giá mức khẩn cấp: not yet assigned.",
+     "certainty": "OBSERVED",
+     "evidence_ids": [
+      "c784e95bc5c644d78c3b6afef1c5f4a8",
+      "CVE-2026-60002"
+     ],
+     "source_type": "VULN_INTEL"
+    },
+    {
+     "fact_id": "F4",
+     "statement": "CVE-2026-99679: source package linux 6.12.118-1 — XÁC NHẬN bị ảnh hưởng (phương pháp distro_tracker); chưa có bản vá; CVSS 9.4 (CRITICAL); không có trong CISA KEV; mức phơi nhiễm RUNNING; Debian đánh giá mức khẩn cấp: not yet assigned.",
+     "certainty": "OBSERVED",
+     "evidence_ids": [
+      "502a70b00a204d1f8b214ed588f77c8d",
+      "CVE-2026-99679"
+     ],
+     "source_type": "VULN_INTEL"
+    },
+    {
+     "fact_id": "F5",
+     "statement": "CVE-2026-99792: source package linux 6.12.118-1 — XÁC NHẬN bị ảnh hưởng (phương pháp distro_tracker); chưa có bản vá; CVSS 8.8 (HIGH); không có trong CISA KEV; mức phơi nhiễm RUNNING; Debian đánh giá mức khẩn cấp: not yet assigned.",
+     "certainty": "OBSERVED",
+     "evidence_ids": [
+      "e5ae3774cb91442fbb37ff5b60a53af7",
+      "CVE-2026-99792"
+     ],
+     "source_type": "VULN_INTEL"
+    },
+    {
+     "fact_id": "F6",
+     "statement": "CVE-2026-106583: source package openssh 1:10.0p1-7+deb13u4 — XÁC NHẬN bị ảnh hưởng (phương pháp distro_tracker); chưa có bản vá; CVSS 7.8 (HIGH); không có trong CISA KEV; mức phơi nhiễm LISTENING; Debian đánh giá mức khẩn cấp: not yet assigned.",
+     "certainty": "OBSERVED",
+     "evidence_ids": [
+      "f43b539d86444cb6a0974c3318832ab8",
+      "CVE-2026-106583"
+     ],
+     "source_type": "VULN_INTEL"
+    },
+    {
+     "fact_id": "F7",
+     "statement": "CVE-2026-15308: source package python3.13 3.13.5-2+deb13u5 — XÁC NHẬN bị ảnh hưởng (phương pháp distro_tracker); chưa có bản vá; CVSS 7.5 (HIGH); không có trong CISA KEV; mức phơi nhiễm LISTENING; Debian đánh giá mức khẩn cấp: not yet assigned.",
+     "certainty": "OBSERVED",
+     "evidence_ids": [
+      "14798ce1b1854f5b8d7cc36d269355e5",
+      "CVE-2026-15308"
+     ],
+     "source_type": "VULN_INTEL"
+    },
+    {
+     "fact_id": "F8",
+     "statement": "CVE-2026-7210: source package python3.13 3.13.5-2+deb13u5 — XÁC NHẬN bị ảnh hưởng (phương pháp distro_tracker); chưa có bản vá; CVSS 7.5 (HIGH); không có trong CISA KEV; mức phơi nhiễm LISTENING; Debian đánh giá mức khẩn cấp: not yet assigned.",
+     "certainty": "OBSERVED",
+     "evidence_ids": [
+      "bb79102409094d3b85b786764b77bc25",
+      "CVE-2026-7210"
+     ],
+     "source_type": "VULN_INTEL"
+    },
+    {
+     "fact_id": "F9",
+     "statement": "CVE-2026-106553: source package openssh 1:10.0p1-7+deb13u4 — XÁC NHẬN bị ảnh hưởng (phương pháp distro_tracker); chưa có bản vá; CVSS 7.5 (HIGH); không có trong CISA KEV; mức phơi nhiễm LISTENING; Debian đánh giá mức khẩn cấp: not yet assigned.",
+     "certainty": "OBSERVED",
+     "evidence_ids": [
+      "5c523db2c1294f6285e397c00c733e41",
+      "CVE-2026-106553"
+     ],
+     "source_type": "VULN_INTEL"
+    },
+    {
+     "fact_id": "F10",
+     "statement": "Không có incident hay hành vi đáng ngờ nào trên Agent này trong 30 ngày: không có dấu hiệu khai thác được quan sát trên máy.",
+     "certainty": "OBSERVED",
+     "evidence_ids": [],
+     "source_type": "DETECTION_ENGINE"
+    },
+    {
+     "fact_id": "F11",
+     "statement": "So với findings cũ (7 ngày qua): 1360 finding mới, 0 được công bố bản vá, 0 được thêm vào KEV, 0 đã được xử lý (package nâng cấp/gỡ).",
+     "certainty": "OBSERVED",
+     "evidence_ids": [],
+     "source_type": "MANAGER_STORE"
+    }
+   ],
+   "cited_facts": [],
+   "validation_results": [],
+   "limitations": [
+    "Findings dựa trên inventory package và dữ liệu distro/NVD; không phải bằng chứng khai thác.",
+    "Mọi khuyến nghị cần phân tích viên phê duyệt; hệ thống không tự vá hay đổi firewall.",
+    "Mô hình không trả lời được; nội dung do hệ thống tổng hợp, không phải AI."
+   ],
+   "cves": [
+    "CVE-2026-106553",
+    "CVE-2026-106583",
+    "CVE-2026-15308",
+    "CVE-2026-60002",
+    "CVE-2026-7210",
+    "CVE-2026-99679",
+    "CVE-2026-99792"
+   ],
+   "model_name": null,
+   "attempts": 0,
+   "intel_stale": false
+  },
+  "incident_id": null,
+  "agent_id": "ip-172-31-32-238",
+  "requested_by": "uat",
+  "mode": "fresh",
+  "status": "FAILED",
+  "evidence_version": null,
+  "analysis_id": null,
+  "model_name": "sec-q5:latest",
+  "error_code": "MODEL_ERROR",
+  "error_message": "Mô hình không trả lời được; kết quả là bản tổng hợp từ dữ liệu.",
+  "started_at": "2026-11-29T02:12:34.961464+00:00",
+  "completed_at": "2026-11-29T02:22:01.103537+00:00",
+  "created_at": "2026-11-29T02:12:34.955058+00:00"
+ },
+ "events": [
+  {
+   "event_id": "tr_eb5793b97d25421b",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 1,
+   "event_type": "run_started",
+   "stage": "RUN",
+   "phase": null,
+   "status": "RUNNING",
+   "source_type": "DETERMINISTIC",
+   "started_at": "2026-11-29T02:12:34.961464+00:00",
+   "completed_at": null,
+   "duration_ms": null,
+   "summary": "Bắt đầu phân tích CVE của Agent",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": {
+    "mode": "fresh",
+    "model_name": "sec-q5:latest",
+    "evidence_version": null,
+    "task_type": "vulnerability_analysis"
+   },
+   "error_code": null,
+   "created_at": "2026-11-29T02:12:34.961544+00:00"
+  },
+  {
+   "event_id": "tr_60d0ce5941ed4f8b",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 2,
+   "event_type": "stage_started",
+   "stage": "VULN_FINDINGS_LOADED",
+   "phase": "CONTEXT_RETRIEVAL",
+   "status": "RUNNING",
+   "source_type": "MANAGER_STORE",
+   "started_at": "2026-11-29T02:12:34.976622+00:00",
+   "completed_at": null,
+   "duration_ms": null,
+   "summary": "Đang đọc findings đã kiểm chứng.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": null,
+   "error_code": null,
+   "created_at": "2026-11-29T02:12:34.976643+00:00"
+  },
+  {
+   "event_id": "tr_d7c0306914c94d49",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 3,
+   "event_type": "stage_completed",
+   "stage": "VULN_FINDINGS_LOADED",
+   "phase": "CONTEXT_RETRIEVAL",
+   "status": "COMPLETED",
+   "source_type": "MANAGER_STORE",
+   "started_at": "2026-11-29T02:12:34.976622+00:00",
+   "completed_at": "2026-11-29T02:12:35.133917+00:00",
+   "duration_ms": 157,
+   "summary": "Đọc 7 finding (tổng 1360 đang mở) của Agent ip-172-31-32-238.",
+   "evidence_refs": [
+    "c784e95bc5c644d78c3b6afef1c5f4a8",
+    "502a70b00a204d1f8b214ed588f77c8d",
+    "e5ae3774cb91442fbb37ff5b60a53af7",
+    "f43b539d86444cb6a0974c3318832ab8",
+    "14798ce1b1854f5b8d7cc36d269355e5",
+    "bb79102409094d3b85b786764b77bc25",
+    "5c523db2c1294f6285e397c00c733e41"
+   ],
+   "rule_refs": [],
+   "safe_result": {
+    "findings": 7,
+    "open": 1360
+   },
+   "error_code": null,
+   "created_at": "2026-11-29T02:12:35.133965+00:00"
+  },
+  {
+   "event_id": "tr_8a34b04f044a4731",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 4,
+   "event_type": "stage_started",
+   "stage": "INTEL_FRESHNESS",
+   "phase": "REQUIREMENT_CHECK",
+   "status": "RUNNING",
+   "source_type": "DETERMINISTIC",
+   "started_at": "2026-11-29T02:12:35.141289+00:00",
+   "completed_at": null,
+   "duration_ms": null,
+   "summary": "Đang kiểm tra độ mới của dữ liệu.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": null,
+   "error_code": null,
+   "created_at": "2026-11-29T02:12:35.141311+00:00"
+  },
+  {
+   "event_id": "tr_1906e7c29572481e",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 5,
+   "event_type": "stage_completed",
+   "stage": "INTEL_FRESHNESS",
+   "phase": "REQUIREMENT_CHECK",
+   "status": "COMPLETED",
+   "source_type": "MANAGER_STORE",
+   "started_at": "2026-11-29T02:12:35.141289+00:00",
+   "completed_at": "2026-11-29T02:12:35.147896+00:00",
+   "duration_ms": 7,
+   "summary": "Dữ liệu đồng bộ cách đây 10 phút.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": {
+    "stale": false,
+    "last_sync": "2376fb11851d4af7b7c04f48b1ae5a74"
+   },
+   "error_code": null,
+   "created_at": "2026-11-29T02:12:35.147930+00:00"
+  },
+  {
+   "event_id": "tr_203600c1347640df",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 6,
+   "event_type": "stage_started",
+   "stage": "ENDPOINT_BEHAVIOR",
+   "phase": "EVIDENCE_ANALYSIS",
+   "status": "RUNNING",
+   "source_type": "DETECTION_ENGINE",
+   "started_at": "2026-11-29T02:12:35.155883+00:00",
+   "completed_at": null,
+   "duration_ms": null,
+   "summary": "Đang đối chiếu với hành vi thực tế trên Endpoint.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": null,
+   "error_code": null,
+   "created_at": "2026-11-29T02:12:35.155903+00:00"
+  },
+  {
+   "event_id": "tr_66ca94d88d584751",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 7,
+   "event_type": "stage_completed",
+   "stage": "ENDPOINT_BEHAVIOR",
+   "phase": "EVIDENCE_ANALYSIS",
+   "status": "COMPLETED",
+   "source_type": "DETECTION_ENGINE",
+   "started_at": "2026-11-29T02:12:35.155883+00:00",
+   "completed_at": "2026-11-29T02:12:35.162018+00:00",
+   "duration_ms": 6,
+   "summary": "0 incident trong 30 ngày; MITRE có bằng chứng: không có.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": null,
+   "error_code": null,
+   "created_at": "2026-11-29T02:12:35.162039+00:00"
+  },
+  {
+   "event_id": "tr_1a116e3b6ea84e17",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 8,
+   "event_type": "stage_started",
+   "stage": "PREVIOUS_FINDINGS",
+   "phase": "EVIDENCE_ANALYSIS",
+   "status": "RUNNING",
+   "source_type": "DETERMINISTIC",
+   "started_at": "2026-11-29T02:12:35.168087+00:00",
+   "completed_at": null,
+   "duration_ms": null,
+   "summary": "Đang so sánh với findings cũ.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": null,
+   "error_code": null,
+   "created_at": "2026-11-29T02:12:35.168102+00:00"
+  },
+  {
+   "event_id": "tr_4f3b416c8cf049f2",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 9,
+   "event_type": "stage_completed",
+   "stage": "PREVIOUS_FINDINGS",
+   "phase": "EVIDENCE_ANALYSIS",
+   "status": "COMPLETED",
+   "source_type": "DETERMINISTIC",
+   "started_at": "2026-11-29T02:12:35.168087+00:00",
+   "completed_at": "2026-11-29T02:12:35.173962+00:00",
+   "duration_ms": 6,
+   "summary": "1438 thay đổi trạng thái trong 7 ngày.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": {
+    "changes": 1438
+   },
+   "error_code": null,
+   "created_at": "2026-11-29T02:12:35.173985+00:00"
+  },
+  {
+   "event_id": "tr_1847b79a8ba64e60",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 10,
+   "event_type": "stage_started",
+   "stage": "ANSWER_GENERATION",
+   "phase": "MODEL_GENERATION",
+   "status": "RUNNING",
+   "source_type": "AI_INFERENCE",
+   "started_at": "2026-11-29T02:12:35.179812+00:00",
+   "completed_at": null,
+   "duration_ms": null,
+   "summary": "Đang tạo phân tích bằng sec-q5:latest.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": {
+    "model": "sec-q5:latest",
+    "attempt": 1,
+    "facts": 11,
+    "feedback": []
+   },
+   "error_code": null,
+   "created_at": "2026-11-29T02:12:35.179839+00:00"
+  },
+  {
+   "event_id": "tr_043f9980e9f84e5b",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 11,
+   "event_type": "stage_completed",
+   "stage": "ANSWER_GENERATION",
+   "phase": "MODEL_GENERATION",
+   "status": "COMPLETED",
+   "source_type": "AI_INFERENCE",
+   "started_at": "2026-11-29T02:12:35.179812+00:00",
+   "completed_at": "2026-11-29T02:18:11.322177+00:00",
+   "duration_ms": 336142,
+   "summary": "Mô hình trả lời (lần 1); chuyển sang kiểm chứng.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": {
+    "attempt": 1,
+    "cited_facts": []
+   },
+   "error_code": null,
+   "created_at": "2026-11-29T02:18:11.322244+00:00"
+  },
+  {
+   "event_id": "tr_fd81be1278714dd6",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 12,
+   "event_type": "stage_started",
+   "stage": "ANSWER_VERIFICATION",
+   "phase": "TOOL_VALIDATION",
+   "status": "RUNNING",
+   "source_type": "DETERMINISTIC",
+   "started_at": "2026-11-29T02:18:11.332997+00:00",
+   "completed_at": null,
+   "duration_ms": null,
+   "summary": "Đang kiểm chứng phân tích.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": null,
+   "error_code": null,
+   "created_at": "2026-11-29T02:18:11.333024+00:00"
+  },
+  {
+   "event_id": "tr_56239eccbe2d4a6e",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 13,
+   "event_type": "stage_failed",
+   "stage": "ANSWER_VERIFICATION",
+   "phase": "TOOL_VALIDATION",
+   "status": "FAILED",
+   "source_type": "DETERMINISTIC",
+   "started_at": "2026-11-29T02:18:11.332997+00:00",
+   "completed_at": "2026-11-29T02:18:11.341922+00:00",
+   "duration_ms": 9,
+   "summary": "Lần 1: 1/8 kiểm tra không đạt — Chỉ trích dẫn dữ kiện có thật",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": {
+    "attempt": 1,
+    "checks": [
+     {
+      "check_id": "schema",
+      "label": "Đúng schema JSON",
+      "passed": true,
+      "detail": "Có đủ các trường."
+     },
+     {
+      "check_id": "fact_ids_exist",
+      "label": "Chỉ trích dẫn dữ kiện có thật",
+      "passed": false,
+      "detail": "Không trích dẫn dữ kiện nào."
+     },
+     {
+      "check_id": "no_invented_cve",
+      "label": "Không tự tạo CVE ID",
+      "passed": true,
+      "detail": "Mọi CVE được nêu đều có trong findings."
+     },
+     {
+      "check_id": "versions_from_data",
+      "label": "Phiên bản lấy từ dữ liệu",
+      "passed": true,
+      "detail": "Mọi phiên bản được nêu đều có trong findings."
+     },
+     {
+      "check_id": "cvss_from_nvd",
+      "label": "CVSS lấy từ NVD",
+      "passed": true,
+      "detail": "Không nêu CVSS nào ngoài dữ liệu NVD."
+     },
+     {
+      "check_id": "attack_only_with_behavior",
+      "label": "MITRE ATT&CK chỉ khi có hành vi",
+      "passed": true,
+      "detail": "Không nêu kỹ thuật ATT&CK nào thiếu bằng chứng hành vi."
+     },
+     {
+      "check_id": "no_exploitation_claim",
+      "label": "Không tuyên bố đã bị khai thác",
+      "passed": true,
+      "detail": "Không tuyên bố máy đã bị khai thác."
+     },
+     {
+      "check_id": "no_action_claim",
+      "label": "Không tuyên bố đã vá/chặn",
+      "passed": true,
+      "detail": "Không tuyên bố hành động đã diễn ra."
+     }
+    ]
+   },
+   "error_code": "VERIFICATION_FAILED",
+   "created_at": "2026-11-29T02:18:11.342228+00:00"
+  },
+  {
+   "event_id": "tr_1fc71bec91534dfc",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 14,
+   "event_type": "stage_started",
+   "stage": "ANSWER_GENERATION",
+   "phase": "MODEL_GENERATION",
+   "status": "RUNNING",
+   "source_type": "AI_INFERENCE",
+   "started_at": "2026-11-29T02:18:11.351256+00:00",
+   "completed_at": null,
+   "duration_ms": null,
+   "summary": "Đang sửa phân tích (lần 2) theo 1 lỗi kiểm chứng.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": {
+    "model": "sec-q5:latest",
+    "attempt": 2,
+    "facts": 11,
+    "feedback": [
+     "Chỉ trích dẫn dữ kiện có thật: Không trích dẫn dữ kiện nào."
+    ]
+   },
+   "error_code": null,
+   "created_at": "2026-11-29T02:18:11.351319+00:00"
+  },
+  {
+   "event_id": "tr_b33daee248494d62",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 15,
+   "event_type": "stage_failed",
+   "stage": "ANSWER_GENERATION",
+   "phase": "MODEL_GENERATION",
+   "status": "FAILED",
+   "source_type": "AI_INFERENCE",
+   "started_at": "2026-11-29T02:18:11.351256+00:00",
+   "completed_at": "2026-11-29T02:22:01.069181+00:00",
+   "duration_ms": 229718,
+   "summary": "Mô hình không trả lời được; không có phân tích AI.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": {
+    "error": "Model output was truncated at the token limit"
+   },
+   "error_code": "MODEL_ERROR",
+   "created_at": "2026-11-29T02:22:01.069254+00:00"
+  },
+  {
+   "event_id": "tr_58f33c13bd764eb5",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 16,
+   "event_type": "stage_started",
+   "stage": "RESULT_SYNTHESIS",
+   "phase": "RESULT_SYNTHESIS",
+   "status": "RUNNING",
+   "source_type": "DETERMINISTIC",
+   "started_at": "2026-11-29T02:22:01.079314+00:00",
+   "completed_at": null,
+   "duration_ms": null,
+   "summary": "Đang tổng hợp kết quả.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": null,
+   "error_code": null,
+   "created_at": "2026-11-29T02:22:01.079339+00:00"
+  },
+  {
+   "event_id": "tr_11badddba77f459d",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 17,
+   "event_type": "stage_completed",
+   "stage": "RESULT_SYNTHESIS",
+   "phase": "RESULT_SYNTHESIS",
+   "status": "COMPLETED",
+   "source_type": "DETERMINISTIC",
+   "started_at": "2026-11-29T02:22:01.079314+00:00",
+   "completed_at": "2026-11-29T02:22:01.088489+00:00",
+   "duration_ms": 9,
+   "summary": "Nội dung do hệ thống tổng hợp từ dữ liệu (không phải AI).",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": {
+    "conclusion_source": "DETERMINISTIC",
+    "attempts": 0
+   },
+   "error_code": null,
+   "created_at": "2026-11-29T02:22:01.088537+00:00"
+  },
+  {
+   "event_id": "tr_b6d363aadfcb4e4a",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 18,
+   "event_type": "answer_delta",
+   "stage": "RESULT_SYNTHESIS",
+   "phase": "RESULT_SYNTHESIS",
+   "status": "RUNNING",
+   "source_type": "DETERMINISTIC",
+   "started_at": "2026-11-29T02:22:01.097278+00:00",
+   "completed_at": null,
+   "duration_ms": null,
+   "summary": "7 CVE liên quan tới Agent (7 xác nhận, 0 nhiều khả năng, 0 có thể). Không CVE nào nằm trong CISA KEV. Không có bằng chứng khai thác trên máy từ dữ liệu này.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": {
+    "conclusion_source": "DETERMINISTIC"
+   },
+   "error_code": null,
+   "created_at": "2026-11-29T02:22:01.097278+00:00"
+  },
+  {
+   "event_id": "tr_da773963d6bc477a",
+   "analysis_run_id": "run_859e5e295cea4179",
+   "incident_id": null,
+   "sequence": 19,
+   "event_type": "run_failed",
+   "stage": "RUN",
+   "phase": null,
+   "status": "FAILED",
+   "source_type": "DETERMINISTIC",
+   "started_at": "2026-11-29T02:22:01.104291+00:00",
+   "completed_at": "2026-11-29T02:22:01.103537+00:00",
+   "duration_ms": null,
+   "summary": "Mô hình không trả lời được; kết quả là bản tổng hợp từ dữ liệu.",
+   "evidence_refs": [],
+   "rule_refs": [],
+   "safe_result": {
+    "analysis_id": null,
+    "error_code": "MODEL_ERROR"
+   },
+   "error_code": "MODEL_ERROR",
+   "created_at": "2026-11-29T02:22:01.104291+00:00"
+  }
+ ]
+}

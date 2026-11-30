@@ -1,0 +1,641 @@
+{
+  "run": {
+    "run": {
+      "analysis_run_id": "run_6ceb816ce9ca457c",
+      "run_id": "run_6ceb816ce9ca457c",
+      "task_type": "rule_generation",
+      "actor": "admin",
+      "subject_id": null,
+      "question": "hacker chèn lệnh qua chức năng ping của web rồi chạy whoami, tạo rule bắt vụ này trên linux",
+      "current_stage": "RESULT_EXPLANATION",
+      "current_phase": "RESULT_SYNTHESIS",
+      "stage_status": "COMPLETED",
+      "result": {
+        "conversation_id": "3a913ca8a8ae437484aaff31f19226ac",
+        "revision": 1,
+        "classification": "READY_TO_GENERATE",
+        "ready": true
+      },
+      "incident_id": null,
+      "agent_id": null,
+      "requested_by": "admin",
+      "mode": "fresh",
+      "status": "COMPLETED",
+      "evidence_version": null,
+      "analysis_id": null,
+      "model_name": "sec-q5:latest",
+      "error_code": null,
+      "error_message": null,
+      "started_at": "2026-11-28T15:04:29.188002+00:00",
+      "completed_at": "2026-11-28T15:05:05.115443+00:00",
+      "created_at": "2026-11-28T15:04:29.177672+00:00"
+    },
+    "events": [
+      {
+        "event_id": "tr_8babaebcc10c4ebe",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 1,
+        "event_type": "run_started",
+        "stage": "RUN",
+        "phase": null,
+        "status": "RUNNING",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:04:29.188002+00:00",
+        "completed_at": null,
+        "duration_ms": null,
+        "summary": "Bắt đầu lượt AI Rule Generator",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": {
+          "mode": "fresh",
+          "model_name": "sec-q5:latest",
+          "evidence_version": null,
+          "task_type": "rule_generation"
+        },
+        "error_code": null,
+        "created_at": "2026-11-28T15:04:29.188082+00:00"
+      },
+      {
+        "event_id": "tr_3a64f5d85bc1432a",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 2,
+        "event_type": "stage_started",
+        "stage": "REQUEST_UNDERSTANDING",
+        "phase": "REQUIREMENT_CHECK",
+        "status": "RUNNING",
+        "source_type": "AI_INFERENCE",
+        "started_at": "2026-11-28T15:04:29.214067+00:00",
+        "completed_at": null,
+        "duration_ms": null,
+        "summary": "Đang hiểu yêu cầu.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": null,
+        "error_code": null,
+        "created_at": "2026-11-28T15:04:29.214168+00:00"
+      },
+      {
+        "event_id": "tr_a07fc639ca0749ab",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 3,
+        "event_type": "stage_completed",
+        "stage": "REQUEST_UNDERSTANDING",
+        "phase": "REQUIREMENT_CHECK",
+        "status": "COMPLETED",
+        "source_type": "AI_INFERENCE",
+        "started_at": "2026-11-28T15:04:29.214067+00:00",
+        "completed_at": "2026-11-28T15:05:05.014451+00:00",
+        "duration_ms": 35800,
+        "summary": "Mô hình sec-q5:latest trích ý định; 0 giá trị không có trong lời người dùng đã bị loại.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": {
+          "classification": null,
+          "model_used": true,
+          "intent": {
+            "platform": "linux",
+            "parent": [],
+            "parent_hint": null,
+            "child": [
+              "whoami"
+            ],
+            "command": [
+              "ping",
+              "whoami"
+            ],
+            "chaining": true
+          },
+          "notices": []
+        },
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.014515+00:00"
+      },
+      {
+        "event_id": "tr_f51f1c1070034864",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 4,
+        "event_type": "stage_started",
+        "stage": "PLATFORM_LOGSOURCE",
+        "phase": "REQUIREMENT_CHECK",
+        "status": "RUNNING",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.022214+00:00",
+        "completed_at": null,
+        "duration_ms": null,
+        "summary": "Đang xác định nền tảng và logsource.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": null,
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.022235+00:00"
+      },
+      {
+        "event_id": "tr_93444efe319b49a8",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 5,
+        "event_type": "stage_completed",
+        "stage": "PLATFORM_LOGSOURCE",
+        "phase": "REQUIREMENT_CHECK",
+        "status": "COMPLETED",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.022214+00:00",
+        "completed_at": "2026-11-28T15:05:05.028296+00:00",
+        "duration_ms": 6,
+        "summary": "Nền tảng linux, logsource process_creation/linux.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": {
+          "platform": "linux",
+          "logsource": {
+            "category": "process_creation",
+            "product": "linux"
+          },
+          "foreign_children": []
+        },
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.028339+00:00"
+      },
+      {
+        "event_id": "tr_a3741ba9fa59463b",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 6,
+        "event_type": "stage_started",
+        "stage": "TELEMETRY_FIELDS",
+        "phase": "CONTEXT_RETRIEVAL",
+        "status": "RUNNING",
+        "source_type": "ENDPOINT_AGENT",
+        "started_at": "2026-11-28T15:05:05.034281+00:00",
+        "completed_at": null,
+        "duration_ms": null,
+        "summary": "Đang kiểm tra Agent telemetry fields.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": null,
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.034299+00:00"
+      },
+      {
+        "event_id": "tr_25ef7c1156e246b7",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 7,
+        "event_type": "stage_completed",
+        "stage": "TELEMETRY_FIELDS",
+        "phase": "CONTEXT_RETRIEVAL",
+        "status": "COMPLETED",
+        "source_type": "ENDPOINT_AGENT",
+        "started_at": "2026-11-28T15:05:05.034281+00:00",
+        "completed_at": "2026-11-28T15:05:05.041906+00:00",
+        "duration_ms": 8,
+        "summary": "Agent gửi Image, ParentImage, CommandLine, ParentCommandLine; 24 giờ qua thấy nền tảng (chưa có).",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": {
+          "fields": [
+            "Image",
+            "ParentImage",
+            "CommandLine",
+            "ParentCommandLine",
+            "ProcessName",
+            "ParentProcessName"
+          ],
+          "observed_platforms": [],
+          "observed_parents": [],
+          "observed_scripts": []
+        },
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.041960+00:00"
+      },
+      {
+        "event_id": "tr_403101e20f98417f",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 8,
+        "event_type": "stage_started",
+        "stage": "SIGMA_GENERATION",
+        "phase": "MODEL_GENERATION",
+        "status": "RUNNING",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.051408+00:00",
+        "completed_at": null,
+        "duration_ms": null,
+        "summary": "Đang tạo Sigma bằng bộ biên dịch cố định.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": null,
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.051426+00:00"
+      },
+      {
+        "event_id": "tr_e6566a403b094bc3",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 9,
+        "event_type": "stage_completed",
+        "stage": "SIGMA_GENERATION",
+        "phase": "MODEL_GENERATION",
+        "status": "COMPLETED",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.051408+00:00",
+        "completed_at": "2026-11-28T15:05:05.058107+00:00",
+        "duration_ms": 7,
+        "summary": "Đã biên dịch Sigma từ ý định đã xác nhận.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": {
+          "logsource": {
+            "category": "process_creation",
+            "product": "linux"
+          },
+          "lines": 17
+        },
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.058141+00:00"
+      },
+      {
+        "event_id": "tr_3992035ba7bb4a77",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 10,
+        "event_type": "stage_started",
+        "stage": "SCHEMA_RUNTIME_CHECK",
+        "phase": "TOOL_VALIDATION",
+        "status": "RUNNING",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.063698+00:00",
+        "completed_at": null,
+        "duration_ms": null,
+        "summary": "Đang kiểm tra schema/runtime support.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": null,
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.063714+00:00"
+      },
+      {
+        "event_id": "tr_879eed3ec2c44bee",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 11,
+        "event_type": "stage_completed",
+        "stage": "SCHEMA_RUNTIME_CHECK",
+        "phase": "TOOL_VALIDATION",
+        "status": "COMPLETED",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.063698+00:00",
+        "completed_at": "2026-11-28T15:05:05.070335+00:00",
+        "duration_ms": 7,
+        "summary": "Đạt 5/5 kiểm tra schema và runtime.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": {
+          "checks": [
+            {
+              "check_id": "yaml_schema",
+              "label": "YAML/Sigma schema",
+              "passed": true,
+              "detail": "Có title, logsource, detection."
+            },
+            {
+              "check_id": "engine_support",
+              "label": "Detection Engine hỗ trợ",
+              "passed": true,
+              "detail": "Detection Engine hỗ trợ rule này"
+            },
+            {
+              "check_id": "quality_lint",
+              "label": "Kiểm tra chất lượng rule",
+              "passed": true,
+              "detail": "Không có lỗi chất lượng."
+            },
+            {
+              "check_id": "platform_match",
+              "label": "Đúng nền tảng",
+              "passed": true,
+              "detail": "logsource.product=linux, nền tảng đã xác nhận=linux."
+            },
+            {
+              "check_id": "runtime_safe_process",
+              "label": "Không bị runtime safe-process bỏ qua",
+              "passed": true,
+              "detail": "Điều kiện đủ cụ thể để runtime đánh giá."
+            }
+          ]
+        },
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.070420+00:00"
+      },
+      {
+        "event_id": "tr_3bc1cf1fc94a41cc",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 12,
+        "event_type": "stage_started",
+        "stage": "HISTORICAL_VALIDATION",
+        "phase": "TOOL_VALIDATION",
+        "status": "RUNNING",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.076988+00:00",
+        "completed_at": null,
+        "duration_ms": null,
+        "summary": "Đang chạy historical validation (Agent B).",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": null,
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.077004+00:00"
+      },
+      {
+        "event_id": "tr_d7113d895e524018",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 13,
+        "event_type": "stage_completed",
+        "stage": "HISTORICAL_VALIDATION",
+        "phase": "TOOL_VALIDATION",
+        "status": "COMPLETED",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.076988+00:00",
+        "completed_at": "2026-11-28T15:05:05.085748+00:00",
+        "duration_ms": 9,
+        "summary": "Validator: INCONCLUSIVE — Chưa có mẫu tấn công có nhãn cho mục tiêu này nên không đo được Recall/Precision; FPR đo trên 36 mẫu benign là 0.00%. Rule không khớp mẫu nào: kiểm tra điều kiện có xảy ra được trên telemetry thật (xem dry-run 24 giờ) trước khi kích hoạt.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": {
+          "validation": {
+            "verdict": "INCONCLUSIVE",
+            "passed": false,
+            "reason": "Chưa có mẫu tấn công có nhãn cho mục tiêu này nên không đo được Recall/Precision; FPR đo trên 36 mẫu benign là 0.00%. Rule không khớp mẫu nào: kiểm tra điều kiện có xảy ra được trên telemetry thật (xem dry-run 24 giờ) trước khi kích hoạt.",
+            "fpr": 0.0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "confusion": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "tn": 36
+            },
+            "thresholds": {
+              "fpr": 0.05,
+              "precision": 0.95
+            },
+            "dataset": {
+              "datasets": [
+                {
+                  "name": "linux_process_v1.jsonl",
+                  "sha256": "b499ec026326a99c"
+                }
+              ],
+              "product": "linux",
+              "category": "process_creation",
+              "reason": "No labelled attack scenario corresponds to the rule target",
+              "benign_only": true,
+              "total": 36,
+              "attack": 0,
+              "benign": 36,
+              "by_source": {
+                "lab_vps_snapshot": {
+                  "attack": 0,
+                  "benign": 24
+                },
+                "synthetic_lab_code": {
+                  "attack": 0,
+                  "benign": 12
+                }
+              },
+              "label_source": "nhãn ground truth độc lập (không dùng is_suspicious)"
+            },
+            "engine_supported": true,
+            "fp_samples": []
+          },
+          "recent_telemetry": {
+            "hours": 24,
+            "snapshots": 0,
+            "processes_scanned": 0,
+            "matches": 0,
+            "samples": [],
+            "labelled": false
+          }
+        },
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.085873+00:00"
+      },
+      {
+        "event_id": "tr_94d24c9861e74a7e",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 14,
+        "event_type": "stage_started",
+        "stage": "RESULT_EXPLANATION",
+        "phase": "RESULT_SYNTHESIS",
+        "status": "RUNNING",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.097094+00:00",
+        "completed_at": null,
+        "duration_ms": null,
+        "summary": "Đang giải thích kết quả.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": null,
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.097111+00:00"
+      },
+      {
+        "event_id": "tr_441a94ff9c934df7",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 15,
+        "event_type": "stage_completed",
+        "stage": "RESULT_EXPLANATION",
+        "phase": "RESULT_SYNTHESIS",
+        "status": "COMPLETED",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.097094+00:00",
+        "completed_at": "2026-11-28T15:05:05.102651+00:00",
+        "duration_ms": 6,
+        "summary": "Validator CHƯA KẾT LUẬN được (không phải là đạt). Chưa có mẫu tấn công có nhãn cho mục tiêu này nên không đo được Recall/Precision; FPR đo trên 36 mẫu benign là 0.00%. Rule không khớp mẫu nào: kiểm tra điều kiện có xảy ra được trên telemetry thật (xem dry-run 24 giờ) trước khi kích hoạt. Dry-run 24 giờ trên telemetry thật: 0 lần khớp / 0 tiến trình (không có nhãn). Rule cho linux chưa được kích hoạt; bấm 'Tạo rule' để đưa vào chế độ giám sát.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": {
+          "classification": "READY_TO_GENERATE",
+          "verdict": "INCONCLUSIVE",
+          "passed": false
+        },
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.102720+00:00"
+      },
+      {
+        "event_id": "tr_4e2a2e1612234954",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 16,
+        "event_type": "answer_delta",
+        "stage": "RESULT_EXPLANATION",
+        "phase": "RESULT_SYNTHESIS",
+        "status": "RUNNING",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.109846+00:00",
+        "completed_at": null,
+        "duration_ms": null,
+        "summary": "Validator CHƯA KẾT LUẬN được (không phải là đạt). Chưa có mẫu tấn công có nhãn cho mục tiêu này nên không đo được Recall/Precision; FPR đo trên 36 mẫu benign là 0.00%. Rule không khớp mẫu nào: kiểm tra điều kiện có xảy ra được trên telemetry thật (xem dry-run 24 giờ) trước khi kích hoạt. Dry-run 24 giờ trên telemetry thật: 0 lần khớp / 0 tiến trình (không có nhãn). Rule cho linux chưa được kích hoạt; bấm 'Tạo rule' để đưa vào chế độ giám sát.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": {
+          "delta_length": 446
+        },
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.109846+00:00"
+      },
+      {
+        "event_id": "tr_13a7a4878fa94ca0",
+        "analysis_run_id": "run_6ceb816ce9ca457c",
+        "incident_id": null,
+        "sequence": 17,
+        "event_type": "run_completed",
+        "stage": "RUN",
+        "phase": null,
+        "status": "COMPLETED",
+        "source_type": "DETERMINISTIC",
+        "started_at": "2026-11-28T15:05:05.115474+00:00",
+        "completed_at": "2026-11-28T15:05:05.115443+00:00",
+        "duration_ms": null,
+        "summary": "Hoàn tất: rule chưa được Validator xác nhận đạt.",
+        "evidence_refs": [],
+        "rule_refs": [],
+        "safe_result": {
+          "analysis_id": null
+        },
+        "error_code": null,
+        "created_at": "2026-11-28T15:05:05.115474+00:00"
+      }
+    ]
+  },
+  "turn": {
+    "conversation_id": "3a913ca8a8ae437484aaff31f19226ac",
+    "revision": 1,
+    "context": "hacker chèn lệnh qua chức năng ping của web rồi chạy whoami, tạo rule bắt vụ này trên linux",
+    "intent": {
+      "platform": "linux",
+      "parent": [],
+      "parent_hint": null,
+      "child": [
+        "whoami"
+      ],
+      "command": [
+        "ping",
+        "whoami"
+      ],
+      "chaining": true,
+      "severity": "medium",
+      "mitre": [
+        "T1059.004"
+      ],
+      "title": "Web ping command injection leading to whoami"
+    },
+    "classification": "READY_TO_GENERATE",
+    "questions": [],
+    "ready": true,
+    "sigma_yaml": "title: Web ping command injection leading to whoami\nstatus: experimental\ndescription: hacker chèn lệnh qua chức năng ping của web rồi chạy whoami, tạo rule\n  bắt vụ này trên linux\nlogsource:\n  category: process_creation\n  product: linux\ndetection:\n  selection:\n    Image|endswith:\n    - /whoami\n    CommandLine|re: '[;|&`]|\\$\\(|(?<![\\w-])ping(?![\\w-])|(?<![\\w-])whoami(?![\\w-])'\n  condition: selection\nlevel: medium\ntags:\n- attack.t1059.004\n",
+    "notices": [
+      "Rule khớp khi mọi điều kiện trong detection.selection cùng đúng. Tác vụ quản trị hợp lệ vẫn có thể khớp; xem mẫu benign và false positive trong kết quả kiểm định Agent B."
+    ],
+    "model_used": true,
+    "has_model_input": true,
+    "model": "sec-q5:latest",
+    "error": null,
+    "checks": [
+      {
+        "check_id": "yaml_schema",
+        "label": "YAML/Sigma schema",
+        "passed": true,
+        "detail": "Có title, logsource, detection."
+      },
+      {
+        "check_id": "engine_support",
+        "label": "Detection Engine hỗ trợ",
+        "passed": true,
+        "detail": "Detection Engine hỗ trợ rule này"
+      },
+      {
+        "check_id": "quality_lint",
+        "label": "Kiểm tra chất lượng rule",
+        "passed": true,
+        "detail": "Không có lỗi chất lượng."
+      },
+      {
+        "check_id": "platform_match",
+        "label": "Đúng nền tảng",
+        "passed": true,
+        "detail": "logsource.product=linux, nền tảng đã xác nhận=linux."
+      },
+      {
+        "check_id": "runtime_safe_process",
+        "label": "Không bị runtime safe-process bỏ qua",
+        "passed": true,
+        "detail": "Điều kiện đủ cụ thể để runtime đánh giá."
+      }
+    ],
+    "validation": {
+      "verdict": "INCONCLUSIVE",
+      "passed": false,
+      "reason": "Chưa có mẫu tấn công có nhãn cho mục tiêu này nên không đo được Recall/Precision; FPR đo trên 36 mẫu benign là 0.00%. Rule không khớp mẫu nào: kiểm tra điều kiện có xảy ra được trên telemetry thật (xem dry-run 24 giờ) trước khi kích hoạt.",
+      "fpr": 0.0,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "confusion": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 36
+      },
+      "thresholds": {
+        "fpr": 0.05,
+        "precision": 0.95
+      },
+      "dataset": {
+        "datasets": [
+          {
+            "name": "linux_process_v1.jsonl",
+            "sha256": "b499ec026326a99c"
+          }
+        ],
+        "product": "linux",
+        "category": "process_creation",
+        "reason": "No labelled attack scenario corresponds to the rule target",
+        "benign_only": true,
+        "total": 36,
+        "attack": 0,
+        "benign": 36,
+        "by_source": {
+          "lab_vps_snapshot": {
+            "attack": 0,
+            "benign": 24
+          },
+          "synthetic_lab_code": {
+            "attack": 0,
+            "benign": 12
+          }
+        },
+        "label_source": "nhãn ground truth độc lập (không dùng is_suspicious)"
+      },
+      "engine_supported": true,
+      "fp_samples": []
+    },
+    "recent_telemetry": {
+      "hours": 24,
+      "snapshots": 0,
+      "processes_scanned": 0,
+      "matches": 0,
+      "samples": [],
+      "labelled": false
+    }
+  }
+}

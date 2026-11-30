@@ -1,0 +1,2963 @@
+{
+ "_source": "Recorded from the live LARP sync of 2026-11-29 (OSV api.osv.dev, NVD API 2.0, CISA KEV 2026.11.27) against the real VPS package inventory; records are the validated subset the Manager stores.",
+ "inventory": {
+  "os": {
+   "id": "debian",
+   "version_id": "13",
+   "codename": "trixie"
+  },
+  "package_manager": "dpkg",
+  "packages": [
+   {
+    "name": "libpython3.13-minimal",
+    "version": "3.13.5-2+deb13u5",
+    "source_name": "python3.13",
+    "source_version": "3.13.5-2+deb13u5",
+    "arch": "amd64",
+    "running": false,
+    "processes": [],
+    "listen_ports": []
+   },
+   {
+    "name": "linux-image-6.12.117+deb13-cloud-amd64",
+    "version": "6.12.117-1",
+    "source_name": "linux-signed-amd64",
+    "source_version": "6.12.117+1",
+    "arch": "amd64",
+    "running": false,
+    "processes": [],
+    "listen_ports": []
+   },
+   {
+    "name": "linux-image-6.12.118+deb13-cloud-amd64",
+    "version": "6.12.118-1",
+    "source_name": "linux-signed-amd64",
+    "source_version": "6.12.118+1",
+    "arch": "amd64",
+    "running": false,
+    "processes": [],
+    "listen_ports": []
+   },
+   {
+    "name": "linux-libc-dev",
+    "version": "6.12.118-1",
+    "source_name": "linux",
+    "source_version": "6.12.118-1",
+    "arch": "all",
+    "running": false,
+    "processes": [],
+    "listen_ports": []
+   },
+   {
+    "name": "openssh-client",
+    "version": "1:10.0p1-7+deb13u4",
+    "source_name": "openssh",
+    "source_version": "1:10.0p1-7+deb13u4",
+    "arch": "amd64",
+    "running": false,
+    "processes": [],
+    "listen_ports": []
+   },
+   {
+    "name": "openssh-server",
+    "version": "1:10.0p1-7+deb13u4",
+    "source_name": "openssh",
+    "source_version": "1:10.0p1-7+deb13u4",
+    "arch": "amd64",
+    "running": true,
+    "processes": [
+     "/usr/sbin/sshd"
+    ],
+    "listen_ports": [
+     22
+    ]
+   },
+   {
+    "name": "python3.13",
+    "version": "3.13.5-2+deb13u5",
+    "source_name": "python3.13",
+    "source_version": "3.13.5-2+deb13u5",
+    "arch": "amd64",
+    "running": false,
+    "processes": [],
+    "listen_ports": []
+   },
+   {
+    "name": "python3.13-minimal",
+    "version": "3.13.5-2+deb13u5",
+    "source_name": "python3.13",
+    "source_version": "3.13.5-2+deb13u5",
+    "arch": "amd64",
+    "running": true,
+    "processes": [
+     "/usr/bin/python3.13"
+    ],
+    "listen_ports": [
+     5000
+    ]
+   },
+   {
+    "name": "sudo",
+    "version": "1.9.16p2-3+deb13u5",
+    "source_name": "sudo",
+    "source_version": "1.9.16p2-3+deb13u5",
+    "arch": "amd64",
+    "running": false,
+    "processes": [],
+    "listen_ports": []
+   },
+   {
+    "name": "util-linux",
+    "version": "2.41.5-0+deb13u1",
+    "source_name": "util-linux",
+    "source_version": "2.41.5-0+deb13u1",
+    "arch": "amd64",
+    "running": true,
+    "processes": [
+     "/usr/sbin/agetty"
+    ],
+    "listen_ports": []
+   }
+  ],
+  "errors": [],
+  "collected_at": "2026-11-29T01:40:00+00:00",
+  "kernel_release": "6.12.118+deb13-cloud-amd64"
+ },
+ "osv": {
+  "DEBIAN-CVE-2026-123158": {
+   "id": "DEBIAN-CVE-2026-123158",
+   "cve_ids": [
+    "CVE-2026-123158"
+   ],
+   "summary": null,
+   "details": "sshd in OpenSSH before 10.6p2 on Linux, when musl libc is used without PAM, lacks a workaround for a password authentication bypass (related to misinterpretation of whether a string is intended to be a password hash). For some configurations of accounts, any password between 256 and 1024 characters succeeds. An example of a platform using musl libc without PAM is Alpine Linux.",
+   "published": "2026-11-05T16:17:47.110Z",
+   "modified": "2026-11-11T09:47:33.297718898Z",
+   "withdrawn": null,
+   "affected": [
+    {
+     "ecosystem": "Debian:12",
+     "name": "openssh",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       }
+      ]
+     ],
+     "urgency": "unimportant",
+     "versions_listed": 79
+    },
+    {
+     "ecosystem": "Debian:13",
+     "name": "openssh",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       }
+      ]
+     ],
+     "urgency": "unimportant",
+     "versions_listed": 33
+    },
+    {
+     "ecosystem": "Debian:14",
+     "name": "openssh",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "1:10.6p2-1"
+       }
+      ]
+     ],
+     "urgency": "unimportant",
+     "versions_listed": 28
+    },
+    {
+     "ecosystem": "Debian:14",
+     "name": "openssh-gssapi",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "1:10.6p2-1"
+       }
+      ]
+     ],
+     "urgency": "unimportant",
+     "versions_listed": 3
+    }
+   ],
+   "severity": [
+    {
+     "type": "CVSS_V3",
+     "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"
+    }
+   ]
+  },
+  "DEBIAN-CVE-2007-2243": {
+   "id": "DEBIAN-CVE-2007-2243",
+   "cve_ids": [
+    "CVE-2007-2243"
+   ],
+   "summary": null,
+   "details": "OpenSSH 4.6 and earlier, when ChallengeResponseAuthentication is enabled, allows remote attackers to determine the existence of user accounts by attempting to authenticate via S/KEY, which displays a different response if the user account exists, a similar issue to CVE-2001-1483.",
+   "published": "2007-04-25T16:19:00Z",
+   "modified": "2026-10-21T17:47:48.528880226Z",
+   "withdrawn": null,
+   "affected": [
+    {
+     "ecosystem": "Debian:12",
+     "name": "openssh",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       }
+      ]
+     ],
+     "urgency": "unimportant",
+     "versions_listed": 78
+    },
+    {
+     "ecosystem": "Debian:13",
+     "name": "openssh",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       }
+      ]
+     ],
+     "urgency": "unimportant",
+     "versions_listed": 32
+    },
+    {
+     "ecosystem": "Debian:14",
+     "name": "openssh",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       }
+      ]
+     ],
+     "urgency": "unimportant",
+     "versions_listed": 28
+    }
+   ],
+   "severity": []
+  },
+  "DEBIAN-CVE-2026-2297": {
+   "id": "DEBIAN-CVE-2026-2297",
+   "cve_ids": [
+    "CVE-2026-2297"
+   ],
+   "summary": null,
+   "details": "The import hook in CPython that handles legacy *.pyc files (SourcelessFileLoader) is incorrectly handled in FileLoader (a base class) and so does not use io.open_code() to read the .pyc files. sys.audit handlers for this audit event therefore do not fire.",
+   "published": "2026-03-04T23:16:10.757Z",
+   "modified": "2026-11-25T10:00:33.975691313Z",
+   "withdrawn": null,
+   "affected": [
+    {
+     "ecosystem": "Debian:12",
+     "name": "pypy3",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 32
+    },
+    {
+     "ecosystem": "Debian:13",
+     "name": "pypy3",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 14
+    },
+    {
+     "ecosystem": "Debian:14",
+     "name": "pypy3",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "7.3.22+dfsg-1"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 9
+    },
+    {
+     "ecosystem": "Debian:12",
+     "name": "python3.11",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "3.11.2-6+deb12u8"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 8
+    },
+    {
+     "ecosystem": "Debian:13",
+     "name": "python3.13",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "3.13.5-2+deb13u1"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 1
+    },
+    {
+     "ecosystem": "Debian:14",
+     "name": "python3.14",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "3.14.3-4"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 17
+    }
+   ],
+   "severity": [
+    {
+     "type": "CVSS_V3",
+     "score": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:N"
+    }
+   ]
+  },
+  "DEBIAN-CVE-2026-13595": {
+   "id": "DEBIAN-CVE-2026-13595",
+   "cve_ids": [
+    "CVE-2026-13595"
+   ],
+   "summary": null,
+   "details": "A flaw was found in the libblkid library of util-linux. During nested partition probing, the BSD, Minix, Solaris x86, and UnixWare partition probers cache a raw pointer to a parent partition entry in a dynamically allocated array. When subsequent partition additions cause the array to be reallocated, this pointer becomes stale, leading to a heap use-after-free read. An attacker who can present a crafted block device image (for example, via USB insertion or a loop-mounted disk image) can trigger this flaw without user interaction, as libblkid is invoked automatically by udev/udisks as root on block-device hot-plug events. This could lead to limited information disclosure or denial of service.",
+   "published": "2026-06-29T09:16:28.303Z",
+   "modified": "2026-11-25T09:48:11.595815785Z",
+   "withdrawn": null,
+   "affected": [
+    {
+     "ecosystem": "Debian:12",
+     "name": "util-linux",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 120
+    },
+    {
+     "ecosystem": "Debian:13",
+     "name": "util-linux",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "2.41.5-0+deb13u1"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 13
+    },
+    {
+     "ecosystem": "Debian:14",
+     "name": "util-linux",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "2.42.2-1"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 29
+    }
+   ],
+   "severity": [
+    {
+     "type": "CVSS_V3",
+     "score": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:L/I:N/A:H"
+    }
+   ]
+  },
+  "DEBIAN-CVE-2026-99679": {
+   "id": "DEBIAN-CVE-2026-99679",
+   "cve_ids": [
+    "CVE-2026-99679"
+   ],
+   "summary": null,
+   "details": "In the Linux kernel, the following vulnerability has been resolved:  xfs: refuse a pNFS LAYOUTCOMMIT of a range without blocks  A client can commit a hole in a LAYOUTCOMMIT, because nfsd does not check the extents against its layouts. xfs_iomap_write_unwritten() then allocates written blocks there. A large hole overruns the block reservation and shuts XFS down. A small one exposes stale data.  Refuse such a range with -EIO, using XFS_BMAPI_CONVERT_ONLY.",
+   "published": "2026-11-20T06:18:02.753Z",
+   "modified": "2026-11-24T10:01:41.608095093Z",
+   "withdrawn": null,
+   "affected": [
+    {
+     "ecosystem": "Debian:12",
+     "name": "linux",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 386
+    },
+    {
+     "ecosystem": "Debian:13",
+     "name": "linux",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 206
+    },
+    {
+     "ecosystem": "Debian:14",
+     "name": "linux",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "7.3.5-1"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 204
+    }
+   ],
+   "severity": [
+    {
+     "type": "CVSS_V3",
+     "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:H"
+    }
+   ]
+  },
+  "DEBIAN-CVE-2025-4598": {
+   "id": "DEBIAN-CVE-2025-4598",
+   "cve_ids": [
+    "CVE-2025-4598"
+   ],
+   "summary": null,
+   "details": "A vulnerability was found in systemd-coredump. This flaw allows an attacker to force a SUID process to crash and replace it with a non-SUID binary to access the original's privileged process coredump, allowing the attacker to read sensitive data, such as /etc/shadow content, loaded by the original process.  A SUID binary or process has a special type of permission, which allows the process to run with the file owner's permissions, regardless of the user executing the binary. This allows the process to access more restricted data than unprivileged users or processes would be able to. An attacker can leverage this flaw by forcing a SUID process to crash and force the Linux kernel to recycle the process PID before systemd-coredump can analyze the /proc/pid/auxv file. If the attacker wins the race condition, they gain access to the original's SUID process coredump file. They can read sensitive content loaded into memory by the original binary, affecting data confidentiality.",
+   "published": "2025-05-30T14:15:23.557Z",
+   "modified": "2026-11-25T09:48:11.194945923Z",
+   "withdrawn": null,
+   "affected": [
+    {
+     "ecosystem": "Debian:12",
+     "name": "systemd",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "252.38-1~deb12u1"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 29
+    },
+    {
+     "ecosystem": "Debian:13",
+     "name": "systemd",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "257.6-1"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 0
+    },
+    {
+     "ecosystem": "Debian:14",
+     "name": "systemd",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "257.6-1"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 0
+    }
+   ],
+   "severity": [
+    {
+     "type": "CVSS_V3",
+     "score": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:N"
+    }
+   ]
+  },
+  "DEBIAN-CVE-2026-53330": {
+   "id": "DEBIAN-CVE-2026-53330",
+   "cve_ids": [
+    "CVE-2026-53330"
+   ],
+   "summary": null,
+   "details": "In the Linux kernel, the following vulnerability has been resolved:  drm/amd/display: Fix out-of-bounds read in dp_get_eq_aux_rd_interval()  [Why & How] The aux_rd_interval array in struct dc_lttpr_caps is declared with MAX_REPEATER_CNT - 1 (7) elements, indexed 0..6. However, the offset parameter passed to dp_get_eq_aux_rd_interval() can be as large as MAX_REPEATER_CNT (8) when a sink reports 8 LTTPR repeaters via DPCD. This leads to an out-of-bounds read of aux_rd_interval[7] when offset is 8.  Fix this by growing aux_rd_interval to MAX_REPEATER_CNT elements to accommodate the full range of valid repeater counts defined by the DP spec.  (cherry picked from commit a55a458a8df37a65ffda5cf721d554a8f74f6b04)",
+   "published": "2026-07-01T14:16:40.893Z",
+   "modified": "2026-11-24T10:00:35.622778882Z",
+   "withdrawn": null,
+   "affected": [
+    {
+     "ecosystem": "Debian:12",
+     "name": "linux",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "6.1.192-1"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 58
+    },
+    {
+     "ecosystem": "Debian:13",
+     "name": "linux",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "6.12.115-2"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 38
+    },
+    {
+     "ecosystem": "Debian:14",
+     "name": "linux",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "7.0.13-1"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 152
+    },
+    {
+     "ecosystem": "Debian:12",
+     "name": "linux-6.12",
+     "ranges": [
+      [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "6.12.115-2~deb12u1"
+       }
+      ]
+     ],
+     "urgency": "not yet assigned",
+     "versions_listed": 5
+    }
+   ],
+   "severity": [
+    {
+     "type": "CVSS_V3",
+     "score": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:H"
+    }
+   ]
+  }
+ },
+ "nvd": {
+  "CVE-2026-2297": {
+   "cve_id": "CVE-2026-2297",
+   "description": "The import hook in CPython that handles legacy *.pyc files (SourcelessFileLoader) is incorrectly handled in FileLoader (a base class) and so does not use io.open_code() to read the .pyc files. sys.audit handlers for this audit event therefore do not fire.",
+   "status": "Analyzed",
+   "published": "2026-03-04T23:16:10.757",
+   "modified": "2026-11-24T18:18:21.813",
+   "cvss": {
+    "version": "3.1",
+    "score": 5.5,
+    "vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:N",
+    "severity": "MEDIUM",
+    "source": "nvd@nist.gov",
+    "type": "Primary"
+   },
+   "cpes": [
+    {
+     "vendor": "python",
+     "product": "python",
+     "version": "*",
+     "versionEndExcluding": "3.10.21"
+    },
+    {
+     "vendor": "python",
+     "product": "python",
+     "version": "*",
+     "versionStartIncluding": "3.11.0",
+     "versionEndExcluding": "3.11.16"
+    },
+    {
+     "vendor": "python",
+     "product": "python",
+     "version": "*",
+     "versionStartIncluding": "3.13.0",
+     "versionEndExcluding": "3.13.13"
+    },
+    {
+     "vendor": "python",
+     "product": "python",
+     "version": "*",
+     "versionStartIncluding": "3.14.0",
+     "versionEndExcluding": "3.14.4"
+    },
+    {
+     "vendor": "python",
+     "product": "python",
+     "version": "3.15.0"
+    },
+    {
+     "vendor": "python",
+     "product": "python",
+     "version": "3.15.0"
+    },
+    {
+     "vendor": "python",
+     "product": "python",
+     "version": "3.15.0"
+    },
+    {
+     "vendor": "python",
+     "product": "python",
+     "version": "3.15.0"
+    },
+    {
+     "vendor": "python",
+     "product": "python",
+     "version": "3.15.0"
+    },
+    {
+     "vendor": "python",
+     "product": "python",
+     "version": "3.15.0"
+    }
+   ],
+   "cwe": [
+    "CWE-668"
+   ]
+  },
+  "CVE-2026-13595": {
+   "cve_id": "CVE-2026-13595",
+   "description": "A flaw was found in the libblkid library of util-linux. During nested partition probing, the BSD, Minix, Solaris x86, and UnixWare partition probers cache a raw pointer to a parent partition entry in a dynamically allocated array. When subsequent partition additions cause the array to be reallocated, this pointer becomes stale, leading to a heap use-after-free read. An attacker who can present a crafted block device image (for example, via USB insertion or a loop-mounted disk image) can trigger this flaw without user interaction, as libblkid is invoked automatically by udev/udisks as root on block-device hot-plug events. This could lead to limited information disclosure or denial of service.",
+   "status": "Modified",
+   "published": "2026-06-29T09:16:28.303",
+   "modified": "2026-11-25T03:17:50.477",
+   "cvss": {
+    "version": "3.1",
+    "score": 5.3,
+    "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:L/I:N/A:H",
+    "severity": "MEDIUM",
+    "source": "nvd@nist.gov",
+    "type": "Primary"
+   },
+   "cpes": [
+    {
+     "vendor": "redhat",
+     "product": "hardened_images",
+     "version": "-"
+    },
+    {
+     "vendor": "redhat",
+     "product": "openshift_container_platform",
+     "version": "*",
+     "versionStartIncluding": "4.0",
+     "versionEndIncluding": "4.22.1"
+    },
+    {
+     "vendor": "redhat",
+     "product": "enterprise_linux",
+     "version": "7.0"
+    },
+    {
+     "vendor": "redhat",
+     "product": "enterprise_linux",
+     "version": "8.0"
+    },
+    {
+     "vendor": "redhat",
+     "product": "enterprise_linux",
+     "version": "9.0"
+    },
+    {
+     "vendor": "redhat",
+     "product": "enterprise_linux",
+     "version": "10.0"
+    },
+    {
+     "vendor": "kernel",
+     "product": "util-linux",
+     "version": "*",
+     "versionEndExcluding": "2.42.2"
+    }
+   ],
+   "cwe": [
+    "CWE-416"
+   ]
+  },
+  "CVE-2026-123158": {
+   "cve_id": "CVE-2026-123158",
+   "description": "sshd in OpenSSH before 10.6p2 on Linux, when musl libc is used without PAM, lacks a workaround for a password authentication bypass (related to misinterpretation of whether a string is intended to be a password hash). For some configurations of accounts, any password between 256 and 1024 characters succeeds. An example of a platform using musl libc without PAM is Alpine Linux.",
+   "status": "Analyzed",
+   "published": "2026-11-05T16:17:47.110",
+   "modified": "2026-11-10T13:48:52.110",
+   "cvss": {
+    "version": "3.1",
+    "score": 8.1,
+    "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "severity": "HIGH",
+    "source": "cve@mitre.org",
+    "type": "Secondary"
+   },
+   "cpes": [
+    {
+     "vendor": "openbsd",
+     "product": "openssh",
+     "version": "*",
+     "versionEndExcluding": "10.6"
+    },
+    {
+     "vendor": "openbsd",
+     "product": "openssh",
+     "version": "10.6"
+    },
+    {
+     "vendor": "openbsd",
+     "product": "openssh",
+     "version": "10.6"
+    }
+   ],
+   "cwe": [
+    "CWE-394"
+   ]
+  },
+  "CVE-2025-4598": {
+   "cve_id": "CVE-2025-4598",
+   "description": "A vulnerability was found in systemd-coredump. This flaw allows an attacker to force a SUID process to crash and replace it with a non-SUID binary to access the original's privileged process coredump, allowing the attacker to read sensitive data, such as /etc/shadow content, loaded by the original process.\n\nA SUID binary or process has a special type of permission, which allows the process to run with the file owner's permissions, regardless of the user executing the binary. This allows the process to access more restricted data than unprivileged users or processes would be able to. An attacker can leverage this flaw by forcing a SUID process to crash and force the Linux kernel to recycle the process PID before systemd-coredump can analyze the /proc/pid/auxv file. If the attacker wins the race condition, they gain access to the original's SUID process coredump file. They can read sensitive content loaded into memory by the original binary, affecting data confidentiality.",
+   "status": "Modified",
+   "published": "2025-05-30T14:15:23.557",
+   "modified": "2026-11-24T11:17:04.197",
+   "cvss": {
+    "version": "3.1",
+    "score": 4.7,
+    "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:N",
+    "severity": "MEDIUM",
+    "source": "secalert@redhat.com",
+    "type": "Secondary"
+   },
+   "cpes": [
+    {
+     "vendor": "systemd_project",
+     "product": "systemd",
+     "version": "*",
+     "versionEndExcluding": "252.37"
+    },
+    {
+     "vendor": "systemd_project",
+     "product": "systemd",
+     "version": "*",
+     "versionStartIncluding": "253",
+     "versionEndExcluding": "253.32"
+    },
+    {
+     "vendor": "systemd_project",
+     "product": "systemd",
+     "version": "*",
+     "versionStartIncluding": "254",
+     "versionEndExcluding": "254.25"
+    },
+    {
+     "vendor": "systemd_project",
+     "product": "systemd",
+     "version": "*",
+     "versionStartIncluding": "255",
+     "versionEndExcluding": "255.19"
+    },
+    {
+     "vendor": "systemd_project",
+     "product": "systemd",
+     "version": "*",
+     "versionStartIncluding": "256",
+     "versionEndExcluding": "256.14"
+    },
+    {
+     "vendor": "systemd_project",
+     "product": "systemd",
+     "version": "*",
+     "versionStartIncluding": "257",
+     "versionEndExcluding": "257.6"
+    },
+    {
+     "vendor": "redhat",
+     "product": "openshift_container_platform",
+     "version": "4.0"
+    },
+    {
+     "vendor": "redhat",
+     "product": "enterprise_linux",
+     "version": "7.0"
+    },
+    {
+     "vendor": "redhat",
+     "product": "enterprise_linux",
+     "version": "8.0"
+    },
+    {
+     "vendor": "redhat",
+     "product": "enterprise_linux",
+     "version": "9.0"
+    },
+    {
+     "vendor": "redhat",
+     "product": "enterprise_linux",
+     "version": "10.0"
+    },
+    {
+     "vendor": "debian",
+     "product": "debian_linux",
+     "version": "11.0"
+    },
+    {
+     "vendor": "debian",
+     "product": "debian_linux",
+     "version": "12.0"
+    },
+    {
+     "vendor": "oracle",
+     "product": "linux",
+     "version": "8"
+    },
+    {
+     "vendor": "oracle",
+     "product": "linux",
+     "version": "9"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "*",
+     "versionEndExcluding": "6.16"
+    }
+   ],
+   "cwe": [
+    "CWE-364"
+   ]
+  },
+  "CVE-2026-62840": {
+   "cve_id": "CVE-2026-62840",
+   "description": "Time-of-check time-of-use (toctou) race condition in Linux Kernel allows an authorized attacker to elevate privileges locally.",
+   "status": "Analyzed",
+   "published": "2026-10-13T21:17:40.033",
+   "modified": "2026-11-25T14:34:41.690",
+   "cvss": {
+    "version": "3.1",
+    "score": 7.0,
+    "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+    "severity": "HIGH",
+    "source": "secure@microsoft.com",
+    "type": "Secondary"
+   },
+   "cpes": [
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "*",
+     "versionEndExcluding": "7.1"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "7.1"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "7.1"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "7.1"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "7.1"
+    }
+   ],
+   "cwe": [
+    "CWE-367"
+   ]
+  },
+  "CVE-2026-99679": {
+   "cve_id": "CVE-2026-99679",
+   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\nxfs: refuse a pNFS LAYOUTCOMMIT of a range without blocks\n\nA client can commit a hole in a LAYOUTCOMMIT, because nfsd does not\ncheck the extents against its layouts. xfs_iomap_write_unwritten() then\nallocates written blocks there. A large hole overruns the block\nreservation and shuts XFS down. A small one exposes stale data.\n\nRefuse such a range with -EIO, using XFS_BMAPI_CONVERT_ONLY.",
+   "status": "Received",
+   "published": "2026-11-20T06:18:02.753",
+   "modified": "2026-11-23T08:18:08.740",
+   "cvss": {
+    "version": "3.1",
+    "score": 9.4,
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:H",
+    "severity": "CRITICAL",
+    "source": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+    "type": "Secondary"
+   },
+   "cpes": [],
+   "cwe": []
+  },
+  "CVE-2026-53330": {
+   "cve_id": "CVE-2026-53330",
+   "description": "In the Linux kernel, the following vulnerability has been resolved:\n\ndrm/amd/display: Fix out-of-bounds read in dp_get_eq_aux_rd_interval()\n\n[Why & How]\nThe aux_rd_interval array in struct dc_lttpr_caps is declared with\nMAX_REPEATER_CNT - 1 (7) elements, indexed 0..6. However, the offset\nparameter passed to dp_get_eq_aux_rd_interval() can be as large as\nMAX_REPEATER_CNT (8) when a sink reports 8 LTTPR repeaters via DPCD.\nThis leads to an out-of-bounds read of aux_rd_interval[7] when offset\nis 8.\n\nFix this by growing aux_rd_interval to MAX_REPEATER_CNT elements to\naccommodate the full range of valid repeater counts defined by the DP\nspec.\n\n(cherry picked from commit a55a458a8df37a65ffda5cf721d554a8f74f6b04)",
+   "status": "Modified",
+   "published": "2026-07-01T14:16:40.893",
+   "modified": "2026-11-23T08:17:17.600",
+   "cvss": {
+    "version": "3.1",
+    "score": 7.1,
+    "vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:H",
+    "severity": "HIGH",
+    "source": "nvd@nist.gov",
+    "type": "Primary"
+   },
+   "cpes": [
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "*",
+     "versionStartIncluding": "5.6",
+     "versionEndExcluding": "6.18.36"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "*",
+     "versionStartIncluding": "6.19",
+     "versionEndExcluding": "7.0.13"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "7.1"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "7.1"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "7.1"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "7.1"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "7.1"
+    },
+    {
+     "vendor": "linux",
+     "product": "linux_kernel",
+     "version": "7.1"
+    }
+   ],
+   "cwe": [
+    "CWE-125"
+   ]
+  }
+ },
+ "kev": [
+  {
+   "cve_id": "CVE-2026-123158",
+   "vendor": "OpenBSD",
+   "product": "OpenSSH",
+   "name": "OpenBSD OpenSSH Unexpected Status Code or Return Value Vulnerability",
+   "date_added": "2026-11-09",
+   "due_date": "2026-11-12",
+   "known_ransomware": "Unknown",
+   "catalog_version": "2026.11.27"
+  }
+ ],
+ "raw": {
+  "nvd_items": [
+   {
+    "cve": {
+     "id": "CVE-2026-2297",
+     "sourceIdentifier": "cna@python.org",
+     "published": "2026-03-04T23:16:10.757",
+     "lastModified": "2026-11-24T18:18:21.813",
+     "vulnStatus": "Analyzed",
+     "cveTags": [],
+     "descriptions": [
+      {
+       "lang": "en",
+       "value": "The import hook in CPython that handles legacy *.pyc files (SourcelessFileLoader) is incorrectly handled in FileLoader (a base class) and so does not use io.open_code() to read the .pyc files. sys.audit handlers for this audit event therefore do not fire."
+      },
+      {
+       "lang": "es",
+       "value": "El gancho de importación en CPython que maneja los archivos *.pyc heredados (SourcelessFileLoader) es manejado incorrectamente en FileLoader (una clase base) y por lo tanto no usa io.open_code() para leer los archivos .pyc. Los manejadores de sys.audit para este evento de auditoría, por lo tanto, no se disparan."
+      }
+     ],
+     "affected": [
+      {
+       "source": "cna@python.org",
+       "affectedData": [
+        {
+         "vendor": "Python Software Foundation",
+         "product": "CPython",
+         "defaultStatus": "unaffected",
+         "repo": "https://github.com/python/cpython",
+         "versions": [
+          {
+           "version": "0",
+           "lessThan": "3.10.21",
+           "versionType": "python",
+           "status": "affected"
+          },
+          {
+           "version": "3.11.0",
+           "lessThan": "3.11.16",
+           "versionType": "python",
+           "status": "affected"
+          },
+          {
+           "version": "3.12.0",
+           "lessThan": "3.12.14",
+           "versionType": "python",
+           "status": "affected"
+          },
+          {
+           "version": "3.13.0",
+           "lessThan": "3.13.13",
+           "versionType": "python",
+           "status": "affected"
+          },
+          {
+           "version": "3.14.0",
+           "lessThan": "3.14.4",
+           "versionType": "python",
+           "status": "affected"
+          },
+          {
+           "version": "3.15.0a1",
+           "lessThan": "3.15.0a7",
+           "versionType": "python",
+           "status": "affected"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "metrics": {
+      "cvssMetricV40": [
+       {
+        "source": "cna@python.org",
+        "type": "Secondary",
+        "cvssData": {
+         "version": "4.0",
+         "vectorString": "CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+         "baseScore": 5.7,
+         "baseSeverity": "MEDIUM",
+         "attackVector": "LOCAL",
+         "attackComplexity": "LOW",
+         "attackRequirements": "PRESENT",
+         "privilegesRequired": "LOW",
+         "userInteraction": "NONE",
+         "vulnConfidentialityImpact": "NONE",
+         "vulnIntegrityImpact": "HIGH",
+         "vulnAvailabilityImpact": "NONE",
+         "subConfidentialityImpact": "NONE",
+         "subIntegrityImpact": "NONE",
+         "subAvailabilityImpact": "NONE",
+         "exploitMaturity": "NOT_DEFINED",
+         "confidentialityRequirement": "NOT_DEFINED",
+         "integrityRequirement": "NOT_DEFINED",
+         "availabilityRequirement": "NOT_DEFINED",
+         "modifiedAttackVector": "NOT_DEFINED",
+         "modifiedAttackComplexity": "NOT_DEFINED",
+         "modifiedAttackRequirements": "NOT_DEFINED",
+         "modifiedPrivilegesRequired": "NOT_DEFINED",
+         "modifiedUserInteraction": "NOT_DEFINED",
+         "modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+         "modifiedVulnIntegrityImpact": "NOT_DEFINED",
+         "modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+         "modifiedSubConfidentialityImpact": "NOT_DEFINED",
+         "modifiedSubIntegrityImpact": "NOT_DEFINED",
+         "modifiedSubAvailabilityImpact": "NOT_DEFINED",
+         "Safety": "NOT_DEFINED",
+         "Automatable": "NOT_DEFINED",
+         "Recovery": "NOT_DEFINED",
+         "valueDensity": "NOT_DEFINED",
+         "vulnerabilityResponseEffort": "NOT_DEFINED",
+         "providerUrgency": "NOT_DEFINED"
+        }
+       }
+      ],
+      "cvssMetricV31": [
+       {
+        "source": "nvd@nist.gov",
+        "type": "Primary",
+        "cvssData": {
+         "version": "3.1",
+         "vectorString": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:N",
+         "baseScore": 5.5,
+         "baseSeverity": "MEDIUM",
+         "attackVector": "LOCAL",
+         "attackComplexity": "LOW",
+         "privilegesRequired": "LOW",
+         "userInteraction": "NONE",
+         "scope": "UNCHANGED",
+         "confidentialityImpact": "NONE",
+         "integrityImpact": "HIGH",
+         "availabilityImpact": "NONE"
+        },
+        "exploitabilityScore": 1.8,
+        "impactScore": 3.6
+       }
+      ],
+      "ssvcV203": [
+       {
+        "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+        "ssvcData": {
+         "timestamp": "2026-03-12T14:58:41.472003Z",
+         "id": "CVE-2026-2297",
+         "options": [
+          {
+           "exploitation": "none"
+          },
+          {
+           "automatable": "no"
+          },
+          {
+           "technicalImpact": "partial"
+          }
+         ],
+         "role": "CISA Coordinator",
+         "version": "2.0.3"
+        }
+       }
+      ]
+     },
+     "weaknesses": [
+      {
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "type": "Secondary",
+       "description": [
+        {
+         "lang": "en",
+         "value": "CWE-668"
+        }
+       ]
+      }
+     ],
+     "configurations": [
+      {
+       "nodes": [
+        {
+         "operator": "OR",
+         "negate": false,
+         "cpeMatch": [
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:python:python:*:*:*:*:*:*:*:*",
+           "versionEndExcluding": "3.10.21",
+           "matchCriteriaId": "35C0374F-6CC2-4546-8933-B382CD3A9225"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:python:python:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "3.11.0",
+           "versionEndExcluding": "3.11.16",
+           "matchCriteriaId": "D409E2A6-22F1-47D5-A273-4772BF45925E"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:python:python:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "3.13.0",
+           "versionEndExcluding": "3.13.13",
+           "matchCriteriaId": "007095D5-A427-40FC-AA54-37477BCC0D06"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:python:python:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "3.14.0",
+           "versionEndExcluding": "3.14.4",
+           "matchCriteriaId": "AA3B34C3-1E02-4674-8370-0DD4D24DBE58"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:python:python:3.15.0:alpha1:*:*:*:*:*:*",
+           "matchCriteriaId": "A3327507-0B1D-4F28-A983-D07A2C8A7696"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:python:python:3.15.0:alpha2:*:*:*:*:*:*",
+           "matchCriteriaId": "C8AF17F1-A27F-4C98-BA5A-B4319710E8D1"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:python:python:3.15.0:alpha3:*:*:*:*:*:*",
+           "matchCriteriaId": "24CF56B0-2F4E-42A2-B655-F493AA0A4815"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:python:python:3.15.0:alpha4:*:*:*:*:*:*",
+           "matchCriteriaId": "7184ABBA-B100-489E-B5C1-1C9EEC0546CA"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:python:python:3.15.0:alpha5:*:*:*:*:*:*",
+           "matchCriteriaId": "B6D4181B-3E1B-499B-AAB1-50868A6A6AD3"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:python:python:3.15.0:alpha6:*:*:*:*:*:*",
+           "matchCriteriaId": "A52F6DD2-717D-4E8C-8DB7-00890BC1ABAE"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "references": [
+      {
+       "url": "https://github.com/python/cpython/commit/482d6f8bdba9da3725d272e8bb4a2d25fb6a603e",
+       "source": "cna@python.org",
+       "tags": [
+        "Patch"
+       ]
+      },
+      {
+       "url": "https://github.com/python/cpython/commit/69ddd9bb2cc4bd69b1565647c18659c6a789ccd9",
+       "source": "cna@python.org",
+       "tags": [
+        "Patch"
+       ]
+      },
+      {
+       "url": "https://github.com/python/cpython/commit/876858c9f65d9ab656c7fa639f268ce7856d89dd",
+       "source": "cna@python.org",
+       "tags": [
+        "Patch"
+       ]
+      },
+      {
+       "url": "https://github.com/python/cpython/commit/a51b1b512de1d56b3714b65628a2eae2b07e535e",
+       "source": "cna@python.org",
+       "tags": [
+        "Patch"
+       ]
+      },
+      {
+       "url": "https://github.com/python/cpython/commit/c70adad78caeeea33f92f560ecb93331ca11bf66",
+       "source": "cna@python.org",
+       "tags": [
+        "Patch"
+       ]
+      },
+      {
+       "url": "https://github.com/python/cpython/commit/e58e9802b9bec5cdbf48fc9bf1da5f4fda482e86",
+       "source": "cna@python.org",
+       "tags": [
+        "Patch"
+       ]
+      },
+      {
+       "url": "https://github.com/python/cpython/issues/145506",
+       "source": "cna@python.org",
+       "tags": [
+        "Issue Tracking",
+        "Vendor Advisory"
+       ]
+      },
+      {
+       "url": "https://github.com/python/cpython/pull/145507",
+       "source": "cna@python.org",
+       "tags": [
+        "Issue Tracking",
+        "Patch",
+        "Vendor Advisory"
+       ]
+      },
+      {
+       "url": "http://www.openwall.com/lists/oss-security/2026/03/05/6",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Mailing List",
+        "Third Party Advisory"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "cve": {
+     "id": "CVE-2026-123158",
+     "sourceIdentifier": "cve@mitre.org",
+     "published": "2026-11-05T16:17:47.110",
+     "lastModified": "2026-11-10T13:48:52.110",
+     "vulnStatus": "Analyzed",
+     "cveTags": [],
+     "descriptions": [
+      {
+       "lang": "en",
+       "value": "sshd in OpenSSH before 10.6p2 on Linux, when musl libc is used without PAM, lacks a workaround for a password authentication bypass (related to misinterpretation of whether a string is intended to be a password hash). For some configurations of accounts, any password between 256 and 1024 characters succeeds. An example of a platform using musl libc without PAM is Alpine Linux."
+      },
+      {
+       "lang": "es",
+       "value": "sshd en OpenSSH anterior a la versión 10.6p2 en Linux, cuando se utiliza musl libc sin PAM, carece de una solución alternativa para una omisión de autenticación de contraseña (relacionado con la mala interpretación de si una cadena está destinada a ser un hash de contraseña). Para algunas configuraciones de cuentas, cualquier contraseña entre 256 y 1024 caracteres tiene éxito. Un ejemplo de plataforma que utiliza musl libc sin PAM es Alpine Linux."
+      }
+     ],
+     "affected": [
+      {
+       "source": "cve@mitre.org",
+       "affectedData": [
+        {
+         "vendor": "OpenBSD",
+         "product": "OpenSSH",
+         "defaultStatus": "unaffected",
+         "platforms": [
+          "Linux"
+         ],
+         "versions": [
+          {
+           "version": "0",
+           "lessThan": "10.6p2",
+           "versionType": "custom",
+           "status": "affected"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "metrics": {
+      "cvssMetricV31": [
+       {
+        "source": "cve@mitre.org",
+        "type": "Secondary",
+        "cvssData": {
+         "version": "3.1",
+         "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+         "baseScore": 8.1,
+         "baseSeverity": "HIGH",
+         "attackVector": "NETWORK",
+         "attackComplexity": "HIGH",
+         "privilegesRequired": "NONE",
+         "userInteraction": "NONE",
+         "scope": "UNCHANGED",
+         "confidentialityImpact": "HIGH",
+         "integrityImpact": "HIGH",
+         "availabilityImpact": "HIGH"
+        },
+        "exploitabilityScore": 2.2,
+        "impactScore": 5.9
+       }
+      ],
+      "ssvcV203": [
+       {
+        "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+        "ssvcData": {
+         "timestamp": "2026-11-05T00:00:00+00:00",
+         "id": "CVE-2026-123158",
+         "options": [
+          {
+           "exploitation": "active"
+          },
+          {
+           "automatable": "no"
+          },
+          {
+           "technicalImpact": "total"
+          }
+         ],
+         "role": "CISA Coordinator",
+         "version": "2.0.3"
+        }
+       }
+      ]
+     },
+     "cisaExploitAdd": "2026-11-09",
+     "cisaActionDue": "2026-11-12",
+     "cisaRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+     "cisaVulnerabilityName": "OpenBSD OpenSSH Unexpected Status Code or Return Value Vulnerability",
+     "weaknesses": [
+      {
+       "source": "cve@mitre.org",
+       "type": "Secondary",
+       "description": [
+        {
+         "lang": "en",
+         "value": "CWE-394"
+        }
+       ]
+      }
+     ],
+     "configurations": [
+      {
+       "operator": "AND",
+       "nodes": [
+        {
+         "operator": "OR",
+         "negate": false,
+         "cpeMatch": [
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*",
+           "versionEndExcluding": "10.6",
+           "matchCriteriaId": "09209468-5A53-45C0-8698-8C668E53EBEA"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:openbsd:openssh:10.6:-:*:*:*:*:*:*",
+           "matchCriteriaId": "4C93748B-FD1E-4BD4-9D18-0D4D2BD9C518"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:openbsd:openssh:10.6:p1:*:*:*:*:*:*",
+           "matchCriteriaId": "AD8BE997-294C-4E7A-A714-6FCED9884258"
+          }
+         ]
+        },
+        {
+         "operator": "OR",
+         "negate": false,
+         "cpeMatch": [
+          {
+           "vulnerable": false,
+           "criteria": "cpe:2.3:o:alpinelinux:alpine_linux:*:*:*:*:*:*:*:*",
+           "versionEndExcluding": "3.21.10",
+           "matchCriteriaId": "70B1C408-9879-44A0-ADA0-5E0B0B3447EA"
+          },
+          {
+           "vulnerable": false,
+           "criteria": "cpe:2.3:o:alpinelinux:alpine_linux:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "3.22.0",
+           "versionEndExcluding": "3.22.8",
+           "matchCriteriaId": "D4963B56-DEDA-43CE-B636-6715C4C3C1EE"
+          },
+          {
+           "vulnerable": false,
+           "criteria": "cpe:2.3:o:alpinelinux:alpine_linux:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "3.23.0",
+           "versionEndExcluding": "3.23.8",
+           "matchCriteriaId": "3C30A060-F2D9-4A44-A839-7CE86E222A88"
+          },
+          {
+           "vulnerable": false,
+           "criteria": "cpe:2.3:o:alpinelinux:alpine_linux:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "3.24.0",
+           "versionEndExcluding": "3.24.4",
+           "matchCriteriaId": "3A5F114B-8B24-43BB-AF9C-F2AB8A12F3B0"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "references": [
+      {
+       "url": "https://github.com/leonjza/sshhole-lab",
+       "source": "cve@mitre.org",
+       "tags": [
+        "Exploit",
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://github.com/openssh/openssh-portable/commit/4353fdc43ef646c43a8dda7025cc1a898caf1482",
+       "source": "cve@mitre.org",
+       "tags": [
+        "Patch"
+       ]
+      },
+      {
+       "url": "https://github.com/predkambrij/sshhole-repro",
+       "source": "cve@mitre.org",
+       "tags": [
+        "Exploit",
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://hachyderm.io/@damienmiller/117563026759098135",
+       "source": "cve@mitre.org",
+       "tags": [
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://marc.info/?l=openssh-unix-dev&m=179388064263131&w=2",
+       "source": "cve@mitre.org",
+       "tags": [
+        "Mailing List",
+        "Vendor Advisory"
+       ]
+      },
+      {
+       "url": "https://news.ycombinator.com/item?id=50377976",
+       "source": "cve@mitre.org",
+       "tags": [
+        "Issue Tracking"
+       ]
+      },
+      {
+       "url": "https://news.ycombinator.com/item?id=50378228",
+       "source": "cve@mitre.org",
+       "tags": [
+        "Issue Tracking"
+       ]
+      },
+      {
+       "url": "https://www.openssh.org/releasenotes.html#10.6p2",
+       "source": "cve@mitre.org",
+       "tags": [
+        "Release Notes"
+       ]
+      },
+      {
+       "url": "http://www.openwall.com/lists/oss-security/2026/11/09/27",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Mailing List"
+       ]
+      },
+      {
+       "url": "https://alpinelinux.org/posts/2026-11-05-openssh-password-authentication-bypass/",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://github.com/coollabsio/coolify/discussions/12484",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://github.com/google/goonami-scanner/pull/277",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://github.com/panubo/docker-sshd/issues/93",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://news.ycombinator.com/item?id=50379704",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Issue Tracking"
+       ]
+      },
+      {
+       "url": "https://isc.sans.edu/diary.html?storyid=33498",
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "tags": [
+        "Not Applicable"
+       ]
+      },
+      {
+       "url": "https://sshhole.com",
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "tags": [
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://sshole.events.greynoise.io/",
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "tags": [
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-123158",
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "tags": [
+        "US Government Resource"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "cve": {
+     "id": "CVE-2025-4598",
+     "sourceIdentifier": "secalert@redhat.com",
+     "published": "2025-05-30T14:15:23.557",
+     "lastModified": "2026-11-24T11:17:04.197",
+     "vulnStatus": "Modified",
+     "cveTags": [],
+     "descriptions": [
+      {
+       "lang": "en",
+       "value": "A vulnerability was found in systemd-coredump. This flaw allows an attacker to force a SUID process to crash and replace it with a non-SUID binary to access the original's privileged process coredump, allowing the attacker to read sensitive data, such as /etc/shadow content, loaded by the original process.\n\nA SUID binary or process has a special type of permission, which allows the process to run with the file owner's permissions, regardless of the user executing the binary. This allows the process to access more restricted data than unprivileged users or processes would be able to. An attacker can leverage this flaw by forcing a SUID process to crash and force the Linux kernel to recycle the process PID before systemd-coredump can analyze the /proc/pid/auxv file. If the attacker wins the race condition, they gain access to the original's SUID process coredump file. They can read sensitive content loaded into memory by the original binary, affecting data confidentiality."
+      },
+      {
+       "lang": "es",
+       "value": "Se ha encontrado una vulnerabilidad en systemd-coredump. Este fallo permite a un atacante forzar un proceso SUID para que deje de funcionar y reemplazarlo con un no-SUID binario para acceder al proceso original y con privilegios coredump; lo que permite al atacante leer información sensible, como el contenido de /etc/shadow, cargado por el proceso original. Un binario SUID o proceso tiene un tipo especial de permiso que faculta al proceso a ejecutarse con los permisos del propietario del fichero, independientemente de quién sea el usuario que ejecuta el binario. Esto permite al proceso acceder a datos más restringidos que a un usuario sin privilegios o a un proceso. Un atacante puede aprovechar este fallo forzando la caída de un proceso SUID y haciendo que el kernel de Linux recicle el PID del proceso antes de que systemd-coredump pueda analizar el fichero /proc/pid/auxv. Si el atacante gana la condición de carrera, obtiene acceso al fichero coredump del proceso SUID original y puede leer contenido sensible cargado en la memoria por el binario original, lo que afecta a la confidencialidad de la información."
+      }
+     ],
+     "affected": [
+      {
+       "source": "secalert@redhat.com",
+       "affectedData": [
+        {
+         "defaultStatus": "unaffected",
+         "collectionURL": "https://github.com/systemd/systemd",
+         "packageName": "systemd-coredump",
+         "versions": [
+          {
+           "version": "0",
+           "lessThan": "252.37",
+           "versionType": "semver",
+           "status": "affected"
+          },
+          {
+           "version": "253.0",
+           "lessThan": "253.32",
+           "versionType": "semver",
+           "status": "affected"
+          },
+          {
+           "version": "254.0",
+           "lessThan": "254.25",
+           "versionType": "semver",
+           "status": "affected"
+          },
+          {
+           "version": "255.0",
+           "lessThan": "255.19",
+           "versionType": "semver",
+           "status": "affected"
+          },
+          {
+           "version": "256.0",
+           "lessThan": "256.14",
+           "versionType": "semver",
+           "status": "affected"
+          },
+          {
+           "version": "257.0",
+           "lessThan": "257.6",
+           "versionType": "semver",
+           "status": "affected"
+          }
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Enterprise Linux 10",
+         "defaultStatus": "affected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "systemd",
+         "cpes": [
+          "cpe:/o:redhat:enterprise_linux:10.2"
+         ],
+         "versions": [
+          {
+           "version": "0:257-23.el10",
+           "lessThan": "*",
+           "versionType": "rpm",
+           "status": "unaffected"
+          }
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Enterprise Linux 9",
+         "defaultStatus": "affected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "systemd",
+         "cpes": [
+          "cpe:/a:redhat:enterprise_linux:9::appstream",
+          "cpe:/o:redhat:enterprise_linux:9::baseos"
+         ],
+         "versions": [
+          {
+           "version": "0:252-55.el9_7.7",
+           "lessThan": "*",
+           "versionType": "rpm",
+           "status": "unaffected"
+          }
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Enterprise Linux 9",
+         "defaultStatus": "affected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "systemd",
+         "cpes": [
+          "cpe:/a:redhat:enterprise_linux:9::appstream",
+          "cpe:/o:redhat:enterprise_linux:9::baseos"
+         ],
+         "versions": [
+          {
+           "version": "0:252-55.el9_7.7",
+           "lessThan": "*",
+           "versionType": "rpm",
+           "status": "unaffected"
+          }
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Ceph Storage 7",
+         "defaultStatus": "affected",
+         "collectionURL": "https://catalog.redhat.com/software/containers/",
+         "packageName": "rhceph/rhceph-7-rhel9",
+         "cpes": [
+          "cpe:/a:redhat:ceph_storage:7::el9"
+         ],
+         "versions": [
+          {
+           "version": "7",
+           "lessThan": "*",
+           "versionType": "rpm",
+           "status": "unaffected"
+          }
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Ceph Storage 8",
+         "defaultStatus": "affected",
+         "collectionURL": "https://catalog.redhat.com/software/containers/",
+         "packageName": "rhceph/rhceph-8-rhel9",
+         "cpes": [
+          "cpe:/a:redhat:ceph_storage:8::el9"
+         ],
+         "versions": [
+          {
+           "version": "8",
+           "lessThan": "*",
+           "versionType": "rpm",
+           "status": "unaffected"
+          }
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Ceph Storage 8",
+         "defaultStatus": "affected",
+         "collectionURL": "https://catalog.redhat.com/software/containers/",
+         "packageName": "rhceph/rhceph-8-rhel9",
+         "cpes": [
+          "cpe:/a:redhat:ceph_storage:8::el9"
+         ],
+         "versions": [
+          {
+           "version": "1769512383",
+           "lessThan": "*",
+           "versionType": "rpm",
+           "status": "unaffected"
+          }
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Discovery 2",
+         "defaultStatus": "affected",
+         "collectionURL": "https://catalog.redhat.com/software/containers/",
+         "packageName": "discovery/discovery-server-rhel9",
+         "cpes": [
+          "cpe:/a:redhat:discovery:2::el9"
+         ],
+         "versions": [
+          {
+           "version": "1767888970",
+           "lessThan": "*",
+           "versionType": "rpm",
+           "status": "unaffected"
+          }
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Discovery 2",
+         "defaultStatus": "affected",
+         "collectionURL": "https://catalog.redhat.com/software/containers/",
+         "packageName": "discovery/discovery-ui-rhel9",
+         "cpes": [
+          "cpe:/a:redhat:discovery:2::el9"
+         ],
+         "versions": [
+          {
+           "version": "1767904573",
+           "lessThan": "*",
+           "versionType": "rpm",
+           "status": "unaffected"
+          }
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Insights proxy 1.5",
+         "defaultStatus": "affected",
+         "collectionURL": "https://catalog.redhat.com/software/containers/",
+         "packageName": "insights-proxy/insights-proxy-container-rhel9",
+         "cpes": [
+          "cpe:/a:redhat:insights_proxy:1.5::el9"
+         ],
+         "versions": [
+          {
+           "version": "1.5.9-1765201856",
+           "lessThan": "*",
+           "versionType": "rpm",
+           "status": "unaffected"
+          }
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Enterprise Linux 10",
+         "defaultStatus": "unaffected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "NetworkManager",
+         "cpes": [
+          "cpe:/o:redhat:enterprise_linux:10"
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Enterprise Linux 10",
+         "defaultStatus": "unaffected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "rpm-ostree",
+         "cpes": [
+          "cpe:/o:redhat:enterprise_linux:10"
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Enterprise Linux 7",
+         "defaultStatus": "unaffected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "NetworkManager",
+         "cpes": [
+          "cpe:/o:redhat:rhel_els:7"
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Enterprise Linux 7",
+         "defaultStatus": "affected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "systemd",
+         "cpes": [
+          "cpe:/o:redhat:rhel_els:7"
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Enterprise Linux 8",
+         "defaultStatus": "affected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "systemd",
+         "cpes": [
+          "cpe:/o:redhat:enterprise_linux:8"
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat Enterprise Linux 9",
+         "defaultStatus": "unaffected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "NetworkManager",
+         "cpes": [
+          "cpe:/o:redhat:enterprise_linux:9"
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat OpenShift Container Platform 4",
+         "defaultStatus": "unaffected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "openshift/ose-rhel-coreos-8",
+         "cpes": [
+          "cpe:/a:redhat:openshift:4"
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat OpenShift Container Platform 4",
+         "defaultStatus": "affected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "openshift/ose-rhel-coreos-9",
+         "cpes": [
+          "cpe:/a:redhat:openshift:4"
+         ]
+        },
+        {
+         "vendor": "Red Hat",
+         "product": "Red Hat OpenShift Container Platform 4",
+         "defaultStatus": "unaffected",
+         "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+         "packageName": "systemd",
+         "cpes": [
+          "cpe:/a:redhat:openshift:4"
+         ]
+        }
+       ]
+      },
+      {
+       "source": "0b142b55-0307-4c5a-b3c9-f314f3fb7c5e",
+       "affectedData": [
+        {
+         "vendor": "Siemens",
+         "product": "SIMATIC S7-1500 CPU 1518-4 PN/DP MFP",
+         "defaultStatus": "unknown",
+         "versions": [
+          {
+           "version": "V3.1.5",
+           "lessThan": "*",
+           "versionType": "custom",
+           "status": "affected"
+          }
+         ]
+        },
+        {
+         "vendor": "Siemens",
+         "product": "SIMATIC S7-1500 CPU 1518-4 PN/DP MFP",
+         "defaultStatus": "unknown",
+         "versions": [
+          {
+           "version": "V3.1.5",
+           "lessThan": "*",
+           "versionType": "custom",
+           "status": "affected"
+          }
+         ]
+        },
+        {
+         "vendor": "Siemens",
+         "product": "SIMATIC S7-1500 CPU 1518F-4 PN/DP MFP",
+         "defaultStatus": "unknown",
+         "versions": [
+          {
+           "version": "V3.1.5",
+           "lessThan": "*",
+           "versionType": "custom",
+           "status": "affected"
+          }
+         ]
+        },
+        {
+         "vendor": "Siemens",
+         "product": "SIMATIC S7-1500 CPU 1518F-4 PN/DP MFP",
+         "defaultStatus": "unknown",
+         "versions": [
+          {
+           "version": "V3.1.5",
+           "lessThan": "*",
+           "versionType": "custom",
+           "status": "affected"
+          }
+         ]
+        },
+        {
+         "vendor": "Siemens",
+         "product": "SIPLUS S7-1500 CPU 1518-4 PN/DP MFP",
+         "defaultStatus": "unknown",
+         "versions": [
+          {
+           "version": "V3.1.5",
+           "lessThan": "*",
+           "versionType": "custom",
+           "status": "affected"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "metrics": {
+      "cvssMetricV31": [
+       {
+        "source": "secalert@redhat.com",
+        "type": "Secondary",
+        "cvssData": {
+         "version": "3.1",
+         "vectorString": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:N",
+         "baseScore": 4.7,
+         "baseSeverity": "MEDIUM",
+         "attackVector": "LOCAL",
+         "attackComplexity": "HIGH",
+         "privilegesRequired": "LOW",
+         "userInteraction": "NONE",
+         "scope": "UNCHANGED",
+         "confidentialityImpact": "HIGH",
+         "integrityImpact": "NONE",
+         "availabilityImpact": "NONE"
+        },
+        "exploitabilityScore": 1.0,
+        "impactScore": 3.6
+       }
+      ],
+      "ssvcV203": [
+       {
+        "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+        "ssvcData": {
+         "timestamp": "2025-05-30T13:43:28.420360Z",
+         "id": "CVE-2025-4598",
+         "options": [
+          {
+           "exploitation": "poc"
+          },
+          {
+           "automatable": "no"
+          },
+          {
+           "technicalImpact": "partial"
+          }
+         ],
+         "role": "CISA Coordinator",
+         "version": "2.0.3"
+        }
+       }
+      ]
+     },
+     "weaknesses": [
+      {
+       "source": "secalert@redhat.com",
+       "type": "Secondary",
+       "description": [
+        {
+         "lang": "en",
+         "value": "CWE-364"
+        }
+       ]
+      }
+     ],
+     "configurations": [
+      {
+       "nodes": [
+        {
+         "operator": "OR",
+         "negate": false,
+         "cpeMatch": [
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:systemd_project:systemd:*:*:*:*:*:*:*:*",
+           "versionEndExcluding": "252.37",
+           "matchCriteriaId": "98671AC8-0605-4881-ADCC-2E10DE1AE90F"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:systemd_project:systemd:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "253",
+           "versionEndExcluding": "253.32",
+           "matchCriteriaId": "0E7F2C6F-96E2-4891-87CB-6077FC9605ED"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:systemd_project:systemd:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "254",
+           "versionEndExcluding": "254.25",
+           "matchCriteriaId": "C81ED4A1-39A0-4001-BB70-41F3D0CB127B"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:systemd_project:systemd:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "255",
+           "versionEndExcluding": "255.19",
+           "matchCriteriaId": "B946E172-E883-483C-8679-090E08FF83A8"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:systemd_project:systemd:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "256",
+           "versionEndExcluding": "256.14",
+           "matchCriteriaId": "99646749-054D-4901-98D4-E2BFA9C2A650"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:systemd_project:systemd:*:*:*:*:*:*:*:*",
+           "versionStartIncluding": "257",
+           "versionEndExcluding": "257.6",
+           "matchCriteriaId": "C60BC789-E25D-4726-BCD0-6F28BC69579A"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "nodes": [
+        {
+         "operator": "OR",
+         "negate": false,
+         "cpeMatch": [
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:a:redhat:openshift_container_platform:4.0:*:*:*:*:*:*:*",
+           "matchCriteriaId": "932D137F-528B-4526-9A89-CD59FA1AB0FE"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:o:redhat:enterprise_linux:7.0:*:*:*:*:*:*:*",
+           "matchCriteriaId": "142AD0DD-4CF3-4D74-9442-459CE3347E3A"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:o:redhat:enterprise_linux:8.0:*:*:*:*:*:*:*",
+           "matchCriteriaId": "F4CFF558-3C47-480D-A2F0-BABF26042943"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:o:redhat:enterprise_linux:9.0:*:*:*:*:*:*:*",
+           "matchCriteriaId": "7F6FB57C-2BC7-487C-96DD-132683AEB35D"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:o:redhat:enterprise_linux:10.0:*:*:*:*:*:*:*",
+           "matchCriteriaId": "D65C2163-CFC2-4ABB-8F4E-CB09CEBD006C"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "nodes": [
+        {
+         "operator": "OR",
+         "negate": false,
+         "cpeMatch": [
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:o:debian:debian_linux:11.0:*:*:*:*:*:*:*",
+           "matchCriteriaId": "FA6FEEC2-9F11-4643-8827-749718254FED"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:o:debian:debian_linux:12.0:*:*:*:*:*:*:*",
+           "matchCriteriaId": "46D69DCC-AE4D-4EA5-861C-D60951444C6C"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "nodes": [
+        {
+         "operator": "OR",
+         "negate": false,
+         "cpeMatch": [
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:o:oracle:linux:8:-:*:*:*:*:*:*",
+           "matchCriteriaId": "CA9021D6-6027-42E9-A12D-7EA32C5C63F1"
+          },
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:o:oracle:linux:9:-:*:*:*:*:*:*",
+           "matchCriteriaId": "9E6116DA-D643-4C6D-8B90-0A41125F1EF0"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "nodes": [
+        {
+         "operator": "OR",
+         "negate": false,
+         "cpeMatch": [
+          {
+           "vulnerable": true,
+           "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+           "versionEndExcluding": "6.16",
+           "matchCriteriaId": "FAB7877E-481F-42D2-9C30-AB2522E8F55C"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "references": [
+      {
+       "url": "https://access.redhat.com/errata/RHSA-2025:22660",
+       "source": "secalert@redhat.com"
+      },
+      {
+       "url": "https://access.redhat.com/errata/RHSA-2025:22868",
+       "source": "secalert@redhat.com"
+      },
+      {
+       "url": "https://access.redhat.com/errata/RHSA-2025:23227",
+       "source": "secalert@redhat.com"
+      },
+      {
+       "url": "https://access.redhat.com/errata/RHSA-2025:23234",
+       "source": "secalert@redhat.com"
+      },
+      {
+       "url": "https://access.redhat.com/errata/RHSA-2026:0414",
+       "source": "secalert@redhat.com"
+      },
+      {
+       "url": "https://access.redhat.com/errata/RHSA-2026:1652",
+       "source": "secalert@redhat.com"
+      },
+      {
+       "url": "https://access.redhat.com/errata/RHSA-2026:18153",
+       "source": "secalert@redhat.com"
+      },
+      {
+       "url": "https://access.redhat.com/security/cve/CVE-2025-4598",
+       "source": "secalert@redhat.com",
+       "tags": [
+        "Vendor Advisory"
+       ]
+      },
+      {
+       "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2369242",
+       "source": "secalert@redhat.com",
+       "tags": [
+        "Issue Tracking"
+       ]
+      },
+      {
+       "url": "https://www.openwall.com/lists/oss-security/2025/05/29/3",
+       "source": "secalert@redhat.com",
+       "tags": [
+        "Mailing List"
+       ]
+      },
+      {
+       "url": "http://seclists.org/fulldisclosure/2025/Jun/9",
+       "source": "af854a3a-2127-422b-91ae-364da2661108"
+      },
+      {
+       "url": "http://www.openwall.com/lists/oss-security/2025/06/05/1",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Mailing List"
+       ]
+      },
+      {
+       "url": "http://www.openwall.com/lists/oss-security/2025/06/05/3",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Mailing List"
+       ]
+      },
+      {
+       "url": "http://www.openwall.com/lists/oss-security/2025/08/18/3",
+       "source": "af854a3a-2127-422b-91ae-364da2661108"
+      },
+      {
+       "url": "https://blogs.oracle.com/linux/post/analysis-of-cve-2025-4598",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Exploit",
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://ciq.com/blog/the-real-danger-of-systemd-coredump-cve-2025-4598/",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Exploit",
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://lists.debian.org/debian-lts-announce/2025/07/msg00022.html",
+       "source": "af854a3a-2127-422b-91ae-364da2661108"
+      },
+      {
+       "url": "https://www.openwall.com/lists/oss-security/2025/08/18/3",
+       "source": "af854a3a-2127-422b-91ae-364da2661108",
+       "tags": [
+        "Mailing List",
+        "Third Party Advisory"
+       ]
+      },
+      {
+       "url": "https://cert-portal.siemens.com/productcert/html/ssa-082556.html",
+       "source": "0b142b55-0307-4c5a-b3c9-f314f3fb7c5e"
+      }
+     ]
+    }
+   }
+  ],
+  "osv_records": [
+   {
+    "id": "DEBIAN-CVE-2026-2297",
+    "details": "The import hook in CPython that handles legacy *.pyc files (SourcelessFileLoader) is incorrectly handled in FileLoader (a base class) and so does not use io.open_code() to read the .pyc files. sys.audit handlers for this audit event therefore do not fire.",
+    "modified": "2026-11-25T10:00:33.975691313Z",
+    "published": "2026-03-04T23:16:10.757Z",
+    "upstream": [
+     "CVE-2026-2297"
+    ],
+    "references": [
+     {
+      "type": "ADVISORY",
+      "url": "https://security-tracker.debian.org/tracker/CVE-2026-2297"
+     }
+    ],
+    "affected": [
+     {
+      "package": {
+       "name": "pypy3",
+       "ecosystem": "Debian:12",
+       "purl": "pkg:deb/debian/pypy3?arch=source&distro=bookworm"
+      },
+      "ranges": [
+       {
+        "type": "ECOSYSTEM",
+        "events": [
+         {
+          "introduced": "0"
+         }
+        ]
+       }
+      ],
+      "versions": [
+       "7.3.11+dfsg-2",
+       "7.3.11+dfsg-2+deb12u1",
+       "7.3.11+dfsg-2+deb12u2",
+       "7.3.11+dfsg-2+deb12u3",
+       "7.3.12+dfsg-1",
+       "7.3.12~rc1+dfsg-1",
+       "7.3.12~rc2+dfsg-1",
+       "7.3.13+dfsg-1",
+       "7.3.14+dfsg-1",
+       "7.3.15+dfsg-1",
+       "7.3.16+dfsg-1",
+       "7.3.16+dfsg-2",
+       "7.3.17+dfsg-1",
+       "7.3.17+dfsg-2",
+       "7.3.17+dfsg-3",
+       "7.3.18+dfsg-1",
+       "7.3.18+dfsg-2",
+       "7.3.19+dfsg-1",
+       "7.3.19+dfsg-2",
+       "7.3.20+dfsg-1",
+       "7.3.20+dfsg-2",
+       "7.3.20+dfsg-3",
+       "7.3.20+dfsg-4",
+       "7.3.21+dfsg-1",
+       "7.3.21+dfsg-2",
+       "7.3.21+dfsg-3",
+       "7.3.21+dfsg-4",
+       "7.3.22+dfsg-1",
+       "7.3.23+dfsg-1",
+       "7.3.23+dfsg-2",
+       "8.0.0+dfsg-1",
+       "8.0.1+dfsg-1"
+      ],
+      "ecosystem_specific": {
+       "urgency": "not yet assigned"
+      },
+      "database_specific": {
+       "source": "https://storage.googleapis.com/debian-osv/debian-cve-osv/DEBIAN-CVE-2026-2297.json"
+      }
+     },
+     {
+      "package": {
+       "name": "pypy3",
+       "ecosystem": "Debian:13",
+       "purl": "pkg:deb/debian/pypy3?arch=source&distro=trixie"
+      },
+      "ranges": [
+       {
+        "type": "ECOSYSTEM",
+        "events": [
+         {
+          "introduced": "0"
+         }
+        ]
+       }
+      ],
+      "versions": [
+       "7.3.19+dfsg-2",
+       "7.3.20+dfsg-1",
+       "7.3.20+dfsg-2",
+       "7.3.20+dfsg-3",
+       "7.3.20+dfsg-4",
+       "7.3.21+dfsg-1",
+       "7.3.21+dfsg-2",
+       "7.3.21+dfsg-3",
+       "7.3.21+dfsg-4",
+       "7.3.22+dfsg-1",
+       "7.3.23+dfsg-1",
+       "7.3.23+dfsg-2",
+       "8.0.0+dfsg-1",
+       "8.0.1+dfsg-1"
+      ],
+      "ecosystem_specific": {
+       "urgency": "not yet assigned"
+      },
+      "database_specific": {
+       "source": "https://storage.googleapis.com/debian-osv/debian-cve-osv/DEBIAN-CVE-2026-2297.json"
+      }
+     },
+     {
+      "package": {
+       "name": "pypy3",
+       "ecosystem": "Debian:14",
+       "purl": "pkg:deb/debian/pypy3?arch=source&distro=forky"
+      },
+      "ranges": [
+       {
+        "type": "ECOSYSTEM",
+        "events": [
+         {
+          "introduced": "0"
+         },
+         {
+          "fixed": "7.3.22+dfsg-1"
+         }
+        ]
+       }
+      ],
+      "versions": [
+       "7.3.19+dfsg-2",
+       "7.3.20+dfsg-1",
+       "7.3.20+dfsg-2",
+       "7.3.20+dfsg-3",
+       "7.3.20+dfsg-4",
+       "7.3.21+dfsg-1",
+       "7.3.21+dfsg-2",
+       "7.3.21+dfsg-3",
+       "7.3.21+dfsg-4"
+      ],
+      "ecosystem_specific": {
+       "urgency": "not yet assigned"
+      },
+      "database_specific": {
+       "source": "https://storage.googleapis.com/debian-osv/debian-cve-osv/DEBIAN-CVE-2026-2297.json"
+      }
+     },
+     {
+      "package": {
+       "name": "python3.11",
+       "ecosystem": "Debian:12",
+       "purl": "pkg:deb/debian/python3.11?arch=source&distro=bookworm"
+      },
+      "ranges": [
+       {
+        "type": "ECOSYSTEM",
+        "events": [
+         {
+          "introduced": "0"
+         },
+         {
+          "fixed": "3.11.2-6+deb12u8"
+         }
+        ]
+       }
+      ],
+      "versions": [
+       "3.11.2-6",
+       "3.11.2-6+deb12u1",
+       "3.11.2-6+deb12u2",
+       "3.11.2-6+deb12u3",
+       "3.11.2-6+deb12u4",
+       "3.11.2-6+deb12u5",
+       "3.11.2-6+deb12u6",
+       "3.11.2-6+deb12u7"
+      ],
+      "ecosystem_specific": {
+       "urgency": "not yet assigned"
+      },
+      "database_specific": {
+       "source": "https://storage.googleapis.com/debian-osv/debian-cve-osv/DEBIAN-CVE-2026-2297.json"
+      }
+     },
+     {
+      "package": {
+       "name": "python3.13",
+       "ecosystem": "Debian:13",
+       "purl": "pkg:deb/debian/python3.13?arch=source&distro=trixie"
+      },
+      "ranges": [
+       {
+        "type": "ECOSYSTEM",
+        "events": [
+         {
+          "introduced": "0"
+         },
+         {
+          "fixed": "3.13.5-2+deb13u1"
+         }
+        ]
+       }
+      ],
+      "versions": [
+       "3.13.5-2"
+      ],
+      "ecosystem_specific": {
+       "urgency": "not yet assigned"
+      },
+      "database_specific": {
+       "source": "https://storage.googleapis.com/debian-osv/debian-cve-osv/DEBIAN-CVE-2026-2297.json"
+      }
+     },
+     {
+      "package": {
+       "name": "python3.14",
+       "ecosystem": "Debian:14",
+       "purl": "pkg:deb/debian/python3.14?arch=source&distro=forky"
+      },
+      "ranges": [
+       {
+        "type": "ECOSYSTEM",
+        "events": [
+         {
+          "introduced": "0"
+         },
+         {
+          "fixed": "3.14.3-4"
+         }
+        ]
+       }
+      ],
+      "versions": [
+       "3.14.0-1",
+       "3.14.0-2",
+       "3.14.0-3",
+       "3.14.0-4",
+       "3.14.0-5",
+       "3.14.0~a7-1",
+       "3.14.0~b1-1",
+       "3.14.0~b2-1",
+       "3.14.0~b3-1",
+       "3.14.0~b4-1",
+       "3.14.0~rc1-1",
+       "3.14.0~rc2-1",
+       "3.14.0~rc3-1",
+       "3.14.2-1",
+       "3.14.3-1",
+       "3.14.3-2",
+       "3.14.3-3"
+      ],
+      "ecosystem_specific": {
+       "urgency": "not yet assigned"
+      },
+      "database_specific": {
+       "source": "https://storage.googleapis.com/debian-osv/debian-cve-osv/DEBIAN-CVE-2026-2297.json"
+      }
+     }
+    ],
+    "schema_version": "1.9.2",
+    "severity": [
+     {
+      "type": "CVSS_V3",
+      "score": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:N"
+     }
+    ]
+   },
+   {
+    "id": "DEBIAN-CVE-2026-123158",
+    "details": "sshd in OpenSSH before 10.6p2 on Linux, when musl libc is used without PAM, lacks a workaround for a password authentication bypass (related to misinterpretation of whether a string is intended to be a password hash). For some configurations of accounts, any password between 256 and 1024 characters succeeds. An example of a platform using musl libc without PAM is Alpine Linux.",
+    "modified": "2026-11-11T09:47:33.297718898Z",
+    "published": "2026-11-05T16:17:47.110Z",
+    "upstream": [
+     "CVE-2026-123158"
+    ],
+    "references": [
+     {
+      "type": "ADVISORY",
+      "url": "https://security-tracker.debian.org/tracker/CVE-2026-123158"
+     }
+    ],
+    "affected": [
+     {
+      "package": {
+       "name": "openssh",
+       "ecosystem": "Debian:12",
+       "purl": "pkg:deb/debian/openssh?arch=source&distro=bookworm"
+      },
+      "ranges": [
+       {
+        "type": "ECOSYSTEM",
+        "events": [
+         {
+          "introduced": "0"
+         }
+        ]
+       }
+      ],
+      "versions": [
+       "1:10.0p1-1",
+       "1:10.0p1-2",
+       "1:10.0p1-3",
+       "1:10.0p1-4",
+       "1:10.0p1-5",
+       "1:10.0p1-5~bpo12+2",
+       "1:10.0p1-6",
+       "1:10.0p1-7",
+       "1:10.0p1-7~bpo12+1",
+       "1:10.0p1-8",
+       "1:10.1p1-1",
+       "1:10.1p1-2",
+       "1:10.2p1-1",
+       "1:10.2p1-2",
+       "1:10.2p1-2~bpo13+1",
+       "1:10.2p1-3",
+       "1:10.2p1-4",
+       "1:10.2p1-5",
+       "1:10.2p1-6",
+       "1:10.2p1-6~bpo13+1",
+       "1:10.3p1-1",
+       "1:10.3p1-1~bpo13+1",
+       "1:10.3p1-2",
+       "1:10.3p1-3",
+       "1:10.3p1-4",
+       "1:10.3p1-5",
+       "1:10.3p1-7",
+       "1:10.3p1-8",
+       "1:10.3p1-9",
+       "1:10.4p1-1",
+       "1:10.4p1-2",
+       "1:10.4p1-3",
+       "1:10.4p1-4",
+       "1:10.4p1-5",
+       "1:10.5p1-1",
+       "1:10.6p1-1",
+       "1:10.6p2-1",
+       "1:9.2p1-2",
+       "1:9.2p1-2+deb12u1",
+       "1:9.2p1-2+deb12u10",
+       "1:9.2p1-2+deb12u2",
+       "1:9.2p1-2+deb12u3",
+       "1:9.2p1-2+deb12u4",
+       "1:9.2p1-2+deb12u5",
+       "1:9.2p1-2+deb12u6",
+       "1:9.2p1-2+deb12u7",
+       "1:9.2p1-2+deb12u8",
+       "1:9.2p1-2+deb12u9",
+       "1:9.3p1-1",
+       "1:9.3p1-1+loong64",
+       "1:9.3p2-1",
+       "1:9.4p1-1",
+       "1:9.5p1-1",
+       "1:9.5p1-2",
+       "1:9.6p1-1",
+       "1:9.6p1-2",
+       "1:9.6p1-3",
+       "1:9.6p1-4",
+       "1:9.6p1-5",
+       "1:9.7p1-1",
+       "1:9.7p1-2",
+       "1:9.7p1-3",
+       "1:9.7p1-3+hurd.1",
+       "1:9.7p1-4",
+       "1:9.7p1-5",
+       "1:9.7p1-6",
+       "1:9.7p1-7",
+       "1:9.8p1-1",
+       "1:9.8p1-2",
+       "1:9.8p1-3",
+       "1:9.8p1-4",
+       "1:9.8p1-7",
+       "1:9.8p1-8",
+       "1:9.9p1-1",
+       "1:9.9p1-2",
+       "1:9.9p1-3",
+       "1:9.9p1-3+hurd.1",
+       "1:9.9p2-1",
+       "1:9.9p2-2"
+      ],
+      "ecosystem_specific": {
+       "urgency": "unimportant"
+      },
+      "database_specific": {
+       "source": "https://storage.googleapis.com/debian-osv/debian-cve-osv/DEBIAN-CVE-2026-123158.json"
+      }
+     },
+     {
+      "package": {
+       "name": "openssh",
+       "ecosystem": "Debian:13",
+       "purl": "pkg:deb/debian/openssh?arch=source&distro=trixie"
+      },
+      "ranges": [
+       {
+        "type": "ECOSYSTEM",
+        "events": [
+         {
+          "introduced": "0"
+         }
+        ]
+       }
+      ],
+      "versions": [
+       "1:10.0p1-7",
+       "1:10.0p1-7+deb13u1",
+       "1:10.0p1-7+deb13u2",
+       "1:10.0p1-7+deb13u3",
+       "1:10.0p1-7+deb13u4",
+       "1:10.0p1-8",
+       "1:10.1p1-1",
+       "1:10.1p1-2",
+       "1:10.2p1-1",
+       "1:10.2p1-2",
+       "1:10.2p1-2~bpo13+1",
+       "1:10.2p1-3",
+       "1:10.2p1-4",
+       "1:10.2p1-5",
+       "1:10.2p1-6",
+       "1:10.2p1-6~bpo13+1",
+       "1:10.3p1-1",
+       "1:10.3p1-1~bpo13+1",
+       "1:10.3p1-2",
+       "1:10.3p1-3",
+       "1:10.3p1-4",
+       "1:10.3p1-5",
+       "1:10.3p1-7",
+       "1:10.3p1-8",
+       "1:10.3p1-9",
+       "1:10.4p1-1",
+       "1:10.4p1-2",
+       "1:10.4p1-3",
+       "1:10.4p1-4",
+       "1:10.4p1-5",
+       "1:10.5p1-1",
+       "1:10.6p1-1",
+       "1:10.6p2-1"
+      ],
+      "ecosystem_specific": {
+       "urgency": "unimportant"
+      },
+      "database_specific": {
+       "source": "https://storage.googleapis.com/debian-osv/debian-cve-osv/DEBIAN-CVE-2026-123158.json"
+      }
+     },
+     {
+      "package": {
+       "name": "openssh",
+       "ecosystem": "Debian:14",
+       "purl": "pkg:deb/debian/openssh?arch=source&distro=forky"
+      },
+      "ranges": [
+       {
+        "type": "ECOSYSTEM",
+        "events": [
+         {
+          "introduced": "0"
+         },
+         {
+          "fixed": "1:10.6p2-1"
+         }
+        ]
+       }
+      ],
+      "versions": [
+       "1:10.0p1-7",
+       "1:10.0p1-8",
+       "1:10.1p1-1",
+       "1:10.1p1-2",
+       "1:10.2p1-1",
+       "1:10.2p1-2",
+       "1:10.2p1-2~bpo13+1",
+       "1:10.2p1-3",
+       "1:10.2p1-4",
+       "1:10.2p1-5",
+       "1:10.2p1-6",
+       "1:10.2p1-6~bpo13+1",
+       "1:10.3p1-1",
+       "1:10.3p1-1~bpo13+1",
+       "1:10.3p1-2",
+       "1:10.3p1-3",
+       "1:10.3p1-4",
+       "1:10.3p1-5",
+       "1:10.3p1-7",
+       "1:10.3p1-8",
+       "1:10.3p1-9",
+       "1:10.4p1-1",
+       "1:10.4p1-2",
+       "1:10.4p1-3",
+       "1:10.4p1-4",
+       "1:10.4p1-5",
+       "1:10.5p1-1",
+       "1:10.6p1-1"
+      ],
+      "ecosystem_specific": {
+       "urgency": "unimportant"
+      },
+      "database_specific": {
+       "source": "https://storage.googleapis.com/debian-osv/debian-cve-osv/DEBIAN-CVE-2026-123158.json"
+      }
+     },
+     {
+      "package": {
+       "name": "openssh-gssapi",
+       "ecosystem": "Debian:14",
+       "purl": "pkg:deb/debian/openssh-gssapi?arch=source&distro=forky"
+      },
+      "ranges": [
+       {
+        "type": "ECOSYSTEM",
+        "events": [
+         {
+          "introduced": "0"
+         },
+         {
+          "fixed": "1:10.6p2-1"
+         }
+        ]
+       }
+      ],
+      "versions": [
+       "1:10.4p1-5",
+       "1:10.5p1-1",
+       "1:10.6p1-1"
+      ],
+      "ecosystem_specific": {
+       "urgency": "unimportant"
+      },
+      "database_specific": {
+       "source": "https://storage.googleapis.com/debian-osv/debian-cve-osv/DEBIAN-CVE-2026-123158.json"
+      }
+     }
+    ],
+    "schema_version": "1.9.2",
+    "severity": [
+     {
+      "type": "CVSS_V3",
+      "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"
+     }
+    ]
+   },
+   {
+    "id": "DSA-5724-1",
+    "summary": "openssh - security update",
+    "modified": "2026-11-20T01:19:09.995860129Z",
+    "published": "2024-07-01T00:00:00Z",
+    "upstream": [
+     "CVE-2024-6387",
+     "DEBIAN-CVE-2024-6387"
+    ],
+    "affected": [
+     {
+      "package": {
+       "name": "openssh",
+       "ecosystem": "Debian:12",
+       "purl": "pkg:deb/debian/openssh?arch=source&distro=bookworm"
+      },
+      "ranges": [
+       {
+        "type": "ECOSYSTEM",
+        "events": [
+         {
+          "introduced": "0"
+         },
+         {
+          "fixed": "1:9.2p1-2+deb12u3"
+         }
+        ]
+       }
+      ],
+      "versions": [
+       "1:9.2p1-2",
+       "1:9.2p1-2+deb12u1",
+       "1:9.2p1-2+deb12u2"
+      ],
+      "database_specific": {
+       "source": "https://storage.googleapis.com/debian-osv/dsa-osv/DSA-5724-1.json"
+      }
+     }
+    ],
+    "schema_version": "1.9.2"
+   }
+  ]
+ }
+}

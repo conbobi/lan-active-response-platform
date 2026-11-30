@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for pending LARP UFW transactions
+
+[Timer]
+OnBootSec=2s
+OnUnitInactiveSec=1s
+AccuracySec=100ms
+Unit=larp-firewall-rollback.service
+
+[Install]
+WantedBy=timers.target

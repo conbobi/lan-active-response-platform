@@ -1,0 +1,54 @@
+# Python virtual environment
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables / secrets
+.env
+.env.*
+!.env.example
+
+# SQLite database
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python testing / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build
+build/
+dist/
+*.egg-info/
+models/foundation-sec-8b-reasoning-q4_k_m.gguf
+models/Foundation-Sec-8B-Reasoning.Q5_K_M.gguf
+models/Modelfile
+models/Modelfile.harvest-q5
+models/Foundation-Sec-8B-Reasoning.Q6_K.gguf
+models/Modelfile.q6
+models/Modelfile.q5
+antigravity_history.txt
+models/Modelfile.soc-q5
+Modelfile.harvest-q5
+Modelfile.soc-q5
+
+# Knowledge base raw downloads (rebuild with manager/scripts/sync_knowledge.py)
+manager/knowledge/sources/raw/

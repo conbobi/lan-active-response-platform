@@ -1,0 +1,8345 @@
+{
+ "status": "SUCCESS",
+ "stats": {
+  "agents": 1,
+  "unsupported_agents": [],
+  "new": 922,
+  "updated": 0,
+  "unchanged": 0,
+  "resolved": 0,
+  "new_alerts": 1,
+  "baseline": 921,
+  "nvd_lookups_used": 3,
+  "http_requests": 591,
+  "retention": {
+   "sync_runs": 0,
+   "resolved_findings": 0,
+   "audit_logs": 0
+  }
+ },
+ "sources": {
+  "CISA_KEV": {
+   "status": "OK",
+   "catalog_version": "2026.11.27",
+   "entries": 1808
+  },
+  "NVD": {
+   "status": "OK",
+   "window_start": "2026-11-28T02:09:00.774798+00:00",
+   "window_end": "2026-11-29T02:09:00.774798+00:00",
+   "records": 198,
+   "pages": 1,
+   "truncated": false,
+   "rejected": 0
+  },
+  "OSV": {
+   "status": "OK",
+   "queries": 6,
+   "records": 585,
+   "fetched": 585,
+   "reused_from_cache": 0,
+   "failed": 0
+  }
+ },
+ "errors": [],
+ "findings": [
+  {
+   "cve": "CVE-2025-12781",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2025-15366",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2025-15367",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-103995",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-114583",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-115559",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-115791",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-116566",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-12345",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-124249",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-15308",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-15310",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-15806",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-16052",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-17084",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-18503",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-19445",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-19552",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-19553",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-19672",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-7210",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-82049",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-87910",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-106552",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-106553",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-106555",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-106582",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-106583",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-106585",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-106586",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-106587",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-55654",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-59995",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-59996",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-59997",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-59998",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-59999",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-60000",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-60001",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-60002",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-73281",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-73282",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-73283",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2013-7445",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2018-12928",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-15213",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-16089",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-19449",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-19814",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-20794",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2020-0347",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2020-14304",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2020-36694",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2021-3847",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2021-3864",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2023-31082",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2023-3397",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2023-37454",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2023-6238",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2023-6240",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2024-21803",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2024-2193",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2024-21963",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2024-24864",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2024-25740",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2024-56709",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2024-58015",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-21752",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-21949",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-37880",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-38036",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-38311",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-39762",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-39822",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-40025",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-40146",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-40217",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-40247",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-68304",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-68751",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-71117",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-71188",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-71202",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-71302",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2025-71315",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-0004",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-23102",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-23152",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-23265",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-23348",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-31435",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-31536",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-31537",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-31568",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-31591",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-31692",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-31777",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-43029",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-43115",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-43301",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-43326",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-43416",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-46017",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-46096",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-46147",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-46153",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-46279",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-46314",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-46317",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-52953",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-52994",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-53106",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-53107",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-53246",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-63805",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-63819",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-63858",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-63941",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-64066",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-64067",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-64078",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-64160",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-64212",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-64255",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-64520",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-68086",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-68382",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-72042",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-72355",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-72365",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-72454",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-74314",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-74324",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-74337",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-74342",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-74354",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-74560",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-74638",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-80579",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-80580",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-80670",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-80721",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-80785",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-80872",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-80899",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-89610",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-89611",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-89632",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-89637",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-89639",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-89675",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-89722",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-89826",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-89862",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-89935",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-90040",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-90098",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-90211",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-90237",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-90261",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-90306",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-90315",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-90317",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-90379",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-90401",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-92493",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-92500",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-92518",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-93044",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-93047",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-93099",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-93135",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-93154",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-93237",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-93270",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-93276",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-97499",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-97526",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-97563",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-97565",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98087",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98115",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98118",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98119",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98125",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98162",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98273",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98277",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98279",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98284",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98285",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98286",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98288",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98289",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98292",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98294",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98296",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98304",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98313",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98317",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98321",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98330",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98332",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98333",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98338",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98341",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98353",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98355",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98364",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98376",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98389",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98393",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98420",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98424",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98427",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98431",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98436",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98444",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98471",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98551",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98556",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98558",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98570",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98589",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98598",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98599",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98616",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98628",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98652",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98740",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98747",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98789",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98795",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98799",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98800",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98802",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98803",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98810",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98813",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98814",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98815",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98816",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98820",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98824",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98829",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98834",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98839",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98843",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98874",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98875",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98878",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98883",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98894",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98897",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98914",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98917",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98924",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98926",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98929",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98932",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98942",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98946",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98951",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98954",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98958",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98966",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98972",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98983",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-98999",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99125",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99189",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99208",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99209",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99215",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99294",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99349",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99369",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99380",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99381",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99383",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99447",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99472",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99493",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99495",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99522",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99571",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99586",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99620",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99632",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99637",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99643",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99644",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99646",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99650",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99652",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99660",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99664",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99665",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99669",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99674",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99675",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99679",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99682",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99687",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99698",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99701",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99703",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99706",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99709",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99716",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99720",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99729",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99732",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99734",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99736",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99748",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99749",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99756",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99765",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99792",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99809",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99810",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-99811",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-3184",
+   "package": "util-linux",
+   "version": "2.41.5-0+deb13u1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-76642",
+   "package": "util-linux",
+   "version": "2.41.5-0+deb13u1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-78408",
+   "package": "util-linux",
+   "version": "2.41.5-0+deb13u1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-78409",
+   "package": "util-linux",
+   "version": "2.41.5-0+deb13u1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-78410",
+   "package": "util-linux",
+   "version": "2.41.5-0+deb13u1",
+   "classification": "CONFIRMED_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2026-123158",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": true,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2013-7445",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2018-12928",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-15213",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-16089",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-19449",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-19814",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-20794",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2020-0347",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2020-14304",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2020-36694",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2021-3847",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2021-3864",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2023-31082",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2023-3397",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2023-37454",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2023-6238",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2023-6240",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2024-21803",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2024-2193",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2024-21963",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2024-24864",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2024-25740",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2024-56709",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2024-58015",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-21752",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-21949",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-37880",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-38036",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-38311",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-39762",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-39822",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-40025",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-40146",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-40217",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-40247",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-68304",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-68751",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-71117",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-71188",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-71202",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-71302",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2025-71315",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-0004",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-23102",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-23152",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-23265",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-23348",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-31435",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-31536",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-31537",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-31568",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-31591",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-31692",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-31777",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-43029",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-43115",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-43301",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-43326",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-43416",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-46017",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-46096",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-46147",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-46153",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-46279",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-46314",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-46317",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-52953",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-52994",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-53106",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-53107",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-53246",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-63805",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-63819",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-63858",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-63941",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-64066",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-64067",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-64078",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-64160",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-64212",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-64255",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-64520",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-68086",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-68382",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-72042",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-72355",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-72365",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-72454",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-74314",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-74324",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-74337",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-74342",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-74354",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-74560",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-74638",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-80579",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-80580",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-80670",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-80721",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-80785",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-80872",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-80899",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-89610",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-89611",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-89632",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-89637",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-89639",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-89675",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-89722",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-89826",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-89862",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-89935",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-90040",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-90098",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-90211",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-90237",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-90261",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-90306",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-90315",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-90317",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-90379",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-90401",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-92493",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-92500",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-92518",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-93044",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-93047",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-93099",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-93135",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-93154",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-93237",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-93270",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-93276",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-97499",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-97526",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-97563",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-97565",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98087",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98115",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98118",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98119",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98125",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98162",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98273",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98277",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98279",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98284",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98285",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98286",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98288",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98289",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98292",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98294",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98296",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98304",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98313",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98317",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98321",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98330",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98332",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98333",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98338",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98341",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98353",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98355",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98364",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98376",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98389",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98393",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98420",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98424",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98427",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98431",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98436",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98444",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98471",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98551",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98556",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98558",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98570",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98589",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98598",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98599",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98616",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98628",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98652",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98740",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98747",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98789",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98795",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98799",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98800",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98802",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98803",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98810",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98813",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98814",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98815",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98816",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98820",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98824",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98829",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98834",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98839",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98843",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98874",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98875",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98878",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98883",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98894",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98897",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98914",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98917",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98924",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98926",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98929",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98932",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98942",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98946",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98951",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98954",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98958",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98966",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98972",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98983",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-98999",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99125",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99189",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99208",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99209",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99215",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99272",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99275",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99294",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99308",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99312",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99314",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99315",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99316",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99317",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99318",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99319",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99320",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99335",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99336",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99345",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99347",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99348",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99349",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99350",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99363",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99369",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99376",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99377",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99379",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99380",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99381",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99382",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99383",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99384",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99387",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99394",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99426",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99447",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99472",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99484",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99493",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99495",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99496",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99522",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99566",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99567",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99568",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99569",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99570",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99571",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99573",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99574",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99575",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99576",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99577",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99578",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99579",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99580",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99582",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99583",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99586",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99587",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99588",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99589",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99590",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99591",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99593",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99594",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99596",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99597",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99598",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99599",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99600",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99601",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99602",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99603",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99604",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99606",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99607",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99608",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99609",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99610",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99611",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99613",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99614",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99615",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99616",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99617",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99618",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99619",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99620",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99622",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99624",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99625",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99626",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99627",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99628",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99629",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99632",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99633",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99634",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99635",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99636",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99637",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99638",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99642",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99643",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99644",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99646",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99647",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99650",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99651",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99652",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99653",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99654",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99655",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99656",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99657",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99658",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99659",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99660",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99661",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99662",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99663",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99664",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99665",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99669",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99670",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99671",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99672",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99673",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99674",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99675",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99676",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99677",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99678",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99679",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99680",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99682",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99683",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99684",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99685",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99687",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99688",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99689",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99690",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99691",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99692",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99693",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99694",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99695",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99696",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99697",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99698",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99701",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99703",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99704",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99706",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99707",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99708",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99709",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99710",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99711",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99712",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99713",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99716",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99717",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99718",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99719",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99720",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99721",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99722",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99723",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99725",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99729",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99730",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99731",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99732",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99734",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99735",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99736",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99737",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99739",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99740",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99741",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99742",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99743",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99744",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99748",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99749",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99750",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99751",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99752",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99753",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99754",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99755",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99756",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99757",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99758",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99759",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99760",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99761",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99762",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99763",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99764",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99765",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99766",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99768",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99770",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99771",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99773",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99774",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99775",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99776",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99777",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99778",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99779",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99780",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99781",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99782",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99783",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99784",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99785",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99786",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99788",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99790",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99791",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99792",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99793",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99794",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99796",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99797",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99805",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99809",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99810",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-99811",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-115557",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-12003",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-3479",
+   "package": "python3.13",
+   "version": "3.13.5-2+deb13u5",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2007-2243",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2007-2768",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2008-3234",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2016-20012",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2018-15919",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2019-6110",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2020-14145",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2020-15778",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2026-106584",
+   "package": "openssh",
+   "version": "1:10.0p1-7+deb13u4",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "LISTENING"
+  },
+  {
+   "cve": "CVE-2004-0230",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2005-3660",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2007-3719",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2008-2544",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2008-4609",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2010-4563",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2010-5321",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2011-4915",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2011-4916",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2011-4917",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2012-4542",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2014-9892",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2014-9900",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2015-2877",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2016-10723",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2016-8660",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2017-0630",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2017-13693",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2017-13694",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2018-1121",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2018-17977",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-11191",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-12378",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-12379",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-12380",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-12381",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-12382",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-12455",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-12456",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-16229",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-16230",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-16231",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-16232",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-16233",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-16234",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-19070",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2019-19378",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2020-11725",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2020-35501",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2021-26934",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2021-3714",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-0400",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-1247",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-25265",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-2961",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-3238",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-41848",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-44032",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-44033",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-4543",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-45884",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-45885",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2023-23039",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2023-26242",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2023-31081",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2023-31085",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2023-3640",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2024-0564",
+   "package": "linux",
+   "version": "6.12.117-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2004-0230",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2005-3660",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2007-3719",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2008-2544",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2008-4609",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2010-4563",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2010-5321",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2011-4915",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2011-4916",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2011-4917",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2012-4542",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2014-9892",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2014-9900",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2015-2877",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2016-10723",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2016-8660",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2017-0630",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2017-13693",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2017-13694",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2018-1121",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2018-17977",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-11191",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-12378",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-12379",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-12380",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-12381",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-12382",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-12455",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-12456",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-16229",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-16230",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-16231",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-16232",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-16233",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-16234",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-19070",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2019-19378",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2020-11725",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2020-35501",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2021-26934",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2021-3714",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2022-0400",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2022-1247",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2022-25265",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2022-2961",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2022-3238",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2022-41848",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2022-44032",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2022-44033",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2022-4543",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2022-45884",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2022-45885",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2023-23039",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2023-26242",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2023-31081",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2023-31085",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2023-3640",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2024-0564",
+   "package": "linux",
+   "version": "6.12.118-1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  },
+  {
+   "cve": "CVE-2005-1119",
+   "package": "sudo",
+   "version": "1.9.16p2-3+deb13u5",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2026-82474",
+   "package": "sudo",
+   "version": "1.9.16p2-3+deb13u5",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "INSTALLED_ONLY"
+  },
+  {
+   "cve": "CVE-2022-0563",
+   "package": "util-linux",
+   "version": "2.41.5-0+deb13u1",
+   "classification": "LIKELY_AFFECTED",
+   "method": "distro_tracker",
+   "kev": false,
+   "exposure": "RUNNING"
+  }
+ ]
+}
