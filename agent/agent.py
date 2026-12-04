@@ -871,7 +871,9 @@ async def main_agent():
                 ws_url,
                 open_timeout=10,
                 ping_interval=15,
-                ping_timeout=15,
+                # A Manager busy on CPU (local model inference) answered pings late through the tunnel; 15 s
+                # dropped the link every minute and lost the frames in flight.
+                ping_timeout=float(os.getenv("LARP_WS_PING_TIMEOUT", "45")),
                 **enrollment,
             ) as ws:
                 print(f"[{AGENT_ID}] Successfully connected to {ws_url}", flush=True)

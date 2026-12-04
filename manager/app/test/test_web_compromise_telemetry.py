@@ -185,6 +185,28 @@ def test_agent_forwards_app_fields_and_reads_the_right_journal_unit(monkeypatch)
     assert '"-u", "vulnerable-web"' in source  # the systemd unit is vulnerable-web.service
 
 
+def test_journal_copy_of_a_request_is_not_forwarded_and_text_lines_have_a_stable_id(monkeypatch):
+    """Werkzeug's stdout line duplicated each request as an "unknown"-source record (kali, 04/12/2026), and a text
+    record resent after reconnect was stored again because it had no id."""
+    parse = load_agent_module("web_log_monitor", monkeypatch).WebLogMonitor.parse_raw_log_line
+    werkzeug = {"MESSAGE": '127.0.0.1 - - [04/Dec/2026 01:19:42] "GET /dashboard HTTP/1.1" 200 -',
+                "_SYSTEMD_UNIT": "vulnerable-web.service", "__CURSOR": "s=1;i=1", "__REALTIME_TIMESTAMP": "1764829182533738"}
+    assert parse(json.dumps(werkzeug)) is None
+    proxy = {"MESSAGE": 'method=POST path=/login client_ip=10.0.0.5 status=200 User-Agent="sqlmap/1.10"',
+             "_SYSTEMD_UNIT": "cloudflared.service", "__CURSOR": "s=1;i=2", "__REALTIME_TIMESTAMP": "1764829182533738"}
+    first, again = parse(json.dumps(proxy)), parse(json.dumps(proxy))
+    assert first["src_ip"] == "10.0.0.5" and first["request_id"] == again["request_id"]
+    other = parse(json.dumps({**proxy, "__CURSOR": "s=1;i=3"}))
+    assert other["request_id"] != first["request_id"]
+
+
+def test_response_suggestion_bounds_the_model_call(monkeypatch):
+    from app.services.ai import ai_response_service as service
+    source = Path(service.__file__).read_text()
+    assert "timeout=httpx.Timeout(SUGGESTION_TIMEOUT" in source and "options=SUGGESTION_OPTIONS" in source
+    assert service.SUGGESTION_TIMEOUT <= 300 and service.SUGGESTION_OPTIONS["num_predict"] <= 1024
+
+
 def test_agent_forwards_application_auth_evidence(tmp_path, monkeypatch):
     auth = load_agent_module("auth_monitor", monkeypatch)
     log = tmp_path / "auth.log"

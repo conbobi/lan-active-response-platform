@@ -61,6 +61,9 @@ class WebLogMonitor:
         r'(?i)\b(GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH)\s+(?:https?://[^/\s]+)?(/[^?\s\n]*(\?[^\s\n]*)?)',
         re.IGNORECASE
     )
+    RE_WERKZEUG_LINE = re.compile(
+        r'^\S+ - - \[[^\]]+\] "(?:GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH) \S+ HTTP/\d(?:\.\d)?" \d{3} '
+    )
     RE_PATH = re.compile(
         r'(?i)\bpath\s*=\s*"?([^\s"]+)',
         re.IGNORECASE
@@ -102,6 +105,8 @@ class WebLogMonitor:
         now_iso = datetime.now(timezone.utc).isoformat()
         message_body = line_str
         journal_timestamp = None
+        journal_cursor = None
+        journal_unit = ""
 
         # 1. Handle journalctl -o json format: {"MESSAGE": "...", "__REALTIME_TIMESTAMP": "..."}
         if line_str.startswith("{") and line_str.endswith("}"):
@@ -111,6 +116,9 @@ class WebLogMonitor:
                     stamp = journal_entry.get("__REALTIME_TIMESTAMP")
                     if isinstance(stamp, str) and stamp.isascii() and stamp.isdecimal() and len(stamp) <= 17:
                         journal_timestamp = datetime.fromtimestamp(int(stamp) / 1_000_000, timezone.utc).isoformat()
+                    cursor = journal_entry.get("__CURSOR")
+                    journal_cursor = cursor if isinstance(cursor, str) and cursor else None
+                    journal_unit = str(journal_entry.get("_SYSTEMD_UNIT") or "")
                     if "MESSAGE" in journal_entry:
                         message_body = str(journal_entry["MESSAGE"]).strip()
                     elif "message" in journal_entry:
@@ -181,6 +189,12 @@ class WebLogMonitor:
             except (ValueError, TypeError, OverflowError):
                 logger.debug("Invalid structured HTTP observation")
 
+        # The lab web app writes one structured record per request (client IP, User-Agent, request_id) to its
+        # access log, which the file tail sends. Werkzeug's own stdout line for the same request carries none of
+        # them, so forwarding it from the journal only added a second, "unknown"-source copy of every request.
+        if journal_unit.split(".")[0] in WEB_APP_UNITS and cls.RE_WERKZEUG_LINE.match(message_body):
+            return None
+
         # 3. Unstructured / Semi-structured text parsing (Regex fallback)
         # Must contain signs of an HTTP request or cloudflared proxy event
         http_hints = ("http", "get", "post", "path=", "method=", "user-agent", "cf-connecting-ip", "client-ip", "/login")
@@ -245,9 +259,13 @@ class WebLogMonitor:
             "status_code": status_code,
             "timestamp": journal_timestamp or now_iso,
             "timestamp_source": "log" if journal_timestamp else "agent_receipt",
-            "payload_indicators": sorted(indicators)
+            "payload_indicators": sorted(indicators),
+            # The journal cursor names this entry, so a resend after reconnect is recognised as the same record.
+            **({"request_id": hashlib.sha256(journal_cursor.encode()).hexdigest()} if journal_cursor else {}),
         }
 
+
+WEB_APP_UNITS = {"vulnerable-web", "vulnerable_web"}
 
 APP_EVENT_KEYS = {
     "file_upload": ("type", "client_filename", "stored", "upload_path", "upload_size", "upload_sha256",

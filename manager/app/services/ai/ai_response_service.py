@@ -1,9 +1,12 @@
 import re
 import json
 import logging
+import os
 from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List, Optional, Set
 from collections import defaultdict
+
+import httpx
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +22,11 @@ from app.services.ai.triage_tokens import serialize_data
 from app.services.response.http_investigation import http_behavior
 from app.services.response.response_action_service import ResponseActionService
 from app.core.exceptions import NotFoundError, BadRequestError
+
+# The model runs on the Manager's CPU. An unbounded call (the client default is 600 s) held every core for
+# 10 minutes on 04/12/2026, starving the WebSocket endpoint so connected Agents hit their keepalive timeout.
+SUGGESTION_TIMEOUT = float(os.getenv("AI_RESPONSE_TIMEOUT_SECONDS", "120"))
+SUGGESTION_OPTIONS = {"num_predict": int(os.getenv("AI_RESPONSE_NUM_PREDICT", "768"))}
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +111,8 @@ class AIResponseService:
             result = await ai_client.generate(
                 prompt=prompt,
                 system=self._system_prompt(),
+                options=SUGGESTION_OPTIONS,
+                timeout=httpx.Timeout(SUGGESTION_TIMEOUT, connect=10.0),
             )
 
             text_to_parse = result.get("answer") or result.get("raw") or ""

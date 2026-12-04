@@ -32,7 +32,9 @@ DEFAULT_SHELLS = {"linux": ["sh", "bash", "dash", "zsh"], "windows": ["cmd.exe",
 WEB_SERVERS = ("nginx", "apache2", "httpd", "gunicorn", "uwsgi", "php-fpm", "lighttpd", "caddy", "node", "java")
 CHAINING_REGEX = r"[;|&`]|\$\("
 CHAINING_WORDS = re.compile(r"inject|chain|metachar|nối lệnh|chèn lệnh|tiêm lệnh|ghép lệnh|;|&&|\|\||`|\$\(", re.I)
-WINDOWS_HINT = re.compile(r"\bwindows\b|\.exe\b|powershell|cmd\.exe|registry|lsass", re.I)
+# "window" (typed without the s), "CMD" and "power shell" were not recognised, so a request naming Windows, CMD and
+# PowerShell was asked "Linux hay Windows?" and its PowerShell was dropped as an AI guess (04/12/2026).
+WINDOWS_HINT = re.compile(r"\bwindows?\b|\.exe\b|power\s*shell|\bpwsh\b|\bcmd\b|registry|lsass", re.I)
 LINUX_HINT = re.compile(r"\blinux\b|\bubuntu\b|\bdebian\b|\bcentos\b|/bin/|/usr/|\bbash\b|\bsystemd\b", re.I)
 
 EMPTY_INTENT: Dict[str, Any] = {
@@ -125,7 +127,7 @@ def sanitize(raw: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
 def ground(intent: Dict[str, Any], text: str) -> List[str]:
     """Drop values the analyst never wrote (model guesses); returns notices. Mutates ``intent``."""
     notices: List[str] = []
-    lowered = text.lower()
+    lowered = re.sub(r"power\s+shell", "powershell", text.lower())
 
     def written(needle: str) -> bool:
         return bool(needle) and re.search(rf"(?<![0-9a-z]){re.escape(needle)}(?![0-9a-z])", lowered) is not None
@@ -484,6 +486,17 @@ HTTP_ATTACKS = (
     ("Path traversal", re.compile(r"path.traversal|directory.traversal|\.\./\.\./", re.I),
      "web_path_traversal (rule web_attack)"),
 )
+# Password guessing lives in authentication logs (failed logons), never in process creation: a process rule
+# for it would fire on every cmd.exe or bash and still miss the attack.
+BRUTE_FORCE = re.compile(r"brute.?force|vét cạn|dò mật khẩu|đoán mật khẩu|password.?spray|credential.?stuffing|"
+                         r"đăng nhập (?:sai|thất bại) (?:nhiều|liên tục)", re.I)
+BRUTE_FORCE_NOTICE = (
+    "Brute force (đoán mật khẩu) để lại dấu vết trong log đăng nhập (đăng nhập thất bại lặp lại), không phải trong "
+    "việc tạo tiến trình, nên AI Rule Generator (chỉ biên dịch Sigma process_creation) không tạo được rule cho nó. "
+    "LARP đã có luật cố định brute_force: theo dõi đăng nhập SSH và form đăng nhập web thất bại trên Agent Linux. "
+    "Trên Windows cần log Security Event 4625 (đăng nhập thất bại); Agent LARP hiện chỉ chạy trên Linux và chưa thu log này.")
+PROCESS_NAMED = re.compile(r"\bcmd\b|\.exe\b|power\s*shell|\bpwsh\b|\bbash\b|\bsh\b|\bshell\b|tiến trình|"
+                           r"whoami|curl|wget|\bnc\b|netcat", re.I)
 PROCESS_WORDS = re.compile(r"process.creation|tiến trình|sinh (?:ra )?(?:shell|sh|bash)|spawn|chèn lệnh|"
                            r"command injection|\brce\b|reverse shell", re.I)
 
@@ -517,6 +530,12 @@ def request_constraints(message: str) -> Tuple[Optional[str], List[str]]:
         return "INSUFFICIENT_TELEMETRY", notices + [NO_GUARANTEE]
     if WINDOWS_HINT.search(message) and LINUX_HINT.search(message):
         return "NEEDS_CLARIFICATION", notices + ["Yêu cầu nhắc cả Windows và Linux. Chọn một nền tảng trước khi tạo rule."]
+    if BRUTE_FORCE.search(message):
+        if not PROCESS_NAMED.search(message):
+            return "UNSUPPORTED_REQUIREMENT", notices + [BRUTE_FORCE_NOTICE]
+        # Brute force plus a process behaviour (e.g. "hacker vào được rồi chạy CMD/PowerShell"): say what cannot
+        # be built, then continue with the part that a process rule can detect.
+        notices.append(BRUTE_FORCE_NOTICE + " Phần còn lại của yêu cầu (tiến trình sau khi xâm nhập) vẫn tạo rule được.")
     http_attack = http_layer_attack(message)
     if http_attack:
         return "UNSUPPORTED_REQUIREMENT", notices + [http_attack]

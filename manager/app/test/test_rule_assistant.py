@@ -206,3 +206,19 @@ async def test_real_model_extracts_grounded_intent(monkeypatch, message):
         assert all(v.lower() in message.lower() or ra._base(v) in message.lower() for v in intent[key])
     if not ra.questions(intent):
         ra.compile_rule(intent)
+
+
+def test_windows_cmd_powershell_brute_force_request_is_understood():
+    """User request of 04/12/2026: Windows was asked again, PowerShell was dropped as a guess, and brute force
+    was silently turned into a cmd.exe process rule."""
+    from app.services.ai import rule_assistant as ra
+    message = ("tạo rule chống tấn công brute force đoán mật khẩu\nrule áp dụng cho window \n"
+               "cần được chạy khi hacker xâm nhập bằng địa chỉ CMD và power shell")
+    classification, notices = ra.request_constraints(message)
+    assert classification is None and any("4625" in n and "brute_force" in n for n in notices)
+    intent = dict(ra.EMPTY_INTENT, child=["cmd.exe", "powershell.exe"], command=["whoami"], platform=None)
+    ra.ground(intent, message)
+    assert intent["platform"] == "windows" and intent["child"] == ["cmd.exe", "powershell.exe"]
+    assert intent["command"] == []  # still a guess: the user never wrote whoami
+    assert ra.request_constraints("tạo rule chống brute force ssh")[0] == "UNSUPPORTED_REQUIREMENT"
+    assert not ra.WINDOWS_HINT.search("ghi cmdline của tiến trình bash")
