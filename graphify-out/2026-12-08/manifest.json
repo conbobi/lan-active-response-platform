@@ -1,0 +1,4601 @@
+{
+  "agent/agent.py": {
+    "mtime": 1796391537.302469,
+    "seen": 1796737537.236096,
+    "ast_hash": "ce8a99a17783a608a1f1c34b263db6b7",
+    "semantic_hash": "ce8a99a17783a608a1f1c34b263db6b7"
+  },
+  "agent/auth_monitor.py": {
+    "mtime": 1795738728.9537284,
+    "seen": 1796737537.2361681,
+    "ast_hash": "ebc4f143bda7df4cec358208d9698f9e",
+    "semantic_hash": "ebc4f143bda7df4cec358208d9698f9e"
+  },
+  "agent/commands/__init__.py": {
+    "mtime": 1795756096.205304,
+    "seen": 1796737537.2362,
+    "ast_hash": "f819d2d72ab22d3ea30a2c05903a7881",
+    "semantic_hash": "f819d2d72ab22d3ea30a2c05903a7881"
+  },
+  "agent/commands/base.py": {
+    "mtime": 1787321488.8038838,
+    "seen": 1796737537.2362306,
+    "ast_hash": "56aca68a3a7882660e31b53531740aca",
+    "semantic_hash": "56aca68a3a7882660e31b53531740aca"
+  },
+  "agent/commands/file_containment.py": {
+    "mtime": 1795756096.1807554,
+    "seen": 1796737537.2362583,
+    "ast_hash": "72caea91d3254d01628b297154bc5c16",
+    "semantic_hash": "72caea91d3254d01628b297154bc5c16"
+  },
+  "agent/commands/ip_block.py": {
+    "mtime": 1795750732.1044908,
+    "seen": 1796737537.236285,
+    "ast_hash": "104a9e4575c12973021b9e81cbceb7b7",
+    "semantic_hash": "104a9e4575c12973021b9e81cbceb7b7"
+  },
+  "agent/commands/isolate.py": {
+    "mtime": 1795342021.1640425,
+    "seen": 1796737537.2363112,
+    "ast_hash": "c0f3b93a522209f7423a317321d20a26",
+    "semantic_hash": "c0f3b93a522209f7423a317321d20a26"
+  },
+  "agent/commands/kill_process.py": {
+    "mtime": 1795422300.9196222,
+    "seen": 1796737537.2363372,
+    "ast_hash": "8534c76e38464e5f65dfa88ee7bdb425",
+    "semantic_hash": "8534c76e38464e5f65dfa88ee7bdb425"
+  },
+  "agent/commands/kill_process_tree.py": {
+    "mtime": 1795422300.9176223,
+    "seen": 1796737537.2363634,
+    "ast_hash": "69e13675710b66b72dd2875d665ac54f",
+    "semantic_hash": "69e13675710b66b72dd2875d665ac54f"
+  },
+  "agent/commands/process_target.py": {
+    "mtime": 1795789011.6485484,
+    "seen": 1796737537.2363894,
+    "ast_hash": "4db096fea476af3809e8c8fa2f96b3f2",
+    "semantic_hash": "4db096fea476af3809e8c8fa2f96b3f2"
+  },
+  "agent/commands/quarantine.py": {
+    "mtime": 1795756096.205732,
+    "seen": 1796737537.236415,
+    "ast_hash": "290c1bd20fcead06bde9f962762c7d30",
+    "semantic_hash": "290c1bd20fcead06bde9f962762c7d30"
+  },
+  "agent/commands/scoped_isolation.py": {
+    "mtime": 1795342021.2450469,
+    "seen": 1796737537.2364414,
+    "ast_hash": "3e76a0d2fec2e1d03d275a2f4a591e7f",
+    "semantic_hash": "3e76a0d2fec2e1d03d275a2f4a591e7f"
+  },
+  "agent/commands/self_update.py": {
+    "mtime": 1787373798.0446029,
+    "seen": 1796737537.2364671,
+    "ast_hash": "f21b2f338832458e25ffce9715e05053",
+    "semantic_hash": "f21b2f338832458e25ffce9715e05053"
+  },
+  "agent/commands/syn_flood.py": {
+    "mtime": 1787374477.8499393,
+    "seen": 1796737537.2364929,
+    "ast_hash": "e423dd4c5fcb6a5ca83f1581f775d2b9",
+    "semantic_hash": "e423dd4c5fcb6a5ca83f1581f775d2b9"
+  },
+  "agent/commands/unisolate.py": {
+    "mtime": 1795342021.1660426,
+    "seen": 1796737537.2365184,
+    "ast_hash": "973a1d6e5ce75d514929376cb82cde99",
+    "semantic_hash": "973a1d6e5ce75d514929376cb82cde99"
+  },
+  "agent/commands/yara_scan.py": {
+    "mtime": 1788862205.851994,
+    "seen": 1796737537.2365434,
+    "ast_hash": "246013850dbf6585f9a480ed34687e1f",
+    "semantic_hash": "246013850dbf6585f9a480ed34687e1f"
+  },
+  "agent/connection_tracker.py": {
+    "mtime": 1795422570.3892143,
+    "seen": 1796737537.236575,
+    "ast_hash": "c29be2292ca48071899744b63484455a",
+    "semantic_hash": "c29be2292ca48071899744b63484455a"
+  },
+  "agent/delivery.py": {
+    "mtime": 1795766368.4140692,
+    "seen": 1796737537.2366009,
+    "ast_hash": "f43acb262aab678d4c6d802af378050e",
+    "semantic_hash": "f43acb262aab678d4c6d802af378050e"
+  },
+  "agent/deploy_to_vps.sh": {
+    "mtime": 1795343834.762548,
+    "seen": 1796737537.2366235,
+    "ast_hash": "041d9f4bc7cbf20a7690d7ce7f903a0a",
+    "semantic_hash": "041d9f4bc7cbf20a7690d7ce7f903a0a"
+  },
+  "agent/dns_sniffer.py": {
+    "mtime": 1788862289.1189592,
+    "seen": 1796737537.2366471,
+    "ast_hash": "54ef0eb91576b22e2c7133daa5d64feb",
+    "semantic_hash": "54ef0eb91576b22e2c7133daa5d64feb"
+  },
+  "agent/file_containment.py": {
+    "mtime": 1795769106.8610396,
+    "seen": 1796737537.2366698,
+    "ast_hash": "23f077929397fe92255d93e072209c98",
+    "semantic_hash": "23f077929397fe92255d93e072209c98"
+  },
+  "agent/fim.py": {
+    "mtime": 1795739260.808402,
+    "seen": 1796737537.236693,
+    "ast_hash": "35880ab227f3b1d85a8e1136cc302748",
+    "semantic_hash": "35880ab227f3b1d85a8e1136cc302748"
+  },
+  "agent/firewall_control.py": {
+    "mtime": 1795758612.990245,
+    "seen": 1796737537.2367167,
+    "ast_hash": "c6d60c01effc1a3b4b198225b4944a8e",
+    "semantic_hash": "c6d60c01effc1a3b4b198225b4944a8e"
+  },
+  "agent/firewall_management.py": {
+    "mtime": 1795341785.0255833,
+    "seen": 1796737537.2367396,
+    "ast_hash": "cafa1b61a528393cdd2408dba4dd1ec3",
+    "semantic_hash": "cafa1b61a528393cdd2408dba4dd1ec3"
+  },
+  "agent/ip_blocklist.py": {
+    "mtime": 1795750894.802801,
+    "seen": 1796737537.236762,
+    "ast_hash": "288461f026e24ab48c76d7b529988c67",
+    "semantic_hash": "288461f026e24ab48c76d7b529988c67"
+  },
+  "agent/network_channel.py": {
+    "mtime": 1795342021.157096,
+    "seen": 1796737537.2367854,
+    "ast_hash": "bbc141b485171dbfe9a4d9f09a314dde",
+    "semantic_hash": "bbc141b485171dbfe9a4d9f09a314dde"
+  },
+  "agent/network_events.py": {
+    "mtime": 1795313783.7313998,
+    "seen": 1796737537.2368088,
+    "ast_hash": "41a5a1b9526d122d12f8a88f0db0cd59",
+    "semantic_hash": "41a5a1b9526d122d12f8a88f0db0cd59"
+  },
+  "agent/network_monitor.py": {
+    "mtime": 1795423380.4880452,
+    "seen": 1796737537.236832,
+    "ast_hash": "27652b3ea76b4f34bd1542921ad9263d",
+    "semantic_hash": "27652b3ea76b4f34bd1542921ad9263d"
+  },
+  "agent/network_sources.py": {
+    "mtime": 1795341855.3845959,
+    "seen": 1796737537.2368546,
+    "ast_hash": "19d003c256525ae62799ace2be06d9ba",
+    "semantic_hash": "19d003c256525ae62799ace2be06d9ba"
+  },
+  "agent/package_inventory.py": {
+    "mtime": 1795956198.7352712,
+    "seen": 1796737537.2368765,
+    "ast_hash": "c1c0158330f6da4ba01bd3313fb28ec3",
+    "semantic_hash": "c1c0158330f6da4ba01bd3313fb28ec3"
+  },
+  "agent/proc_events.py": {
+    "mtime": 1795739370.4602802,
+    "seen": 1796737537.2368991,
+    "ast_hash": "54fc7f0681b3007d8905854fc00df132",
+    "semantic_hash": "54fc7f0681b3007d8905854fc00df132"
+  },
+  "agent/setup_vps.sh": {
+    "mtime": 1795357072.2587335,
+    "seen": 1796737537.2369213,
+    "ast_hash": "c58257966449af9a160226400af82da4",
+    "semantic_hash": "c58257966449af9a160226400af82da4"
+  },
+  "agent/socket_telemetry.py": {
+    "mtime": 1795778706.6456895,
+    "seen": 1796737537.236944,
+    "ast_hash": "0adf06612a3aa3e270d7f08b3f44d0e4",
+    "semantic_hash": "0adf06612a3aa3e270d7f08b3f44d0e4"
+  },
+  "agent/software_inventory.py": {
+    "mtime": 1795956218.4598162,
+    "seen": 1796737537.2369664,
+    "ast_hash": "c50f074d1f0493bb5cc979f04688a7e5",
+    "semantic_hash": "c50f074d1f0493bb5cc979f04688a7e5"
+  },
+  "agent/test_agent_features.py": {
+    "mtime": 1795517533.0567715,
+    "seen": 1796737537.2369895,
+    "ast_hash": "185303994711b5c108f3d7b9e1c75cf0",
+    "semantic_hash": "185303994711b5c108f3d7b9e1c75cf0"
+  },
+  "agent/test_delivery.py": {
+    "mtime": 1795766454.539992,
+    "seen": 1796737537.2370124,
+    "ast_hash": "8003a909a415054f019e9bf2ae5358ed",
+    "semantic_hash": "8003a909a415054f019e9bf2ae5358ed"
+  },
+  "agent/test_file_containment.py": {
+    "mtime": 1795756119.4056962,
+    "seen": 1796737537.237035,
+    "ast_hash": "0a0e7a91ff212575040430019b4e8966",
+    "semantic_hash": "0a0e7a91ff212575040430019b4e8966"
+  },
+  "agent/test_firewall_owned_state.py": {
+    "mtime": 1795758454.4718935,
+    "seen": 1796737537.2370582,
+    "ast_hash": "0dd7456f2c42aa4cd8340b55bc00aaf4",
+    "semantic_hash": "0dd7456f2c42aa4cd8340b55bc00aaf4"
+  },
+  "agent/test_firewall_recovery.py": {
+    "mtime": 1795405043.447639,
+    "seen": 1796737537.237081,
+    "ast_hash": "8fa855067389aef3d293461085f1efe0",
+    "semantic_hash": "8fa855067389aef3d293461085f1efe0"
+  },
+  "agent/test_ip_blocklist.py": {
+    "mtime": 1795750878.2138813,
+    "seen": 1796737537.237104,
+    "ast_hash": "08dc93e9086d9efd2967c49db8ce9f6b",
+    "semantic_hash": "08dc93e9086d9efd2967c49db8ce9f6b"
+  },
+  "agent/test_network_firewall.py": {
+    "mtime": 1795342216.6046162,
+    "seen": 1796737537.2371275,
+    "ast_hash": "50c5af0ea6f07816fcc25f0bad621ade",
+    "semantic_hash": "50c5af0ea6f07816fcc25f0bad621ade"
+  },
+  "agent/test_proc_events.py": {
+    "mtime": 1795739370.465156,
+    "seen": 1796737537.2371504,
+    "ast_hash": "660016f51b0a24f368b7244964dc4f32",
+    "semantic_hash": "660016f51b0a24f368b7244964dc4f32"
+  },
+  "agent/test_process_kill_escalation.py": {
+    "mtime": 1795789027.2575936,
+    "seen": 1796737537.2371738,
+    "ast_hash": "a9a7f4ee084fb0ced9653d6a0c18d1b0",
+    "semantic_hash": "a9a7f4ee084fb0ced9653d6a0c18d1b0"
+  },
+  "agent/test_process_lineage.py": {
+    "mtime": 1795739252.4383075,
+    "seen": 1796737537.237198,
+    "ast_hash": "3d5533b95b669c99eab9c721da2541a0",
+    "semantic_hash": "3d5533b95b669c99eab9c721da2541a0"
+  },
+  "agent/test_socket_telemetry.py": {
+    "mtime": 1795769226.7131147,
+    "seen": 1796737537.2372215,
+    "ast_hash": "580796eaeab424956c82dd429fe5b92d",
+    "semantic_hash": "580796eaeab424956c82dd429fe5b92d"
+  },
+  "agent/test_ufw_ssh_namespace.py": {
+    "mtime": 1795405154.6963654,
+    "seen": 1796737537.237244,
+    "ast_hash": "dfdc6ec0f3a5aac7d0d61fbfb8805204",
+    "semantic_hash": "dfdc6ec0f3a5aac7d0d61fbfb8805204"
+  },
+  "agent/testdata/vps_nft_ruleset_tailscale.json": {
+    "mtime": 1795758454.4678936,
+    "seen": 1796737537.2372668,
+    "ast_hash": "3549020454671c8c0ba722e58158f043",
+    "semantic_hash": "3549020454671c8c0ba722e58158f043",
+    "ast_empty": true
+  },
+  "agent/vulnerable_web/app.py": {
+    "mtime": 1795738683.4889374,
+    "seen": 1796737537.2372694,
+    "ast_hash": "a5b3dbd512307e17fe37959c1f8b8e69",
+    "semantic_hash": "a5b3dbd512307e17fe37959c1f8b8e69"
+  },
+  "agent/vulnerable_web/http_evidence.py": {
+    "mtime": 1795738626.8360183,
+    "seen": 1796737537.2372963,
+    "ast_hash": "510eec82e4dd79fb0b649de67cfda8b9",
+    "semantic_hash": "510eec82e4dd79fb0b649de67cfda8b9"
+  },
+  "agent/vulnerable_web/response_guard.py": {
+    "mtime": 1795678851.2051635,
+    "seen": 1796737537.2373223,
+    "ast_hash": "bd2ad38d056979ffae3c6daecc90238f",
+    "semantic_hash": "bd2ad38d056979ffae3c6daecc90238f"
+  },
+  "agent/watchdog.py": {
+    "mtime": 1794216415.9139202,
+    "seen": 1796737537.2373486,
+    "ast_hash": "a830f870d1abca49362e28df33c49e84",
+    "semantic_hash": "a830f870d1abca49362e28df33c49e84"
+  },
+  "agent/web_log_monitor.py": {
+    "mtime": 1796391537.3026118,
+    "seen": 1796737537.2373717,
+    "ast_hash": "b91bf8d451ba3a77bb6a951f4ca8f79b",
+    "semantic_hash": "b91bf8d451ba3a77bb6a951f4ca8f79b"
+  },
+  "agent/yara_scanner.py": {
+    "mtime": 1788862197.8110003,
+    "seen": 1796737537.237395,
+    "ast_hash": "4c6483d830e9e4fc10aa9b7c027e482a",
+    "semantic_hash": "4c6483d830e9e4fc10aa9b7c027e482a"
+  },
+  "attacker/scripts/syn_flood.sh": {
+    "mtime": 1787306490.919813,
+    "seen": 1796737537.2374175,
+    "ast_hash": "32df4b59c72a59ea848e63dc52a1e9e8",
+    "semantic_hash": "32df4b59c72a59ea848e63dc52a1e9e8"
+  },
+  "attacks/malware_sim/demo_fim.sh": {
+    "mtime": 1788617766.2957015,
+    "seen": 1796737537.2374442,
+    "ast_hash": "32c8008a74e730f334e875fcb0cd39de",
+    "semantic_hash": "32c8008a74e730f334e875fcb0cd39de"
+  },
+  "attacks/malware_sim/demo_network_traffic.sh": {
+    "mtime": 1793077711.0266483,
+    "seen": 1796737537.2374701,
+    "ast_hash": "9d51b1747ddfb0ab8d9583562d0bcb2e",
+    "semantic_hash": "9d51b1747ddfb0ab8d9583562d0bcb2e"
+  },
+  "attacks/malware_sim/demo_process_tree.sh": {
+    "mtime": 1788617785.3734944,
+    "seen": 1796737537.2374964,
+    "ast_hash": "f414abe31284bdff594237f39a867720",
+    "semantic_hash": "f414abe31284bdff594237f39a867720"
+  },
+  "attacks/malware_sim/demo_reconnect.sh": {
+    "mtime": 1788617817.9891558,
+    "seen": 1796737537.2375221,
+    "ast_hash": "4228934b4a40739af87eac5851e04a98",
+    "semantic_hash": "4228934b4a40739af87eac5851e04a98"
+  },
+  "attacks/malware_sim/run_all_tests.sh": {
+    "mtime": 1787732776.9035437,
+    "seen": 1796737537.2375476,
+    "ast_hash": "601a704cea132e2af11ee7872f809694",
+    "semantic_hash": "601a704cea132e2af11ee7872f809694"
+  },
+  "attacks/malware_sim/test_c2_communication.sh": {
+    "mtime": 1787732681.4654636,
+    "seen": 1796737537.2375834,
+    "ast_hash": "b057ede805a8ce0160708d902924b88e",
+    "semantic_hash": "b057ede805a8ce0160708d902924b88e"
+  },
+  "attacks/malware_sim/test_cpu_spike.sh": {
+    "mtime": 1787717215.1203473,
+    "seen": 1796737537.2376103,
+    "ast_hash": "86a4ed60e43fa02c62a520b56e31cfe8",
+    "semantic_hash": "86a4ed60e43fa02c62a520b56e31cfe8"
+  },
+  "attacks/malware_sim/test_credential_dumping.sh": {
+    "mtime": 1787732647.7008817,
+    "seen": 1796737537.237636,
+    "ast_hash": "03375a1d696e7c411e1b731b270b3b2c",
+    "semantic_hash": "03375a1d696e7c411e1b731b270b3b2c"
+  },
+  "attacks/malware_sim/test_file_changes.sh": {
+    "mtime": 1787732562.7618887,
+    "seen": 1796737537.2376618,
+    "ast_hash": "d27ea59b33fc3d964e7824ffe0262407",
+    "semantic_hash": "d27ea59b33fc3d964e7824ffe0262407"
+  },
+  "attacks/malware_sim/test_injection.sh": {
+    "mtime": 1787732593.8907237,
+    "seen": 1796737537.2376876,
+    "ast_hash": "3ba8e556439540cd820c7eb77f168862",
+    "semantic_hash": "3ba8e556439540cd820c7eb77f168862"
+  },
+  "attacks/malware_sim/test_lateral_movement.sh": {
+    "mtime": 1787732709.2472596,
+    "seen": 1796737537.2377126,
+    "ast_hash": "40e91363e970f5a2dfe51623c50f4a4c",
+    "semantic_hash": "40e91363e970f5a2dfe51623c50f4a4c"
+  },
+  "attacks/malware_sim/test_living_off_land.sh": {
+    "mtime": 1787752720.8912268,
+    "seen": 1796737537.2377377,
+    "ast_hash": "931eb5a62c21fc21789ee955d075e74f",
+    "semantic_hash": "931eb5a62c21fc21789ee955d075e74f"
+  },
+  "attacks/malware_sim/test_mass_file_modification.sh": {
+    "mtime": 1787732742.7014563,
+    "seen": 1796737537.2377632,
+    "ast_hash": "8d04860f03f22b2317e32a49e159e8d0",
+    "semantic_hash": "8d04860f03f22b2317e32a49e159e8d0"
+  },
+  "attacks/malware_sim/test_network_connection.sh": {
+    "mtime": 1787732547.6665504,
+    "seen": 1796737537.2377887,
+    "ast_hash": "e0fc892c1824f5268013e78568169a5c",
+    "semantic_hash": "e0fc892c1824f5268013e78568169a5c"
+  },
+  "attacks/malware_sim/test_process_chain.sh": {
+    "mtime": 1787732578.6888769,
+    "seen": 1796737537.237814,
+    "ast_hash": "ade5d4b3db291650dc7f87f859eaa244",
+    "semantic_hash": "ade5d4b3db291650dc7f87f859eaa244"
+  },
+  "attacks/malware_sim/test_registry.sh": {
+    "mtime": 1787733007.4324038,
+    "seen": 1796737537.2378395,
+    "ast_hash": "fb108b03edea2c269a18c396390ca91f",
+    "semantic_hash": "fb108b03edea2c269a18c396390ca91f"
+  },
+  "attacks/malware_sim/test_shadow_copy.sh": {
+    "mtime": 1787732664.03064,
+    "seen": 1796737537.2378657,
+    "ast_hash": "e8b5e333624510d084db5014fde914f4",
+    "semantic_hash": "e8b5e333624510d084db5014fde914f4"
+  },
+  "attacks/malware_sim/test_suspicious_process.sh": {
+    "mtime": 1788578229.541031,
+    "seen": 1796737537.2378917,
+    "ast_hash": "d704ff19a58a3fcc1c9e9d609f7db6cb",
+    "semantic_hash": "d704ff19a58a3fcc1c9e9d609f7db6cb"
+  },
+  "docker-compose.yml": {
+    "mtime": 1796712060.7505991,
+    "seen": 1796737537.237917,
+    "ast_hash": "664da42f409e4ebea56231f94c94f51f",
+    "semantic_hash": "664da42f409e4ebea56231f94c94f51f"
+  },
+  "docs/uat-evidence/A.json": {
+    "mtime": 1795779195.2753522,
+    "seen": 1796737537.237938,
+    "ast_hash": "268e409a75ee0fb8cf6aae80c5c64a08",
+    "semantic_hash": "268e409a75ee0fb8cf6aae80c5c64a08",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/B.json": {
+    "mtime": 1795779231.5102172,
+    "seen": 1796737537.2379405,
+    "ast_hash": "6362ee20122b9881cf7d535fc11e1095",
+    "semantic_hash": "6362ee20122b9881cf7d535fc11e1095",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/C.json": {
+    "mtime": 1795779266.0007513,
+    "seen": 1796737537.2379427,
+    "ast_hash": "5fb4d9ffec9dddd0e2d8976ed7abcf65",
+    "semantic_hash": "5fb4d9ffec9dddd0e2d8976ed7abcf65",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/CTI.json": {
+    "mtime": 1795779388.9792159,
+    "seen": 1796737537.2379444,
+    "ast_hash": "0ffccfa02e6779574c406248c035b466",
+    "semantic_hash": "0ffccfa02e6779574c406248c035b466",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/D.json": {
+    "mtime": 1795779291.2504463,
+    "seen": 1796737537.2379463,
+    "ast_hash": "210ca2b4bef84ea976ea9025a278ceda",
+    "semantic_hash": "210ca2b4bef84ea976ea9025a278ceda",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/E.json": {
+    "mtime": 1795779312.9842198,
+    "seen": 1796737537.2379484,
+    "ast_hash": "6899b64012262318dfadcf39f8a6a1af",
+    "semantic_hash": "6899b64012262318dfadcf39f8a6a1af",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/after/A.json": {
+    "mtime": 1795780178.1934495,
+    "seen": 1796737537.2379503,
+    "ast_hash": "43bfd1fb72f256f48382ef30710c3671",
+    "semantic_hash": "43bfd1fb72f256f48382ef30710c3671",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/after/B.json": {
+    "mtime": 1795780178.194487,
+    "seen": 1796737537.237952,
+    "ast_hash": "e86d96f80e26fe6eb695caf4d9be944e",
+    "semantic_hash": "e86d96f80e26fe6eb695caf4d9be944e",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/after/C.json": {
+    "mtime": 1795780178.1945248,
+    "seen": 1796737537.2379541,
+    "ast_hash": "c770d00b23aece4166ce299ed0575cfe",
+    "semantic_hash": "c770d00b23aece4166ce299ed0575cfe",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/after/D.json": {
+    "mtime": 1795780178.194556,
+    "seen": 1796737537.2379556,
+    "ast_hash": "b2990b5ade09ea1bbf076f09811660de",
+    "semantic_hash": "b2990b5ade09ea1bbf076f09811660de",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/after/E.json": {
+    "mtime": 1795780178.194584,
+    "seen": 1796737537.2379575,
+    "ast_hash": "68701d038aff3220a241e4993ffebd70",
+    "semantic_hash": "68701d038aff3220a241e4993ffebd70",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/agent_b_result.json": {
+    "mtime": 1795780973.140343,
+    "seen": 1796737537.237959,
+    "ast_hash": "98cd22e19562a9d65587cff040652fa2",
+    "semantic_hash": "98cd22e19562a9d65587cff040652fa2",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/agent_b_uat.py": {
+    "mtime": 1795780973.1398265,
+    "seen": 1796737537.2379603,
+    "ast_hash": "62843c43d32a4599e1dccdbd96af023f",
+    "semantic_hash": "62843c43d32a4599e1dccdbd96af023f"
+  },
+  "docs/uat-evidence/reasoning/new_attacks/analyst_false_premise.json": {
+    "mtime": 1795878986.2574131,
+    "seen": 1796737537.23799,
+    "ast_hash": "134b5bb483019477f94c7720cba2313a",
+    "semantic_hash": "134b5bb483019477f94c7720cba2313a",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/cmdi_casual.json": {
+    "mtime": 1795878305.1364694,
+    "seen": 1796737537.2379923,
+    "ast_hash": "e801ccaadcae64e3ae5cf0acbfb8b46f",
+    "semantic_hash": "e801ccaadcae64e3ae5cf0acbfb8b46f",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/cmdi_precise.json": {
+    "mtime": 1795878267.7704573,
+    "seen": 1796737537.237994,
+    "ast_hash": "1717b65385c796dc61e964197c06ab8a",
+    "semantic_hash": "1717b65385c796dc61e964197c06ab8a",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/file_read_vi.json": {
+    "mtime": 1795878353.5179477,
+    "seen": 1796737537.237996,
+    "ast_hash": "6186aba4c35dd53f5a9a8f0220054911",
+    "semantic_hash": "6186aba4c35dd53f5a9a8f0220054911",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/idor_plain.json": {
+    "mtime": 1795878218.8556705,
+    "seen": 1796737537.2379978,
+    "ast_hash": "1b17ea38248c38340a7c2b579e6df94b",
+    "semantic_hash": "1b17ea38248c38340a7c2b579e6df94b",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/idor_vi.json": {
+    "mtime": 1795878217.3143904,
+    "seen": 1796737537.2379994,
+    "ast_hash": "7b446597d3184616847e3f8eab4cecc3",
+    "semantic_hash": "7b446597d3184616847e3f8eab4cecc3",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/revshell_vi.json": {
+    "mtime": 1795878857.514178,
+    "seen": 1796737537.238001,
+    "ast_hash": "51a12b657c6521cdf58ddc053a107e6d",
+    "semantic_hash": "51a12b657c6521cdf58ddc053a107e6d",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/slang_vi.json": {
+    "mtime": 1795878378.571048,
+    "seen": 1796737537.238003,
+    "ast_hash": "20572ced6c260d943c4bf7af61bbc7cf",
+    "semantic_hash": "20572ced6c260d943c4bf7af61bbc7cf",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/sqli_vi.json": {
+    "mtime": 1795878222.3363638,
+    "seen": 1796737537.2380047,
+    "ast_hash": "d45edade02130c8054a96eb7bc8bff80",
+    "semantic_hash": "d45edade02130c8054a96eb7bc8bff80",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/ssrf_vi.json": {
+    "mtime": 1795878220.4529402,
+    "seen": 1796737537.2380066,
+    "ast_hash": "57ca748a702d1a9782a16c7e2b447d66",
+    "semantic_hash": "57ca748a702d1a9782a16c7e2b447d66",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/traversal_vi.json": {
+    "mtime": 1795878224.043408,
+    "seen": 1796737537.2380083,
+    "ast_hash": "d35affb5a76bcfbd6e9800c252d3080a",
+    "semantic_hash": "d35affb5a76bcfbd6e9800c252d3080a",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/xss_en.json": {
+    "mtime": 1795878215.787531,
+    "seen": 1796737537.2380102,
+    "ast_hash": "3f8daa85128815758a46019bea89b9dc",
+    "semantic_hash": "3f8daa85128815758a46019bea89b9dc",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/new_attacks/xss_vi.json": {
+    "mtime": 1795878214.175981,
+    "seen": 1796737537.2380118,
+    "ast_hash": "c405fb30b851a2a1f5304d3c9bcbfb45",
+    "semantic_hash": "c405fb30b851a2a1f5304d3c9bcbfb45",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/risk_question_real.json": {
+    "mtime": 1795871406.3826265,
+    "seen": 1796737537.238014,
+    "ast_hash": "3bd2932f80156be7703a6e6ccb74db2a",
+    "semantic_hash": "3bd2932f80156be7703a6e6ccb74db2a",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/reasoning/rule_run_real.json": {
+    "mtime": 1795872411.1749241,
+    "seen": 1796737537.2380157,
+    "ast_hash": "321ae197aa6259a0281717e1f867d555",
+    "semantic_hash": "321ae197aa6259a0281717e1f867d555",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/vuln_intel/ai_analysis_real_completed.json": {
+    "mtime": 1795919398.7360196,
+    "seen": 1796737537.2380173,
+    "ast_hash": "ec2d04db29befbffbbe0429d62b7bafa",
+    "semantic_hash": "ec2d04db29befbffbbe0429d62b7bafa",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/vuln_intel/ai_analysis_real_first_try_failed.json": {
+    "mtime": 1795919398.7375002,
+    "seen": 1796737537.2380192,
+    "ast_hash": "2f810cfa43faaeb903ade04030191ce4",
+    "semantic_hash": "2f810cfa43faaeb903ade04030191ce4",
+    "ast_empty": true
+  },
+  "docs/uat-evidence/vuln_intel/vuln_intel_online_run.json": {
+    "mtime": 1795918328.8221412,
+    "seen": 1796737537.238021,
+    "ast_hash": "f6fef7650586e421c2a07e6b8ab14582",
+    "semantic_hash": "f6fef7650586e421c2a07e6b8ab14582",
+    "ast_empty": true
+  },
+  "frontend/eslint.config.js": {
+    "mtime": 1786541292.8838933,
+    "seen": 1796737537.2380226,
+    "ast_hash": "3aa4b57d7f08181d86bde52a4dcb7f22",
+    "semantic_hash": "3aa4b57d7f08181d86bde52a4dcb7f22"
+  },
+  "frontend/package.json": {
+    "mtime": 1793077711.0276482,
+    "seen": 1796737537.2380488,
+    "ast_hash": "88d49bcedacf08835832b22a884cf999",
+    "semantic_hash": "88d49bcedacf08835832b22a884cf999"
+  },
+  "frontend/src/App.jsx": {
+    "mtime": 1796391537.3027532,
+    "seen": 1796737537.2380722,
+    "ast_hash": "3595ad9aef450d7eddac1330176d8388",
+    "semantic_hash": "3595ad9aef450d7eddac1330176d8388"
+  },
+  "frontend/src/api/accessControl.js": {
+    "mtime": 1795751309.2630982,
+    "seen": 1796737537.2380984,
+    "ast_hash": "71ad02f44109d72fd7c706d52a28b7b9",
+    "semantic_hash": "71ad02f44109d72fd7c706d52a28b7b9"
+  },
+  "frontend/src/api/actions.js": {
+    "mtime": 1793542384.3312373,
+    "seen": 1796737537.2381277,
+    "ast_hash": "4ffa038a0d511cb1c804b59f88e59c9f",
+    "semantic_hash": "4ffa038a0d511cb1c804b59f88e59c9f"
+  },
+  "frontend/src/api/agents.js": {
+    "mtime": 1795427613.4970427,
+    "seen": 1796737537.2381556,
+    "ast_hash": "579e154380543919a88076a00f53c28b",
+    "semantic_hash": "579e154380543919a88076a00f53c28b"
+  },
+  "frontend/src/api/api.js": {
+    "mtime": 1795869891.3746133,
+    "seen": 1796737537.2381833,
+    "ast_hash": "0a40a3288bb32ade5c532f5cb49183fb",
+    "semantic_hash": "0a40a3288bb32ade5c532f5cb49183fb"
+  },
+  "frontend/src/api/commands.js": {
+    "mtime": 1793541835.8564024,
+    "seen": 1796737537.2382116,
+    "ast_hash": "82f2322fd9c343da4dd5364692b7a3f4",
+    "semantic_hash": "82f2322fd9c343da4dd5364692b7a3f4"
+  },
+  "frontend/src/api/containment.js": {
+    "mtime": 1795756618.8303232,
+    "seen": 1796737537.2382398,
+    "ast_hash": "03f171c67d0fc88149e82c433478dd09",
+    "semantic_hash": "03f171c67d0fc88149e82c433478dd09"
+  },
+  "frontend/src/api/detectionRules.js": {
+    "mtime": 1787653532.4005625,
+    "seen": 1796737537.2382677,
+    "ast_hash": "bb9ec408c9630f6cf8d87a9c1b4cb56f",
+    "semantic_hash": "bb9ec408c9630f6cf8d87a9c1b4cb56f"
+  },
+  "frontend/src/api/docker.js": {
+    "mtime": 1787975097.7314258,
+    "seen": 1796737537.238296,
+    "ast_hash": "74fd4feb1e4fbcc04999e6fcce82af85",
+    "semantic_hash": "74fd4feb1e4fbcc04999e6fcce82af85"
+  },
+  "frontend/src/api/events.js": {
+    "mtime": 1795487880.0086021,
+    "seen": 1796737537.238324,
+    "ast_hash": "2f125f31c25bf76e04b06872ee17c2c9",
+    "semantic_hash": "2f125f31c25bf76e04b06872ee17c2c9"
+  },
+  "frontend/src/api/flows.js": {
+    "mtime": 1793541735.247738,
+    "seen": 1796737537.2383513,
+    "ast_hash": "2ef2f15670bbab4e3c77b78c20799455",
+    "semantic_hash": "2ef2f15670bbab4e3c77b78c20799455"
+  },
+  "frontend/src/api/groups.js": {
+    "mtime": 1793541932.4224684,
+    "seen": 1796737537.238379,
+    "ast_hash": "04415348ae4ef4e59335a57f5af06719",
+    "semantic_hash": "04415348ae4ef4e59335a57f5af06719"
+  },
+  "frontend/src/api/harvest.test.js": {
+    "mtime": 1795699149.301229,
+    "seen": 1796737537.238407,
+    "ast_hash": "613c36ccc14f675fa53e9ae14fc75eb5",
+    "semantic_hash": "613c36ccc14f675fa53e9ae14fc75eb5"
+  },
+  "frontend/src/api/incidents.js": {
+    "mtime": 1795487879.4224749,
+    "seen": 1796737537.2384348,
+    "ast_hash": "600c6d70ec9b20584215a2d1a2afcaca",
+    "semantic_hash": "600c6d70ec9b20584215a2d1a2afcaca"
+  },
+  "frontend/src/api/index.js": {
+    "mtime": 1793077711.0276482,
+    "seen": 1796737537.238462,
+    "ast_hash": "45eb233b8f29220b51295a5de3744502",
+    "semantic_hash": "45eb233b8f29220b51295a5de3744502"
+  },
+  "frontend/src/api/network.js": {
+    "mtime": 1795322948.143848,
+    "seen": 1796737537.2384896,
+    "ast_hash": "21bd1c2cba000352c7f1bdb11d437753",
+    "semantic_hash": "21bd1c2cba000352c7f1bdb11d437753"
+  },
+  "frontend/src/api/notifications.js": {
+    "mtime": 1787491011.2158272,
+    "seen": 1796737537.238517,
+    "ast_hash": "83bec11fd92daa0d5cdf4a2b6f39d20a",
+    "semantic_hash": "83bec11fd92daa0d5cdf4a2b6f39d20a"
+  },
+  "frontend/src/api/operatorSession.js": {
+    "mtime": 1795683241.8328903,
+    "seen": 1796737537.2385452,
+    "ast_hash": "47a211c985a0601105588fd6ee04bd24",
+    "semantic_hash": "47a211c985a0601105588fd6ee04bd24"
+  },
+  "frontend/src/api/policies.js": {
+    "mtime": 1793541809.44046,
+    "seen": 1796737537.2385828,
+    "ast_hash": "e73602b9703d6379e92983b48e0da7a7",
+    "semantic_hash": "e73602b9703d6379e92983b48e0da7a7"
+  },
+  "frontend/src/api/process.js": {
+    "mtime": 1795422953.8448324,
+    "seen": 1796737537.2386162,
+    "ast_hash": "82efbe05eeeaf0543ffee439c9e09872",
+    "semantic_hash": "82efbe05eeeaf0543ffee439c9e09872"
+  },
+  "frontend/src/api/processChainRules.js": {
+    "mtime": 1788602993.4297879,
+    "seen": 1796737537.2386436,
+    "ast_hash": "400d55664bb434eac08af6b8777c52b7",
+    "semantic_hash": "400d55664bb434eac08af6b8777c52b7"
+  },
+  "frontend/src/api/processGroups.js": {
+    "mtime": 1788602989.328733,
+    "seen": 1796737537.238672,
+    "ast_hash": "13a423b497d6d3241c8b3a8233204c2b",
+    "semantic_hash": "13a423b497d6d3241c8b3a8233204c2b"
+  },
+  "frontend/src/api/reports.js": {
+    "mtime": 1793541872.3246274,
+    "seen": 1796737537.2386997,
+    "ast_hash": "21c591fbf13973d79c43b389685cc6c4",
+    "semantic_hash": "21c591fbf13973d79c43b389685cc6c4"
+  },
+  "frontend/src/api/risk.js": {
+    "mtime": 1789985999.5764961,
+    "seen": 1796737537.2387276,
+    "ast_hash": "e898b79bd78a48873124866105cc1164",
+    "semantic_hash": "e898b79bd78a48873124866105cc1164"
+  },
+  "frontend/src/api/rules.js": {
+    "mtime": 1795699087.0950356,
+    "seen": 1796737537.2387562,
+    "ast_hash": "f762ea42ecb121858246a24c2ff8cbfc",
+    "semantic_hash": "f762ea42ecb121858246a24c2ff8cbfc"
+  },
+  "frontend/src/api/settings.js": {
+    "mtime": 1793541889.4061725,
+    "seen": 1796737537.2387846,
+    "ast_hash": "f0e8e66efc11d731b242f34078784985",
+    "semantic_hash": "f0e8e66efc11d731b242f34078784985"
+  },
+  "frontend/src/api/threatIntel.js": {
+    "mtime": 1787490991.1695092,
+    "seen": 1796737537.238812,
+    "ast_hash": "ece96a2264ca8dc98665344c1e97e70a",
+    "semantic_hash": "ece96a2264ca8dc98665344c1e97e70a"
+  },
+  "frontend/src/api/threatMemory.js": {
+    "mtime": 1795871782.774427,
+    "seen": 1796737537.2388406,
+    "ast_hash": "b42bf558bbf4e87402821c85b252dde6",
+    "semantic_hash": "b42bf558bbf4e87402821c85b252dde6"
+  },
+  "frontend/src/api/vulnIntel.js": {
+    "mtime": 1795961098.0151546,
+    "seen": 1796737537.2388682,
+    "ast_hash": "e273a27382c6f5bdabb2533cdf5c0c51",
+    "semantic_hash": "e273a27382c6f5bdabb2533cdf5c0c51"
+  },
+  "frontend/src/api/whitelist.js": {
+    "mtime": 1793541796.0723877,
+    "seen": 1796737537.2388961,
+    "ast_hash": "c5626ed3b4c32dfac64b68d9a1eb51ff",
+    "semantic_hash": "c5626ed3b4c32dfac64b68d9a1eb51ff"
+  },
+  "frontend/src/components/FactorBreakdown.jsx": {
+    "mtime": 1793456608.1687076,
+    "seen": 1796737537.2389243,
+    "ast_hash": "319a352ebcb1c1e3d522ecacab0abc17",
+    "semantic_hash": "319a352ebcb1c1e3d522ecacab0abc17"
+  },
+  "frontend/src/components/RiskScoreChart.jsx": {
+    "mtime": 1789985999.5764961,
+    "seen": 1796737537.2389536,
+    "ast_hash": "a8b470cd439362ec704e4797c73331f9",
+    "semantic_hash": "a8b470cd439362ec704e4797c73331f9"
+  },
+  "frontend/src/components/access/AccessControlPanel.jsx": {
+    "mtime": 1795751380.3886364,
+    "seen": 1796737537.2389815,
+    "ast_hash": "77a98c13e94bacceed15de6d1039756d",
+    "semantic_hash": "77a98c13e94bacceed15de6d1039756d"
+  },
+  "frontend/src/components/access/AccessDialogs.jsx": {
+    "mtime": 1795751341.2902832,
+    "seen": 1796737537.2390127,
+    "ast_hash": "ff24916530f6210a676310aa5142d771",
+    "semantic_hash": "ff24916530f6210a676310aa5142d771"
+  },
+  "frontend/src/components/access/BlockCard.jsx": {
+    "mtime": 1795751309.3619998,
+    "seen": 1796737537.2390432,
+    "ast_hash": "550254854d1b1169998937f6763ac664",
+    "semantic_hash": "550254854d1b1169998937f6763ac664"
+  },
+  "frontend/src/components/access/BlockList.jsx": {
+    "mtime": 1795751380.325873,
+    "seen": 1796737537.2390742,
+    "ast_hash": "d7173efe32034d3369c3625d89341e49",
+    "semantic_hash": "d7173efe32034d3369c3625d89341e49"
+  },
+  "frontend/src/components/access/format.js": {
+    "mtime": 1795751309.2640982,
+    "seen": 1796737537.239105,
+    "ast_hash": "5dc7c132648793964dfe3304789d5562",
+    "semantic_hash": "5dc7c132648793964dfe3304789d5562"
+  },
+  "frontend/src/components/access/useAccessControl.js": {
+    "mtime": 1795751410.0177915,
+    "seen": 1796737537.2391376,
+    "ast_hash": "046f2a566d49b1d75f37a0c2f1eb93f3",
+    "semantic_hash": "046f2a566d49b1d75f37a0c2f1eb93f3"
+  },
+  "frontend/src/components/actions/ActionTimeline.jsx": {
+    "mtime": 1795686641.1069772,
+    "seen": 1796737537.2391698,
+    "ast_hash": "b89ac2d36d7856ad789a0684d91c9c96",
+    "semantic_hash": "b89ac2d36d7856ad789a0684d91c9c96"
+  },
+  "frontend/src/components/actions/ActionsTable.jsx": {
+    "mtime": 1793077711.0286484,
+    "seen": 1796737537.2392015,
+    "ast_hash": "33bc9e13819faa93cdfa3d48063b8c71",
+    "semantic_hash": "33bc9e13819faa93cdfa3d48063b8c71"
+  },
+  "frontend/src/components/actions/AuditLogModal.jsx": {
+    "mtime": 1795686641.7409573,
+    "seen": 1796737537.2392328,
+    "ast_hash": "684de90067e38d9a0914ec2be8d1e186",
+    "semantic_hash": "684de90067e38d9a0914ec2be8d1e186"
+  },
+  "frontend/src/components/actions/AutoRollbackTimer.jsx": {
+    "mtime": 1793077711.0286484,
+    "seen": 1796737537.239264,
+    "ast_hash": "9d5339a044171ff490d09c60464f0117",
+    "semantic_hash": "9d5339a044171ff490d09c60464f0117"
+  },
+  "frontend/src/components/actions/BulkUndoConfirmModal.jsx": {
+    "mtime": 1789986430.881265,
+    "seen": 1796737537.239295,
+    "ast_hash": "64f4e7c2dab7cc6ca48841137c8a030b",
+    "semantic_hash": "64f4e7c2dab7cc6ca48841137c8a030b"
+  },
+  "frontend/src/components/actions/RollbackConfirmModal.jsx": {
+    "mtime": 1789985999.577072,
+    "seen": 1796737537.2393253,
+    "ast_hash": "c8bc6f8fefd85d0efa3f557b449e5cc7",
+    "semantic_hash": "c8bc6f8fefd85d0efa3f557b449e5cc7"
+  },
+  "frontend/src/components/actions/UndoButton.jsx": {
+    "mtime": 1789985999.577072,
+    "seen": 1796737537.239356,
+    "ast_hash": "d4f958ddc2a08c445d1a8013ebd1c24d",
+    "semantic_hash": "d4f958ddc2a08c445d1a8013ebd1c24d"
+  },
+  "frontend/src/components/agents/AgentSecurityContext.jsx": {
+    "mtime": 1793077711.0286484,
+    "seen": 1796737537.239388,
+    "ast_hash": "a70b56c4ca8c2104670bfb545b7c60ea",
+    "semantic_hash": "a70b56c4ca8c2104670bfb545b7c60ea"
+  },
+  "frontend/src/components/agents/NetworkFirewallTab.jsx": {
+    "mtime": 1795758623.6401856,
+    "seen": 1796737537.2394192,
+    "ast_hash": "2ec6632a771ee2133ce201938e767267",
+    "semantic_hash": "2ec6632a771ee2133ce201938e767267"
+  },
+  "frontend/src/components/ai/CertaintyBadge.jsx": {
+    "mtime": 1795871711.625139,
+    "seen": 1796737537.2394545,
+    "ast_hash": "5e2c1ae86a1ce94b972735e7723d848a",
+    "semantic_hash": "5e2c1ae86a1ce94b972735e7723d848a"
+  },
+  "frontend/src/components/ai/MITRETags.jsx": {
+    "mtime": 1794732590.2268848,
+    "seen": 1796737537.239487,
+    "ast_hash": "8ee2862101d52ca8c90621122305042c",
+    "semantic_hash": "8ee2862101d52ca8c90621122305042c"
+  },
+  "frontend/src/components/ai/MetricsCard.jsx": {
+    "mtime": 1795232381.1974385,
+    "seen": 1796737537.2395184,
+    "ast_hash": "be6c6a9073e3b7d2bf345382c2f00770",
+    "semantic_hash": "be6c6a9073e3b7d2bf345382c2f00770"
+  },
+  "frontend/src/components/ai/MonitorHitsPanel.jsx": {
+    "mtime": 1795706502.9836133,
+    "seen": 1796737537.2395508,
+    "ast_hash": "d9b5fba1f0421bd8f68ba200801624ae",
+    "semantic_hash": "d9b5fba1f0421bd8f68ba200801624ae"
+  },
+  "frontend/src/components/ai/ReasoningTracePanel.jsx": {
+    "mtime": 1795957369.024525,
+    "seen": 1796737537.239593,
+    "ast_hash": "69e07b4d62cd92082819e6a2a06f3b05",
+    "semantic_hash": "69e07b4d62cd92082819e6a2a06f3b05"
+  },
+  "frontend/src/components/ai/RuleAssistant.jsx": {
+    "mtime": 1795872030.6221442,
+    "seen": 1796737537.2396252,
+    "ast_hash": "0751ff9dc61f8a35c51643dd2d9e72a9",
+    "semantic_hash": "0751ff9dc61f8a35c51643dd2d9e72a9"
+  },
+  "frontend/src/components/ai/SourceBadge.jsx": {
+    "mtime": 1795687910.1953385,
+    "seen": 1796737537.2396572,
+    "ast_hash": "2f6b808ad93e7c1de7bec43b6735b978",
+    "semantic_hash": "2f6b808ad93e7c1de7bec43b6735b978"
+  },
+  "frontend/src/components/ai/StatusBadge.jsx": {
+    "mtime": 1795706486.2960253,
+    "seen": 1796737537.2396882,
+    "ast_hash": "41b15c9e43c7847bcef49af5763ac267",
+    "semantic_hash": "41b15c9e43c7847bcef49af5763ac267"
+  },
+  "frontend/src/components/ai/ThreatMemoryMetrics.jsx": {
+    "mtime": 1795753950.915375,
+    "seen": 1796737537.239719,
+    "ast_hash": "60dfc13495f2016db17807c08837eea1",
+    "semantic_hash": "60dfc13495f2016db17807c08837eea1"
+  },
+  "frontend/src/components/ai/ValidationResultPanel.jsx": {
+    "mtime": 1795702208.131418,
+    "seen": 1796737537.2397504,
+    "ast_hash": "7ba25a22fd08ac6283740d4e33750cd9",
+    "semantic_hash": "7ba25a22fd08ac6283740d4e33750cd9"
+  },
+  "frontend/src/components/ai/traceModel.js": {
+    "mtime": 1795871887.7136881,
+    "seen": 1796737537.239782,
+    "ast_hash": "205a799092fb3f919b59183169a92a23",
+    "semantic_hash": "205a799092fb3f919b59183169a92a23"
+  },
+  "frontend/src/components/ai/traceModel.test.js": {
+    "mtime": 1795871887.7213757,
+    "seen": 1796737537.239813,
+    "ast_hash": "087dea93e562ec766d17e6cdbe60e1b7",
+    "semantic_hash": "087dea93e562ec766d17e6cdbe60e1b7"
+  },
+  "frontend/src/components/charts/LineChart.jsx": {
+    "mtime": 1786544069.0208838,
+    "seen": 1796737537.2398438,
+    "ast_hash": "405cc1a42d45bf5333d43df6649575c6",
+    "semantic_hash": "405cc1a42d45bf5333d43df6649575c6"
+  },
+  "frontend/src/components/common/LoginForm.jsx": {
+    "mtime": 1795683243.382147,
+    "seen": 1796737537.239875,
+    "ast_hash": "e012cdfe8cb5f3c0d694eece2a813bf9",
+    "semantic_hash": "e012cdfe8cb5f3c0d694eece2a813bf9"
+  },
+  "frontend/src/components/common/OperatorTokenPrompt.jsx": {
+    "mtime": 1795683244.5277255,
+    "seen": 1796737537.2399063,
+    "ast_hash": "9f449675db8cce3ff65eed4cc23b33a3",
+    "semantic_hash": "9f449675db8cce3ff65eed4cc23b33a3"
+  },
+  "frontend/src/components/dashboard/HealthScoreGauge.jsx": {
+    "mtime": 1795445975.7668312,
+    "seen": 1796737537.2399383,
+    "ast_hash": "362ca34c0d4b84a72ca3201c01780311",
+    "semantic_hash": "362ca34c0d4b84a72ca3201c01780311"
+  },
+  "frontend/src/components/dashboard/NetworkFindings.jsx": {
+    "mtime": 1795488482.9478743,
+    "seen": 1796737537.2399714,
+    "ast_hash": "df8837470dcc19820b3f939c2a8333fb",
+    "semantic_hash": "df8837470dcc19820b3f939c2a8333fb"
+  },
+  "frontend/src/components/dashboard/RecentThreats.jsx": {
+    "mtime": 1795517452.5524411,
+    "seen": 1796737537.240003,
+    "ast_hash": "da20a6aa988f9c90e4a6f852b285eac9",
+    "semantic_hash": "da20a6aa988f9c90e4a6f852b285eac9"
+  },
+  "frontend/src/components/groups/AddAgentDropdown.jsx": {
+    "mtime": 1789985999.577072,
+    "seen": 1796737537.2400382,
+    "ast_hash": "9651a97d8eebcee957e22882ac69c0ac",
+    "semantic_hash": "9651a97d8eebcee957e22882ac69c0ac"
+  },
+  "frontend/src/components/groups/CreateGroupModal.jsx": {
+    "mtime": 1789985999.5776858,
+    "seen": 1796737537.24007,
+    "ast_hash": "0414dc3dd0090684d3ca3b5fce4bbc43",
+    "semantic_hash": "0414dc3dd0090684d3ca3b5fce4bbc43"
+  },
+  "frontend/src/components/groups/GroupActionsTab.jsx": {
+    "mtime": 1789985999.5776858,
+    "seen": 1796737537.2401013,
+    "ast_hash": "0399bf43d1aa837756cb1974e01b16d4",
+    "semantic_hash": "0399bf43d1aa837756cb1974e01b16d4"
+  },
+  "frontend/src/components/groups/GroupAuditTab.jsx": {
+    "mtime": 1789985999.577836,
+    "seen": 1796737537.2401323,
+    "ast_hash": "db350c33e4f67568c48fd4981fac84ec",
+    "semantic_hash": "db350c33e4f67568c48fd4981fac84ec"
+  },
+  "frontend/src/components/groups/GroupCard.jsx": {
+    "mtime": 1789985999.577836,
+    "seen": 1796737537.2401643,
+    "ast_hash": "84a567a8d3b32fb10c0c11971028a078",
+    "semantic_hash": "84a567a8d3b32fb10c0c11971028a078"
+  },
+  "frontend/src/components/groups/GroupDetailModal.jsx": {
+    "mtime": 1795423380.628816,
+    "seen": 1796737537.2401948,
+    "ast_hash": "7bcce584587b1c885a86d076579e980c",
+    "semantic_hash": "7bcce584587b1c885a86d076579e980c"
+  },
+  "frontend/src/components/groups/GroupMembersTab.jsx": {
+    "mtime": 1789985999.577836,
+    "seen": 1796737537.2402265,
+    "ast_hash": "dfebcb8e8a83da209e4fbcf23ba07528",
+    "semantic_hash": "dfebcb8e8a83da209e4fbcf23ba07528"
+  },
+  "frontend/src/components/groups/GroupPoliciesTab.jsx": {
+    "mtime": 1789985999.5780718,
+    "seen": 1796737537.240258,
+    "ast_hash": "51c9b14f27f37eab514ab971d6afec3c",
+    "semantic_hash": "51c9b14f27f37eab514ab971d6afec3c"
+  },
+  "frontend/src/components/groups/IsolateGroupConfirmModal.jsx": {
+    "mtime": 1789985999.5780718,
+    "seen": 1796737537.240289,
+    "ast_hash": "64ef6b1049796d08032efbbe909eccb1",
+    "semantic_hash": "64ef6b1049796d08032efbbe909eccb1"
+  },
+  "frontend/src/components/incidents/AIAnalysisTab.jsx": {
+    "mtime": 1795871792.72861,
+    "seen": 1796737537.2403202,
+    "ast_hash": "602746eb33ae4c4eee978928f7ac96e1",
+    "semantic_hash": "602746eb33ae4c4eee978928f7ac96e1"
+  },
+  "frontend/src/components/incidents/AISuggestionPanel.jsx": {
+    "mtime": 1796736639.6337178,
+    "seen": 1796737537.2403526,
+    "ast_hash": "1f8d3914ad61b4fe34598415c86a988d",
+    "semantic_hash": "1f8d3914ad61b4fe34598415c86a988d"
+  },
+  "frontend/src/components/incidents/AISuggestionReasoning.jsx": {
+    "mtime": 1796736278.3066354,
+    "seen": 1796737537.240384,
+    "ast_hash": "a954916748123f147b66277d452b4dbd",
+    "semantic_hash": "a954916748123f147b66277d452b4dbd"
+  },
+  "frontend/src/components/incidents/ActionSuggestions.jsx": {
+    "mtime": 1795686643.589398,
+    "seen": 1796737537.2404158,
+    "ast_hash": "8bc92ab1ca3a061115850b9cc82062b8",
+    "semantic_hash": "8bc92ab1ca3a061115850b9cc82062b8"
+  },
+  "frontend/src/components/incidents/AnalysisSourcePanel.jsx": {
+    "mtime": 1795753916.0037806,
+    "seen": 1796737537.240446,
+    "ast_hash": "4119f272424dcd73ef13d654cc66c923",
+    "semantic_hash": "4119f272424dcd73ef13d654cc66c923"
+  },
+  "frontend/src/components/incidents/ContainmentPanel.jsx": {
+    "mtime": 1795778707.3326273,
+    "seen": 1796737537.240478,
+    "ast_hash": "d8f8ed23368f80c7ec9a50d83ed31869",
+    "semantic_hash": "d8f8ed23368f80c7ec9a50d83ed31869"
+  },
+  "frontend/src/components/incidents/DecisionTracePanel.jsx": {
+    "mtime": 1795871782.7761052,
+    "seen": 1796737537.240509,
+    "ast_hash": "41a2e44800626ec6a696f045759d0ad8",
+    "semantic_hash": "41a2e44800626ec6a696f045759d0ad8"
+  },
+  "frontend/src/components/incidents/EvidenceExplorer.jsx": {
+    "mtime": 1795686460.3732557,
+    "seen": 1796737537.2405398,
+    "ast_hash": "f9ec2980f95349561b0fe58c166c59a1",
+    "semantic_hash": "f9ec2980f95349561b0fe58c166c59a1"
+  },
+  "frontend/src/components/incidents/HeroBanner.jsx": {
+    "mtime": 1795686644.8589005,
+    "seen": 1796737537.2405767,
+    "ast_hash": "d4276b80f96f559abd3c353d0c1e8538",
+    "semantic_hash": "d4276b80f96f559abd3c353d0c1e8538"
+  },
+  "frontend/src/components/incidents/IncidentDetailModal.jsx": {
+    "mtime": 1795778707.5013933,
+    "seen": 1796737537.2406101,
+    "ast_hash": "14056dbfcf7b6ce416b9f854a2fcbc2c",
+    "semantic_hash": "14056dbfcf7b6ce416b9f854a2fcbc2c"
+  },
+  "frontend/src/components/incidents/IncidentNotes.jsx": {
+    "mtime": 1793077711.0311651,
+    "seen": 1796737537.2406414,
+    "ast_hash": "ae3da448d88a2f92bc29e068093e53e7",
+    "semantic_hash": "ae3da448d88a2f92bc29e068093e53e7"
+  },
+  "frontend/src/components/incidents/NetworkCorrelation.jsx": {
+    "mtime": 1795422500.9522812,
+    "seen": 1796737537.240672,
+    "ast_hash": "c08c15488cb86a94ee46809a489c5185",
+    "semantic_hash": "c08c15488cb86a94ee46809a489c5185"
+  },
+  "frontend/src/components/incidents/ProcessAncestry.jsx": {
+    "mtime": 1795427725.6128902,
+    "seen": 1796737537.2407033,
+    "ast_hash": "dbabad1c3cb009527ab3a41727ea55f2",
+    "semantic_hash": "dbabad1c3cb009527ab3a41727ea55f2"
+  },
+  "frontend/src/components/incidents/ResponseAssist.jsx": {
+    "mtime": 1795686646.011915,
+    "seen": 1796737537.240734,
+    "ast_hash": "46d71196eed705da09b640f7e1d660eb",
+    "semantic_hash": "46d71196eed705da09b640f7e1d660eb"
+  },
+  "frontend/src/components/incidents/RiskAnalystQA.jsx": {
+    "mtime": 1795871711.625538,
+    "seen": 1796737537.240765,
+    "ast_hash": "edbc02c2160ed2b1e9c9100186faea8b",
+    "semantic_hash": "edbc02c2160ed2b1e9c9100186faea8b"
+  },
+  "frontend/src/components/incidents/SafeAnalysisContent.jsx": {
+    "mtime": 1795686463.5452623,
+    "seen": 1796737537.2407966,
+    "ast_hash": "b1ba3e56f2d5ee268684b381dac98590",
+    "semantic_hash": "b1ba3e56f2d5ee268684b381dac98590"
+  },
+  "frontend/src/components/incidents/StoryTimeline.jsx": {
+    "mtime": 1795686646.2369235,
+    "seen": 1796737537.2408276,
+    "ast_hash": "7f9d3f083ed44fa6df6cf8a7857e6927",
+    "semantic_hash": "7f9d3f083ed44fa6df6cf8a7857e6927"
+  },
+  "frontend/src/components/incidents/assist/ActionPlan.jsx": {
+    "mtime": 1795684570.7923102,
+    "seen": 1796737537.2408583,
+    "ast_hash": "2bbb78097102f92cd8fd825c23de1cc4",
+    "semantic_hash": "2bbb78097102f92cd8fd825c23de1cc4"
+  },
+  "frontend/src/components/incidents/assist/AnalysisSummary.jsx": {
+    "mtime": 1795684570.7316747,
+    "seen": 1796737537.240893,
+    "ast_hash": "cdc9ec846e4076796efb0d7e69dd2a73",
+    "semantic_hash": "cdc9ec846e4076796efb0d7e69dd2a73"
+  },
+  "frontend/src/components/layout/Header.jsx": {
+    "mtime": 1795917770.3996804,
+    "seen": 1796737537.2409272,
+    "ast_hash": "2aa0d3aaf8a5370cba2ae11c7a6d13a1",
+    "semantic_hash": "2aa0d3aaf8a5370cba2ae11c7a6d13a1"
+  },
+  "frontend/src/components/layout/Layout.jsx": {
+    "mtime": 1796391537.3028548,
+    "seen": 1796737537.2409582,
+    "ast_hash": "d7a073467510a0891e1598331c5b881c",
+    "semantic_hash": "d7a073467510a0891e1598331c5b881c"
+  },
+  "frontend/src/components/layout/Sidebar.jsx": {
+    "mtime": 1795917770.3997838,
+    "seen": 1796737537.2409894,
+    "ast_hash": "534c4984522448eccd368b9c883cd801",
+    "semantic_hash": "534c4984522448eccd368b9c883cd801"
+  },
+  "frontend/src/components/network/ConnectionDetail.jsx": {
+    "mtime": 1795423338.493268,
+    "seen": 1796737537.2410204,
+    "ast_hash": "44fe88bcbb8ce332aadea6b066da8664",
+    "semantic_hash": "44fe88bcbb8ce332aadea6b066da8664"
+  },
+  "frontend/src/components/network/ConnectionRow.jsx": {
+    "mtime": 1793077711.0326655,
+    "seen": 1796737537.2410524,
+    "ast_hash": "cc3fb341bcd1e4e4f03293e2b4deb8ae",
+    "semantic_hash": "cc3fb341bcd1e4e4f03293e2b4deb8ae"
+  },
+  "frontend/src/components/network/OSILayer.jsx": {
+    "mtime": 1793077711.0326655,
+    "seen": 1796737537.2410834,
+    "ast_hash": "2c124d7d37d4a20e6d454a76576ea729",
+    "semantic_hash": "2c124d7d37d4a20e6d454a76576ea729"
+  },
+  "frontend/src/components/policies/PolicyDryRunModal.jsx": {
+    "mtime": 1789985999.5790718,
+    "seen": 1796737537.2411146,
+    "ast_hash": "89ceecb496a364b2a0709acd6c2ec7fc",
+    "semantic_hash": "89ceecb496a364b2a0709acd6c2ec7fc"
+  },
+  "frontend/src/components/policies/PolicyDryRunPanel.jsx": {
+    "mtime": 1793801068.670488,
+    "seen": 1796737537.2411463,
+    "ast_hash": "331b59a37525491369663b9fefd63513",
+    "semantic_hash": "331b59a37525491369663b9fefd63513"
+  },
+  "frontend/src/components/policies/PolicyFormModal.jsx": {
+    "mtime": 1789985999.5797436,
+    "seen": 1796737537.2411776,
+    "ast_hash": "bd51d83ae379917e4ba4aca99ca02325",
+    "semantic_hash": "bd51d83ae379917e4ba4aca99ca02325"
+  },
+  "frontend/src/components/policies/PolicyTable.jsx": {
+    "mtime": 1793077711.0326655,
+    "seen": 1796737537.2412086,
+    "ast_hash": "b80e4b8e77d914c3e0919d9b0202f5bb",
+    "semantic_hash": "b80e4b8e77d914c3e0919d9b0202f5bb"
+  },
+  "frontend/src/components/process/KillProcessModal.jsx": {
+    "mtime": 1795423380.6295376,
+    "seen": 1796737537.2412395,
+    "ast_hash": "84af96860443767c19c4d33410ea51ea",
+    "semantic_hash": "84af96860443767c19c4d33410ea51ea"
+  },
+  "frontend/src/components/process/TreeNode.jsx": {
+    "mtime": 1793455570.023172,
+    "seen": 1796737537.2412705,
+    "ast_hash": "6d978c35042a93bb6a824db3fbf6fd35",
+    "semantic_hash": "6d978c35042a93bb6a824db3fbf6fd35"
+  },
+  "frontend/src/components/rules/ProcessChainManager.jsx": {
+    "mtime": 1788603055.4386065,
+    "seen": 1796737537.2413015,
+    "ast_hash": "bc1bc2b30fb4c3e355f99e7be7bc706d",
+    "semantic_hash": "bc1bc2b30fb4c3e355f99e7be7bc706d"
+  },
+  "frontend/src/components/rules/ProcessChainRulesTab.jsx": {
+    "mtime": 1788603228.2687678,
+    "seen": 1796737537.2413332,
+    "ast_hash": "d5685d03467b9a26a821ba08d07de312",
+    "semantic_hash": "d5685d03467b9a26a821ba08d07de312"
+  },
+  "frontend/src/components/rules/ProcessGroupsTab.jsx": {
+    "mtime": 1788603033.5493205,
+    "seen": 1796737537.2413638,
+    "ast_hash": "878e73b54c180ad48e4f2840adf4d04f",
+    "semantic_hash": "878e73b54c180ad48e4f2840adf4d04f"
+  },
+  "frontend/src/components/ui/AgentDetailModal.jsx": {
+    "mtime": 1795323725.6775472,
+    "seen": 1796737537.2413945,
+    "ast_hash": "52f71188286702476994a6e9124243e3",
+    "semantic_hash": "52f71188286702476994a6e9124243e3"
+  },
+  "frontend/src/components/ui/AgentTable.jsx": {
+    "mtime": 1795427998.0741322,
+    "seen": 1796737537.2414258,
+    "ast_hash": "40baa35f4eef742f962d88336d65c8c6",
+    "semantic_hash": "40baa35f4eef742f962d88336d65c8c6"
+  },
+  "frontend/src/components/ui/Badge.jsx": {
+    "mtime": 1793077711.033853,
+    "seen": 1796737537.2414567,
+    "ast_hash": "baf4f2e921caaf77053b8e7366e763d5",
+    "semantic_hash": "baf4f2e921caaf77053b8e7366e763d5"
+  },
+  "frontend/src/components/ui/Button.jsx": {
+    "mtime": 1786627991.9789782,
+    "seen": 1796737537.2414875,
+    "ast_hash": "88ecbc45abfce8ed7cebef8e8a736d1a",
+    "semantic_hash": "88ecbc45abfce8ed7cebef8e8a736d1a"
+  },
+  "frontend/src/components/ui/CollapsibleSection.jsx": {
+    "mtime": 1794495887.6564157,
+    "seen": 1796737537.2415185,
+    "ast_hash": "ee77687ed818bfb7e465a157150d2375",
+    "semantic_hash": "ee77687ed818bfb7e465a157150d2375"
+  },
+  "frontend/src/components/ui/ConfirmDeleteModal.jsx": {
+    "mtime": 1795488475.3277657,
+    "seen": 1796737537.2415495,
+    "ast_hash": "2aa1d9e5276454a49af450bc49b63461",
+    "semantic_hash": "2aa1d9e5276454a49af450bc49b63461"
+  },
+  "frontend/src/components/ui/DockerMonitorTable.jsx": {
+    "mtime": 1787975113.2731297,
+    "seen": 1796737537.2415876,
+    "ast_hash": "4c8205e80b07d2877b6877cccf46101d",
+    "semantic_hash": "4c8205e80b07d2877b6877cccf46101d"
+  },
+  "frontend/src/components/ui/Dropdown.jsx": {
+    "mtime": 1789985999.5797436,
+    "seen": 1796737537.241619,
+    "ast_hash": "22a86b3a05fb59b95a19ea76df87e6be",
+    "semantic_hash": "22a86b3a05fb59b95a19ea76df87e6be"
+  },
+  "frontend/src/components/ui/EmptyState.jsx": {
+    "mtime": 1793077711.033853,
+    "seen": 1796737537.24165,
+    "ast_hash": "5da4724911fe8ffcd46a061dc1adfa25",
+    "semantic_hash": "5da4724911fe8ffcd46a061dc1adfa25"
+  },
+  "frontend/src/components/ui/ErrorState.jsx": {
+    "mtime": 1793077711.033853,
+    "seen": 1796737537.2416818,
+    "ast_hash": "94926a40df8a02f3c7428aca990dd707",
+    "semantic_hash": "94926a40df8a02f3c7428aca990dd707"
+  },
+  "frontend/src/components/ui/FilterTabs.jsx": {
+    "mtime": 1786628022.368253,
+    "seen": 1796737537.2417128,
+    "ast_hash": "d9ec35c18fa4205d70ecdd651ee67f55",
+    "semantic_hash": "d9ec35c18fa4205d70ecdd651ee67f55"
+  },
+  "frontend/src/components/ui/GlobalLoading.jsx": {
+    "mtime": 1793077711.033853,
+    "seen": 1796737537.2417455,
+    "ast_hash": "c1553493b68561562ec1f456eae2fcd0",
+    "semantic_hash": "c1553493b68561562ec1f456eae2fcd0"
+  },
+  "frontend/src/components/ui/InfoTooltip.jsx": {
+    "mtime": 1793077711.033853,
+    "seen": 1796737537.2417762,
+    "ast_hash": "1b59bcd2c1534cb4cdb0e9afa9616035",
+    "semantic_hash": "1b59bcd2c1534cb4cdb0e9afa9616035"
+  },
+  "frontend/src/components/ui/KpiCard.jsx": {
+    "mtime": 1789986509.0564427,
+    "seen": 1796737537.2418077,
+    "ast_hash": "1146ed49f062b6c3bd8a4d2d0c5590ba",
+    "semantic_hash": "1146ed49f062b6c3bd8a4d2d0c5590ba"
+  },
+  "frontend/src/components/ui/Modal.jsx": {
+    "mtime": 1786627993.9889286,
+    "seen": 1796737537.241839,
+    "ast_hash": "00229a688434d0f3b3da6e2b99068c53",
+    "semantic_hash": "00229a688434d0f3b3da6e2b99068c53"
+  },
+  "frontend/src/components/ui/Pagination.jsx": {
+    "mtime": 1786628469.481419,
+    "seen": 1796737537.2418702,
+    "ast_hash": "23f11ca03bc1410d7c2c0bae20e7e5a6",
+    "semantic_hash": "23f11ca03bc1410d7c2c0bae20e7e5a6"
+  },
+  "frontend/src/components/ui/RecentAlerts.jsx": {
+    "mtime": 1795488485.1529055,
+    "seen": 1796737537.2419014,
+    "ast_hash": "3a4ab041f472ce5b65cd364c5b893201",
+    "semantic_hash": "3a4ab041f472ce5b65cd364c5b893201"
+  },
+  "frontend/src/components/ui/RiskGauge.jsx": {
+    "mtime": 1786628660.145112,
+    "seen": 1796737537.2419329,
+    "ast_hash": "278aee5e710277417dd62af001ce34a3",
+    "semantic_hash": "278aee5e710277417dd62af001ce34a3"
+  },
+  "frontend/src/components/ui/RuleAuditModal.jsx": {
+    "mtime": 1786630943.089748,
+    "seen": 1796737537.241964,
+    "ast_hash": "c35f09e5a8c968ac96e8f066b51ead32",
+    "semantic_hash": "c35f09e5a8c968ac96e8f066b51ead32"
+  },
+  "frontend/src/components/ui/RuleForm.jsx": {
+    "mtime": 1795232381.9944558,
+    "seen": 1796737537.241996,
+    "ast_hash": "a1660ab58f670fb1a3d0f3983d6077c1",
+    "semantic_hash": "a1660ab58f670fb1a3d0f3983d6077c1"
+  },
+  "frontend/src/components/ui/RuleTable.jsx": {
+    "mtime": 1786630450.6517644,
+    "seen": 1796737537.2420273,
+    "ast_hash": "a729198614303a990907888dfc987a9b",
+    "semantic_hash": "a729198614303a990907888dfc987a9b"
+  },
+  "frontend/src/components/ui/RuleTestModal.jsx": {
+    "mtime": 1786630938.1172047,
+    "seen": 1796737537.242058,
+    "ast_hash": "8cb49960df32bd2d987180c41671243a",
+    "semantic_hash": "8cb49960df32bd2d987180c41671243a"
+  },
+  "frontend/src/components/ui/SearchBar.jsx": {
+    "mtime": 1786628009.3785558,
+    "seen": 1796737537.242089,
+    "ast_hash": "3e601ee05c9678e8d33f0663d22dc988",
+    "semantic_hash": "3e601ee05c9678e8d33f0663d22dc988"
+  },
+  "frontend/src/components/ui/Skeleton.jsx": {
+    "mtime": 1793077711.033853,
+    "seen": 1796737537.2421205,
+    "ast_hash": "b0f032893e99232a4a665c679a7e4d33",
+    "semantic_hash": "b0f032893e99232a4a665c679a7e4d33"
+  },
+  "frontend/src/components/vuln/AgentAssessmentPanel.jsx": {
+    "mtime": 1795961120.894283,
+    "seen": 1796737537.2421515,
+    "ast_hash": "4b997a382068e2456c564df844b013e2",
+    "semantic_hash": "4b997a382068e2456c564df844b013e2"
+  },
+  "frontend/src/components/vuln/FindingDetail.jsx": {
+    "mtime": 1795917644.7051837,
+    "seen": 1796737537.2421837,
+    "ast_hash": "dd50c3ecf4cbbfb7478c53771f22cea2",
+    "semantic_hash": "dd50c3ecf4cbbfb7478c53771f22cea2"
+  },
+  "frontend/src/components/vuln/IntelligenceStatus.jsx": {
+    "mtime": 1795961098.0219908,
+    "seen": 1796737537.2422147,
+    "ast_hash": "4318ced24685ed613700c41b4d8f91e9",
+    "semantic_hash": "4318ced24685ed613700c41b4d8f91e9"
+  },
+  "frontend/src/components/vuln/SoftwareCoverage.jsx": {
+    "mtime": 1795957344.1926246,
+    "seen": 1796737537.2422457,
+    "ast_hash": "4eeb18355f8c65da7f8c19a2c7d25564",
+    "semantic_hash": "4eeb18355f8c65da7f8c19a2c7d25564"
+  },
+  "frontend/src/components/vuln/SyncPanel.jsx": {
+    "mtime": 1795917706.028557,
+    "seen": 1796737537.2422767,
+    "ast_hash": "49e95a8f1c32b720fffdf882fd8d19d7",
+    "semantic_hash": "49e95a8f1c32b720fffdf882fd8d19d7"
+  },
+  "frontend/src/components/vuln/VulnAnalysis.jsx": {
+    "mtime": 1795953532.354976,
+    "seen": 1796737537.242308,
+    "ast_hash": "62d63a5f54c73323b4700e4bd3a90af8",
+    "semantic_hash": "62d63a5f54c73323b4700e4bd3a90af8"
+  },
+  "frontend/src/constants/processExclusions.js": {
+    "mtime": 1795143022.6274967,
+    "seen": 1796737537.2423394,
+    "ast_hash": "accf33b00beb6f4bb22941545e003640",
+    "semantic_hash": "accf33b00beb6f4bb22941545e003640"
+  },
+  "frontend/src/constants/tooltips.js": {
+    "mtime": 1793077711.033853,
+    "seen": 1796737537.242369,
+    "ast_hash": "b4e2ea5934384fc1696a28221e44e1dd",
+    "semantic_hash": "b4e2ea5934384fc1696a28221e44e1dd"
+  },
+  "frontend/src/hooks/useActions.js": {
+    "mtime": 1789986375.6184144,
+    "seen": 1796737537.2423985,
+    "ast_hash": "558758ee96505c50942e9d87eb5eeb88",
+    "semantic_hash": "558758ee96505c50942e9d87eb5eeb88"
+  },
+  "frontend/src/hooks/useAgentHistory.js": {
+    "mtime": 1786543744.3696349,
+    "seen": 1796737537.2424276,
+    "ast_hash": "c95dbfaa8e31aa1ccc46c3959cca83f0",
+    "semantic_hash": "c95dbfaa8e31aa1ccc46c3959cca83f0"
+  },
+  "frontend/src/hooks/useAgents.js": {
+    "mtime": 1795422501.0237026,
+    "seen": 1796737537.2424564,
+    "ast_hash": "027ca38404624be506f40b80313eabce",
+    "semantic_hash": "027ca38404624be506f40b80313eabce"
+  },
+  "frontend/src/hooks/useCommands.js": {
+    "mtime": 1787288759.3041701,
+    "seen": 1796737537.2424848,
+    "ast_hash": "e4f0b0260e62db683c39db76da564f59",
+    "semantic_hash": "e4f0b0260e62db683c39db76da564f59"
+  },
+  "frontend/src/hooks/useDashboardSocket.js": {
+    "mtime": 1795428040.9737718,
+    "seen": 1796737537.242513,
+    "ast_hash": "91b533a3a152138e5dbd3d207a0d0e39",
+    "semantic_hash": "91b533a3a152138e5dbd3d207a0d0e39"
+  },
+  "frontend/src/hooks/useDashboardSocket.test.js": {
+    "mtime": 1795428040.9760895,
+    "seen": 1796737537.2425413,
+    "ast_hash": "c1969241db6f8a760e40c6e36de699e1",
+    "semantic_hash": "c1969241db6f8a760e40c6e36de699e1"
+  },
+  "frontend/src/hooks/useDashboardSummary.js": {
+    "mtime": 1795428041.0363336,
+    "seen": 1796737537.2425776,
+    "ast_hash": "ae50ae3f046f41400d08a49473db4bce",
+    "semantic_hash": "ae50ae3f046f41400d08a49473db4bce"
+  },
+  "frontend/src/hooks/useDetectionRules.js": {
+    "mtime": 1787653532.4009125,
+    "seen": 1796737537.2426112,
+    "ast_hash": "b401e72213f4e65e7fba20cdf112ae34",
+    "semantic_hash": "b401e72213f4e65e7fba20cdf112ae34"
+  },
+  "frontend/src/hooks/useDockerStatus.js": {
+    "mtime": 1787975104.875288,
+    "seen": 1796737537.2426405,
+    "ast_hash": "ab18f9eb8f52a68eaa8233cdaed78bac",
+    "semantic_hash": "ab18f9eb8f52a68eaa8233cdaed78bac"
+  },
+  "frontend/src/hooks/useEvents.js": {
+    "mtime": 1786542816.3680933,
+    "seen": 1796737537.2426689,
+    "ast_hash": "8bb33b145e9dc6d27649f824c0ab5a70",
+    "semantic_hash": "8bb33b145e9dc6d27649f824c0ab5a70"
+  },
+  "frontend/src/hooks/useFlows.js": {
+    "mtime": 1787980100.8760736,
+    "seen": 1796737537.242697,
+    "ast_hash": "4481bee2a714be53dd8b67ffa4f8875c",
+    "semantic_hash": "4481bee2a714be53dd8b67ffa4f8875c"
+  },
+  "frontend/src/hooks/useGroups.js": {
+    "mtime": 1795423380.629292,
+    "seen": 1796737537.2427256,
+    "ast_hash": "db67e2c05ac448ffd2b816226f696f57",
+    "semantic_hash": "db67e2c05ac448ffd2b816226f696f57"
+  },
+  "frontend/src/hooks/useIncidents.js": {
+    "mtime": 1795428340.5074024,
+    "seen": 1796737537.2427537,
+    "ast_hash": "33d35f60e7bdd47472cb4cb3b39d8459",
+    "semantic_hash": "33d35f60e7bdd47472cb4cb3b39d8459"
+  },
+  "frontend/src/hooks/useNotifications.js": {
+    "mtime": 1787491056.3456604,
+    "seen": 1796737537.242782,
+    "ast_hash": "b23fd8fa5d985bc99a78a680bc2d61c5",
+    "semantic_hash": "b23fd8fa5d985bc99a78a680bc2d61c5"
+  },
+  "frontend/src/hooks/usePolicies.js": {
+    "mtime": 1789985999.580072,
+    "seen": 1796737537.2428107,
+    "ast_hash": "dae5ae1d9268d5922166a77ad6caa82d",
+    "semantic_hash": "dae5ae1d9268d5922166a77ad6caa82d"
+  },
+  "frontend/src/hooks/useProcessChainRules.js": {
+    "mtime": 1788603015.179078,
+    "seen": 1796737537.242839,
+    "ast_hash": "860216d533b2a70c9a9f9cbbefc7f60f",
+    "semantic_hash": "860216d533b2a70c9a9f9cbbefc7f60f"
+  },
+  "frontend/src/hooks/useProcessGroups.js": {
+    "mtime": 1788603008.9419951,
+    "seen": 1796737537.2428675,
+    "ast_hash": "99f13ed16d84238d738da0e92fc27e15",
+    "semantic_hash": "99f13ed16d84238d738da0e92fc27e15"
+  },
+  "frontend/src/hooks/useProcessTree.js": {
+    "mtime": 1795428041.036733,
+    "seen": 1796737537.2428958,
+    "ast_hash": "e5075c550a63ba33c4ea870d2c819ab1",
+    "semantic_hash": "e5075c550a63ba33c4ea870d2c819ab1"
+  },
+  "frontend/src/hooks/useReports.js": {
+    "mtime": 1793542566.1541395,
+    "seen": 1796737537.2429245,
+    "ast_hash": "06b65d6b4973c1df60ff666c73828269",
+    "semantic_hash": "06b65d6b4973c1df60ff666c73828269"
+  },
+  "frontend/src/hooks/useRiskAssessment.js": {
+    "mtime": 1787491019.0383315,
+    "seen": 1796737537.2429523,
+    "ast_hash": "51905254bdf866a0347635a475867c04",
+    "semantic_hash": "51905254bdf866a0347635a475867c04"
+  },
+  "frontend/src/hooks/useRules.js": {
+    "mtime": 1793542605.8354769,
+    "seen": 1796737537.2429812,
+    "ast_hash": "98f18b43cd18091c0600af92972ae2f5",
+    "semantic_hash": "98f18b43cd18091c0600af92972ae2f5"
+  },
+  "frontend/src/hooks/useRunTrace.js": {
+    "mtime": 1795871887.714363,
+    "seen": 1796737537.2430103,
+    "ast_hash": "f8842a8eea7cde25fb6d4698f85a5741",
+    "semantic_hash": "f8842a8eea7cde25fb6d4698f85a5741"
+  },
+  "frontend/src/hooks/useSettings.js": {
+    "mtime": 1795422501.0250921,
+    "seen": 1796737537.2430384,
+    "ast_hash": "7e7bb5e55f80e72e8fe5704a9930f3f5",
+    "semantic_hash": "7e7bb5e55f80e72e8fe5704a9930f3f5"
+  },
+  "frontend/src/hooks/useThreatIntel.js": {
+    "mtime": 1793541746.7896705,
+    "seen": 1796737537.2430665,
+    "ast_hash": "70fb7a1bc0b54797db971b972f3db4dc",
+    "semantic_hash": "70fb7a1bc0b54797db971b972f3db4dc"
+  },
+  "frontend/src/hooks/useWhitelist.js": {
+    "mtime": 1787491051.5893703,
+    "seen": 1796737537.2430954,
+    "ast_hash": "981114c2757e989c645b1ab0745f02a4",
+    "semantic_hash": "981114c2757e989c645b1ab0745f02a4"
+  },
+  "frontend/src/i18n/viVN.js": {
+    "mtime": 1795686464.3402617,
+    "seen": 1796737537.243124,
+    "ast_hash": "7f4466cd884c82fda01cf140b72d1924",
+    "semantic_hash": "7f4466cd884c82fda01cf140b72d1924"
+  },
+  "frontend/src/main.jsx": {
+    "mtime": 1793452265.4152946,
+    "seen": 1796737537.2431545,
+    "ast_hash": "9e8746932e2490919b9ab4d2394a7284",
+    "semantic_hash": "9e8746932e2490919b9ab4d2394a7284"
+  },
+  "frontend/src/pages/AIDashboard.jsx": {
+    "mtime": 1795753951.122717,
+    "seen": 1796737537.2431817,
+    "ast_hash": "a83962261d21560616830a2aa4890b9c",
+    "semantic_hash": "a83962261d21560616830a2aa4890b9c"
+  },
+  "frontend/src/pages/AIHarvestPlayground.jsx": {
+    "mtime": 1795706486.2967725,
+    "seen": 1796737537.2432108,
+    "ast_hash": "46b7e6181459e9c844503c65dc982418",
+    "semantic_hash": "46b7e6181459e9c844503c65dc982418"
+  },
+  "frontend/src/pages/AccessControl.jsx": {
+    "mtime": 1795751380.4448726,
+    "seen": 1796737537.2432399,
+    "ast_hash": "0e23ce501e3eebe9435cafa0d5ceb8e4",
+    "semantic_hash": "0e23ce501e3eebe9435cafa0d5ceb8e4"
+  },
+  "frontend/src/pages/ActionsHistory.jsx": {
+    "mtime": 1793525653.1048956,
+    "seen": 1796737537.2432685,
+    "ast_hash": "d93ca86065874d9e571258958a1280d5",
+    "semantic_hash": "d93ca86065874d9e571258958a1280d5"
+  },
+  "frontend/src/pages/Agents.jsx": {
+    "mtime": 1795323726.0658946,
+    "seen": 1796737537.243297,
+    "ast_hash": "1f39cd3810455d8862210a4838df14e9",
+    "semantic_hash": "1f39cd3810455d8862210a4838df14e9"
+  },
+  "frontend/src/pages/Alerts.jsx": {
+    "mtime": 1787234039.7684364,
+    "seen": 1796737537.2433257,
+    "ast_hash": "4b225ec93e9742f79445e9b4263d674c",
+    "semantic_hash": "4b225ec93e9742f79445e9b4263d674c"
+  },
+  "frontend/src/pages/Attack.jsx": {
+    "mtime": 1787320456.022912,
+    "seen": 1796737537.2433543,
+    "ast_hash": "2dd32e6255efdfd4331b65b569a9c475",
+    "semantic_hash": "2dd32e6255efdfd4331b65b569a9c475"
+  },
+  "frontend/src/pages/Commands.jsx": {
+    "mtime": 1793525559.1897197,
+    "seen": 1796737537.243383,
+    "ast_hash": "d60cd47534fd001c879d1733c481ef29",
+    "semantic_hash": "d60cd47534fd001c879d1733c481ef29"
+  },
+  "frontend/src/pages/CveMonitoring.jsx": {
+    "mtime": 1795961146.9529934,
+    "seen": 1796737537.2434125,
+    "ast_hash": "ed0024f689f0d88c0f0558fb746e5902",
+    "semantic_hash": "ed0024f689f0d88c0f0558fb746e5902"
+  },
+  "frontend/src/pages/Dashboard.jsx": {
+    "mtime": 1795517452.5524411,
+    "seen": 1796737537.243442,
+    "ast_hash": "6e4ac8c76b727cd12975392ebd1b6658",
+    "semantic_hash": "6e4ac8c76b727cd12975392ebd1b6658"
+  },
+  "frontend/src/pages/DetectionRules.jsx": {
+    "mtime": 1793525525.2124124,
+    "seen": 1796737537.2434719,
+    "ast_hash": "efd442b0ef4886cf4e3c9157099b6a49",
+    "semantic_hash": "efd442b0ef4886cf4e3c9157099b6a49"
+  },
+  "frontend/src/pages/FixVerification.jsx": {
+    "mtime": 1789985999.580072,
+    "seen": 1796737537.2435017,
+    "ast_hash": "81f2f51e075d6aa9b652c359b674bb3b",
+    "semantic_hash": "81f2f51e075d6aa9b652c359b674bb3b"
+  },
+  "frontend/src/pages/Groups.jsx": {
+    "mtime": 1793525413.0008454,
+    "seen": 1796737537.2435308,
+    "ast_hash": "505a43953dfe0710caee53c9cbcc393c",
+    "semantic_hash": "505a43953dfe0710caee53c9cbcc393c"
+  },
+  "frontend/src/pages/Incidents.jsx": {
+    "mtime": 1795488486.2119205,
+    "seen": 1796737537.2435598,
+    "ast_hash": "02ef0112090ec0832bdfa07762bfe4b6",
+    "semantic_hash": "02ef0112090ec0832bdfa07762bfe4b6"
+  },
+  "frontend/src/pages/Investigate.jsx": {
+    "mtime": 1793526085.1757245,
+    "seen": 1796737537.243611,
+    "ast_hash": "cd8b4a278fb642a959978e95eae27e42",
+    "semantic_hash": "cd8b4a278fb642a959978e95eae27e42"
+  },
+  "frontend/src/pages/Login.jsx": {
+    "mtime": 1796391537.3029513,
+    "seen": 1796737537.2436419,
+    "ast_hash": "0c6b678dc98d9d3d06b0665e179edb33",
+    "semantic_hash": "0c6b678dc98d9d3d06b0665e179edb33"
+  },
+  "frontend/src/pages/NetworkInvestigation.jsx": {
+    "mtime": 1793077711.0346482,
+    "seen": 1796737537.2436707,
+    "ast_hash": "547271010aa1fb0fe50071fadc4a8b92",
+    "semantic_hash": "547271010aa1fb0fe50071fadc4a8b92"
+  },
+  "frontend/src/pages/NetworkOverview.jsx": {
+    "mtime": 1795423338.49306,
+    "seen": 1796737537.2436996,
+    "ast_hash": "a309bec957b97df33409817aa9bce890",
+    "semantic_hash": "a309bec957b97df33409817aa9bce890"
+  },
+  "frontend/src/pages/Notifications.jsx": {
+    "mtime": 1793525737.1133626,
+    "seen": 1796737537.243728,
+    "ast_hash": "40c3c8b7a1a47b38e30ef40115b3263e",
+    "semantic_hash": "40c3c8b7a1a47b38e30ef40115b3263e"
+  },
+  "frontend/src/pages/Policies.jsx": {
+    "mtime": 1793077711.035648,
+    "seen": 1796737537.2437558,
+    "ast_hash": "32c3070607c19c1372428717a2f1b54b",
+    "semantic_hash": "32c3070607c19c1372428717a2f1b54b"
+  },
+  "frontend/src/pages/ProcessTree.jsx": {
+    "mtime": 1795427951.4382718,
+    "seen": 1796737537.2437835,
+    "ast_hash": "7bb4b94ddd5577c5541f4010fcccc716",
+    "semantic_hash": "7bb4b94ddd5577c5541f4010fcccc716"
+  },
+  "frontend/src/pages/Reports.jsx": {
+    "mtime": 1793525758.5029852,
+    "seen": 1796737537.2438123,
+    "ast_hash": "eedce854249125358ea4ec801cae9fed",
+    "semantic_hash": "eedce854249125358ea4ec801cae9fed"
+  },
+  "frontend/src/pages/RiskAssessment.jsx": {
+    "mtime": 1788877385.206573,
+    "seen": 1796737537.243841,
+    "ast_hash": "f5fe17ee4a162fc989a6bbe78258d713",
+    "semantic_hash": "f5fe17ee4a162fc989a6bbe78258d713"
+  },
+  "frontend/src/pages/RiskMonitor.jsx": {
+    "mtime": 1793456767.8275964,
+    "seen": 1796737537.243869,
+    "ast_hash": "ae3204066df6202ca0d8521b98fb93a7",
+    "semantic_hash": "ae3204066df6202ca0d8521b98fb93a7"
+  },
+  "frontend/src/pages/RuleDetail.jsx": {
+    "mtime": 1795706486.2970366,
+    "seen": 1796737537.2438974,
+    "ast_hash": "c8fcec7b9a51e2fcfb10df39a65623d7",
+    "semantic_hash": "c8fcec7b9a51e2fcfb10df39a65623d7"
+  },
+  "frontend/src/pages/Rules.jsx": {
+    "mtime": 1787653532.4016678,
+    "seen": 1796737537.243925,
+    "ast_hash": "b208e3053898c4376f0ca7760c51a4ba",
+    "semantic_hash": "b208e3053898c4376f0ca7760c51a4ba"
+  },
+  "frontend/src/pages/Settings.jsx": {
+    "mtime": 1795422501.0254796,
+    "seen": 1796737537.243954,
+    "ast_hash": "e22664b324af34b3c239cc07c69c1ea8",
+    "semantic_hash": "e22664b324af34b3c239cc07c69c1ea8"
+  },
+  "frontend/src/pages/ThreatIntel.jsx": {
+    "mtime": 1793542056.9286716,
+    "seen": 1796737537.243982,
+    "ast_hash": "be24b67c218236fbc79656051ba6cdb5",
+    "semantic_hash": "be24b67c218236fbc79656051ba6cdb5"
+  },
+  "frontend/src/pages/Whitelist.jsx": {
+    "mtime": 1793525715.5497482,
+    "seen": 1796737537.2440102,
+    "ast_hash": "6f5d777ae0de6c90544e524d846abe2f",
+    "semantic_hash": "6f5d777ae0de6c90544e524d846abe2f"
+  },
+  "frontend/src/pages/YaraRules.jsx": {
+    "mtime": 1793525490.8571324,
+    "seen": 1796737537.244038,
+    "ast_hash": "19f5efe6f3ae3a92af43385fc7e3dc10",
+    "semantic_hash": "19f5efe6f3ae3a92af43385fc7e3dc10"
+  },
+  "frontend/src/routes/index.jsx": {
+    "mtime": 1793525962.560604,
+    "seen": 1796737537.2440674,
+    "ast_hash": "fce1b4bbb2435981fa9eaf3dc8ae15b2",
+    "semantic_hash": "fce1b4bbb2435981fa9eaf3dc8ae15b2"
+  },
+  "frontend/src/types/risk.ts": {
+    "mtime": 1789985999.5810719,
+    "seen": 1796737537.2440965,
+    "ast_hash": "4647947f23ddc8137faf84e96653ac63",
+    "semantic_hash": "4647947f23ddc8137faf84e96653ac63"
+  },
+  "frontend/tests/cve_monitoring_browser.py": {
+    "mtime": 1795961189.3755424,
+    "seen": 1796737537.2441256,
+    "ast_hash": "ec5a0d5c79f187e2ad8b55600af7f15b",
+    "semantic_hash": "ec5a0d5c79f187e2ad8b55600af7f15b"
+  },
+  "frontend/tests/fixtures/vuln_assessment_states.json": {
+    "mtime": 1795961188.2896192,
+    "seen": 1796737537.2441528,
+    "ast_hash": "6931494665dedb382f9141b929f944f3",
+    "semantic_hash": "6931494665dedb382f9141b929f944f3",
+    "ast_empty": true
+  },
+  "frontend/tests/reasoning_trace_browser.py": {
+    "mtime": 1795872006.082492,
+    "seen": 1796737537.244156,
+    "ast_hash": "e152eea69ada706ef98737cca64101a1",
+    "semantic_hash": "e152eea69ada706ef98737cca64101a1"
+  },
+  "frontend/tests/response_session_browser.py": {
+    "mtime": 1796391537.3032594,
+    "seen": 1796737537.2441838,
+    "ast_hash": "6ce18cabaf65387c8481933d3df86e81",
+    "semantic_hash": "6ce18cabaf65387c8481933d3df86e81"
+  },
+  "frontend/tests/vuln_assessment_browser.py": {
+    "mtime": 1795961247.0940387,
+    "seen": 1796737537.2442107,
+    "ast_hash": "9fc5bab9636b1e5c1450f96a3a288973",
+    "semantic_hash": "9fc5bab9636b1e5c1450f96a3a288973"
+  },
+  "frontend/vite.config.js": {
+    "mtime": 1793541431.193743,
+    "seen": 1796737537.244239,
+    "ast_hash": "70679111c6e43d9d90996e602c7aa16d",
+    "semantic_hash": "70679111c6e43d9d90996e602c7aa16d"
+  },
+  "manager/alembic/env.py": {
+    "mtime": 1794730705.9700391,
+    "seen": 1796737537.2442632,
+    "ast_hash": "78628d46b9f043964a4a245f481c089c",
+    "semantic_hash": "78628d46b9f043964a4a245f481c089c"
+  },
+  "manager/alembic/versions/2cf5cedde42e_add_incident_detection_evidence.py": {
+    "mtime": 1795422850.8622692,
+    "seen": 1796737537.2442908,
+    "ast_hash": "f91b0b40bdfd5421efa6c552b4d44a22",
+    "semantic_hash": "f91b0b40bdfd5421efa6c552b4d44a22"
+  },
+  "manager/alembic/versions/31cc534dcc0f_add_network_snapshots.py": {
+    "mtime": 1795313713.1319687,
+    "seen": 1796737537.244323,
+    "ast_hash": "9b708d0e0b1814ed98cccae50b161213",
+    "semantic_hash": "9b708d0e0b1814ed98cccae50b161213"
+  },
+  "manager/alembic/versions/6f90b7cf02c1_add_activity_lifecycle.py": {
+    "mtime": 1795427244.2782168,
+    "seen": 1796737537.2443542,
+    "ast_hash": "98a87c83076be24c16b8a8d5504ed63b",
+    "semantic_hash": "98a87c83076be24c16b8a8d5504ed63b"
+  },
+  "manager/alembic/versions/70d809d543c1_create_rule_candidates_and_rule_versions.py": {
+    "mtime": 1794730706.2950406,
+    "seen": 1796737537.2443845,
+    "ast_hash": "2081c4b9c89e8b3284779c78e1618c53",
+    "semantic_hash": "2081c4b9c89e8b3284779c78e1618c53"
+  },
+  "manager/alembic/versions/a1b2c3d4e5f6_vuln_assessment_lifecycle.py": {
+    "mtime": 1795951857.5643451,
+    "seen": 1796737537.244415,
+    "ast_hash": "b977c4a196fd971b0c8ac750d60d04b9",
+    "semantic_hash": "b977c4a196fd971b0c8ac750d60d04b9"
+  },
+  "manager/alembic/versions/a4b5c6d7e8f9_add_threat_memory.py": {
+    "mtime": 1795753121.7703369,
+    "seen": 1796737537.2444448,
+    "ast_hash": "053003f6aebd65d7ee02cd68698b3022",
+    "semantic_hash": "053003f6aebd65d7ee02cd68698b3022"
+  },
+  "manager/alembic/versions/b2c3d4e5f6a7_software_inventory.py": {
+    "mtime": 1795956404.5880606,
+    "seen": 1796737537.2444742,
+    "ast_hash": "58cb3cf57e8f36f942a4e67722c072dd",
+    "semantic_hash": "58cb3cf57e8f36f942a4e67722c072dd"
+  },
+  "manager/alembic/versions/b5c6d7e8f9a0_add_containment_actions.py": {
+    "mtime": 1795756412.0843081,
+    "seen": 1796737537.244503,
+    "ast_hash": "66b97b5b6e1f68841dac9b4a6a64a4b6",
+    "semantic_hash": "66b97b5b6e1f68841dac9b4a6a64a4b6"
+  },
+  "manager/alembic/versions/b7e4c2a91d35_add_ai_analysis_cache.py": {
+    "mtime": 1795667402.0086963,
+    "seen": 1796737537.2445319,
+    "ast_hash": "9c9e6a5ac43703c514e605ad377050fe",
+    "semantic_hash": "9c9e6a5ac43703c514e605ad377050fe"
+  },
+  "manager/alembic/versions/c3d4e5f6a7b8_durable_sync_progress.py": {
+    "mtime": 1795960527.9267948,
+    "seen": 1796737537.2445614,
+    "ast_hash": "7f3527d0e2ebdaa3fe718f83abc5f14d",
+    "semantic_hash": "7f3527d0e2ebdaa3fe718f83abc5f14d"
+  },
+  "manager/alembic/versions/c72d6e1f037a_rule_conversations.py": {
+    "mtime": 1795779180.6625133,
+    "seen": 1796737537.2446065,
+    "ast_hash": "0a4e8d063b49d9678d00b2e5c1e5b88b",
+    "semantic_hash": "0a4e8d063b49d9678d00b2e5c1e5b88b"
+  },
+  "manager/alembic/versions/c8d9e0f1a2b3_add_soc_users_and_refresh_sessions.py": {
+    "mtime": 1795683247.5720003,
+    "seen": 1796737537.2446368,
+    "ast_hash": "cc245f8ed0ddb6d5d1ad7fb89ee701cf",
+    "semantic_hash": "cc245f8ed0ddb6d5d1ad7fb89ee701cf"
+  },
+  "manager/alembic/versions/d1e2f3a4b5c6_add_rule_monitor_hits.py": {
+    "mtime": 1795705875.5333376,
+    "seen": 1796737537.2446666,
+    "ast_hash": "df4705c88920b4b40604ae251aed670d",
+    "semantic_hash": "df4705c88920b4b40604ae251aed670d"
+  },
+  "manager/alembic/versions/d8e9f0a1b2c3_add_ai_decision_traces.py": {
+    "mtime": 1795869086.120089,
+    "seen": 1796737537.244696,
+    "ast_hash": "1af2a6771a6d816ea72141607d962d6f",
+    "semantic_hash": "1af2a6771a6d816ea72141607d962d6f"
+  },
+  "manager/alembic/versions/e1f2a3b4c5d6_generalize_ai_runs.py": {
+    "mtime": 1795870335.2502317,
+    "seen": 1796737537.2447252,
+    "ast_hash": "7d558cf1f6215c3682be1cccb2465ced",
+    "semantic_hash": "7d558cf1f6215c3682be1cccb2465ced"
+  },
+  "manager/alembic/versions/e2f3a4b5c6d7_add_process_instances.py": {
+    "mtime": 1795739470.1801488,
+    "seen": 1796737537.2447548,
+    "ast_hash": "1f4aad750410ac749a6eec46a540ad10",
+    "semantic_hash": "1f4aad750410ac749a6eec46a540ad10"
+  },
+  "manager/alembic/versions/f3a4b5c6d7e8_add_ip_blocks.py": {
+    "mtime": 1795751108.7440152,
+    "seen": 1796737537.2447839,
+    "ast_hash": "43e4bbfd760e0360c9960a90d53af78e",
+    "semantic_hash": "43e4bbfd760e0360c9960a90d53af78e"
+  },
+  "manager/alembic/versions/f7a8b9c0d1e2_add_vuln_intel.py": {
+    "mtime": 1795916141.4440885,
+    "seen": 1796737537.244812,
+    "ast_hash": "ed66354835e07b5cf5785d470a4b1c98",
+    "semantic_hash": "ed66354835e07b5cf5785d470a4b1c98"
+  },
+  "manager/app/__init__.py": {
+    "mtime": 1787106080.8663712,
+    "seen": 1796737537.2448404,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/api/__init__.py": {
+    "mtime": 1794723706.6369698,
+    "seen": 1796737537.2448668,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/api/routes/__init__.py": {
+    "mtime": 1794723706.6369698,
+    "seen": 1796737537.244896,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/api/routes/dashboard.py": {
+    "mtime": 1795706486.2972367,
+    "seen": 1796737537.2449284,
+    "ast_hash": "acce41ec2483f61cc8ccc26b56289157",
+    "semantic_hash": "acce41ec2483f61cc8ccc26b56289157"
+  },
+  "manager/app/api/routes/rules.py": {
+    "mtime": 1795871782.7764916,
+    "seen": 1796737537.24496,
+    "ast_hash": "7dbba64d2de8468dc4f32803ac30e745",
+    "semantic_hash": "7dbba64d2de8468dc4f32803ac30e745"
+  },
+  "manager/app/cli.py": {
+    "mtime": 1795683248.2646692,
+    "seen": 1796737537.2449913,
+    "ast_hash": "a2d534890590087d26631fa430060a4d",
+    "semantic_hash": "a2d534890590087d26631fa430060a4d"
+  },
+  "manager/app/core/__init__.py": {
+    "mtime": 1787106080.8663712,
+    "seen": 1796737537.2450168,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/core/agent_health.py": {
+    "mtime": 1795427244.2772167,
+    "seen": 1796737537.2450457,
+    "ast_hash": "699cf0c2c88f591ac7d07bf829afff65",
+    "semantic_hash": "699cf0c2c88f591ac7d07bf829afff65"
+  },
+  "manager/app/core/config.py": {
+    "mtime": 1795683719.3908098,
+    "seen": 1796737537.245074,
+    "ast_hash": "e0bd569bb99c8f772879a265a28a1798",
+    "semantic_hash": "e0bd569bb99c8f772879a265a28a1798"
+  },
+  "manager/app/core/database.py": {
+    "mtime": 1795425307.943781,
+    "seen": 1796737537.2451022,
+    "ast_hash": "c51013972720700b3ee86807cf293873",
+    "semantic_hash": "c51013972720700b3ee86807cf293873"
+  },
+  "manager/app/core/deps.py": {
+    "mtime": 1793077711.035648,
+    "seen": 1796737537.2451303,
+    "ast_hash": "44ab37581287bad5f226ba113db76711",
+    "semantic_hash": "44ab37581287bad5f226ba113db76711"
+  },
+  "manager/app/core/exceptions.py": {
+    "mtime": 1795665817.3369713,
+    "seen": 1796737537.2451584,
+    "ast_hash": "b001c88d6fd29eac1fa74dd31bc2166a",
+    "semantic_hash": "b001c88d6fd29eac1fa74dd31bc2166a"
+  },
+  "manager/app/core/network_security.py": {
+    "mtime": 1795683251.0336277,
+    "seen": 1796737537.2451942,
+    "ast_hash": "fd832e58aedae2d4a3275dcde45cb0d4",
+    "semantic_hash": "fd832e58aedae2d4a3275dcde45cb0d4"
+  },
+  "manager/app/core/response_outcome.py": {
+    "mtime": 1795683719.3918097,
+    "seen": 1796737537.245224,
+    "ast_hash": "9b60d6261b5acf39ed9a08028fb7fcdf",
+    "semantic_hash": "9b60d6261b5acf39ed9a08028fb7fcdf"
+  },
+  "manager/app/core/response_safety.py": {
+    "mtime": 1795422359.8985178,
+    "seen": 1796737537.2452517,
+    "ast_hash": "32fc834ebfce7e44d6fe2d5f847073d8",
+    "semantic_hash": "32fc834ebfce7e44d6fe2d5f847073d8"
+  },
+  "manager/app/initializers/__init__.py": {
+    "mtime": 1787106080.867371,
+    "seen": 1796737537.2452798,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/initializers/init_db.py": {
+    "mtime": 1795960527.9227555,
+    "seen": 1796737537.2453084,
+    "ast_hash": "190b62b4fa63d267d44297823e8ffaa1",
+    "semantic_hash": "190b62b4fa63d267d44297823e8ffaa1"
+  },
+  "manager/app/main.py": {
+    "mtime": 1795960660.5671184,
+    "seen": 1796737537.2453368,
+    "ast_hash": "02e430c11b0c05c102269dbac5a9554d",
+    "semantic_hash": "02e430c11b0c05c102269dbac5a9554d"
+  },
+  "manager/app/models/__init__.py": {
+    "mtime": 1795956404.5855997,
+    "seen": 1796737537.2453625,
+    "ast_hash": "377bcf257c5465b115bdf8f85317542f",
+    "semantic_hash": "377bcf257c5465b115bdf8f85317542f"
+  },
+  "manager/app/models/action_audit_log.py": {
+    "mtime": 1789985999.5810719,
+    "seen": 1796737537.245391,
+    "ast_hash": "326b40b44fc69a869b829a18830d38d0",
+    "semantic_hash": "326b40b44fc69a869b829a18830d38d0"
+  },
+  "manager/app/models/agent.py": {
+    "mtime": 1795427790.3908768,
+    "seen": 1796737537.2454195,
+    "ast_hash": "cb7be8a6ec70c61ca586b13ffe04c81b",
+    "semantic_hash": "cb7be8a6ec70c61ca586b13ffe04c81b"
+  },
+  "manager/app/models/agent_activity.py": {
+    "mtime": 1795427244.1572154,
+    "seen": 1796737537.245448,
+    "ast_hash": "40949cd49fba64eae3ed5bdd14b5505f",
+    "semantic_hash": "40949cd49fba64eae3ed5bdd14b5505f"
+  },
+  "manager/app/models/agent_baseline.py": {
+    "mtime": 1789049198.3699772,
+    "seen": 1796737537.2454762,
+    "ast_hash": "3594526531f8532264b3d4ff5f1cbcf8",
+    "semantic_hash": "3594526531f8532264b3d4ff5f1cbcf8"
+  },
+  "manager/app/models/agent_group.py": {
+    "mtime": 1789985999.5810719,
+    "seen": 1796737537.2455058,
+    "ast_hash": "f5a37c2dae12085e94e0dac58cce5920",
+    "semantic_hash": "f5a37c2dae12085e94e0dac58cce5920"
+  },
+  "manager/app/models/agent_history.py": {
+    "mtime": 1789985999.5810719,
+    "seen": 1796737537.2455337,
+    "ast_hash": "50eadddd8b42cd407224e01bde3a8a66",
+    "semantic_hash": "50eadddd8b42cd407224e01bde3a8a66"
+  },
+  "manager/app/models/ai_analysis.py": {
+    "mtime": 1793690301.0219808,
+    "seen": 1796737537.2455611,
+    "ast_hash": "0a386747ff66f1026211cb47d9742366",
+    "semantic_hash": "0a386747ff66f1026211cb47d9742366"
+  },
+  "manager/app/models/ai_cache.py": {
+    "mtime": 1795752905.9578016,
+    "seen": 1796737537.2455995,
+    "ast_hash": "99b618c08bfc2912a0169190f48519f5",
+    "semantic_hash": "99b618c08bfc2912a0169190f48519f5"
+  },
+  "manager/app/models/auth_event.py": {
+    "mtime": 1789049198.3699772,
+    "seen": 1796737537.2456279,
+    "ast_hash": "8047b6c43b0df88574470f6ce215dce1",
+    "semantic_hash": "8047b6c43b0df88574470f6ce215dce1"
+  },
+  "manager/app/models/base.py": {
+    "mtime": 1787146549.9774084,
+    "seen": 1796737537.2456555,
+    "ast_hash": "5bd9cdd7b24e934be04ce469065da79c",
+    "semantic_hash": "5bd9cdd7b24e934be04ce469065da79c"
+  },
+  "manager/app/models/command.py": {
+    "mtime": 1787146666.5761755,
+    "seen": 1796737537.2456834,
+    "ast_hash": "57eaafe75ff680bc6de42ee2611b00dd",
+    "semantic_hash": "57eaafe75ff680bc6de42ee2611b00dd"
+  },
+  "manager/app/models/containment.py": {
+    "mtime": 1795756317.2613707,
+    "seen": 1796737537.2457113,
+    "ast_hash": "6a32099d150db13356b654a2509c390e",
+    "semantic_hash": "6a32099d150db13356b654a2509c390e"
+  },
+  "manager/app/models/decision_trace.py": {
+    "mtime": 1795871782.7769845,
+    "seen": 1796737537.245739,
+    "ast_hash": "97c1fca85ca3315c7f91a335620af766",
+    "semantic_hash": "97c1fca85ca3315c7f91a335620af766"
+  },
+  "manager/app/models/detection_rule.py": {
+    "mtime": 1787653532.4026678,
+    "seen": 1796737537.2457666,
+    "ast_hash": "ec12a824b470a766a32b0e5f158a7e13",
+    "semantic_hash": "ec12a824b470a766a32b0e5f158a7e13"
+  },
+  "manager/app/models/event.py": {
+    "mtime": 1787146686.7732925,
+    "seen": 1796737537.2457945,
+    "ast_hash": "13a1a58dd63f73bae7ea32b403fe37f9",
+    "semantic_hash": "13a1a58dd63f73bae7ea32b403fe37f9"
+  },
+  "manager/app/models/flow.py": {
+    "mtime": 1795422850.815269,
+    "seen": 1796737537.2458227,
+    "ast_hash": "1b2e90097ed0d898ec5b6f9190260aab",
+    "semantic_hash": "1b2e90097ed0d898ec5b6f9190260aab"
+  },
+  "manager/app/models/incident.py": {
+    "mtime": 1795427244.2686985,
+    "seen": 1796737537.245851,
+    "ast_hash": "8fd1385c10b99cadc8216d61c28cfd4e",
+    "semantic_hash": "8fd1385c10b99cadc8216d61c28cfd4e"
+  },
+  "manager/app/models/incident_note.py": {
+    "mtime": 1787373721.8302307,
+    "seen": 1796737537.2458787,
+    "ast_hash": "4c64008ef710cb43c22d45b4749feaae",
+    "semantic_hash": "4c64008ef710cb43c22d45b4749feaae"
+  },
+  "manager/app/models/ip_block.py": {
+    "mtime": 1795750953.2941058,
+    "seen": 1796737537.245908,
+    "ast_hash": "bae7c98bd62b80fc2ced4893b6dd4962",
+    "semantic_hash": "bae7c98bd62b80fc2ced4893b6dd4962"
+  },
+  "manager/app/models/network_snapshot.py": {
+    "mtime": 1795313073.9455914,
+    "seen": 1796737537.2459369,
+    "ast_hash": "7d72a2035af14fe32efa890986374f47",
+    "semantic_hash": "7d72a2035af14fe32efa890986374f47"
+  },
+  "manager/app/models/notification.py": {
+    "mtime": 1787393371.1210706,
+    "seen": 1796737537.2459657,
+    "ast_hash": "e2e1afec977a1a15b84c8008279f5123",
+    "semantic_hash": "e2e1afec977a1a15b84c8008279f5123"
+  },
+  "manager/app/models/process_chain_rule.py": {
+    "mtime": 1788602783.4187887,
+    "seen": 1796737537.2459946,
+    "ast_hash": "a4f723bef550b5c6239cb5fc64f4b058",
+    "semantic_hash": "a4f723bef550b5c6239cb5fc64f4b058"
+  },
+  "manager/app/models/process_group.py": {
+    "mtime": 1788602778.4857132,
+    "seen": 1796737537.2460232,
+    "ast_hash": "baf9b8fba18a893db3d0200099c8d9a0",
+    "semantic_hash": "baf9b8fba18a893db3d0200099c8d9a0"
+  },
+  "manager/app/models/process_info.py": {
+    "mtime": 1795313713.1292436,
+    "seen": 1796737537.2460515,
+    "ast_hash": "22f561954dd0ee75926d5ec86d9c053e",
+    "semantic_hash": "22f561954dd0ee75926d5ec86d9c053e"
+  },
+  "manager/app/models/process_instance.py": {
+    "mtime": 1795739402.7201428,
+    "seen": 1796737537.2460794,
+    "ast_hash": "c26e4587ab0ca467fb335bf1063ebad9",
+    "semantic_hash": "c26e4587ab0ca467fb335bf1063ebad9"
+  },
+  "manager/app/models/report.py": {
+    "mtime": 1787373423.8934941,
+    "seen": 1796737537.2461078,
+    "ast_hash": "6e875830f0a2547200a64177eca3a96f",
+    "semantic_hash": "6e875830f0a2547200a64177eca3a96f"
+  },
+  "manager/app/models/response_action.py": {
+    "mtime": 1793605203.827025,
+    "seen": 1796737537.2461357,
+    "ast_hash": "9da142b4b876c986a084bd4d79cad8cd",
+    "semantic_hash": "9da142b4b876c986a084bd4d79cad8cd"
+  },
+  "manager/app/models/response_policy.py": {
+    "mtime": 1789985999.5810719,
+    "seen": 1796737537.2461636,
+    "ast_hash": "4f136ea0779da21337b7476fe0f60cd4",
+    "semantic_hash": "4f136ea0779da21337b7476fe0f60cd4"
+  },
+  "manager/app/models/risk_score.py": {
+    "mtime": 1789985999.5810719,
+    "seen": 1796737537.2461925,
+    "ast_hash": "4d49a08e946ad71c7c836126f52eb9c8",
+    "semantic_hash": "4d49a08e946ad71c7c836126f52eb9c8"
+  },
+  "manager/app/models/rule.py": {
+    "mtime": 1787146682.110036,
+    "seen": 1796737537.2462206,
+    "ast_hash": "1b075d9d4712f36bf2bde16801fa461c",
+    "semantic_hash": "1b075d9d4712f36bf2bde16801fa461c"
+  },
+  "manager/app/models/rule_candidate.py": {
+    "mtime": 1795511467.0388553,
+    "seen": 1796737537.2462487,
+    "ast_hash": "ce3729c366f3645ad6d92736850fdcb4",
+    "semantic_hash": "ce3729c366f3645ad6d92736850fdcb4"
+  },
+  "manager/app/models/rule_conversation.py": {
+    "mtime": 1795779180.6585133,
+    "seen": 1796737537.246277,
+    "ast_hash": "5bbfbee063612b4cac8b3bc7920ec7a4",
+    "semantic_hash": "5bbfbee063612b4cac8b3bc7920ec7a4"
+  },
+  "manager/app/models/rule_monitor_hit.py": {
+    "mtime": 1795705875.5223374,
+    "seen": 1796737537.246306,
+    "ast_hash": "32b0705395f8ee796b88660a5992c1d2",
+    "semantic_hash": "32b0705395f8ee796b88660a5992c1d2"
+  },
+  "manager/app/models/rule_version.py": {
+    "mtime": 1794730682.5939302,
+    "seen": 1796737537.2463343,
+    "ast_hash": "e23bdb6f22a90eaa02c329d6d41ed547",
+    "semantic_hash": "e23bdb6f22a90eaa02c329d6d41ed547"
+  },
+  "manager/app/models/soc_auth.py": {
+    "mtime": 1795683251.851081,
+    "seen": 1796737537.2463622,
+    "ast_hash": "b4c9aabe1cd46bdb0c722e6c4ddb956e",
+    "semantic_hash": "b4c9aabe1cd46bdb0c722e6c4ddb956e"
+  },
+  "manager/app/models/system_setting.py": {
+    "mtime": 1787373745.7499826,
+    "seen": 1796737537.24639,
+    "ast_hash": "5ad12688c9e62bf03c235f3bda8b0b9a",
+    "semantic_hash": "5ad12688c9e62bf03c235f3bda8b0b9a"
+  },
+  "manager/app/models/threat_feed.py": {
+    "mtime": 1788862602.1952438,
+    "seen": 1796737537.2464178,
+    "ast_hash": "e623945b2c2d913b94d77d9f0de11ae1",
+    "semantic_hash": "e623945b2c2d913b94d77d9f0de11ae1"
+  },
+  "manager/app/models/threat_indicator.py": {
+    "mtime": 1789049198.3729773,
+    "seen": 1796737537.246446,
+    "ast_hash": "6fe6a76761f42db249166783851b2ec2",
+    "semantic_hash": "6fe6a76761f42db249166783851b2ec2"
+  },
+  "manager/app/models/vuln_intel.py": {
+    "mtime": 1795960527.9220316,
+    "seen": 1796737537.246474,
+    "ast_hash": "eff677a176e3cec0cfccfb502c0ad4eb",
+    "semantic_hash": "eff677a176e3cec0cfccfb502c0ad4eb"
+  },
+  "manager/app/models/web_access_log.py": {
+    "mtime": 1795167217.0822563,
+    "seen": 1796737537.2465024,
+    "ast_hash": "a49f6054d76093c6a6eef3016d99a807",
+    "semantic_hash": "a49f6054d76093c6a6eef3016d99a807"
+  },
+  "manager/app/models/whitelist.py": {
+    "mtime": 1787373146.1653128,
+    "seen": 1796737537.2465303,
+    "ast_hash": "9173359d7e28f54f4ce85b5b94eddc21",
+    "semantic_hash": "9173359d7e28f54f4ce85b5b94eddc21"
+  },
+  "manager/app/models/yara_rule.py": {
+    "mtime": 1788862154.7160456,
+    "seen": 1796737537.2465587,
+    "ast_hash": "30538b1484511e3f0a95f2656b727ee8",
+    "semantic_hash": "30538b1484511e3f0a95f2656b727ee8"
+  },
+  "manager/app/repositories/__init__.py": {
+    "mtime": 1795166966.5568132,
+    "seen": 1796737537.2466004,
+    "ast_hash": "a3f1a0c6eeddc3ac66d0884a1a85df03",
+    "semantic_hash": "a3f1a0c6eeddc3ac66d0884a1a85df03"
+  },
+  "manager/app/repositories/action_audit_log_repository.py": {
+    "mtime": 1789985999.5820718,
+    "seen": 1796737537.2466297,
+    "ast_hash": "64ed19cb8eb8e3aa025bfa3b4eb638c4",
+    "semantic_hash": "64ed19cb8eb8e3aa025bfa3b4eb638c4"
+  },
+  "manager/app/repositories/agent_baseline_repository.py": {
+    "mtime": 1788862344.4249663,
+    "seen": 1796737537.2466588,
+    "ast_hash": "0389949ee47f0d1b98676e0ff410001c",
+    "semantic_hash": "0389949ee47f0d1b98676e0ff410001c"
+  },
+  "manager/app/repositories/agent_group_repository.py": {
+    "mtime": 1789985999.5820718,
+    "seen": 1796737537.2466886,
+    "ast_hash": "15459d7328b544cabbfaf36596ae6169",
+    "semantic_hash": "15459d7328b544cabbfaf36596ae6169"
+  },
+  "manager/app/repositories/agent_history_repository.py": {
+    "mtime": 1787305807.3940032,
+    "seen": 1796737537.246718,
+    "ast_hash": "8a581c24cae6a6cd03c6c788a690f663",
+    "semantic_hash": "8a581c24cae6a6cd03c6c788a690f663"
+  },
+  "manager/app/repositories/agent_repository.py": {
+    "mtime": 1795427998.0732694,
+    "seen": 1796737537.2467475,
+    "ast_hash": "124d87a5fb417fc159e6d63028b354cf",
+    "semantic_hash": "124d87a5fb417fc159e6d63028b354cf"
+  },
+  "manager/app/repositories/auth_event_repository.py": {
+    "mtime": 1795516419.430484,
+    "seen": 1796737537.2467768,
+    "ast_hash": "12b8228bac97dd6e675476db449fea39",
+    "semantic_hash": "12b8228bac97dd6e675476db449fea39"
+  },
+  "manager/app/repositories/base.py": {
+    "mtime": 1789049198.3739772,
+    "seen": 1796737537.2468069,
+    "ast_hash": "ee90ef78bbde82152f77ca08923d697c",
+    "semantic_hash": "ee90ef78bbde82152f77ca08923d697c"
+  },
+  "manager/app/repositories/command_repository.py": {
+    "mtime": 1787146724.9473646,
+    "seen": 1796737537.2468355,
+    "ast_hash": "ab0eda5b49a3feef40e93d1d0199af8a",
+    "semantic_hash": "ab0eda5b49a3feef40e93d1d0199af8a"
+  },
+  "manager/app/repositories/detection_rule_repository.py": {
+    "mtime": 1787451588.5839033,
+    "seen": 1796737537.2468657,
+    "ast_hash": "56106c54e926fba4fcc2eaf762c4c714",
+    "semantic_hash": "56106c54e926fba4fcc2eaf762c4c714"
+  },
+  "manager/app/repositories/event_repository.py": {
+    "mtime": 1795488486.6530175,
+    "seen": 1796737537.2468948,
+    "ast_hash": "6145a7f2ec3645ff829b3c430cdf9ebf",
+    "semantic_hash": "6145a7f2ec3645ff829b3c430cdf9ebf"
+  },
+  "manager/app/repositories/flow_repository.py": {
+    "mtime": 1787980078.2380416,
+    "seen": 1796737537.2469244,
+    "ast_hash": "e0dab46f032253fdd627df0bb111835c",
+    "semantic_hash": "e0dab46f032253fdd627df0bb111835c"
+  },
+  "manager/app/repositories/incident_repository.py": {
+    "mtime": 1795428380.2974646,
+    "seen": 1796737537.2469528,
+    "ast_hash": "d84407cabe026117e4b2732f506f0152",
+    "semantic_hash": "d84407cabe026117e4b2732f506f0152"
+  },
+  "manager/app/repositories/network_repository.py": {
+    "mtime": 1795423417.1650207,
+    "seen": 1796737537.2469819,
+    "ast_hash": "8e238116170bebc1c4b9703de1287dc4",
+    "semantic_hash": "8e238116170bebc1c4b9703de1287dc4"
+  },
+  "manager/app/repositories/notification_repository.py": {
+    "mtime": 1787394560.109149,
+    "seen": 1796737537.2470098,
+    "ast_hash": "e384e72c7ce779c4bfee0f31d51fe0af",
+    "semantic_hash": "e384e72c7ce779c4bfee0f31d51fe0af"
+  },
+  "manager/app/repositories/process_chain_rule_repository.py": {
+    "mtime": 1788602823.544393,
+    "seen": 1796737537.247039,
+    "ast_hash": "428b4a0451a9b735f1bb20d7da77dfe2",
+    "semantic_hash": "428b4a0451a9b735f1bb20d7da77dfe2"
+  },
+  "manager/app/repositories/process_group_repository.py": {
+    "mtime": 1788602818.2173138,
+    "seen": 1796737537.2470677,
+    "ast_hash": "966b572680ae230c1d7038fa02375e4b",
+    "semantic_hash": "966b572680ae230c1d7038fa02375e4b"
+  },
+  "manager/app/repositories/process_info_repository.py": {
+    "mtime": 1794216424.377658,
+    "seen": 1796737537.2470958,
+    "ast_hash": "17c35ce22e5daf929fe2457eb0447617",
+    "semantic_hash": "17c35ce22e5daf929fe2457eb0447617"
+  },
+  "manager/app/repositories/report_repository.py": {
+    "mtime": 1787373206.4959414,
+    "seen": 1796737537.2471237,
+    "ast_hash": "12dae2e91d30d23b9acd28424dee82c2",
+    "semantic_hash": "12dae2e91d30d23b9acd28424dee82c2"
+  },
+  "manager/app/repositories/response_action_repository.py": {
+    "mtime": 1795678974.3167763,
+    "seen": 1796737537.2471526,
+    "ast_hash": "a8616502bb26653743ce624c770a8bc7",
+    "semantic_hash": "a8616502bb26653743ce624c770a8bc7"
+  },
+  "manager/app/repositories/response_policy_repository.py": {
+    "mtime": 1789985999.5820718,
+    "seen": 1796737537.2471807,
+    "ast_hash": "65ba7aa7718f35d06296c0d05558a762",
+    "semantic_hash": "65ba7aa7718f35d06296c0d05558a762"
+  },
+  "manager/app/repositories/risk_score_repository.py": {
+    "mtime": 1789985999.5820718,
+    "seen": 1796737537.247209,
+    "ast_hash": "e0736bffff41cb494544890535829602",
+    "semantic_hash": "e0736bffff41cb494544890535829602"
+  },
+  "manager/app/repositories/rule_repository.py": {
+    "mtime": 1787231738.0903628,
+    "seen": 1796737537.2472374,
+    "ast_hash": "88586ac862c11c6c2d8d82e8d049bdbc",
+    "semantic_hash": "88586ac862c11c6c2d8d82e8d049bdbc"
+  },
+  "manager/app/repositories/system_setting_repository.py": {
+    "mtime": 1794496045.2626288,
+    "seen": 1796737537.247267,
+    "ast_hash": "4be7481a8b0c876ba656dddc5f8ec36f",
+    "semantic_hash": "4be7481a8b0c876ba656dddc5f8ec36f"
+  },
+  "manager/app/repositories/threat_feed_repository.py": {
+    "mtime": 1788862609.385389,
+    "seen": 1796737537.2472985,
+    "ast_hash": "c23c2b24aec50c621dc0c54e64162dae",
+    "semantic_hash": "c23c2b24aec50c621dc0c54e64162dae"
+  },
+  "manager/app/repositories/threat_indicator_repository.py": {
+    "mtime": 1789049198.3699772,
+    "seen": 1796737537.2473316,
+    "ast_hash": "5210cde5002b689fd61cce3cb5593b4b",
+    "semantic_hash": "5210cde5002b689fd61cce3cb5593b4b"
+  },
+  "manager/app/repositories/web_access_log_repository.py": {
+    "mtime": 1795167217.9896672,
+    "seen": 1796737537.2473643,
+    "ast_hash": "f0a240135dfa4bd2c5f9fd544ab01e31",
+    "semantic_hash": "f0a240135dfa4bd2c5f9fd544ab01e31"
+  },
+  "manager/app/repositories/whitelist_repository.py": {
+    "mtime": 1787373197.073151,
+    "seen": 1796737537.2473946,
+    "ast_hash": "54b7cbc56782b01daf396c9b77bf1b90",
+    "semantic_hash": "54b7cbc56782b01daf396c9b77bf1b90"
+  },
+  "manager/app/repositories/yara_rule_repository.py": {
+    "mtime": 1788862166.6650314,
+    "seen": 1796737537.247423,
+    "ast_hash": "2181ddb753ad4882e8e6a6f8242094cb",
+    "semantic_hash": "2181ddb753ad4882e8e6a6f8242094cb"
+  },
+  "manager/app/routers/__init__.py": {
+    "mtime": 1787146893.7699912,
+    "seen": 1796737537.247452,
+    "ast_hash": "0eecc8ab9d82013efcd985c39ce830d5",
+    "semantic_hash": "0eecc8ab9d82013efcd985c39ce830d5"
+  },
+  "manager/app/routers/v1/__init__.py": {
+    "mtime": 1795917770.4001706,
+    "seen": 1796737537.2474837,
+    "ast_hash": "1f9676bd4d59c002d2a17f3c903ff67e",
+    "semantic_hash": "1f9676bd4d59c002d2a17f3c903ff67e"
+  },
+  "manager/app/routers/v1/access_control_router.py": {
+    "mtime": 1795751076.366211,
+    "seen": 1796737537.2475188,
+    "ast_hash": "e1fca4fbadfb25093715cb4f15e7e4b3",
+    "semantic_hash": "e1fca4fbadfb25093715cb4f15e7e4b3"
+  },
+  "manager/app/routers/v1/agent_group_router.py": {
+    "mtime": 1795666221.5092273,
+    "seen": 1796737537.2475564,
+    "ast_hash": "588b438480e37284a8523d7e17bea009",
+    "semantic_hash": "588b438480e37284a8523d7e17bea009"
+  },
+  "manager/app/routers/v1/agent_router.py": {
+    "mtime": 1795666221.5087693,
+    "seen": 1796737537.2476027,
+    "ast_hash": "451cb8518ce3c184905d99b9178142cb",
+    "semantic_hash": "451cb8518ce3c184905d99b9178142cb"
+  },
+  "manager/app/routers/v1/attack_router.py": {
+    "mtime": 1793077711.0376482,
+    "seen": 1796737537.247637,
+    "ast_hash": "87f9fb6f16a443e81e5b95cb41e6de6e",
+    "semantic_hash": "87f9fb6f16a443e81e5b95cb41e6de6e"
+  },
+  "manager/app/routers/v1/auth_router.py": {
+    "mtime": 1795683252.2550502,
+    "seen": 1796737537.2476683,
+    "ast_hash": "b0578baa52bcf175f996f691b00c2a13",
+    "semantic_hash": "b0578baa52bcf175f996f691b00c2a13"
+  },
+  "manager/app/routers/v1/command_router.py": {
+    "mtime": 1793541542.9679482,
+    "seen": 1796737537.2477005,
+    "ast_hash": "3a2b672e2eaa319fa072068e7157f3d5",
+    "semantic_hash": "3a2b672e2eaa319fa072068e7157f3d5"
+  },
+  "manager/app/routers/v1/containment_router.py": {
+    "mtime": 1795756412.0558476,
+    "seen": 1796737537.2477317,
+    "ast_hash": "91bc6b0e1a74318ad9001e23555ac285",
+    "semantic_hash": "91bc6b0e1a74318ad9001e23555ac285"
+  },
+  "manager/app/routers/v1/dashboard_router.py": {
+    "mtime": 1795427532.8096962,
+    "seen": 1796737537.2477624,
+    "ast_hash": "b1bee1f5a7715b2cf31a407c4eda1ed2",
+    "semantic_hash": "b1bee1f5a7715b2cf31a407c4eda1ed2"
+  },
+  "manager/app/routers/v1/docker_router.py": {
+    "mtime": 1793077711.0376482,
+    "seen": 1796737537.247794,
+    "ast_hash": "da201f01eac3180f14060209e048b8dd",
+    "semantic_hash": "da201f01eac3180f14060209e048b8dd"
+  },
+  "manager/app/routers/v1/event_router.py": {
+    "mtime": 1795487796.2890122,
+    "seen": 1796737537.247825,
+    "ast_hash": "b13ddd7dba90b52ff7552b17ec8c7128",
+    "semantic_hash": "b13ddd7dba90b52ff7552b17ec8c7128"
+  },
+  "manager/app/routers/v1/flow_router.py": {
+    "mtime": 1793077711.0376482,
+    "seen": 1796737537.2478554,
+    "ast_hash": "a37a4ffa52815c2c6338b1813f91da04",
+    "semantic_hash": "a37a4ffa52815c2c6338b1813f91da04"
+  },
+  "manager/app/routers/v1/incident_router.py": {
+    "mtime": 1795869892.568692,
+    "seen": 1796737537.2478864,
+    "ast_hash": "5cfafcb5da28628ea25e78a36144ab17",
+    "semantic_hash": "5cfafcb5da28628ea25e78a36144ab17"
+  },
+  "manager/app/routers/v1/network_router.py": {
+    "mtime": 1795758612.9909155,
+    "seen": 1796737537.247917,
+    "ast_hash": "36c44b27fd729515f1e70c84a043776d",
+    "semantic_hash": "36c44b27fd729515f1e70c84a043776d"
+  },
+  "manager/app/routers/v1/notification_router.py": {
+    "mtime": 1793077711.0376482,
+    "seen": 1796737537.2479477,
+    "ast_hash": "0065826105fd40401d2334fea8fae10a",
+    "semantic_hash": "0065826105fd40401d2334fea8fae10a"
+  },
+  "manager/app/routers/v1/process_chain_rule_router.py": {
+    "mtime": 1793541632.7573614,
+    "seen": 1796737537.2479792,
+    "ast_hash": "da19cc0853ad17943cd04583850dd0c2",
+    "semantic_hash": "da19cc0853ad17943cd04583850dd0c2"
+  },
+  "manager/app/routers/v1/process_group_router.py": {
+    "mtime": 1793541608.8665135,
+    "seen": 1796737537.2480106,
+    "ast_hash": "f52255252a762536be43d840df6e8570",
+    "semantic_hash": "f52255252a762536be43d840df6e8570"
+  },
+  "manager/app/routers/v1/process_router.py": {
+    "mtime": 1795739480.974154,
+    "seen": 1796737537.2480419,
+    "ast_hash": "65895e0f889af6c71d7d69b4bc7b7543",
+    "semantic_hash": "65895e0f889af6c71d7d69b4bc7b7543"
+  },
+  "manager/app/routers/v1/report_router.py": {
+    "mtime": 1793541586.4686587,
+    "seen": 1796737537.248073,
+    "ast_hash": "bb644938a93506ab3c4990bc9ea18065",
+    "semantic_hash": "bb644938a93506ab3c4990bc9ea18065"
+  },
+  "manager/app/routers/v1/response_action_router.py": {
+    "mtime": 1795683253.4169023,
+    "seen": 1796737537.248104,
+    "ast_hash": "f54da18eb3213385c4cc5764f5b66815",
+    "semantic_hash": "f54da18eb3213385c4cc5764f5b66815"
+  },
+  "manager/app/routers/v1/response_assist_router.py": {
+    "mtime": 1795684062.2994423,
+    "seen": 1796737537.2481353,
+    "ast_hash": "033db0881138416546a1c743f2d17509",
+    "semantic_hash": "033db0881138416546a1c743f2d17509"
+  },
+  "manager/app/routers/v1/response_policy_router.py": {
+    "mtime": 1795683254.0291762,
+    "seen": 1796737537.2481658,
+    "ast_hash": "62d7bfadb4c37fad983b2eab9198b0b8",
+    "semantic_hash": "62d7bfadb4c37fad983b2eab9198b0b8"
+  },
+  "manager/app/routers/v1/risk_router.py": {
+    "mtime": 1793077711.0386481,
+    "seen": 1796737537.2481964,
+    "ast_hash": "8debf9ec351a8742eda28ca9c60e0cbb",
+    "semantic_hash": "8debf9ec351a8742eda28ca9c60e0cbb"
+  },
+  "manager/app/routers/v1/rule_router.py": {
+    "mtime": 1793541554.843868,
+    "seen": 1796737537.2482271,
+    "ast_hash": "ef55d441a3c341747173fb99dc0b6e43",
+    "semantic_hash": "ef55d441a3c341747173fb99dc0b6e43"
+  },
+  "manager/app/routers/v1/setting_router.py": {
+    "mtime": 1793541597.9275842,
+    "seen": 1796737537.2482579,
+    "ast_hash": "057b24687e5b41e270a18b1a465b4cea",
+    "semantic_hash": "057b24687e5b41e270a18b1a465b4cea"
+  },
+  "manager/app/routers/v1/threat_intel_router.py": {
+    "mtime": 1793077711.0386481,
+    "seen": 1796737537.2482889,
+    "ast_hash": "43b2a994c27552aec6280bb24036e21f",
+    "semantic_hash": "43b2a994c27552aec6280bb24036e21f"
+  },
+  "manager/app/routers/v1/threat_memory_router.py": {
+    "mtime": 1795871782.7772508,
+    "seen": 1796737537.2483196,
+    "ast_hash": "99f012a4f9f4cb7624400c5340d97e72",
+    "semantic_hash": "99f012a4f9f4cb7624400c5340d97e72"
+  },
+  "manager/app/routers/v1/vuln_intel_router.py": {
+    "mtime": 1795960773.2005494,
+    "seen": 1796737537.2483504,
+    "ast_hash": "dd05148e113c1e1801cfb238aab6d69f",
+    "semantic_hash": "dd05148e113c1e1801cfb238aab6d69f"
+  },
+  "manager/app/routers/v1/whitelist_router.py": {
+    "mtime": 1793541620.2734406,
+    "seen": 1796737537.248381,
+    "ast_hash": "f47bcbc69246da1fad70e824ff67a749",
+    "semantic_hash": "f47bcbc69246da1fad70e824ff67a749"
+  },
+  "manager/app/routers/v1/yara_router.py": {
+    "mtime": 1793077711.0386481,
+    "seen": 1796737537.2484114,
+    "ast_hash": "8590541fc6d7d08a0ed1f49669608634",
+    "semantic_hash": "8590541fc6d7d08a0ed1f49669608634"
+  },
+  "manager/app/schemas/__init__.py": {
+    "mtime": 1793077711.0386481,
+    "seen": 1796737537.248442,
+    "ast_hash": "f36b2261754391600fa80821c598b761",
+    "semantic_hash": "f36b2261754391600fa80821c598b761"
+  },
+  "manager/app/schemas/action_audit_log.py": {
+    "mtime": 1789985999.583072,
+    "seen": 1796737537.2484703,
+    "ast_hash": "15ed922369f9f4a5e29000fc91126077",
+    "semantic_hash": "15ed922369f9f4a5e29000fc91126077"
+  },
+  "manager/app/schemas/agent.py": {
+    "mtime": 1795427244.269077,
+    "seen": 1796737537.2484982,
+    "ast_hash": "65087d63f0a50809eff4d084cc7f3882",
+    "semantic_hash": "65087d63f0a50809eff4d084cc7f3882"
+  },
+  "manager/app/schemas/agent_group.py": {
+    "mtime": 1789985999.583072,
+    "seen": 1796737537.2485263,
+    "ast_hash": "0fb9c91a39098f230896982396532756",
+    "semantic_hash": "0fb9c91a39098f230896982396532756"
+  },
+  "manager/app/schemas/attack.py": {
+    "mtime": 1787306693.4423916,
+    "seen": 1796737537.2485542,
+    "ast_hash": "96640d65478ce4ae9bf413cf932077dd",
+    "semantic_hash": "96640d65478ce4ae9bf413cf932077dd"
+  },
+  "manager/app/schemas/auto_rollback_setting.py": {
+    "mtime": 1789985999.583072,
+    "seen": 1796737537.2485924,
+    "ast_hash": "c9a35ec3a7db237383e9596969fc782e",
+    "semantic_hash": "c9a35ec3a7db237383e9596969fc782e"
+  },
+  "manager/app/schemas/base.py": {
+    "mtime": 1789049198.3759773,
+    "seen": 1796737537.248621,
+    "ast_hash": "bebbba419775a3e31f3be7b48902a447",
+    "semantic_hash": "bebbba419775a3e31f3be7b48902a447"
+  },
+  "manager/app/schemas/command.py": {
+    "mtime": 1787146600.8694324,
+    "seen": 1796737537.2486491,
+    "ast_hash": "9e647d18cbda13c1d601f32a444a5d34",
+    "semantic_hash": "9e647d18cbda13c1d601f32a444a5d34"
+  },
+  "manager/app/schemas/command_ack.py": {
+    "mtime": 1787146578.559121,
+    "seen": 1796737537.248678,
+    "ast_hash": "8604d9f21f0055a10a3b45fbc047a1b3",
+    "semantic_hash": "8604d9f21f0055a10a3b45fbc047a1b3"
+  },
+  "manager/app/schemas/detection_rule.py": {
+    "mtime": 1787653532.4026678,
+    "seen": 1796737537.2487068,
+    "ast_hash": "87bd4c578aafbe022dad3a54611228c6",
+    "semantic_hash": "87bd4c578aafbe022dad3a54611228c6"
+  },
+  "manager/app/schemas/docker_status.py": {
+    "mtime": 1787975066.1670663,
+    "seen": 1796737537.2487369,
+    "ast_hash": "1c29fdf8a4b0a8e8b01b4da16135cfb6",
+    "semantic_hash": "1c29fdf8a4b0a8e8b01b4da16135cfb6"
+  },
+  "manager/app/schemas/enums.py": {
+    "mtime": 1794495724.5545955,
+    "seen": 1796737537.248766,
+    "ast_hash": "05547b864ce4116ed3c7a6abeb0c3b6a",
+    "semantic_hash": "05547b864ce4116ed3c7a6abeb0c3b6a"
+  },
+  "manager/app/schemas/event.py": {
+    "mtime": 1787217115.6452112,
+    "seen": 1796737537.248794,
+    "ast_hash": "331b359f77f15a7ea7289988174c9ef0",
+    "semantic_hash": "331b359f77f15a7ea7289988174c9ef0"
+  },
+  "manager/app/schemas/flow.py": {
+    "mtime": 1795422850.8292692,
+    "seen": 1796737537.2488222,
+    "ast_hash": "24d88618ef606e3e38469319fadf8a93",
+    "semantic_hash": "24d88618ef606e3e38469319fadf8a93"
+  },
+  "manager/app/schemas/heartbeat.py": {
+    "mtime": 1793077711.0386481,
+    "seen": 1796737537.2488506,
+    "ast_hash": "f1c04759e44d27654913daafa880ea93",
+    "semantic_hash": "f1c04759e44d27654913daafa880ea93"
+  },
+  "manager/app/schemas/incident.py": {
+    "mtime": 1795487795.1450052,
+    "seen": 1796737537.2488785,
+    "ast_hash": "31a626e5a148227c89f80ff20f6d3e35",
+    "semantic_hash": "31a626e5a148227c89f80ff20f6d3e35"
+  },
+  "manager/app/schemas/network.py": {
+    "mtime": 1795313645.7180839,
+    "seen": 1796737537.248906,
+    "ast_hash": "dcd50a0498f185f7b8c2f220bc82b9a7",
+    "semantic_hash": "dcd50a0498f185f7b8c2f220bc82b9a7"
+  },
+  "manager/app/schemas/notification.py": {
+    "mtime": 1787393393.9512029,
+    "seen": 1796737537.2489338,
+    "ast_hash": "4c1cc65ad86274c841a99dfec4a525d8",
+    "semantic_hash": "4c1cc65ad86274c841a99dfec4a525d8"
+  },
+  "manager/app/schemas/process_chain_rule.py": {
+    "mtime": 1788602801.1210575,
+    "seen": 1796737537.2489617,
+    "ast_hash": "e61ba50da2a9dd93b1bdb85645367576",
+    "semantic_hash": "e61ba50da2a9dd93b1bdb85645367576"
+  },
+  "manager/app/schemas/process_group.py": {
+    "mtime": 1788602796.0509808,
+    "seen": 1796737537.2489896,
+    "ast_hash": "85a26c7e1ad3c5d4492233e03c7191c6",
+    "semantic_hash": "85a26c7e1ad3c5d4492233e03c7191c6"
+  },
+  "manager/app/schemas/process_info.py": {
+    "mtime": 1787373695.150018,
+    "seen": 1796737537.2490177,
+    "ast_hash": "5d27dc5f3080b62e1724b827eb15c769",
+    "semantic_hash": "5d27dc5f3080b62e1724b827eb15c769"
+  },
+  "manager/app/schemas/report.py": {
+    "mtime": 1787373181.5744996,
+    "seen": 1796737537.249045,
+    "ast_hash": "d1ead2e426c1ec7a142072192fd312c3",
+    "semantic_hash": "d1ead2e426c1ec7a142072192fd312c3"
+  },
+  "manager/app/schemas/response_action.py": {
+    "mtime": 1789985999.583072,
+    "seen": 1796737537.2490718,
+    "ast_hash": "2f12ef87114352021826484cb54a7e8f",
+    "semantic_hash": "2f12ef87114352021826484cb54a7e8f"
+  },
+  "manager/app/schemas/response_policy.py": {
+    "mtime": 1789985999.583072,
+    "seen": 1796737537.2490997,
+    "ast_hash": "4d915d68c320fe48ebbd9965f93326e7",
+    "semantic_hash": "4d915d68c320fe48ebbd9965f93326e7"
+  },
+  "manager/app/schemas/risk.py": {
+    "mtime": 1793077711.039648,
+    "seen": 1796737537.2491271,
+    "ast_hash": "263a628928aeac0cbceccf75f821fdc5",
+    "semantic_hash": "263a628928aeac0cbceccf75f821fdc5"
+  },
+  "manager/app/schemas/rule.py": {
+    "mtime": 1789049198.3709772,
+    "seen": 1796737537.2491546,
+    "ast_hash": "a94af66d9d1c83891ae7fff539eb36d8",
+    "semantic_hash": "a94af66d9d1c83891ae7fff539eb36d8"
+  },
+  "manager/app/schemas/setting.py": {
+    "mtime": 1787373757.3082705,
+    "seen": 1796737537.2491822,
+    "ast_hash": "0bb6af6ae165870dca7592693810c30a",
+    "semantic_hash": "0bb6af6ae165870dca7592693810c30a"
+  },
+  "manager/app/schemas/threat_feed.py": {
+    "mtime": 1788862105.2211204,
+    "seen": 1796737537.2492101,
+    "ast_hash": "f117a369fe07ba1bcb4ab0fd48c3581a",
+    "semantic_hash": "f117a369fe07ba1bcb4ab0fd48c3581a"
+  },
+  "manager/app/schemas/threat_intel.py": {
+    "mtime": 1789049198.3709772,
+    "seen": 1796737537.2492375,
+    "ast_hash": "71f355b74eddee4d79bf592a5766f68d",
+    "semantic_hash": "71f355b74eddee4d79bf592a5766f68d"
+  },
+  "manager/app/schemas/whitelist.py": {
+    "mtime": 1787373172.1937125,
+    "seen": 1796737537.2492647,
+    "ast_hash": "b2e6a085a02283a2564e8d44078ff36c",
+    "semantic_hash": "b2e6a085a02283a2564e8d44078ff36c"
+  },
+  "manager/app/schemas/yara.py": {
+    "mtime": 1788862160.982038,
+    "seen": 1796737537.2492921,
+    "ast_hash": "c56046924078839d27d47a07d1c0a4fc",
+    "semantic_hash": "c56046924078839d27d47a07d1c0a4fc"
+  },
+  "manager/app/services/__init__.py": {
+    "mtime": 1793077711.039648,
+    "seen": 1796737537.2493193,
+    "ast_hash": "aadf58d3f5e152d7cd79241228af7840",
+    "semantic_hash": "aadf58d3f5e152d7cd79241228af7840"
+  },
+  "manager/app/services/agent/__init__.py": {
+    "mtime": 1793077711.039648,
+    "seen": 1796737537.2493477,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/services/agent/activity.py": {
+    "mtime": 1795428115.269956,
+    "seen": 1796737537.2493784,
+    "ast_hash": "42c0f56e299b460972b07e682c3b43dd",
+    "semantic_hash": "42c0f56e299b460972b07e682c3b43dd"
+  },
+  "manager/app/services/agent/agent_group_service.py": {
+    "mtime": 1795422430.4599295,
+    "seen": 1796737537.2494087,
+    "ast_hash": "059dc27333ffd111bf2341ebf66fac2d",
+    "semantic_hash": "059dc27333ffd111bf2341ebf66fac2d"
+  },
+  "manager/app/services/agent/agent_service.py": {
+    "mtime": 1795428206.630984,
+    "seen": 1796737537.24944,
+    "ast_hash": "0e2dd12268b24418b554cafa23fe7d85",
+    "semantic_hash": "0e2dd12268b24418b554cafa23fe7d85"
+  },
+  "manager/app/services/agent/command_service.py": {
+    "mtime": 1795422394.241466,
+    "seen": 1796737537.2494705,
+    "ast_hash": "92ef6a6516228b245f5bfedbf3584ae3",
+    "semantic_hash": "92ef6a6516228b245f5bfedbf3584ae3"
+  },
+  "manager/app/services/agent/docker_monitor_service.py": {
+    "mtime": 1793077711.039648,
+    "seen": 1796737537.2495015,
+    "ast_hash": "0f592a6730ed7bd23527ba810c17ef5f",
+    "semantic_hash": "0f592a6730ed7bd23527ba810c17ef5f"
+  },
+  "manager/app/services/agent/network_service.py": {
+    "mtime": 1795758612.9912124,
+    "seen": 1796737537.2495341,
+    "ast_hash": "8359bbcf2485a2274247da9f2785a61b",
+    "semantic_hash": "8359bbcf2485a2274247da9f2785a61b"
+  },
+  "manager/app/services/agent/process_history.py": {
+    "mtime": 1795739515.7646856,
+    "seen": 1796737537.2495859,
+    "ast_hash": "369d7d6056360973bf2dad878a6f781e",
+    "semantic_hash": "369d7d6056360973bf2dad878a6f781e"
+  },
+  "manager/app/services/agent/ssh_probe.py": {
+    "mtime": 1795349010.6609447,
+    "seen": 1796737537.2496226,
+    "ast_hash": "9e35ede6eb0dfc9943cd60ae793e6eb1",
+    "semantic_hash": "9e35ede6eb0dfc9943cd60ae793e6eb1"
+  },
+  "manager/app/services/ai/ai_client.py": {
+    "mtime": 1795510584.383076,
+    "seen": 1796737537.2496548,
+    "ast_hash": "60c5a53fd620650d8bef96131e474038",
+    "semantic_hash": "60c5a53fd620650d8bef96131e474038"
+  },
+  "manager/app/services/ai/ai_response_service.py": {
+    "mtime": 1796391537.320876,
+    "seen": 1796737537.249687,
+    "ast_hash": "0d0143c6abf787ab585521374dc940a4",
+    "semantic_hash": "0d0143c6abf787ab585521374dc940a4"
+  },
+  "manager/app/services/ai/ai_triage_service.py": {
+    "mtime": 1795869892.8578212,
+    "seen": 1796737537.2497184,
+    "ast_hash": "0bba15ff426e9d4157ce3baad8d15ca3",
+    "semantic_hash": "0bba15ff426e9d4157ce3baad8d15ca3"
+  },
+  "manager/app/services/ai/alert_context_projector.py": {
+    "mtime": 1795761761.0989337,
+    "seen": 1796737537.24975,
+    "ast_hash": "32315d6dc944e7972f0e926507b6c2ef",
+    "semantic_hash": "32315d6dc944e7972f0e926507b6c2ef"
+  },
+  "manager/app/services/ai/analysis_cache.py": {
+    "mtime": 1795667482.5091681,
+    "seen": 1796737537.2497816,
+    "ast_hash": "2c395d020571a59adf1f0dc609463806",
+    "semantic_hash": "2c395d020571a59adf1f0dc609463806"
+  },
+  "manager/app/services/ai/chain_report.py": {
+    "mtime": 1795780705.2692215,
+    "seen": 1796737537.249813,
+    "ast_hash": "fcdf104866219fcca6ce1fd426caecda",
+    "semantic_hash": "fcdf104866219fcca6ce1fd426caecda"
+  },
+  "manager/app/services/ai/decision_trace.py": {
+    "mtime": 1795956706.0046582,
+    "seen": 1796737537.2498436,
+    "ast_hash": "9f037d94c4ccf0e455d3a786e43947c8",
+    "semantic_hash": "9f037d94c4ccf0e455d3a786e43947c8"
+  },
+  "manager/app/services/ai/harvest_context.py": {
+    "mtime": 1795702053.7518957,
+    "seen": 1796737537.2498753,
+    "ast_hash": "470d3e21c8880a7217dab1a602ab9187",
+    "semantic_hash": "470d3e21c8880a7217dab1a602ab9187"
+  },
+  "manager/app/services/ai/harvest_service.py": {
+    "mtime": 1795706486.2981544,
+    "seen": 1796737537.249906,
+    "ast_hash": "6316d757cad129ffc567067db6d62821",
+    "semantic_hash": "6316d757cad129ffc567067db6d62821"
+  },
+  "manager/app/services/ai/knowledge/contracts.py": {
+    "mtime": 1795666617.1546166,
+    "seen": 1796737537.2499368,
+    "ast_hash": "6438fd96808a65767a092116b7df27c4",
+    "semantic_hash": "6438fd96808a65767a092116b7df27c4"
+  },
+  "manager/app/services/ai/knowledge/kb_store.py": {
+    "mtime": 1796089237.0334,
+    "seen": 1796737537.2499719,
+    "ast_hash": "ccaa68eb6cc2a6bfa842039f0df980d0",
+    "semantic_hash": "ccaa68eb6cc2a6bfa842039f0df980d0"
+  },
+  "manager/app/services/ai/knowledge/mitre_kb.py": {
+    "mtime": 1793690254.8156767,
+    "seen": 1796737537.2500055,
+    "ast_hash": "a1e09014664118b056b99c9a8b006715",
+    "semantic_hash": "a1e09014664118b056b99c9a8b006715"
+  },
+  "manager/app/services/ai/knowledge/mitre_techniques.json": {
+    "mtime": 1795761754.1439364,
+    "seen": 1796737537.2500396,
+    "ast_hash": "c405dec5a5e4555d79a0c07bff798f4a",
+    "semantic_hash": "c405dec5a5e4555d79a0c07bff798f4a",
+    "ast_empty": true
+  },
+  "manager/app/services/ai/knowledge/pattern_engine.py": {
+    "mtime": 1795668072.0111837,
+    "seen": 1796737537.2500427,
+    "ast_hash": "76fade58894eaf286b1e265e44cd7ae9",
+    "semantic_hash": "76fade58894eaf286b1e265e44cd7ae9"
+  },
+  "manager/app/services/ai/knowledge/triage_retriever.py": {
+    "mtime": 1795684380.6238284,
+    "seen": 1796737537.2500772,
+    "ast_hash": "59282060ac8a3b404c71e4a3a147f6dc",
+    "semantic_hash": "59282060ac8a3b404c71e4a3a147f6dc"
+  },
+  "manager/app/services/ai/ollama_json.py": {
+    "mtime": 1795705859.2093658,
+    "seen": 1796737537.2501116,
+    "ast_hash": "4b8fe4ed227d36f51d92784f11165ee8",
+    "semantic_hash": "4b8fe4ed227d36f51d92784f11165ee8"
+  },
+  "manager/app/services/ai/reasoning.py": {
+    "mtime": 1795870455.4522865,
+    "seen": 1796737537.2501457,
+    "ast_hash": "d5a0b68bca2244545455284e9dc8342a",
+    "semantic_hash": "d5a0b68bca2244545455284e9dc8342a"
+  },
+  "manager/app/services/ai/risk_analyst.py": {
+    "mtime": 1795917770.4007912,
+    "seen": 1796737537.2501798,
+    "ast_hash": "0a9cb430b969e24c750acb157e43cac2",
+    "semantic_hash": "0a9cb430b969e24c750acb157e43cac2"
+  },
+  "manager/app/services/ai/rule_assistant.py": {
+    "mtime": 1796391537.3212578,
+    "seen": 1796737537.250211,
+    "ast_hash": "7763a2543e71c42561c4e5d567d6d14e",
+    "semantic_hash": "7763a2543e71c42561c4e5d567d6d14e"
+  },
+  "manager/app/services/ai/rule_generator.py": {
+    "mtime": 1795872428.8881907,
+    "seen": 1796737537.2502432,
+    "ast_hash": "0fbffd6d88625766601cdc44437c1589",
+    "semantic_hash": "0fbffd6d88625766601cdc44437c1589"
+  },
+  "manager/app/services/ai/threat_memory.py": {
+    "mtime": 1795779145.5189028,
+    "seen": 1796737537.2502744,
+    "ast_hash": "4bc00ae9170b9523fc046d162bfe7e4a",
+    "semantic_hash": "4bc00ae9170b9523fc046d162bfe7e4a"
+  },
+  "manager/app/services/ai/triage_router.py": {
+    "mtime": 1795510549.4938657,
+    "seen": 1796737537.2503057,
+    "ast_hash": "6e5e6017bb50354db43de5b700adbbbe",
+    "semantic_hash": "6e5e6017bb50354db43de5b700adbbbe"
+  },
+  "manager/app/services/ai/triage_schema.py": {
+    "mtime": 1795761761.0995862,
+    "seen": 1796737537.250337,
+    "ast_hash": "176220a9c1bc8091affbf859a9769244",
+    "semantic_hash": "176220a9c1bc8091affbf859a9769244"
+  },
+  "manager/app/services/ai/triage_tokens.py": {
+    "mtime": 1795510165.2786,
+    "seen": 1796737537.250368,
+    "ast_hash": "70dd0171eddfb9fd57c6f56ca603d595",
+    "semantic_hash": "70dd0171eddfb9fd57c6f56ca603d595"
+  },
+  "manager/app/services/ai/validation_service.py": {
+    "mtime": 1795780300.152406,
+    "seen": 1796737537.2503996,
+    "ast_hash": "e5d89179f64f857d84a51df858392cd3",
+    "semantic_hash": "e5d89179f64f857d84a51df858392cd3"
+  },
+  "manager/app/services/auth/__init__.py": {
+    "mtime": 1795683254.325579,
+    "seen": 1796737537.2504308,
+    "ast_hash": "74193f100af571f994a096a34f50ad98",
+    "semantic_hash": "74193f100af571f994a096a34f50ad98"
+  },
+  "manager/app/services/auth/auth_service.py": {
+    "mtime": 1795683254.5476637,
+    "seen": 1796737537.2504625,
+    "ast_hash": "649e148a434efe7ef2badfbf29ee6e68",
+    "semantic_hash": "649e148a434efe7ef2badfbf29ee6e68"
+  },
+  "manager/app/services/auth/jwt_service.py": {
+    "mtime": 1795683254.7472663,
+    "seen": 1796737537.250494,
+    "ast_hash": "e7fdce1a6f0e80c712a095f69f2d94a0",
+    "semantic_hash": "e7fdce1a6f0e80c712a095f69f2d94a0"
+  },
+  "manager/app/services/auth/password_service.py": {
+    "mtime": 1795683255.5369427,
+    "seen": 1796737537.2505252,
+    "ast_hash": "447f23d4b73079a9ecc3015c2d3959c1",
+    "semantic_hash": "447f23d4b73079a9ecc3015c2d3959c1"
+  },
+  "manager/app/services/command_dispatcher.py": {
+    "mtime": 1793077711.039648,
+    "seen": 1796737537.2505567,
+    "ast_hash": "17518b9e1741173cc6c03e792247f5c8",
+    "semantic_hash": "17518b9e1741173cc6c03e792247f5c8"
+  },
+  "manager/app/services/common/__init__.py": {
+    "mtime": 1793077711.039648,
+    "seen": 1796737537.2505987,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/services/common/agent_protection.py": {
+    "mtime": 1795426257.167341,
+    "seen": 1796737537.2506301,
+    "ast_hash": "c84871b1dc57b0babeea355f51e9d908",
+    "semantic_hash": "c84871b1dc57b0babeea355f51e9d908"
+  },
+  "manager/app/services/common/audit_log_service.py": {
+    "mtime": 1793077711.039648,
+    "seen": 1796737537.2506614,
+    "ast_hash": "03dc417baf7a9e94d6d3c3af674d2fa0",
+    "semantic_hash": "03dc417baf7a9e94d6d3c3af674d2fa0"
+  },
+  "manager/app/services/common/notification_service.py": {
+    "mtime": 1793077711.039648,
+    "seen": 1796737537.2506928,
+    "ast_hash": "eb24423930a29915e987b1ab733501d5",
+    "semantic_hash": "eb24423930a29915e987b1ab733501d5"
+  },
+  "manager/app/services/common/setting_service.py": {
+    "mtime": 1793077711.039648,
+    "seen": 1796737537.2507234,
+    "ast_hash": "567a18ff77350feb262beab6b6a7f6f1",
+    "semantic_hash": "567a18ff77350feb262beab6b6a7f6f1"
+  },
+  "manager/app/services/common/whitelist_service.py": {
+    "mtime": 1793077711.040648,
+    "seen": 1796737537.2507544,
+    "ast_hash": "ae8cf7cee50c8078f773b6c42491a783",
+    "semantic_hash": "ae8cf7cee50c8078f773b6c42491a783"
+  },
+  "manager/app/services/core/__init__.py": {
+    "mtime": 1793077711.040648,
+    "seen": 1796737537.2507858,
+    "ast_hash": "cb1a0546fc5320238d348c7ade917aa2",
+    "semantic_hash": "cb1a0546fc5320238d348c7ade917aa2"
+  },
+  "manager/app/services/core/base.py": {
+    "mtime": 1793077711.040648,
+    "seen": 1796737537.2508173,
+    "ast_hash": "a66eff6b37195057d7bbfa41b7ce012d",
+    "semantic_hash": "a66eff6b37195057d7bbfa41b7ce012d"
+  },
+  "manager/app/services/core/command_dispatcher.py": {
+    "mtime": 1795422394.2416108,
+    "seen": 1796737537.2508485,
+    "ast_hash": "10946a0c9429d1aa69171809850355c3",
+    "semantic_hash": "10946a0c9429d1aa69171809850355c3"
+  },
+  "manager/app/services/core/helpers.py": {
+    "mtime": 1793077711.040648,
+    "seen": 1796737537.2508793,
+    "ast_hash": "db030a5c74d6fc5177f6b5244b5adb36",
+    "semantic_hash": "db030a5c74d6fc5177f6b5244b5adb36"
+  },
+  "manager/app/services/core/lock_manager.py": {
+    "mtime": 1793077711.040648,
+    "seen": 1796737537.2509098,
+    "ast_hash": "cb91b6d4513625c2c7c2c6d83ef22b44",
+    "semantic_hash": "cb91b6d4513625c2c7c2c6d83ef22b44"
+  },
+  "manager/app/services/core/scheduler.py": {
+    "mtime": 1795960652.2968473,
+    "seen": 1796737537.2509398,
+    "ast_hash": "3264c7e220fa861654c175200fc14c8d",
+    "semantic_hash": "3264c7e220fa861654c175200fc14c8d"
+  },
+  "manager/app/services/dashboard/__init__.py": {
+    "mtime": 1794147587.6279495,
+    "seen": 1796737537.2509704,
+    "ast_hash": "51c37decf7172dda4872bb0a8d4fa3e3",
+    "semantic_hash": "51c37decf7172dda4872bb0a8d4fa3e3"
+  },
+  "manager/app/services/dashboard/dashboard_service.py": {
+    "mtime": 1795427790.3913743,
+    "seen": 1796737537.2510023,
+    "ast_hash": "7db1323b777cd6ce2dd01d587a7c170f",
+    "semantic_hash": "7db1323b777cd6ce2dd01d587a7c170f"
+  },
+  "manager/app/services/detection/__init__.py": {
+    "mtime": 1793077711.040648,
+    "seen": 1796737537.2510335,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/services/detection/behavior_evidence.py": {
+    "mtime": 1795761749.0368614,
+    "seen": 1796737537.2510648,
+    "ast_hash": "a577196b9dabf840f56e2bc9d531ab41",
+    "semantic_hash": "a577196b9dabf840f56e2bc9d531ab41"
+  },
+  "manager/app/services/detection/detection_rule_service.py": {
+    "mtime": 1793077711.041648,
+    "seen": 1796737537.2510955,
+    "ast_hash": "1cf73958fab8ea7f54d0b81d38910874",
+    "semantic_hash": "1cf73958fab8ea7f54d0b81d38910874"
+  },
+  "manager/app/services/detection/http_scan.py": {
+    "mtime": 1795761722.120725,
+    "seen": 1796737537.2511263,
+    "ast_hash": "9de9812e18481198d021289281a99e1d",
+    "semantic_hash": "9de9812e18481198d021289281a99e1d"
+  },
+  "manager/app/services/detection/ml_anomaly_service.py": {
+    "mtime": 1793077711.041648,
+    "seen": 1796737537.2511568,
+    "ast_hash": "785a45a6d4b781b2b11a2b51cd1588ac",
+    "semantic_hash": "785a45a6d4b781b2b11a2b51cd1588ac"
+  },
+  "manager/app/services/detection/network_reputation_service.py": {
+    "mtime": 1795422570.4012144,
+    "seen": 1796737537.2511883,
+    "ast_hash": "cec2782126b5fc5570dfe2996a5cd908",
+    "semantic_hash": "cec2782126b5fc5570dfe2996a5cd908"
+  },
+  "manager/app/services/detection/network_shell.py": {
+    "mtime": 1795423257.3391209,
+    "seen": 1796737537.2512193,
+    "ast_hash": "2e5859f3e29c6909ed77ac4ae4ac5981",
+    "semantic_hash": "2e5859f3e29c6909ed77ac4ae4ac5981"
+  },
+  "manager/app/services/detection/process_chain_rule_service.py": {
+    "mtime": 1793077711.041648,
+    "seen": 1796737537.2512507,
+    "ast_hash": "c8c7325f1b5bcc6998479685775a003c",
+    "semantic_hash": "c8c7325f1b5bcc6998479685775a003c"
+  },
+  "manager/app/services/detection/process_group_service.py": {
+    "mtime": 1793077711.041648,
+    "seen": 1796737537.2512825,
+    "ast_hash": "7328fb18c40e41433fb73dbc56f0829d",
+    "semantic_hash": "7328fb18c40e41433fb73dbc56f0829d"
+  },
+  "manager/app/services/detection/risk_assessment_service.py": {
+    "mtime": 1795869893.1776655,
+    "seen": 1796737537.2513142,
+    "ast_hash": "50ac1023d3ff3b5491660114c2a4bb66",
+    "semantic_hash": "50ac1023d3ff3b5491660114c2a4bb66"
+  },
+  "manager/app/services/detection/risk_rules/__init__.py": {
+    "mtime": 1795516504.1174798,
+    "seen": 1796737537.2513463,
+    "ast_hash": "516602c8eb4d80b83e7471f837f42513",
+    "semantic_hash": "516602c8eb4d80b83e7471f837f42513"
+  },
+  "manager/app/services/detection/risk_rules/base.py": {
+    "mtime": 1793077711.041648,
+    "seen": 1796737537.2513814,
+    "ast_hash": "a2d14c9bc1be68b9bbd4e0e121f862dd",
+    "semantic_hash": "a2d14c9bc1be68b9bbd4e0e121f862dd"
+  },
+  "manager/app/services/detection/risk_rules/brute_force_rule.py": {
+    "mtime": 1795738758.7823184,
+    "seen": 1796737537.2514167,
+    "ast_hash": "8de07289bb1da37784857e2480e9281c",
+    "semantic_hash": "8de07289bb1da37784857e2480e9281c"
+  },
+  "manager/app/services/detection/risk_rules/c2_communication_rule.py": {
+    "mtime": 1795422171.0438654,
+    "seen": 1796737537.251452,
+    "ast_hash": "5283313ed1bde085b8a3ded28a13c993",
+    "semantic_hash": "5283313ed1bde085b8a3ded28a13c993"
+  },
+  "manager/app/services/detection/risk_rules/cpu_spike_rule.py": {
+    "mtime": 1794233480.2630143,
+    "seen": 1796737537.2514865,
+    "ast_hash": "00bda70706e573c47ea468c4d829c24e",
+    "semantic_hash": "00bda70706e573c47ea468c4d829c24e"
+  },
+  "manager/app/services/detection/risk_rules/credential_dumping_rule.py": {
+    "mtime": 1793077711.042648,
+    "seen": 1796737537.2515209,
+    "ast_hash": "0e79fc8c7aa9f274a0cbc9e6c09c8db4",
+    "semantic_hash": "0e79fc8c7aa9f274a0cbc9e6c09c8db4"
+  },
+  "manager/app/services/detection/risk_rules/dns_tunneling_rule.py": {
+    "mtime": 1793077711.042648,
+    "seen": 1796737537.2515547,
+    "ast_hash": "76d73fc50c3cf0e732d208099cfb469f",
+    "semantic_hash": "76d73fc50c3cf0e732d208099cfb469f"
+  },
+  "manager/app/services/detection/risk_rules/file_changes_rule.py": {
+    "mtime": 1793077711.042648,
+    "seen": 1796737537.2515996,
+    "ast_hash": "ed673126e6312af1e0a251c598d0da64",
+    "semantic_hash": "ed673126e6312af1e0a251c598d0da64"
+  },
+  "manager/app/services/detection/risk_rules/http_beaconing_rule.py": {
+    "mtime": 1795423148.6961782,
+    "seen": 1796737537.2516341,
+    "ast_hash": "e3b7b6ab1a010506402f6fd8c4f17746",
+    "semantic_hash": "e3b7b6ab1a010506402f6fd8c4f17746"
+  },
+  "manager/app/services/detection/risk_rules/injection_rule.py": {
+    "mtime": 1793077711.042648,
+    "seen": 1796737537.2516685,
+    "ast_hash": "7df927378d49402dcbf443f42bc085cd",
+    "semantic_hash": "7df927378d49402dcbf443f42bc085cd"
+  },
+  "manager/app/services/detection/risk_rules/lateral_movement_rule.py": {
+    "mtime": 1793077711.042648,
+    "seen": 1796737537.2517028,
+    "ast_hash": "a54fb45153ffbff0e79d016698fefb2e",
+    "semantic_hash": "a54fb45153ffbff0e79d016698fefb2e"
+  },
+  "manager/app/services/detection/risk_rules/living_off_land_rule.py": {
+    "mtime": 1793077711.042648,
+    "seen": 1796737537.251737,
+    "ast_hash": "9e659dee10cb24a40a52817270a6d204",
+    "semantic_hash": "9e659dee10cb24a40a52817270a6d204"
+  },
+  "manager/app/services/detection/risk_rules/mass_file_modification_rule.py": {
+    "mtime": 1794496046.3296244,
+    "seen": 1796737537.2517715,
+    "ast_hash": "e8744fdaf7b599a41921e6f45fc71979",
+    "semantic_hash": "e8744fdaf7b599a41921e6f45fc71979"
+  },
+  "manager/app/services/detection/risk_rules/ml_anomaly_rule.py": {
+    "mtime": 1793077711.043648,
+    "seen": 1796737537.251806,
+    "ast_hash": "87aa9d2972528b4f8b94210869535e20",
+    "semantic_hash": "87aa9d2972528b4f8b94210869535e20"
+  },
+  "manager/app/services/detection/risk_rules/network_connection_rule.py": {
+    "mtime": 1795423380.5090451,
+    "seen": 1796737537.2518396,
+    "ast_hash": "0987d30967d35e75906e61d30b63a2e7",
+    "semantic_hash": "0987d30967d35e75906e61d30b63a2e7"
+  },
+  "manager/app/services/detection/risk_rules/network_scan_rule.py": {
+    "mtime": 1795517280.2415872,
+    "seen": 1796737537.2518742,
+    "ast_hash": "e41730d12d1926e4686deff84faaa206",
+    "semantic_hash": "e41730d12d1926e4686deff84faaa206"
+  },
+  "manager/app/services/detection/risk_rules/process_chain_rule.py": {
+    "mtime": 1795788524.3280163,
+    "seen": 1796737537.2519085,
+    "ast_hash": "dc9cba9bf8c43d368aa0d066230b6c2d",
+    "semantic_hash": "dc9cba9bf8c43d368aa0d066230b6c2d"
+  },
+  "manager/app/services/detection/risk_rules/registry.py": {
+    "mtime": 1793077711.043648,
+    "seen": 1796737537.2519422,
+    "ast_hash": "d9f0c4d9264a12c17ceff63c65fcafd9",
+    "semantic_hash": "d9f0c4d9264a12c17ceff63c65fcafd9"
+  },
+  "manager/app/services/detection/risk_rules/registry_rule.py": {
+    "mtime": 1793077711.043648,
+    "seen": 1796737537.251977,
+    "ast_hash": "58a2efe2af8ab25b1a46a0398befd9fb",
+    "semantic_hash": "58a2efe2af8ab25b1a46a0398befd9fb"
+  },
+  "manager/app/services/detection/risk_rules/shadow_copy_rule.py": {
+    "mtime": 1794496046.658623,
+    "seen": 1796737537.2520113,
+    "ast_hash": "78d270ad025675ad941bf154ad9a5968",
+    "semantic_hash": "78d270ad025675ad941bf154ad9a5968"
+  },
+  "manager/app/services/detection/risk_rules/suspicious_process_rule.py": {
+    "mtime": 1795079307.2256165,
+    "seen": 1796737537.2520454,
+    "ast_hash": "a1e6450fbb8b9c41870d5574da1c2e1d",
+    "semantic_hash": "a1e6450fbb8b9c41870d5574da1c2e1d"
+  },
+  "manager/app/services/detection/risk_rules/web_attack_rule.py": {
+    "mtime": 1795614653.8383596,
+    "seen": 1796737537.2520797,
+    "ast_hash": "9dc8351cbe2b5ed850375a543f112918",
+    "semantic_hash": "9dc8351cbe2b5ed850375a543f112918"
+  },
+  "manager/app/services/detection/risk_rules/yara_match_rule.py": {
+    "mtime": 1793077711.043648,
+    "seen": 1796737537.2521138,
+    "ast_hash": "e727fba71e91e3aefa6a16e86505c304",
+    "semantic_hash": "e727fba71e91e3aefa6a16e86505c304"
+  },
+  "manager/app/services/detection/rule_service.py": {
+    "mtime": 1793077711.043648,
+    "seen": 1796737537.2521474,
+    "ast_hash": "61cbc4e2a730082f84708d5a02bc887c",
+    "semantic_hash": "61cbc4e2a730082f84708d5a02bc887c"
+  },
+  "manager/app/services/detection/sigma_runtime.py": {
+    "mtime": 1795693417.6048615,
+    "seen": 1796737537.2521787,
+    "ast_hash": "55d78986a6eb382dba804c8592403f86",
+    "semantic_hash": "55d78986a6eb382dba804c8592403f86"
+  },
+  "manager/app/services/detection/threat_intelligence_service.py": {
+    "mtime": 1795426233.6384745,
+    "seen": 1796737537.2522101,
+    "ast_hash": "5f6573749cc689743b6fda7ea1eace0b",
+    "semantic_hash": "5f6573749cc689743b6fda7ea1eace0b"
+  },
+  "manager/app/services/detection/web_compromise.py": {
+    "mtime": 1795778707.6752124,
+    "seen": 1796737537.252242,
+    "ast_hash": "087bb4039439ccf03f7859fa128cfa6d",
+    "semantic_hash": "087bb4039439ccf03f7859fa128cfa6d"
+  },
+  "manager/app/services/detection/yara_service.py": {
+    "mtime": 1793077711.044648,
+    "seen": 1796737537.252273,
+    "ast_hash": "5212bb7230118b8d81903e72a7b3fd63",
+    "semantic_hash": "5212bb7230118b8d81903e72a7b3fd63"
+  },
+  "manager/app/services/incident/__init__.py": {
+    "mtime": 1793077711.044648,
+    "seen": 1796737537.2523034,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/services/incident/attack_service.py": {
+    "mtime": 1793077711.044648,
+    "seen": 1796737537.2523346,
+    "ast_hash": "8bc5c46e40fb74e2541fbbeb0e046511",
+    "semantic_hash": "8bc5c46e40fb74e2541fbbeb0e046511"
+  },
+  "manager/app/services/incident/incident_service.py": {
+    "mtime": 1795868446.1017265,
+    "seen": 1796737537.252366,
+    "ast_hash": "e5e837a67b1a66e340f969578f13f0e2",
+    "semantic_hash": "e5e837a67b1a66e340f969578f13f0e2"
+  },
+  "manager/app/services/incident/incident_timeline_service.py": {
+    "mtime": 1795778707.9030917,
+    "seen": 1796737537.252397,
+    "ast_hash": "0048c71873f15e7e8caa95c76c3edfc6",
+    "semantic_hash": "0048c71873f15e7e8caa95c76c3edfc6"
+  },
+  "manager/app/services/incident/report_service.py": {
+    "mtime": 1793077711.044648,
+    "seen": 1796737537.2524283,
+    "ast_hash": "f2fd8222696c01653017095ef61254ef",
+    "semantic_hash": "f2fd8222696c01653017095ef61254ef"
+  },
+  "manager/app/services/ml_anomaly_service.py": {
+    "mtime": 1793077711.044648,
+    "seen": 1796737537.2524598,
+    "ast_hash": "30e12ae3da7d03822518f5f603d4a6d0",
+    "semantic_hash": "30e12ae3da7d03822518f5f603d4a6d0"
+  },
+  "manager/app/services/network/__init__.py": {
+    "mtime": 1793077711.044648,
+    "seen": 1796737537.2524884,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/services/network/flow_service.py": {
+    "mtime": 1793077711.044648,
+    "seen": 1796737537.2525194,
+    "ast_hash": "46e615d0ab6ec820ac3f518f5ef47de5",
+    "semantic_hash": "46e615d0ab6ec820ac3f518f5ef47de5"
+  },
+  "manager/app/services/notification_service.py": {
+    "mtime": 1793077711.044648,
+    "seen": 1796737537.252551,
+    "ast_hash": "076f5f63b5760a03b0c8f330d780de3c",
+    "semantic_hash": "076f5f63b5760a03b0c8f330d780de3c"
+  },
+  "manager/app/services/process/__init__.py": {
+    "mtime": 1793077711.0456479,
+    "seen": 1796737537.252591,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/services/process/process_tree_service.py": {
+    "mtime": 1795427613.4288137,
+    "seen": 1796737537.2526224,
+    "ast_hash": "ef5e0766d341e59d9d3169ffc7edb3c2",
+    "semantic_hash": "ef5e0766d341e59d9d3169ffc7edb3c2"
+  },
+  "manager/app/services/response/__init__.py": {
+    "mtime": 1793077711.0456479,
+    "seen": 1796737537.252653,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "manager/app/services/response/access_control.py": {
+    "mtime": 1795751076.343211,
+    "seen": 1796737537.2526834,
+    "ast_hash": "2f8446f4a62cacd4f786e039d478d908",
+    "semantic_hash": "2f8446f4a62cacd4f786e039d478d908"
+  },
+  "manager/app/services/response/assist_policy.py": {
+    "mtime": 1795679851.6534593,
+    "seen": 1796737537.252714,
+    "ast_hash": "a4c8306c0632775ade91bcc304a805d7",
+    "semantic_hash": "a4c8306c0632775ade91bcc304a805d7"
+  },
+  "manager/app/services/response/assist_worker.py": {
+    "mtime": 1795615078.7722836,
+    "seen": 1796737537.2527452,
+    "ast_hash": "f976e43d808f0604e17756c3a13ba2f6",
+    "semantic_hash": "f976e43d808f0604e17756c3a13ba2f6"
+  },
+  "manager/app/services/response/containment.py": {
+    "mtime": 1795778708.0313966,
+    "seen": 1796737537.2527757,
+    "ast_hash": "fc533a731234deb77742a32ee48c15b1",
+    "semantic_hash": "fc533a731234deb77742a32ee48c15b1"
+  },
+  "manager/app/services/response/http_investigation.py": {
+    "mtime": 1795761814.9078903,
+    "seen": 1796737537.2528064,
+    "ast_hash": "c7dc01ce0a4095d40c733790cbd1756f",
+    "semantic_hash": "c7dc01ce0a4095d40c733790cbd1756f"
+  },
+  "manager/app/services/response/lab_waf.py": {
+    "mtime": 1795679810.5669007,
+    "seen": 1796737537.2528372,
+    "ast_hash": "f314fb85ddf8bb10a80a420d17e6a885",
+    "semantic_hash": "f314fb85ddf8bb10a80a420d17e6a885"
+  },
+  "manager/app/services/response/manager_investigation.py": {
+    "mtime": 1795679810.5670843,
+    "seen": 1796737537.2528677,
+    "ast_hash": "0fdf82dd087220ec38045670837fc68d",
+    "semantic_hash": "0fdf82dd087220ec38045670837fc68d"
+  },
+  "manager/app/services/response/policy_engine_service.py": {
+    "mtime": 1795678974.3174276,
+    "seen": 1796737537.2528982,
+    "ast_hash": "8bcdc4ef329959527783ce405570c25d",
+    "semantic_hash": "8bcdc4ef329959527783ce405570c25d"
+  },
+  "manager/app/services/response/response_action_service.py": {
+    "mtime": 1795678974.3166125,
+    "seen": 1796737537.2529294,
+    "ast_hash": "46bd5ede310ba71189795f82dd33b8ed",
+    "semantic_hash": "46bd5ede310ba71189795f82dd33b8ed"
+  },
+  "manager/app/services/response/response_plan.py": {
+    "mtime": 1795684776.8799398,
+    "seen": 1796737537.2529604,
+    "ast_hash": "10cf637cdff72be7b87dc71ffd156a64",
+    "semantic_hash": "10cf637cdff72be7b87dc71ffd156a64"
+  },
+  "manager/app/services/response/response_policy_service.py": {
+    "mtime": 1793077711.0456479,
+    "seen": 1796737537.2529912,
+    "ast_hash": "2483d90f975cf21eba012a0ec8344aa3",
+    "semantic_hash": "2483d90f975cf21eba012a0ec8344aa3"
+  },
+  "manager/app/services/response/rollback_service.py": {
+    "mtime": 1795313141.3502755,
+    "seen": 1796737537.2530222,
+    "ast_hash": "8a8773996b1d301c6e6fc70528a5a99b",
+    "semantic_hash": "8a8773996b1d301c6e6fc70528a5a99b"
+  },
+  "manager/app/services/response/snapshot_service.py": {
+    "mtime": 1794496047.1786313,
+    "seen": 1796737537.2530525,
+    "ast_hash": "cbe09e0050dad18a1f23c5e31281e48a",
+    "semantic_hash": "cbe09e0050dad18a1f23c5e31281e48a"
+  },
+  "manager/app/services/response/waf_reconciliation.py": {
+    "mtime": 1795679706.6508548,
+    "seen": 1796737537.253083,
+    "ast_hash": "a047a8e579ebfccaafb23e3e045061c8",
+    "semantic_hash": "a047a8e579ebfccaafb23e3e045061c8"
+  },
+  "manager/app/services/risk_assessment_service.py": {
+    "mtime": 1793077711.0456479,
+    "seen": 1796737537.2531142,
+    "ast_hash": "7d7b5fc01c79a8fd0d78dc74671ce5e7",
+    "semantic_hash": "7d7b5fc01c79a8fd0d78dc74671ce5e7"
+  },
+  "manager/app/services/rule_engine.py": {
+    "mtime": 1795706486.2985058,
+    "seen": 1796737537.2531426,
+    "ast_hash": "73075a892bca4b676d49699f45e25573",
+    "semantic_hash": "73075a892bca4b676d49699f45e25573"
+  },
+  "manager/app/services/vuln_intel/ai_analyst.py": {
+    "mtime": 1795957223.7271156,
+    "seen": 1796737537.2531705,
+    "ast_hash": "6231a76ab9c6dece0af7d84a240be6d2",
+    "semantic_hash": "6231a76ab9c6dece0af7d84a240be6d2"
+  },
+  "manager/app/services/vuln_intel/assessment.py": {
+    "mtime": 1795961180.6615615,
+    "seen": 1796737537.2532022,
+    "ast_hash": "e96f706cab684f345d2ad27801ee70c8",
+    "semantic_hash": "e96f706cab684f345d2ad27801ee70c8"
+  },
+  "manager/app/services/vuln_intel/connectors.py": {
+    "mtime": 1795956243.2248056,
+    "seen": 1796737537.2532332,
+    "ast_hash": "bab4a2498a480d08f636a7cbcb6f4900",
+    "semantic_hash": "bab4a2498a480d08f636a7cbcb6f4900"
+  },
+  "manager/app/services/vuln_intel/correlation.py": {
+    "mtime": 1795956420.4628134,
+    "seen": 1796737537.2532637,
+    "ast_hash": "d6b68b02b267da7982c31567137fec75",
+    "semantic_hash": "d6b68b02b267da7982c31567137fec75"
+  },
+  "manager/app/services/vuln_intel/http.py": {
+    "mtime": 1795918908.717052,
+    "seen": 1796737537.253295,
+    "ast_hash": "71c1ca391ad3aefb7223d44d2defaf64",
+    "semantic_hash": "71c1ca391ad3aefb7223d44d2defaf64"
+  },
+  "manager/app/services/vuln_intel/inventory.py": {
+    "mtime": 1795956687.9746964,
+    "seen": 1796737537.253327,
+    "ast_hash": "55e6b538826d48ae71a497e502fd1458",
+    "semantic_hash": "55e6b538826d48ae71a497e502fd1458"
+  },
+  "manager/app/services/vuln_intel/monitor.py": {
+    "mtime": 1796004626.8032916,
+    "seen": 1796737537.2533581,
+    "ast_hash": "4f998323c9dd336c2eafbd42c462e07a",
+    "semantic_hash": "4f998323c9dd336c2eafbd42c462e07a"
+  },
+  "manager/app/services/vuln_intel/orchestrator.py": {
+    "mtime": 1796004644.1166575,
+    "seen": 1796737537.253389,
+    "ast_hash": "8a2eb3c28290e557b6883666f25b6fad",
+    "semantic_hash": "8a2eb3c28290e557b6883666f25b6fad"
+  },
+  "manager/app/services/vuln_intel/report.py": {
+    "mtime": 1795957058.5154595,
+    "seen": 1796737537.2534196,
+    "ast_hash": "7396cccc9ea78f91fecd3b987985a3c8",
+    "semantic_hash": "7396cccc9ea78f91fecd3b987985a3c8"
+  },
+  "manager/app/services/vuln_intel/software.py": {
+    "mtime": 1795956770.513554,
+    "seen": 1796737537.25345,
+    "ast_hash": "4b19568fb2a49221e7d8d393b77a1cf0",
+    "semantic_hash": "4b19568fb2a49221e7d8d393b77a1cf0"
+  },
+  "manager/app/services/vuln_intel/versions.py": {
+    "mtime": 1795918004.4345894,
+    "seen": 1796737537.2534804,
+    "ast_hash": "a11781b9b9446ca21eb34d61374488b4",
+    "semantic_hash": "a11781b9b9446ca21eb34d61374488b4"
+  },
+  "manager/app/test/capture_assessment_ui_fixture.py": {
+    "mtime": 1795961146.9703393,
+    "seen": 1796737537.253511,
+    "ast_hash": "0696edc2607f8f01dcd044a0776be755",
+    "semantic_hash": "0696edc2607f8f01dcd044a0776be755"
+  },
+  "manager/app/test/conftest.py": {
+    "mtime": 1787396086.1335156,
+    "seen": 1796737537.2535396,
+    "ast_hash": "89275fd8bdffaa59697dec274305d7a2",
+    "semantic_hash": "89275fd8bdffaa59697dec274305d7a2"
+  },
+  "manager/app/test/test_access_control.py": {
+    "mtime": 1795751217.5525784,
+    "seen": 1796737537.2535732,
+    "ast_hash": "05e026743901b87d7dcae54c71a5bcdf",
+    "semantic_hash": "05e026743901b87d7dcae54c71a5bcdf"
+  },
+  "manager/app/test/test_activity_lifecycle.py": {
+    "mtime": 1795428236.9022148,
+    "seen": 1796737537.2536044,
+    "ast_hash": "4473d0214a658a37aa8e6a7d4d818e70",
+    "semantic_hash": "4473d0214a658a37aa8e6a7d4d818e70"
+  },
+  "manager/app/test/test_agent_self_protection.py": {
+    "mtime": 1795422635.3078651,
+    "seen": 1796737537.2536323,
+    "ast_hash": "2b00e3dd3e63b22f9377ea9291eb2c47",
+    "semantic_hash": "2b00e3dd3e63b22f9377ea9291eb2c47"
+  },
+  "manager/app/test/test_ai_agent_pipeline.py": {
+    "mtime": 1795700531.8828878,
+    "seen": 1796737537.25366,
+    "ast_hash": "f8c5a373cf853c16051a3beaefc29066",
+    "semantic_hash": "f8c5a373cf853c16051a3beaefc29066"
+  },
+  "manager/app/test/test_ai_http_triage_regression.py": {
+    "mtime": 1795614654.5233502,
+    "seen": 1796737537.253688,
+    "ast_hash": "b62a40956a1b90afa5d42077c1729dea",
+    "semantic_hash": "b62a40956a1b90afa5d42077c1729dea"
+  },
+  "manager/app/test/test_ai_soc_studio.py": {
+    "mtime": 1795701360.6567006,
+    "seen": 1796737537.2537158,
+    "ast_hash": "c63fb04f149c7273387adc40c6e28ee8",
+    "semantic_hash": "c63fb04f149c7273387adc40c6e28ee8"
+  },
+  "manager/app/test/test_alert_context_projector.py": {
+    "mtime": 1795511086.149224,
+    "seen": 1796737537.253744,
+    "ast_hash": "bb3563a41f15805ba6f3643cec86541a",
+    "semantic_hash": "bb3563a41f15805ba6f3643cec86541a"
+  },
+  "manager/app/test/test_analysis_cache.py": {
+    "mtime": 1795667536.7630115,
+    "seen": 1796737537.253772,
+    "ast_hash": "09b5c667cb5adc0c9dbb77ad2c33cb9e",
+    "semantic_hash": "09b5c667cb5adc0c9dbb77ad2c33cb9e"
+  },
+  "manager/app/test/test_auth_burst_delivery.py": {
+    "mtime": 1795766578.3665147,
+    "seen": 1796737537.2537992,
+    "ast_hash": "d6dde6993c57ceae043ad1a2a32a27d5",
+    "semantic_hash": "d6dde6993c57ceae043ad1a2a32a27d5"
+  },
+  "manager/app/test/test_auth_evidence_pipeline.py": {
+    "mtime": 1795517109.4894795,
+    "seen": 1796737537.2538269,
+    "ast_hash": "e959ca37b1b09a6a83d23cc8f8c52ed4",
+    "semantic_hash": "e959ca37b1b09a6a83d23cc8f8c52ed4"
+  },
+  "manager/app/test/test_brute_force_rule.py": {
+    "mtime": 1795516958.6332026,
+    "seen": 1796737537.2538545,
+    "ast_hash": "4a1f5c43005f359a45bc9f7ba2506c82",
+    "semantic_hash": "4a1f5c43005f359a45bc9f7ba2506c82"
+  },
+  "manager/app/test/test_bulk_and_delete_incidents.py": {
+    "mtime": 1795488493.0942307,
+    "seen": 1796737537.253882,
+    "ast_hash": "fc493adc93bb33ae07ed4146b888e87d",
+    "semantic_hash": "fc493adc93bb33ae07ed4146b888e87d"
+  },
+  "manager/app/test/test_chain_owns_host_risk.py": {
+    "mtime": 1795788506.5463574,
+    "seen": 1796737537.2539098,
+    "ast_hash": "9a95617fa4ce0c169ccd9736923a2213",
+    "semantic_hash": "9a95617fa4ce0c169ccd9736923a2213"
+  },
+  "manager/app/test/test_containment.py": {
+    "mtime": 1795780760.2108142,
+    "seen": 1796737537.2539375,
+    "ast_hash": "ea9cced767cf35d45097eb05d1b79148",
+    "semantic_hash": "ea9cced767cf35d45097eb05d1b79148"
+  },
+  "manager/app/test/test_decision_trace.py": {
+    "mtime": 1795869893.385849,
+    "seen": 1796737537.2539654,
+    "ast_hash": "93b4c2471a6d526df4164b2d8f7201fa",
+    "semantic_hash": "93b4c2471a6d526df4164b2d8f7201fa"
+  },
+  "manager/app/test/test_dns_tunneling_rule.py": {
+    "mtime": 1793077711.046648,
+    "seen": 1796737537.2539935,
+    "ast_hash": "c85d196128f08e69cbf7f0201061818b",
+    "semantic_hash": "c85d196128f08e69cbf7f0201061818b"
+  },
+  "manager/app/test/test_docker_monitor_service.py": {
+    "mtime": 1793077711.046648,
+    "seen": 1796737537.2540214,
+    "ast_hash": "4c186d06a425d412acc772e7e3731dae",
+    "semantic_hash": "4c186d06a425d412acc772e7e3731dae"
+  },
+  "manager/app/test/test_fim_ws.py": {
+    "mtime": 1795226754.8263779,
+    "seen": 1796737537.2540498,
+    "ast_hash": "04e159fc6ac52d15399078514a3457b5",
+    "semantic_hash": "04e159fc6ac52d15399078514a3457b5"
+  },
+  "manager/app/test/test_fix_kill_process_and_db_pool.py": {
+    "mtime": 1795510100.254012,
+    "seen": 1796737537.254078,
+    "ast_hash": "724eac1c31b2e228a54ef9ffdc9a0f77",
+    "semantic_hash": "724eac1c31b2e228a54ef9ffdc9a0f77"
+  },
+  "manager/app/test/test_flow_stats_ws.py": {
+    "mtime": 1793077711.046648,
+    "seen": 1796737537.2541063,
+    "ast_hash": "71b5b6b45e2467a08cf0e408d1391691",
+    "semantic_hash": "71b5b6b45e2467a08cf0e408d1391691"
+  },
+  "manager/app/test/test_graduated_response.py": {
+    "mtime": 1794495503.0400484,
+    "seen": 1796737537.2541342,
+    "ast_hash": "64a48c20512c9af9afe979ec9e5297bc",
+    "semantic_hash": "64a48c20512c9af9afe979ec9e5297bc"
+  },
+  "manager/app/test/test_group_execution_policy.py": {
+    "mtime": 1793077711.046648,
+    "seen": 1796737537.2541616,
+    "ast_hash": "549356f9a30a751e12340222cab9cf2d",
+    "semantic_hash": "549356f9a30a751e12340222cab9cf2d"
+  },
+  "manager/app/test/test_harvest_clarification.py": {
+    "mtime": 1795780341.6158917,
+    "seen": 1796737537.254189,
+    "ast_hash": "1a9097cbaaad964be593ea35c2747891",
+    "semantic_hash": "1a9097cbaaad964be593ea35c2747891"
+  },
+  "manager/app/test/test_http_beaconing_rule.py": {
+    "mtime": 1793077711.046648,
+    "seen": 1796737537.2542224,
+    "ast_hash": "e19124fd6cf97e507099551107b6efc0",
+    "semantic_hash": "e19124fd6cf97e507099551107b6efc0"
+  },
+  "manager/app/test/test_http_response_assist.py": {
+    "mtime": 1795679952.0833042,
+    "seen": 1796737537.254256,
+    "ast_hash": "d3650750dd6d85497a3152f7b42b1a90",
+    "semantic_hash": "d3650750dd6d85497a3152f7b42b1a90"
+  },
+  "manager/app/test/test_jwt_auth_and_sessions.py": {
+    "mtime": 1795701360.6575222,
+    "seen": 1796737537.2542887,
+    "ast_hash": "1f4a2ee0b3244ea764c82201cc230ba1",
+    "semantic_hash": "1f4a2ee0b3244ea764c82201cc230ba1"
+  },
+  "manager/app/test/test_knowledge_base.py": {
+    "mtime": 1795667888.1377676,
+    "seen": 1796737537.2543206,
+    "ast_hash": "73164637130bfe24ab350b9f6f322918",
+    "semantic_hash": "73164637130bfe24ab350b9f6f322918"
+  },
+  "manager/app/test/test_lock_contention.py": {
+    "mtime": 1789049198.3709772,
+    "seen": 1796737537.254352,
+    "ast_hash": "06989ebb1bd0759e7b716008849fb1e9",
+    "semantic_hash": "06989ebb1bd0759e7b716008849fb1e9"
+  },
+  "manager/app/test/test_ml_anomaly_service.py": {
+    "mtime": 1793077711.047648,
+    "seen": 1796737537.2543836,
+    "ast_hash": "eb51141ef49036f83b515e2a222b8485",
+    "semantic_hash": "eb51141ef49036f83b515e2a222b8485"
+  },
+  "manager/app/test/test_mutating_api_authorization.py": {
+    "mtime": 1795683204.1293573,
+    "seen": 1796737537.2544162,
+    "ast_hash": "0e651421ee1253c39cefacb801a23aa5",
+    "semantic_hash": "0e651421ee1253c39cefacb801a23aa5"
+  },
+  "manager/app/test/test_network_access_anomalies.py": {
+    "mtime": 1795758650.4637775,
+    "seen": 1796737537.254448,
+    "ast_hash": "8f346b250887bdb7d890474b5a5e8b93",
+    "semantic_hash": "8f346b250887bdb7d890474b5a5e8b93"
+  },
+  "manager/app/test/test_network_attribution_and_beaconing.py": {
+    "mtime": 1795511427.8473356,
+    "seen": 1796737537.2544794,
+    "ast_hash": "7afae5b5560a4effa061e041c9c0fe46",
+    "semantic_hash": "7afae5b5560a4effa061e041c9c0fe46"
+  },
+  "manager/app/test/test_network_module.py": {
+    "mtime": 1795342416.8923502,
+    "seen": 1796737537.2545116,
+    "ast_hash": "9dccca9d4479c1bf0afefcab95f00275",
+    "semantic_hash": "9dccca9d4479c1bf0afefcab95f00275"
+  },
+  "manager/app/test/test_network_shell_evidence.py": {
+    "mtime": 1795423417.2030206,
+    "seen": 1796737537.2545433,
+    "ast_hash": "49070c32c9048029d8bdf9dd861b9b16",
+    "semantic_hash": "49070c32c9048029d8bdf9dd861b9b16"
+  },
+  "manager/app/test/test_notification_service.py": {
+    "mtime": 1796711967.3979993,
+    "seen": 1796737537.2545826,
+    "ast_hash": "b5c920739fe969bd2e792faa19376bee",
+    "semantic_hash": "b5c920739fe969bd2e792faa19376bee"
+  },
+  "manager/app/test/test_pattern_engine.py": {
+    "mtime": 1795668149.2230353,
+    "seen": 1796737537.2546134,
+    "ast_hash": "da430b86df925b61101a6c73845c43a8",
+    "semantic_hash": "da430b86df925b61101a6c73845c43a8"
+  },
+  "manager/app/test/test_process_chain_dynamic.py": {
+    "mtime": 1795094780.9370553,
+    "seen": 1796737537.254642,
+    "ast_hash": "bcc0df07514f0ef504b2d304cb8b4307",
+    "semantic_hash": "bcc0df07514f0ef504b2d304cb8b4307"
+  },
+  "manager/app/test/test_process_history.py": {
+    "mtime": 1795739515.7691767,
+    "seen": 1796737537.2546709,
+    "ast_hash": "0487c3ae5d3db43f0b08ac6211f44742",
+    "semantic_hash": "0487c3ae5d3db43f0b08ac6211f44742"
+  },
+  "manager/app/test/test_process_tree_improved.py": {
+    "mtime": 1793077711.047648,
+    "seen": 1796737537.2546992,
+    "ast_hash": "3bd81378def18944b014afc8512e5f7c",
+    "semantic_hash": "3bd81378def18944b014afc8512e5f7c"
+  },
+  "manager/app/test/test_proposal_latency.py": {
+    "mtime": 1795679810.7339363,
+    "seen": 1796737537.2547274,
+    "ast_hash": "cdc8b492b430647ebe23bbe761f00314",
+    "semantic_hash": "cdc8b492b430647ebe23bbe761f00314"
+  },
+  "manager/app/test/test_reasoning_orchestrator.py": {
+    "mtime": 1795917770.4014006,
+    "seen": 1796737537.2547553,
+    "ast_hash": "ebd9b33b92809e2942fd2a35587ad3ae",
+    "semantic_hash": "ebd9b33b92809e2942fd2a35587ad3ae"
+  },
+  "manager/app/test/test_reconnect_watchdog.py": {
+    "mtime": 1788617408.9551785,
+    "seen": 1796737537.254784,
+    "ast_hash": "07ab5843b33ec7d96f2d55fa30cbd11f",
+    "semantic_hash": "07ab5843b33ec7d96f2d55fa30cbd11f"
+  },
+  "manager/app/test/test_report_service.py": {
+    "mtime": 1793077711.047648,
+    "seen": 1796737537.2548125,
+    "ast_hash": "ca54672c3fa16c0767a98b1d5fc3f258",
+    "semantic_hash": "ca54672c3fa16c0767a98b1d5fc3f258"
+  },
+  "manager/app/test/test_response_action_rollback.py": {
+    "mtime": 1795422898.6495306,
+    "seen": 1796737537.2548409,
+    "ast_hash": "163140efbebe40ce8fe92c1a568bd37b",
+    "semantic_hash": "163140efbebe40ce8fe92c1a568bd37b"
+  },
+  "manager/app/test/test_response_phase2_verification.py": {
+    "mtime": 1795617090.3520288,
+    "seen": 1796737537.2548697,
+    "ast_hash": "1177753840fefe638a61e09afcc396df",
+    "semantic_hash": "1177753840fefe638a61e09afcc396df"
+  },
+  "manager/app/test/test_response_plan.py": {
+    "mtime": 1795684776.880267,
+    "seen": 1796737537.2548976,
+    "ast_hash": "627b07d1c4a1515ad4d73838da6a884a",
+    "semantic_hash": "627b07d1c4a1515ad4d73838da6a884a"
+  },
+  "manager/app/test/test_response_proposal_routing.py": {
+    "mtime": 1795665667.1791933,
+    "seen": 1796737537.254926,
+    "ast_hash": "2943107a73ac49938506824eee181dc2",
+    "semantic_hash": "2943107a73ac49938506824eee181dc2"
+  },
+  "manager/app/test/test_reverse_shell_regression.py": {
+    "mtime": 1795778708.2077029,
+    "seen": 1796737537.2549546,
+    "ast_hash": "a7c39107b826aa064844d861df089045",
+    "semantic_hash": "a7c39107b826aa064844d861df089045"
+  },
+  "manager/app/test/test_risk_assessment_service.py": {
+    "mtime": 1795422635.3075173,
+    "seen": 1796737537.2549825,
+    "ast_hash": "0c526465815d83fadac89272fb77cc1c",
+    "semantic_hash": "0c526465815d83fadac89272fb77cc1c"
+  },
+  "manager/app/test/test_risk_rules.py": {
+    "mtime": 1795422635.3071747,
+    "seen": 1796737537.255011,
+    "ast_hash": "14bf76b33075c5958a0bca5020d028f9",
+    "semantic_hash": "14bf76b33075c5958a0bca5020d028f9"
+  },
+  "manager/app/test/test_rule_assistant.py": {
+    "mtime": 1796391537.3214772,
+    "seen": 1796737537.25504,
+    "ast_hash": "45de1a603964071417379a47abcebc4e",
+    "semantic_hash": "45de1a603964071417379a47abcebc4e"
+  },
+  "manager/app/test/test_rule_engine.py": {
+    "mtime": 1795422635.3068182,
+    "seen": 1796737537.255069,
+    "ast_hash": "ab3a5dd1e893c46044a8a328f5cee8ca",
+    "semantic_hash": "ab3a5dd1e893c46044a8a328f5cee8ca"
+  },
+  "manager/app/test/test_sigma_web_shell_e2e.py": {
+    "mtime": 1795780564.9088583,
+    "seen": 1796737537.2550972,
+    "ast_hash": "cc7dd639f010fc356f1c5777ed881826",
+    "semantic_hash": "cc7dd639f010fc356f1c5777ed881826"
+  },
+  "manager/app/test/test_software_inventory.py": {
+    "mtime": 1795957460.540646,
+    "seen": 1796737537.2551265,
+    "ast_hash": "0157b7edd5b0ed2781d19c7c48abb1b4",
+    "semantic_hash": "0157b7edd5b0ed2781d19c7c48abb1b4"
+  },
+  "manager/app/test/test_story_generator_anti_hallucination.py": {
+    "mtime": 1795510100.253333,
+    "seen": 1796737537.255155,
+    "ast_hash": "304dd021293ef516610c63804d90f937",
+    "semantic_hash": "304dd021293ef516610c63804d90f937"
+  },
+  "manager/app/test/test_telemetry_agent.py": {
+    "mtime": 1795423148.723913,
+    "seen": 1796737537.255185,
+    "ast_hash": "cf964ba70d9683561ef6e936480faf8d",
+    "semantic_hash": "cf964ba70d9683561ef6e936480faf8d"
+  },
+  "manager/app/test/test_telemetry_ws.py": {
+    "mtime": 1789051894.2973392,
+    "seen": 1796737537.255214,
+    "ast_hash": "8308533699fa4c42d167dded00b79358",
+    "semantic_hash": "8308533699fa4c42d167dded00b79358"
+  },
+  "manager/app/test/test_threat_feed_sync.py": {
+    "mtime": 1793077711.0486479,
+    "seen": 1796737537.2552426,
+    "ast_hash": "efcbf15c7db9ef1326428123e29a768e",
+    "semantic_hash": "efcbf15c7db9ef1326428123e29a768e"
+  },
+  "manager/app/test/test_threat_memory.py": {
+    "mtime": 1795753359.3344479,
+    "seen": 1796737537.255273,
+    "ast_hash": "e24a04f31068a025b9a7e3c5c478d7f5",
+    "semantic_hash": "e24a04f31068a025b9a7e3c5c478d7f5"
+  },
+  "manager/app/test/test_threat_memory_api.py": {
+    "mtime": 1795753421.6130767,
+    "seen": 1796737537.2553027,
+    "ast_hash": "2b5a9e53ad42ad6d08d9a2e453bd7438",
+    "semantic_hash": "2b5a9e53ad42ad6d08d9a2e453bd7438"
+  },
+  "manager/app/test/test_triage_knowledge_cache.py": {
+    "mtime": 1795684476.6890469,
+    "seen": 1796737537.2553315,
+    "ast_hash": "f64cfa0ae8bc635611f95c161e694da7",
+    "semantic_hash": "f64cfa0ae8bc635611f95c161e694da7"
+  },
+  "manager/app/test/test_uat_new_attack_rules.py": {
+    "mtime": 1795878643.0440023,
+    "seen": 1796737537.2553608,
+    "ast_hash": "37e9a4f6a308bec5d5472b62801c6cca",
+    "semantic_hash": "37e9a4f6a308bec5d5472b62801c6cca"
+  },
+  "manager/app/test/test_vuln_assessment.py": {
+    "mtime": 1795960193.736389,
+    "seen": 1796737537.2553911,
+    "ast_hash": "6c29d79b061e0bef46d32a801a8c0a6e",
+    "semantic_hash": "6c29d79b061e0bef46d32a801a8c0a6e"
+  },
+  "manager/app/test/test_vuln_intel.py": {
+    "mtime": 1795952528.009367,
+    "seen": 1796737537.255421,
+    "ast_hash": "408a7e7764f681842b57a1d64be71fa1",
+    "semantic_hash": "408a7e7764f681842b57a1d64be71fa1"
+  },
+  "manager/app/test/test_vuln_resilience.py": {
+    "mtime": 1796004626.8272958,
+    "seen": 1796737537.25545,
+    "ast_hash": "1d826b6ea17136c4f274768935258495",
+    "semantic_hash": "1d826b6ea17136c4f274768935258495"
+  },
+  "manager/app/test/test_web_attack_rule.py": {
+    "mtime": 1795614654.6686254,
+    "seen": 1796737537.25548,
+    "ast_hash": "5a331dd7039a6756d5de866d2a415778",
+    "semantic_hash": "5a331dd7039a6756d5de866d2a415778"
+  },
+  "manager/app/test/test_web_compromise_chain.py": {
+    "mtime": 1795764231.5544665,
+    "seen": 1796737537.2555106,
+    "ast_hash": "a6cada0fbf7e0c8d9d28d0d080dd3e5f",
+    "semantic_hash": "a6cada0fbf7e0c8d9d28d0d080dd3e5f"
+  },
+  "manager/app/test/test_web_compromise_telemetry.py": {
+    "mtime": 1796391537.3216612,
+    "seen": 1796737537.2555413,
+    "ast_hash": "029ae81fb441be4b0db8ffa33bc598ed",
+    "semantic_hash": "029ae81fb441be4b0db8ffa33bc598ed"
+  },
+  "manager/app/test/test_web_service_scan.py": {
+    "mtime": 1795762499.4695895,
+    "seen": 1796737537.2555907,
+    "ast_hash": "e616a47a7e8b0084419e3821390d15fd",
+    "semantic_hash": "e616a47a7e8b0084419e3821390d15fd"
+  },
+  "manager/app/test/test_whitelist_service.py": {
+    "mtime": 1793077711.0486479,
+    "seen": 1796737537.255625,
+    "ast_hash": "a0764e56eb6bb945bd01eb88fe971314",
+    "semantic_hash": "a0764e56eb6bb945bd01eb88fe971314"
+  },
+  "manager/app/test/test_yara_rule_and_scanner.py": {
+    "mtime": 1793077711.0486479,
+    "seen": 1796737537.2556543,
+    "ast_hash": "658f4defd42261087ef88471eef085b0",
+    "semantic_hash": "658f4defd42261087ef88471eef085b0"
+  },
+  "manager/app/test/testdata/software_ub1404_real.json": {
+    "mtime": 1795956787.9216292,
+    "seen": 1796737537.2556844,
+    "ast_hash": "063eed0116ea882ee10d6359a56c7852",
+    "semantic_hash": "063eed0116ea882ee10d6359a56c7852",
+    "ast_empty": true
+  },
+  "manager/app/test/testdata/vuln_intel_real.json": {
+    "mtime": 1795917860.7532618,
+    "seen": 1796737537.2556875,
+    "ast_hash": "1ee8e56f0a888e90722cc3dba540ffc5",
+    "semantic_hash": "1ee8e56f0a888e90722cc3dba540ffc5",
+    "ast_empty": true
+  },
+  "manager/app/test/testdata/vuln_intel_ub1404_real.json": {
+    "mtime": 1795953103.6655684,
+    "seen": 1796737537.2556894,
+    "ast_hash": "5b3b600e6222313ed7ad507cd31c6aee",
+    "semantic_hash": "5b3b600e6222313ed7ad507cd31c6aee",
+    "ast_empty": true
+  },
+  "manager/app/utils/__init__.py": {
+    "mtime": 1793077711.0486479,
+    "seen": 1796737537.2556915,
+    "ast_hash": "63c92c00d3dae9aa58276dc6ecd1badc",
+    "semantic_hash": "63c92c00d3dae9aa58276dc6ecd1badc"
+  },
+  "manager/app/websocket/__init__.py": {
+    "mtime": 1787284627.1996171,
+    "seen": 1796737537.2557228,
+    "ast_hash": "a32567c4b0c73284ca53433d69e7f96a",
+    "semantic_hash": "a32567c4b0c73284ca53433d69e7f96a"
+  },
+  "manager/app/websocket/agent_ws.py": {
+    "mtime": 1795952326.6020207,
+    "seen": 1796737537.2557533,
+    "ast_hash": "6fd6d5d2f7cce22e1dea954f23397b95",
+    "semantic_hash": "6fd6d5d2f7cce22e1dea954f23397b95"
+  },
+  "manager/app/websocket/connection_manager.py": {
+    "mtime": 1795313141.349158,
+    "seen": 1796737537.255782,
+    "ast_hash": "94faaa66d55e8451ae8d01f42074f7a4",
+    "semantic_hash": "94faaa66d55e8451ae8d01f42074f7a4"
+  },
+  "manager/app/websocket/dashboard_connection_manager.py": {
+    "mtime": 1794147598.1448429,
+    "seen": 1796737537.2558103,
+    "ast_hash": "29a6f51178eb7c62427dbf06284c9d2c",
+    "semantic_hash": "29a6f51178eb7c62427dbf06284c9d2c"
+  },
+  "manager/app/websocket/dashboard_ws.py": {
+    "mtime": 1789051899.538601,
+    "seen": 1796737537.2558405,
+    "ast_hash": "b1e2c2ff276efaafee2c0ba71dd5276e",
+    "semantic_hash": "b1e2c2ff276efaafee2c0ba71dd5276e"
+  },
+  "manager/knowledge/detection_patterns/authentication_abuse.yaml": {
+    "mtime": 1795668084.3579404,
+    "seen": 1796737537.2558692,
+    "ast_hash": "6f868395dae885b7415950a05ac7475f",
+    "semantic_hash": "6f868395dae885b7415950a05ac7475f"
+  },
+  "manager/knowledge/detection_patterns/automated_http_activity.yaml": {
+    "mtime": 1795667056.9451585,
+    "seen": 1796737537.2559,
+    "ast_hash": "fb811cb4dba42cee100ebd1336917e3b",
+    "semantic_hash": "fb811cb4dba42cee100ebd1336917e3b"
+  },
+  "manager/knowledge/detection_patterns/network_service_scanning.yaml": {
+    "mtime": 1795667057.0509343,
+    "seen": 1796737537.2559292,
+    "ast_hash": "864b779faff6eb52bb77ea7700d70495",
+    "semantic_hash": "864b779faff6eb52bb77ea7700d70495"
+  },
+  "manager/knowledge/detection_patterns/reverse_shell.yaml": {
+    "mtime": 1795667057.0821588,
+    "seen": 1796737537.2559578,
+    "ast_hash": "3b1e924483d055e9f4a48ce615f149bd",
+    "semantic_hash": "3b1e924483d055e9f4a48ce615f149bd"
+  },
+  "manager/knowledge/detection_patterns/sqli.yaml": {
+    "mtime": 1795668084.3577423,
+    "seen": 1796737537.255987,
+    "ast_hash": "3d37b960451f84c4f7aca9f6865d4d81",
+    "semantic_hash": "3d37b960451f84c4f7aca9f6865d4d81"
+  },
+  "manager/knowledge/detection_patterns/web_command_injection.yaml": {
+    "mtime": 1795667057.1104856,
+    "seen": 1796737537.2560158,
+    "ast_hash": "0faf39daa9947c4f0a701a9075343469",
+    "semantic_hash": "0faf39daa9947c4f0a701a9075343469"
+  },
+  "manager/knowledge/knowledge_manifest.json": {
+    "mtime": 1795667899.5078003,
+    "seen": 1796737537.2560449,
+    "ast_hash": "3eed141ce4aa62ca51697eb5e807e483",
+    "semantic_hash": "3eed141ce4aa62ca51697eb5e807e483",
+    "ast_empty": true
+  },
+  "manager/knowledge/response_playbooks/host_post_exploitation.yaml": {
+    "mtime": 1795668084.358105,
+    "seen": 1796737537.2560472,
+    "ast_hash": "c2363c706d9f5407d8e730a1511bcab0",
+    "semantic_hash": "c2363c706d9f5407d8e730a1511bcab0"
+  },
+  "manager/knowledge/response_playbooks/http_and_network.yaml": {
+    "mtime": 1795667136.218237,
+    "seen": 1796737537.2560785,
+    "ast_hash": "c453a0ef07a43b028952446ee623e134",
+    "semantic_hash": "c453a0ef07a43b028952446ee623e134"
+  },
+  "manager/knowledge/response_playbooks/sqli.yaml": {
+    "mtime": 1795667136.1563435,
+    "seen": 1796737537.2561078,
+    "ast_hash": "96b8feae26aebcaeefdf718162f308f0",
+    "semantic_hash": "96b8feae26aebcaeefdf718162f308f0"
+  },
+  "manager/knowledge/sources/sources.lock.json": {
+    "mtime": 1795667899.5014918,
+    "seen": 1796737537.2561367,
+    "ast_hash": "36c05275c1cb3066e0cae6c4f78dd1ca",
+    "semantic_hash": "36c05275c1cb3066e0cae6c4f78dd1ca",
+    "ast_empty": true
+  },
+  "manager/knowledge/validation/vps_snapshot_20261126.json": {
+    "mtime": 1795693242.6080806,
+    "seen": 1796737537.256139,
+    "ast_hash": "d81d54b772b4f9d685be8685501c5026",
+    "semantic_hash": "d81d54b772b4f9d685be8685501c5026",
+    "ast_empty": true
+  },
+  "manager/main.py": {
+    "mtime": 1787281489.4806416,
+    "seen": 1796737537.256142,
+    "ast_hash": "d0bbbc70a60356e0854a32921ebe54b5",
+    "semantic_hash": "d0bbbc70a60356e0854a32921ebe54b5"
+  },
+  "manager/pyproject.toml": {
+    "mtime": 1795682839.9377131,
+    "seen": 1796737537.2561665,
+    "ast_hash": "9702c73f98db3ed3dbe65ca1a9c0dc29",
+    "semantic_hash": "9702c73f98db3ed3dbe65ca1a9c0dc29"
+  },
+  "manager/scripts/backfill_legacy_auth_evidence.py": {
+    "mtime": 1795516892.7405322,
+    "seen": 1796737537.2561908,
+    "ast_hash": "6f4b3c3200733806c53be699c312ee39",
+    "semantic_hash": "6f4b3c3200733806c53be699c312ee39"
+  },
+  "manager/scripts/benchmark_ai_triage.py": {
+    "mtime": 1795685594.3960347,
+    "seen": 1796737537.256218,
+    "ast_hash": "44819b40e709b0de0e4096100413d266",
+    "semantic_hash": "44819b40e709b0de0e4096100413d266"
+  },
+  "manager/scripts/build_linux_validation_dataset.py": {
+    "mtime": 1795693268.454134,
+    "seen": 1796737537.256244,
+    "ast_hash": "377e1c1ab485af091dbd6bf9f9474915",
+    "semantic_hash": "377e1c1ab485af091dbd6bf9f9474915"
+  },
+  "manager/scripts/eval_detection.py": {
+    "mtime": 1793606235.1338995,
+    "seen": 1796737537.2562704,
+    "ast_hash": "45a024f789f64e1b0bc8b67f34a31f8d",
+    "semantic_hash": "45a024f789f64e1b0bc8b67f34a31f8d"
+  },
+  "manager/scripts/migrate_add_ai_analysis.py": {
+    "mtime": 1793689563.3071325,
+    "seen": 1796737537.2562966,
+    "ast_hash": "9d1f1ee06e42bddd06b5b5cbe46f348f",
+    "semantic_hash": "9d1f1ee06e42bddd06b5b5cbe46f348f"
+  },
+  "manager/scripts/migrate_add_ai_feedback.py": {
+    "mtime": 1793605128.6995897,
+    "seen": 1796737537.256323,
+    "ast_hash": "1e7537a7e18a3bba9dcf2c17c156215b",
+    "semantic_hash": "1e7537a7e18a3bba9dcf2c17c156215b"
+  },
+  "manager/scripts/migrate_add_ai_response_suggestion.py": {
+    "mtime": 1793689564.4731333,
+    "seen": 1796737537.2563486,
+    "ast_hash": "6d41d10215becdb735366bda2ee9bdff",
+    "semantic_hash": "6d41d10215becdb735366bda2ee9bdff"
+  },
+  "manager/scripts/migrate_add_process_to_flows.py": {
+    "mtime": 1793077711.0496478,
+    "seen": 1796737537.2563748,
+    "ast_hash": "e0057d205dcef9b58e5f5b31953bf40a",
+    "semantic_hash": "e0057d205dcef9b58e5f5b31953bf40a"
+  },
+  "manager/scripts/migrate_add_smoothed_score.py": {
+    "mtime": 1789985999.587072,
+    "seen": 1796737537.2564018,
+    "ast_hash": "24a850c8b0d030f185893200446ec4f7",
+    "semantic_hash": "24a850c8b0d030f185893200446ec4f7"
+  },
+  "manager/scripts/migrate_agent_groups_policies.py": {
+    "mtime": 1789985999.587072,
+    "seen": 1796737537.2564273,
+    "ast_hash": "47ff377043d6ef8029ce53c1dd8f1be4",
+    "semantic_hash": "47ff377043d6ef8029ce53c1dd8f1be4"
+  },
+  "manager/scripts/migrate_response_actions.py": {
+    "mtime": 1789985999.587072,
+    "seen": 1796737537.2564523,
+    "ast_hash": "f4d0addfe81c5f33d9010b4554cea171",
+    "semantic_hash": "f4d0addfe81c5f33d9010b4554cea171"
+  },
+  "manager/scripts/seed_policies.sql": {
+    "mtime": 1793542473.1992464,
+    "seen": 1796737537.2564778,
+    "ast_hash": "eed921f1c9d59ecb8e89534ab357b739",
+    "semantic_hash": "eed921f1c9d59ecb8e89534ab357b739"
+  },
+  "manager/scripts/sync_knowledge.py": {
+    "mtime": 1795667865.6201763,
+    "seen": 1796737537.256504,
+    "ast_hash": "a66493a56323c62a186d6dede4c2ab1b",
+    "semantic_hash": "a66493a56323c62a186d6dede4c2ab1b"
+  },
+  "manager/scripts/verify_refactor.sh": {
+    "mtime": 1789048158.1837118,
+    "seen": 1796737537.2565308,
+    "ast_hash": "864500644f228bfa628d7705c91eaf3b",
+    "semantic_hash": "864500644f228bfa628d7705c91eaf3b"
+  },
+  "manager/tests/integration/conftest.py": {
+    "mtime": 1796711979.508939,
+    "seen": 1796737537.2565572,
+    "ast_hash": "bae59549747abbd96ded6562fb65ac2a",
+    "semantic_hash": "bae59549747abbd96ded6562fb65ac2a"
+  },
+  "manager/tests/integration/debug_fp.py": {
+    "mtime": 1789985999.587072,
+    "seen": 1796737537.2566025,
+    "ast_hash": "8a1773d61833d65bf7d02128bd213ad2",
+    "semantic_hash": "8a1773d61833d65bf7d02128bd213ad2"
+  },
+  "manager/tests/integration/test_agent_api.py": {
+    "mtime": 1787410345.491259,
+    "seen": 1796737537.2566323,
+    "ast_hash": "50b6a2fbd1dbbfdc5e5780e3668bd2c3",
+    "semantic_hash": "50b6a2fbd1dbbfdc5e5780e3668bd2c3"
+  },
+  "manager/tests/integration/test_auto_isolate_flow.py": {
+    "mtime": 1787411308.4863784,
+    "seen": 1796737537.2566621,
+    "ast_hash": "f84ca2fb5fea9e4bce3bd04adb3db0d2",
+    "semantic_hash": "f84ca2fb5fea9e4bce3bd04adb3db0d2"
+  },
+  "manager/tests/integration/test_command_dispatcher.py": {
+    "mtime": 1787411313.2813537,
+    "seen": 1796737537.2566924,
+    "ast_hash": "afcdf6c3a90fe96169f84ec07a199a02",
+    "semantic_hash": "afcdf6c3a90fe96169f84ec07a199a02"
+  },
+  "manager/tests/integration/test_concurrency.py": {
+    "mtime": 1787409771.7877283,
+    "seen": 1796737537.256722,
+    "ast_hash": "22c689cc9dc7aea1d13bd937fc4b2bca",
+    "semantic_hash": "22c689cc9dc7aea1d13bd937fc4b2bca"
+  },
+  "manager/tests/integration/test_concurrency_db.py": {
+    "mtime": 1787410377.4815655,
+    "seen": 1796737537.2567503,
+    "ast_hash": "d7cf67c29eec537911ebb7e7c9f15649",
+    "semantic_hash": "d7cf67c29eec537911ebb7e7c9f15649"
+  },
+  "manager/tests/integration/test_detection_rules_api.py": {
+    "mtime": 1787452003.8441296,
+    "seen": 1796737537.2567797,
+    "ast_hash": "fcc196f5739a9ad882d29baededdc06a",
+    "semantic_hash": "fcc196f5739a9ad882d29baededdc06a"
+  },
+  "manager/tests/integration/test_notification_api.py": {
+    "mtime": 1787410398.946771,
+    "seen": 1796737537.2568095,
+    "ast_hash": "071d0cb57717e6f214d58da45a002e47",
+    "semantic_hash": "071d0cb57717e6f214d58da45a002e47"
+  },
+  "manager/tests/integration/test_path_api.py": {
+    "mtime": 1787410354.8163486,
+    "seen": 1796737537.2568388,
+    "ast_hash": "38c32d3dcfe8f4aadbfa84b506e65329",
+    "semantic_hash": "38c32d3dcfe8f4aadbfa84b506e65329"
+  },
+  "manager/tests/integration/test_phase2_e2e.py": {
+    "mtime": 1789985999.587072,
+    "seen": 1796737537.2568684,
+    "ast_hash": "3a7a7005d2f23e138d02b90fa1eb064c",
+    "semantic_hash": "3a7a7005d2f23e138d02b90fa1eb064c"
+  },
+  "manager/tests/integration/test_process_chain_api.py": {
+    "mtime": 1788603164.0559833,
+    "seen": 1796737537.2568984,
+    "ast_hash": "19b54f3f2d0f861be6d628eaef1964cd",
+    "semantic_hash": "19b54f3f2d0f861be6d628eaef1964cd"
+  },
+  "manager/tests/integration/test_repositories_db.py": {
+    "mtime": 1789049353.5609646,
+    "seen": 1796737537.2569273,
+    "ast_hash": "235bb80f36d6bce9dc1863979b6e7fed",
+    "semantic_hash": "235bb80f36d6bce9dc1863979b6e7fed"
+  },
+  "manager/tests/integration/test_risk_api.py": {
+    "mtime": 1787410357.808377,
+    "seen": 1796737537.2569582,
+    "ast_hash": "b3384e6623d0aa1049661ea4402267c4",
+    "semantic_hash": "b3384e6623d0aa1049661ea4402267c4"
+  },
+  "manager/tests/integration/test_threshold.py": {
+    "mtime": 1789985999.587072,
+    "seen": 1796737537.25699,
+    "ast_hash": "f2457921b6720baa071c8f80b854cf22",
+    "semantic_hash": "f2457921b6720baa071c8f80b854cf22"
+  },
+  "manager/tests/integration/test_topology_api.py": {
+    "mtime": 1787410350.3413057,
+    "seen": 1796737537.2570226,
+    "ast_hash": "78d0ac76b4dc87f44320ae82e03fd9f2",
+    "semantic_hash": "78d0ac76b4dc87f44320ae82e03fd9f2"
+  },
+  "manager/tests/integration/test_websocket_agent.py": {
+    "mtime": 1787411317.9203298,
+    "seen": 1796737537.257058,
+    "ast_hash": "e196eeb0d9431a14965e532d75144dcf",
+    "semantic_hash": "e196eeb0d9431a14965e532d75144dcf"
+  },
+  "manager/whitelist_vulture.py": {
+    "mtime": 1789021893.3037343,
+    "seen": 1796737537.2570908,
+    "ast_hash": "e9a25bd95f7c4846ee99105ad24ec977",
+    "semantic_hash": "e9a25bd95f7c4846ee99105ad24ec977"
+  },
+  "scripts/backdoor.py": {
+    "mtime": 1795737095.213692,
+    "seen": 1796737537.257119,
+    "ast_hash": "588c6b309d4813520a5231fe6f5851ec",
+    "semantic_hash": "588c6b309d4813520a5231fe6f5851ec"
+  },
+  "scripts/run_all_tests.sh": {
+    "mtime": 1787713658.101002,
+    "seen": 1796737537.2571485,
+    "ast_hash": "ee80a0d66a72e93ac480668b24ae350a",
+    "semantic_hash": "ee80a0d66a72e93ac480668b24ae350a"
+  },
+  "scripts/test_c2_communication.sh": {
+    "mtime": 1787713459.1720502,
+    "seen": 1796737537.2571785,
+    "ast_hash": "80aebcaf77a1038ffe39d58609c55ef3",
+    "semantic_hash": "80aebcaf77a1038ffe39d58609c55ef3"
+  },
+  "scripts/test_cpu_spike.sh": {
+    "mtime": 1787713343.3712542,
+    "seen": 1796737537.2572098,
+    "ast_hash": "3d9aece0464e73e3ff2a7fb26949c538",
+    "semantic_hash": "3d9aece0464e73e3ff2a7fb26949c538"
+  },
+  "scripts/test_credential_dumping.sh": {
+    "mtime": 1787713436.5862842,
+    "seen": 1796737537.2572358,
+    "ast_hash": "540235f753a12d8ba1db34c3e3aa8f6a",
+    "semantic_hash": "540235f753a12d8ba1db34c3e3aa8f6a"
+  },
+  "scripts/test_file_changes.sh": {
+    "mtime": 1787713379.2978795,
+    "seen": 1796737537.2572618,
+    "ast_hash": "d95af195c1f905b3ae739158319edf83",
+    "semantic_hash": "d95af195c1f905b3ae739158319edf83"
+  },
+  "scripts/test_injection.sh": {
+    "mtime": 1787713402.1846414,
+    "seen": 1796737537.2572892,
+    "ast_hash": "8f3e8195733fe1a444104b4d2a6008d8",
+    "semantic_hash": "8f3e8195733fe1a444104b4d2a6008d8"
+  },
+  "scripts/test_lateral_movement.sh": {
+    "mtime": 1787713470.699931,
+    "seen": 1796737537.2573178,
+    "ast_hash": "ff1141c52a868a0d56093ac17cab4e2f",
+    "semantic_hash": "ff1141c52a868a0d56093ac17cab4e2f"
+  },
+  "scripts/test_living_off_land.sh": {
+    "mtime": 1787713593.4040036,
+    "seen": 1796737537.2573454,
+    "ast_hash": "c803efa3325477d5889c43062239ba92",
+    "semantic_hash": "c803efa3325477d5889c43062239ba92"
+  },
+  "scripts/test_mass_file_modification.sh": {
+    "mtime": 1787713482.5468082,
+    "seen": 1796737537.2573729,
+    "ast_hash": "1ae5cbcf0bd822d14713270f6ce3f252",
+    "semantic_hash": "1ae5cbcf0bd822d14713270f6ce3f252"
+  },
+  "scripts/test_network_connection.sh": {
+    "mtime": 1787713366.976008,
+    "seen": 1796737537.257399,
+    "ast_hash": "1184f8cff43386d240915816b11b25fe",
+    "semantic_hash": "1184f8cff43386d240915816b11b25fe"
+  },
+  "scripts/test_process_chain.sh": {
+    "mtime": 1787713390.7057607,
+    "seen": 1796737537.257427,
+    "ast_hash": "1efb903c1628009961a27ab59320fc5b",
+    "semantic_hash": "1efb903c1628009961a27ab59320fc5b"
+  },
+  "scripts/test_registry.sh": {
+    "mtime": 1787713424.927405,
+    "seen": 1796737537.2574527,
+    "ast_hash": "754aed8911706213fc6c984f24fe3057",
+    "semantic_hash": "754aed8911706213fc6c984f24fe3057"
+  },
+  "scripts/test_shadow_copy.sh": {
+    "mtime": 1787713447.6191697,
+    "seen": 1796737537.2574785,
+    "ast_hash": "0b39dc693c7a3543331144dd24e39365",
+    "semantic_hash": "0b39dc693c7a3543331144dd24e39365"
+  },
+  "scripts/test_suspicious_process.sh": {
+    "mtime": 1787713355.0151327,
+    "seen": 1796737537.2575068,
+    "ast_hash": "c2a1e18b795a62b7b1525092418c15dd",
+    "semantic_hash": "c2a1e18b795a62b7b1525092418c15dd"
+  },
+  "vps_up.sh": {
+    "mtime": 1795934264.0094936,
+    "seen": 1796737537.2575345,
+    "ast_hash": "4a2a08dfb98eda84d3922f93a0006768",
+    "semantic_hash": "4a2a08dfb98eda84d3922f93a0006768"
+  },
+  "vulnerable_web/app.py": {
+    "mtime": 1795737228.731462,
+    "seen": 1796737537.2575579,
+    "ast_hash": "6e2844314a646d35f188b36f47b32603",
+    "semantic_hash": "6e2844314a646d35f188b36f47b32603"
+  },
+  "windows_agent/win_agent_cpp/main.cpp": {
+    "mtime": 1793939898.8445365,
+    "seen": 1796737537.257609,
+    "ast_hash": "31d46af1bbd6dad1985328a602e62881",
+    "semantic_hash": "31d46af1bbd6dad1985328a602e62881"
+  },
+  "windows_agent/win_agent_minimal.py": {
+    "mtime": 1794496043.994634,
+    "seen": 1796737537.2576392,
+    "ast_hash": "5bff09c54a87e558cd49e5f282b903ce",
+    "semantic_hash": "5bff09c54a87e558cd49e5f282b903ce"
+  }
+}

@@ -12,9 +12,14 @@ from app.core.deps import get_db
 from app.models.base import Base
 import app.models  # noqa: F401
 
+# Integration tests hit a local throwaway PostgreSQL. Honour DATABASE_URL first; otherwise build the URL
+# from the same POSTGRES_* vars the Compose stack uses, so no DB password is hardcoded here.
+_PG_USER = os.getenv("POSTGRES_USER", "larp")
+_PG_PASS = os.getenv("POSTGRES_PASSWORD", "larp_password")
+_PG_DB = os.getenv("POSTGRES_DB", "larpdb")
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql+asyncpg://larp:larp_password@localhost:5432/larpdb"
+    f"postgresql+asyncpg://{_PG_USER}:{_PG_PASS}@localhost:5432/{_PG_DB}"
 )
 
 test_engine = create_async_engine(

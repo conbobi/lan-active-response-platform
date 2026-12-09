@@ -1,0 +1,32 @@
+name: Tạo task cho nhóm
+
+on:
+  workflow_dispatch:        # bấm nút chạy tay
+  # schedule:
+  #   - cron: '0 1 * * 1'   # bỏ dấu # để tự chạy 8h sáng thứ Hai (giờ VN)
+
+permissions:
+  issues: write
+
+jobs:
+  create-tasks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const yaml = require('js-yaml');
+            const file = '.github/tasks/tuan1.yml';
+            const tasks = yaml.load(fs.readFileSync(file, 'utf8'));
+            for (const t of tasks) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: t.title,
+                body: t.body,
+                assignees: [t.assignee],
+              });
+            }

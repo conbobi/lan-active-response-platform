@@ -1,0 +1,32 @@
+# Task tuần 1 cho nhóm. Mọi người đều tự dựng lab 3 máy theo
+# docs/tuan1-dung-lab.md (Manager = Docker Compose, Victim = vps_up.sh,
+# Attacker = công cụ Kali). Tuần này ưu tiên dựng lab + việc đơn giản đúng vai trò.
+# Việc code nâng cao (gỡ syn_flood, sửa self_update...) để tuần 2 hoặc làm cùng Tiến.
+
+- assignee: hiep-github-username
+  title: "Tuần 1 - Hiệp (backend + blue team)"
+  body: |
+    - [ ] Hoàn thành lab 3 máy theo docs/tuan1-dung-lab.md (Manager chạy Docker Compose), có đủ snapshot 01-clean → 04-demo
+    - [ ] Đọc luồng nhận WebSocket agent_ws.py (HEARTBEAT, PROCESS_LIST, TELEMETRY_RISK); vẽ sơ đồ từ Agent gửi telemetry đến khi tạo sự cố, ghi tên hàm chính
+    - [ ] Thử 2-3 API qua trang /docs của FastAPI (danh sách sự cố, agent), ghi lại cách gọi
+    - [ ] Xác nhận cơ chế token per-agent đang chạy (NETWORK_AGENT_TOKENS ↔ LARP_NETWORK_AGENT_TOKEN); viết 1 đoạn giải thích Manager kiểm tra token thế nào
+    - [ ] Ghi 3 chỗ trong code muốn hỏi thêm Tiến
+    - [ ] (Nâng cao, tùy sức - làm cùng Tiến) Gỡ lệnh tấn công syn_flood khỏi agent + manager vì đây là sản phẩm phòng thủ
+
+- assignee: an-github-username
+  title: "Tuần 1 - An (hacker + tester)"
+  body: |
+    - [ ] Hoàn thành lab 3 máy theo docs/tuan1-dung-lab.md, có đủ snapshot 01-clean → 04-demo
+    - [ ] Chạy 3 kịch bản đơn giản nhắm 10.10.10.101 (nmap quét cổng, hydra brute SSH, 1 lệnh shell lạ), ghi lại giờ bắt đầu + cảnh báo thấy trên Dashboard
+    - [ ] Đọc trước 12 kịch bản ở tài liệu "Kế hoạch 4 tuần", đánh dấu cái đã biết làm
+    - [ ] Tập viết định dạng eval/scenarios.yaml: tạo file + 2 mục mẫu đúng cú pháp (chưa cần đủ 12)
+    - [ ] Gắn nhãn đúng / báo nhầm cho vài cảnh báo vừa tạo
+
+- assignee: thang-github-username
+  title: "Tuần 1 - Thắng (frontend + UX + phụ nhóm)"
+  body: |
+    - [ ] Hoàn thành lab 3 máy theo docs/tuan1-dung-lab.md, có đủ snapshot 01-clean → 04-demo
+    - [ ] Rà soát giao diện Dashboard, mỗi trang ghi 1 dòng: trang để làm gì, chỗ nào thiếu hoặc khó dùng
+    - [ ] Phác thảo trang Đánh giá bằng JSON mẫu (chưa cần API thật)
+    - [ ] Chụp các chức năng hiện có để dùng cho báo cáo; thống nhất màu, chữ, cách gọi tên với Tiến
+    - [ ] Vai trò phụ nhóm: hỗ trợ Hiệp & An lúc kẹt lab, và bổ sung mục "lỗi thường gặp" vào docs/tuan1-dung-lab.md từ lỗi thực tế nhóm

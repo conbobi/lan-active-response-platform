@@ -9,7 +9,6 @@ import {
   FiCheckCircle,
   FiXCircle,
   FiRefreshCw,
-  FiInfo,
   FiTerminal,
   FiActivity,
   FiRadio,
@@ -20,6 +19,7 @@ import {
 import Button from '../ui/Button';
 import Badge from '../ui/Badge';
 import Modal from '../ui/Modal';
+import AISuggestionReasoning from './AISuggestionReasoning';
 import {
   getAIAnalysis,
   suggestAIResponse,
@@ -669,43 +669,7 @@ export default function AISuggestionPanel({ incidentId, onRefresh }) {
               </div>
 
               {/* Cột 2: Lý do AI đề xuất (Reasoning) */}
-              <div
-                style={{
-                  background: 'var(--bg-primary)',
-                  padding: '0.95rem',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.65rem',
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    color: 'var(--text-primary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    borderBottom: '1px solid var(--border)',
-                    paddingBottom: '0.45rem',
-                  }}
-                >
-                  <FiInfo size={14} color="var(--primary)" /> Căn cứ đề xuất & Lập luận (Rationale)
-                </div>
-
-                <div
-                  style={{
-                    fontSize: '0.82rem',
-                    color: 'var(--text-secondary)',
-                    lineHeight: 1.6,
-                    whiteSpace: 'pre-line',
-                  }}
-                >
-                  {analysis.suggestion_reasoning || 'Không có mô tả chi tiết từ mô hình AI.'}
-                </div>
-              </div>
+              <AISuggestionReasoning reasoning={analysis.suggestion_reasoning} />
             </div>
 
             {/* Rủi ro nếu không hành động */}

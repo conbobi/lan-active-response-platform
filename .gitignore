@@ -10,8 +10,16 @@ __pycache__/
 
 # Environment variables / secrets
 .env
+*.env
 .env.*
 !.env.example
+
+# Keys, certificates, DB dumps (never commit)
+*.pem
+*.key
+*.dump
+*.sql
+!manager/scripts/seed_policies.sql
 
 # SQLite database
 *.db
