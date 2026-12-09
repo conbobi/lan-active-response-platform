@@ -21,14 +21,24 @@ jobs:
           script: |
             const fs = require('fs');
             const yaml = require(`${process.env.GITHUB_WORKSPACE}/node_modules/js-yaml`);
-            const file = '.github/tasks/tuan1.yml';
-            const tasks = yaml.load(fs.readFileSync(file, 'utf8'));
+            const tasks = yaml.load(fs.readFileSync('.github/tasks/tuan1.yml', 'utf8'));
             for (const t of tasks) {
-              await github.rest.issues.create({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                title: t.title,
-                body: t.body,
-                assignees: [t.assignee],
-              });
+              try {
+                await github.rest.issues.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  title: t.title,
+                  body: t.body,
+                  assignees: [t.assignee],
+                });
+                console.log(`OK, đã gán ${t.assignee}: ${t.title}`);
+              } catch (e) {
+                await github.rest.issues.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  title: t.title,
+                  body: t.body + `\n\n> Chưa gán được cho @${t.assignee} (có thể chưa chấp nhận lời mời). Gán tay sau.`,
+                });
+                console.log(`Tạo nhưng chưa gán ${t.assignee}: ${e.message}`);
+              }
             }
