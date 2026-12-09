@@ -3,7 +3,7 @@
 # Attacker = công cụ Kali). Tuần này ưu tiên dựng lab + việc đơn giản đúng vai trò.
 # Việc code nâng cao (gỡ syn_flood, sửa self_update...) để tuần 2 hoặc làm cùng Tiến.
 
-- assignee: hiep-github-username
+- assignee: hieppro20k-cyber
   title: "Tuần 1 - Hiệp (backend + blue team)"
   body: |
     - [ ] Hoàn thành lab 3 máy theo docs/tuan1-dung-lab.md (Manager chạy Docker Compose), có đủ snapshot 01-clean → 04-demo
@@ -13,7 +13,7 @@
     - [ ] Ghi 3 chỗ trong code muốn hỏi thêm Tiến
     - [ ] (Nâng cao, tùy sức - làm cùng Tiến) Gỡ lệnh tấn công syn_flood khỏi agent + manager vì đây là sản phẩm phòng thủ
 
-- assignee: an-github-username
+- assignee: VNKingStar
   title: "Tuần 1 - An (hacker + tester)"
   body: |
     - [ ] Hoàn thành lab 3 máy theo docs/tuan1-dung-lab.md, có đủ snapshot 01-clean → 04-demo
@@ -22,7 +22,7 @@
     - [ ] Tập viết định dạng eval/scenarios.yaml: tạo file + 2 mục mẫu đúng cú pháp (chưa cần đủ 12)
     - [ ] Gắn nhãn đúng / báo nhầm cho vài cảnh báo vừa tạo
 
-- assignee: thang-github-username
+- assignee: playboizhp-cyber
   title: "Tuần 1 - Thắng (frontend + UX + phụ nhóm)"
   body: |
     - [ ] Hoàn thành lab 3 máy theo docs/tuan1-dung-lab.md, có đủ snapshot 01-clean → 04-demo
