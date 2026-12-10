@@ -5,7 +5,7 @@ import json
 import uuid
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Optional, Tuple
+from typing import Any, List, Optional, Tuple
 from fastapi import WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 from sqlalchemy import select
@@ -356,6 +356,77 @@ async def _handle_process_list(agent_id: str, data: dict, session: AsyncSession)
     return None
 
 
+def _flows_from_connections(target_agent_id: str, conns: Any) -> List[Flow]:
+    """Build Flow rows from a list of agent-reported connection observations.
+
+    Shared by TELEMETRY_RISK's periodic socket poll and CONN_EVENT's event-driven
+    conntrack observations (conn_events.py) so both land in the same shape the
+    Detection Engine's risk rules (e.g. network_scan_rule) read from the Flow table.
+    """
+    flows: List[Flow] = []
+    if not isinstance(conns, list):
+        return flows
+    now_dt = datetime.now(timezone.utc)
+    for conn in conns[:200]:
+        if not isinstance(conn, dict):
+            continue
+        try:
+            source = str(ipaddress.ip_address(conn.get("src_ip") or "0.0.0.0"))
+            destination = str(ipaddress.ip_address(conn.get("dst_ip")))
+            src_port = int(conn.get("src_port") or 0)
+            dst_port = int(conn["dst_port"])
+            if not 0 <= src_port <= 65535 or not 0 < dst_port <= 65535:
+                continue
+            socket_evidence = None
+            if conn.get("attribution") or conn.get("direction") in ("inbound", "outbound"):
+                socket_evidence = {key: conn[key] for key in (
+                    "status", "direction", "direction_basis", "observed_at", "first_seen", "inode", "socket_id",
+                    "holders", "originator_pid",
+                    "attribution", "attribution_reason", "interfaces", "overlay", "bytes_sent", "bytes_received",
+                ) if key in conn}
+            pid = conn.get("pid")
+            flows.append(Flow(
+                id=f"flow_{uuid.uuid4().hex[:12]}", agent_id=target_agent_id,
+                src_ip=source, dst_ip=destination, src_port=src_port, dst_port=dst_port,
+                protocol=str(conn.get("protocol") or "TCP")[:16],
+                bytes_sent=0 if socket_evidence else min(2**31 - 1, max(0, int(conn.get("bytes_sent") or 0))),
+                packets_sent=0 if socket_evidence else min(2**31 - 1, max(0, int(conn.get("packets_sent") or 1))),
+                start_time=now_dt, end_time=now_dt, created_at=now_dt,
+                process_name=str(conn.get("process_name") or conn.get("process") or "unknown")[:128],
+                pid=pid if type(pid) is int and 0 < pid < 2**31 else None, socket_evidence=socket_evidence,
+            ))
+        except (KeyError, ValueError, TypeError, OverflowError):
+            logger.debug("Skipping malformed socket observation for Agent %s", target_agent_id)
+    return flows
+
+
+async def _handle_conn_event(agent_id: str, data: dict, session: AsyncSession) -> Optional[dict]:
+    """Event-driven inbound TCP observations (Agent conntrack connector, see agent/conn_events.py).
+
+    The kernel reports a new connection the instant it sees the first SYN, so a fast port
+    scan (``nmap -sT``/``-sS``) is captured even though each probe's socket may live only
+    microseconds — far shorter than the Agent's 15 s socket_telemetry poll interval would
+    need to reliably sample it. Flows built here go through the same risk-scoring pipeline
+    as TELEMETRY_RISK (RiskAssessmentService.process_risk), so a scan can raise an incident
+    without waiting for the next periodic poll.
+    """
+    payload = data.get("payload")
+    if not isinstance(payload, dict) or payload.get("agent_id", agent_id) != agent_id:
+        return {"status": "error", "message": "Invalid conn event Agent"}
+    events = [e for e in (payload.get("events") or [])[:500] if isinstance(e, dict)]
+    flows = _flows_from_connections(agent_id, events)
+    if flows:
+        session.add_all(flows)
+        await session.flush()
+    if payload.get("dropped"):
+        logger.warning("Agent '%s' conntrack connector dropped %s event(s)", agent_id, payload["dropped"])
+    if flows:
+        risk_service = RiskAssessmentService(session)
+        record = await risk_service.process_risk(agent_id=agent_id, data={"agent_id": agent_id}, flow_observations=flows)
+        logger.info(f"Calculated risk score {record.score} for agent '{agent_id}' (conn event, {len(flows)} flow(s))")
+    return {"status": "ack", "count": len(flows)} if data.get("wait_ack") else None
+
+
 async def _handle_telemetry_risk(agent_id: str, data: dict, session: AsyncSession) -> Optional[dict]:
     payload = data.get("payload", {})
     target_agent_id = payload.get("agent_id", agent_id)
@@ -368,41 +439,9 @@ async def _handle_telemetry_risk(agent_id: str, data: dict, session: AsyncSessio
     accepted = await record_sample(session, target_agent_id, "socket", payload, conns)
     if accepted is False:
         return {"status": "ack", "message": "Observation already superseded"} if data.get("wait_ack", True) else None
-    flows = []
-    if isinstance(conns, list):
-        now_dt = datetime.now(timezone.utc)
-        for conn in conns[:200]:
-            if not isinstance(conn, dict):
-                continue
-            try:
-                source = str(ipaddress.ip_address(conn.get("src_ip") or "0.0.0.0"))
-                destination = str(ipaddress.ip_address(conn.get("dst_ip")))
-                src_port = int(conn.get("src_port") or 0)
-                dst_port = int(conn["dst_port"])
-                if not 0 <= src_port <= 65535 or not 0 < dst_port <= 65535:
-                    continue
-                socket_evidence = None
-                if conn.get("attribution") or conn.get("direction") in ("inbound", "outbound"):
-                    socket_evidence = {key: conn[key] for key in (
-                        "status", "direction", "direction_basis", "observed_at", "first_seen", "inode", "socket_id",
-                        "holders", "originator_pid",
-                        "attribution", "attribution_reason", "interfaces", "overlay", "bytes_sent", "bytes_received",
-                    ) if key in conn}
-                pid = conn.get("pid")
-                flows.append(Flow(
-                    id=f"flow_{uuid.uuid4().hex[:12]}", agent_id=target_agent_id,
-                    src_ip=source, dst_ip=destination, src_port=src_port, dst_port=dst_port,
-                    protocol=str(conn.get("protocol") or "TCP")[:16],
-                    bytes_sent=0 if socket_evidence else min(2**31 - 1, max(0, int(conn.get("bytes_sent") or 0))),
-                    packets_sent=0 if socket_evidence else min(2**31 - 1, max(0, int(conn.get("packets_sent") or 1))),
-                    start_time=now_dt, end_time=now_dt, created_at=now_dt,
-                    process_name=str(conn.get("process_name") or conn.get("process") or "unknown")[:128],
-                    pid=pid if type(pid) is int and 0 < pid < 2**31 else None, socket_evidence=socket_evidence,
-                ))
-            except (KeyError, ValueError, TypeError, OverflowError):
-                logger.debug("Skipping malformed socket observation for Agent %s", target_agent_id)
-        if flows:
-            session.add_all(flows)
+    flows = _flows_from_connections(target_agent_id, conns)
+    if flows:
+        session.add_all(flows)
 
     procs = payload.get("process_list")
     await _record_process_history(session, target_agent_id, [
@@ -894,6 +933,7 @@ MESSAGE_HANDLERS = {
     "HEARTBEAT": _handle_heartbeat,
     "PROCESS_LIST": _handle_process_list,
     "PROCESS_EVENT": _handle_process_event,
+    "CONN_EVENT": _handle_conn_event,
     "BLOCKLIST_STATE": _handle_blocklist_state,
     "TELEMETRY_RISK": _handle_telemetry_risk,
     "FLOW_STATS": _handle_flow_stats,

@@ -21,6 +21,7 @@ from socket_telemetry import collect_connections
 from web_log_monitor import web_log_monitor_task
 from delivery import AUTH_OUTBOX, WEB_OUTBOX
 from proc_events import ProcEventListener
+from conn_events import ConnEventListener
 from network_channel import NetworkChannel, TOKEN as NETWORK_TOKEN, websocket_auth
 from firewall_control import SAFETY_VERSION
 
@@ -134,6 +135,8 @@ def get_mac_address():
 def collect_stats():
     if PROC_EVENTS is None:
         start_process_events()
+    if CONN_EVENTS is None:
+        start_conn_events()
     return {
         "agent_id": AGENT_ID,
         "platform": platform.system().lower(),
@@ -147,7 +150,8 @@ def collect_stats():
         # What this Agent can actually execute; the Manager hides actions that are not listed.
         "capabilities": sorted([*COMMAND_HANDLERS, "kill_process_tree_verified", "kill_process_verified",
                                 INVENTORY_COMMAND, "package_inventory",
-                                *(["proc_events"] if PROC_EVENTS is not None and PROC_EVENTS.available else [])]),
+                                *(["proc_events"] if PROC_EVENTS is not None and PROC_EVENTS.available else []),
+                                *(["conn_events"] if CONN_EVENTS is not None and CONN_EVENTS.available else [])]),
     }
 
 SUSPICIOUS_PATTERNS = [
@@ -699,6 +703,53 @@ async def send_process_events(websocket):
         await asyncio.sleep(0.2 if stats["pending"] else 2)
 
 
+CONN_EVENTS = None
+
+
+def start_conn_events():
+    """Kernel conntrack NEW events (see conn_events.py) when available: catches a fast
+    nmap -sT/-sS scan that socket_telemetry.py's 15 s poll would otherwise miss entirely,
+    since each probe's socket can live for microseconds. Polling collectors remain the
+    fallback when conntrack is unavailable (no CAP_NET_ADMIN, or nf_conntrack not loaded)."""
+    global CONN_EVENTS
+    if CONN_EVENTS is None and platform.system() == "Linux" and os.getenv("LARP_CONN_EVENTS", "1") != "0":
+        listener = ConnEventListener()
+        if listener.open():
+            listener.start()
+            print(f"[{AGENT_ID}] Conntrack connector subscribed: inbound TCP NEW events enabled", flush=True)
+        else:
+            print(f"[{AGENT_ID}] Conntrack connector unavailable ({listener.error}); polling only", flush=True)
+        CONN_EVENTS = listener
+    return CONN_EVENTS
+
+
+async def send_conn_events(websocket):
+    """Forward buffered inbound-connection observations every 2 s (backlog kept, bounded,
+    across reconnects). Only sent when there is something to report, so an idle host adds
+    no extra load on the Manager."""
+    listener = start_conn_events()
+    last_status = 0.0
+    while True:
+        if listener is None:
+            await asyncio.sleep(60)
+            continue
+        events, stats = listener.drain(500)
+        if events or stats["dropped"] or time.time() - last_status > 60:
+            message = {
+                "type": "CONN_EVENT",
+                "payload": {"agent_id": AGENT_ID, "events": events, "collector": "conntrack_connector", **stats,
+                            "timestamp": datetime.now(timezone.utc).isoformat()},
+                "wait_ack": False,
+            }
+            try:
+                await send_ws_json_no_wait(websocket, message)
+            except (websockets.exceptions.ConnectionClosed, ConnectionResetError, BrokenPipeError, EOFError, OSError):
+                listener.requeue(events)  # resent after reconnect
+                raise
+            last_status = time.time()
+        await asyncio.sleep(0.2 if stats["pending"] else 2)
+
+
 async def send_blocklist_state(websocket):
     """Report LARP-owned firewall blocks (nftables) every 60 s so the Manager can reconcile after restarts."""
     from ip_blocklist import Blocklist
@@ -883,8 +934,8 @@ async def main_agent():
                 last_heartbeat_ack_time = time.time()  # Reset watchdog timer upon connect
                 workers = [
                     send_stats(ws), send_risk_telemetry(ws), send_process_list(ws), send_flow_stats(ws),
-                    send_fim_alerts(ws), web_log_monitor_task(ws), watchdog_task(), send_process_events(ws), send_blocklist_state(ws),
-                    send_package_inventory(ws),
+                    send_fim_alerts(ws), web_log_monitor_task(ws), watchdog_task(), send_process_events(ws),
+                    send_conn_events(ws), send_blocklist_state(ws), send_package_inventory(ws),
                 ]
                 if NETWORK:
                     workers.append(NETWORK.run(partial(send_ws_json_no_wait, ws)))
