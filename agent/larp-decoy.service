@@ -1,0 +1,21 @@
+[Unit]
+Description=LARP EDR Decoy Listener (extra open port for scan-detection demos)
+After=network.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/larp-agent/vulnerable_web
+ExecStart=/opt/larp-agent/venv/bin/python -u /opt/larp-agent/vulnerable_web/decoy_service.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+Environment=PYTHONUNBUFFERED=1
+Environment=DECOY_HOST=0.0.0.0
+Environment=DECOY_PORT=8181
+EnvironmentFile=-/etc/larp-agent/network.env
+
+[Install]
+WantedBy=multi-user.target

@@ -26,11 +26,22 @@
 #   TS_AUTHKEY=tskey-...        log this node into Tailscale if it is logged out
 #   LARP_INSTALL_TAILSCALE=1    install Tailscale from tailscale.com if missing
 #   LARP_SKIP_WEB=1             do not start the vulnerable web app
+#   LARP_SKIP_DECOY=1           do not start the decoy listener (see below)
+#   LARP_DECOY_PORT=8181        port for the decoy listener (default 8181)
 #   LARP_PYTHON=/path/python3   use this interpreter (must be >= 3.9)
 #   LARP_PORTABLE_PYTHON=1      always use the portable CPython, even if the host has one
 #   LARP_PYTHON_TARBALL=/path   portable CPython archive copied by hand (hosts without Internet
 #                               or with a CA store too old for GitHub); see PBS_* below
 #   LARP_INIT=systemd|upstart|openrc|sysv   override init system detection
+#
+# Decoy listener (larp-decoy): the Detection Engine's scan-detection rule only fires
+# once a single source has touched >= 8 distinct *reachable* local TCP ports in 60s.
+# A lab victim host behind a restrictive firewall allow-list often has fewer than 8
+# ports actually open, so an nmap demo never crosses that threshold. larp-decoy binds
+# one more real TCP port (default 8181, accept-and-close only — not a vulnerable
+# service) so scan demos have a chance to reach it. It does NOT touch firewall rules:
+# if port 8181 (or LARP_DECOY_PORT) must be reachable from another host, open it
+# yourself (iptables/ufw/Security Group) the same way as any other demo port.
 # ==============================================================================
 set -euo pipefail
 
@@ -303,9 +314,18 @@ install -d -m 0700 /etc/larp-agent
 for key in AGENT_ID LARP_NETWORK_AGENT_TOKEN; do
     grep -q "^${key}=." "$ENV_FILE" || warn "$ENV_FILE thiếu $key (Agent có thể không xác thực được với Manager)"
 done
+if [[ -n "${LARP_DECOY_PORT:-}" ]]; then
+    if grep -q '^DECOY_PORT=' "$ENV_FILE" 2>/dev/null; then
+        sed -i "s/^DECOY_PORT=.*/DECOY_PORT=${LARP_DECOY_PORT}/" "$ENV_FILE"
+    else
+        printf 'DECOY_PORT=%s\n' "$LARP_DECOY_PORT" >> "$ENV_FILE"
+    fi
+    echo "  DECOY_PORT=$LARP_DECOY_PORT (từ LARP_DECOY_PORT) ghi vào $ENV_FILE"
+fi
 
 services=(larp-agent)
-[[ "${LARP_SKIP_WEB:-0}" == "1" ]] || services=(vulnerable-web larp-agent)
+[[ "${LARP_SKIP_WEB:-0}" == "1" ]] || services=(vulnerable-web "${services[@]}")
+[[ "${LARP_SKIP_DECOY:-0}" == "1" ]] || services=(larp-decoy "${services[@]}")
 
 unit_value() { sed -n "s/^$2=//p" "$SRC/$1.service" | tail -1; }
 unit_desc()  { unit_value "$1" Description; }
@@ -569,6 +589,24 @@ EOF
 )"
     if [[ "$code" =~ ^[23] ]]; then ok "web trả HTTP $code trên cổng 5000"
     else fail "web không trả lời trên cổng 5000 (HTTP ${code:-none})"; fi
+fi
+if [[ " ${services[*]} " == *" larp-decoy "* ]]; then
+    decoy_port="${LARP_DECOY_PORT:-8181}"
+    reachable="$("$VPY" - "$decoy_port" <<'EOF' 2>/dev/null || true
+import socket, sys
+port = int(sys.argv[1])
+try:
+    with socket.create_connection(("127.0.0.1", port), timeout=5):
+        print("1")
+except Exception:
+    print("0")
+EOF
+)"
+    if [[ "$reachable" == "1" ]]; then
+        ok "decoy đang nghe ở cổng $decoy_port (chỉ trên máy này; mở ra ngoài thì tự cấu hình firewall/Security Group)"
+    else
+        fail "decoy không trả lời trên cổng $decoy_port"
+    fi
 fi
 echo "  Log Agent gần nhất:"
 svc_logs larp-agent 8 | sed 's/^/      /'
