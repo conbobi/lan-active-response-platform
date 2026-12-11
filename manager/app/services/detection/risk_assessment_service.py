@@ -10,6 +10,7 @@ from app.repositories.risk_score_repository import RiskScoreRepository
 from app.repositories.agent_repository import AgentRepository
 from app.services.common.whitelist_service import WhitelistService
 from app.services.common.notification_service import NotificationService
+from app.services.common.network_allowlist_service import NetworkAllowlistService
 from app.services.detection.threat_intelligence_service import ThreatIntelligenceService
 from app.services.incident.incident_service import IncidentService
 from app.services.common.setting_service import SettingService
@@ -142,6 +143,7 @@ class RiskAssessmentService:
         self.risk_repo = RiskScoreRepository(session)
         self.agent_repo = AgentRepository(session)
         self.whitelist_service = WhitelistService(session)
+        self.network_allowlist_service = NetworkAllowlistService(session)
         self.notification_service = NotificationService(session)
         self.threat_intel_service = ThreatIntelligenceService(session)
         self.setting_service = SettingService(session)
@@ -151,6 +153,62 @@ class RiskAssessmentService:
     def _is_agent_process(self, process: Union[dict, Any]) -> bool:
         """Check if process is LARP agent or its legitimate child."""
         return is_agent_process(process)
+
+    async def _apply_network_allowlist(
+        self, agent_id: str, rule_id: str, rule_score: float, reason: str, context: Dict[str, Any],
+    ) -> Tuple[float, str]:
+        """Loại khỏi điểm của luật những quan sát đến từ một nguồn mạng đang được allowlist.
+
+        Chỉ áp dụng cho luật có IP nguồn (có mục trong context["behavior_findings"]); các luật
+        khác đi qua không đổi. Không bao giờ bỏ qua khi IP nằm trong Threat Intel/IOC cục bộ.
+        Allowlist chỉ áp cho điểm rủi ro/cảnh báo ở đây — không chạm tới lệnh người dùng chủ động gửi.
+        """
+        findings = context.get("behavior_findings", {}).get(rule_id)
+        if not findings:
+            return rule_score, reason
+        original_max = findings[0][0]
+        kept = []
+        dropped = 0
+        decision_cache: Dict[str, bool] = {}
+        for score, evidence in findings:
+            src_ip = evidence.get("source_ip")
+            if not src_ip or src_ip == "unknown":
+                kept.append((score, evidence))
+                continue
+            skip = decision_cache.get(src_ip)
+            if skip is None:
+                # Fail-open: a lookup error in the allowlist subsystem must never suppress a real
+                # detection, so any exception here is treated as "not allowlisted".
+                skip = False
+                try:
+                    if not await self.network_allowlist_service.is_known_threat_ip(src_ip):
+                        match = await self.network_allowlist_service.match(
+                            agent_id=agent_id, rule_id=rule_id, src_ip=src_ip
+                        )
+                        skip = match is not None
+                        if skip:
+                            await self.network_allowlist_service.record_hit(
+                                match.id, agent_id=agent_id, rule_id=rule_id, src_ip=src_ip, would_be_score=score,
+                            )
+                except Exception:
+                    logger.exception(
+                        f"Network allowlist lookup failed for rule '{rule_id}' / IP '{src_ip}'; treating as not allowlisted"
+                    )
+                    skip = False
+                decision_cache[src_ip] = skip
+            if skip:
+                dropped += 1
+            else:
+                kept.append((score, evidence))
+        if dropped == 0:
+            return rule_score, reason
+        context["behavior_findings"][rule_id] = kept
+        logger.info(f"[NETWORK ALLOWLIST] Agent {agent_id} rule {rule_id}: {dropped} source(s) bỏ qua theo allowlist")
+        if not kept:
+            return 0.0, ""
+        new_max = kept[0][0]
+        adjusted = round(rule_score * (new_max / original_max), 2) if original_max else 0.0
+        return adjusted, f"{reason} (đã bỏ qua {dropped} nguồn theo allowlist mạng)"
 
     async def evaluate(
         self, agent_id: str, data: Union[RiskAssessmentDTO, Dict[str, Any]],
@@ -219,6 +277,10 @@ class RiskAssessmentService:
         for rule in self.registry.get_enabled_rules():
             try:
                 rule_score, reason = await rule.evaluate(telemetry, context)
+                if rule_score > 0:
+                    rule_score, reason = await self._apply_network_allowlist(
+                        agent_id, rule.rule_id, rule_score, reason, context
+                    )
                 weight = float(getattr(rule, "weight", 1.0))
                 if rule_score > 0:
                     # Apply debounce if rule belongs to anomaly/behavioral category

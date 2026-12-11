@@ -79,6 +79,13 @@ class Settings(BaseSettings):
     DEAD_AGENT_TIMEOUT_SECONDS: int = 30
     SWEEP_INTERVAL_SECONDS: int = 10
 
+    # Network allowlist (Feature B): default/maximum validity for a "bỏ qua" entry, and how often
+    # expired entries are swept and the in-memory match cache is refreshed.
+    NETWORK_ALLOWLIST_DEFAULT_EXPIRY_DAYS: int = 30
+    NETWORK_ALLOWLIST_MAX_EXPIRY_DAYS: int = 180
+    NETWORK_ALLOWLIST_CACHE_TTL_SECONDS: int = 60
+    NETWORK_ALLOWLIST_SWEEP_INTERVAL_SECONDS: int = 300
+
     @model_validator(mode="after")
     def distinct_network_tokens(self):
         from pathlib import Path

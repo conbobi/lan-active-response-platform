@@ -29,6 +29,7 @@ from app.routers.v1.response_policy_router import router as response_policy_rout
 from app.routers.v1.network_router import router as network_router
 from app.routers.v1.dashboard_router import router as dashboard_router
 from app.routers.v1.auth_router import router as auth_router
+from app.routers.v1.network_allowlist_router import router as network_allowlist_router
 
 api_router = APIRouter()
 
@@ -61,6 +62,7 @@ api_router.include_router(access_control_router)
 api_router.include_router(threat_memory_router)
 api_router.include_router(vuln_intel_router)
 api_router.include_router(containment_router)
+api_router.include_router(network_allowlist_router, prefix="/allowlist/network", tags=["Network Allowlist"])
 
 __all__ = ["api_router"]
 

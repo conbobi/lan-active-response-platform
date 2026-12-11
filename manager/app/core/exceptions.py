@@ -66,3 +66,9 @@ class FlappingCooldownError(AppException):
     def __init__(self, message: str = "Action rejected due to anti-flapping cooldown."):
         super().__init__(message=message, status_code=429)
 
+
+class ConfigValidationError(AppException):
+    """A configuration write is well-formed JSON but fails a business validation rule (needs DB context)."""
+    def __init__(self, message: str):
+        super().__init__(message=message, status_code=422)
+
