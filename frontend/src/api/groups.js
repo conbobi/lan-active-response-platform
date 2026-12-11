@@ -38,6 +38,13 @@ export const deleteGroup = async (groupId) => {
 };
 
 /**
+ * Cập nhật mức quan trọng (criticality) của nhóm. Chỉ Admin được phép gọi.
+ */
+export const updateGroupCriticality = async (groupId, criticality) => {
+  return await api.patch(`/groups/${groupId}`, { criticality });
+};
+
+/**
  * Thêm một hoặc nhiều agent vào nhóm.
  */
 export const addAgentToGroup = async (groupId, agentIds) => {
@@ -141,6 +148,7 @@ export default {
   getGroup,
   createGroup,
   updateGroup,
+  updateGroupCriticality,
   deleteGroup,
   addAgentToGroup,
   removeAgentFromGroup,

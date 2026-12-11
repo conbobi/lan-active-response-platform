@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db
 from app.schemas.agent import AgentCreate, AgentUpdate, AgentOut, AgentHistoryOut
+from app.schemas.agent_group import AgentCriticalityOverrideUpdate
 from app.schemas.heartbeat import HeartbeatDTO
 from app.schemas.command import CommandOut
 from app.schemas.enums import CommandStatus, AgentStatus
@@ -65,6 +66,19 @@ async def update_agent(agent_id: str, dto: AgentUpdate, db: AsyncSession = Depen
     """Update agent parameters."""
     service = AgentService(db)
     return await service.repository.update(agent_id, dto)
+
+
+@router.patch("/{agent_id}/criticality", response_model=AgentOut)
+async def update_agent_criticality_override(
+    request: Request,
+    agent_id: str,
+    dto: AgentCriticalityOverrideUpdate,
+    db: AsyncSession = Depends(get_db)
+):
+    """Đặt hoặc xóa (null) mức quan trọng ghi đè riêng cho một máy. Chỉ Admin được sửa."""
+    service = AgentService(db)
+    actor = getattr(request.state, "operator", None) or "admin"
+    return await service.update_criticality_override(agent_id, dto.override, actor=actor)
 
 
 @router.post("/cleanup-offline", status_code=status.HTTP_200_OK)

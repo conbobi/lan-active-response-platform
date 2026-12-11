@@ -640,6 +640,7 @@ export default function Agents({ initialTab }) {
                   onManageMembers={() => handleOpenDetail(grp)}
                   onEdit={handleOpenEdit}
                   onDelete={handleDeleteGroup}
+                  onCriticalityChanged={fetchGroups}
                 />
               ))}
             </div>

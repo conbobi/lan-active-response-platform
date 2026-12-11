@@ -40,7 +40,17 @@ class AgentOut(ORMBaseModel):
     decommissioned_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
-    
+    criticality_override: Optional[str] = None
+    effective_criticality: str = "normal"
+    criticality_source: str = "default"
+
+
+class AgentCriticalityOut(ORMBaseModel):
+    agent_id: str
+    criticality_override: Optional[str] = None
+    effective_criticality: str
+    criticality_source: str
+
 class AgentHistoryOut(ORMBaseModel):
     id: str
     agent_id: str

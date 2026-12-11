@@ -55,6 +55,11 @@ export const mapIncident = (inc) => {
     factors_breakdown: factorsBreakdown,
     story,
     detection_evidence: inc.detection_evidence || null,
+    // Feature A (mức quan trọng của máy): có thể null nếu sự cố được tạo trước khi tính năng này tồn tại.
+    criticality_level: inc.criticality_level || null,
+    raw_score: inc.raw_score ?? null,
+    adjusted_score: inc.adjusted_score ?? null,
+    multiplier: inc.multiplier ?? null,
   };
 };
 

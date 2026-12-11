@@ -32,11 +32,21 @@ export const mapAgent = (agent) => {
     is_isolated: agent.is_isolated,
     last_seen: agent.last_seen,
     decommissioned_at: agent.decommissioned_at,
+    criticality_override: agent.criticality_override ?? null,
+    effective_criticality: agent.effective_criticality || 'normal',
+    criticality_source: agent.criticality_source || 'default',
   };
 };
 
 export const isolateAgent = async (agentId, confirmed = false) => {
   return await api.post(`/agents/${agentId}/isolate`, { confirmed });
+};
+
+/**
+ * Đặt hoặc xóa (null) mức quan trọng ghi đè riêng cho một máy. Chỉ Admin được phép gọi.
+ */
+export const updateAgentCriticality = async (agentId, override) => {
+  return await api.patch(`/agents/${agentId}/criticality`, { override });
 };
 
 export const getAgentHistory = async (agentId) => {

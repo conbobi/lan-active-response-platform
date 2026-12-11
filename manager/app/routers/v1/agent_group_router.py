@@ -11,7 +11,8 @@ from app.schemas.agent_group import (
     AgentGroupMemberResponse,
     AddAgentsToGroupRequest,
     GroupBatchActionRequest,
-    GroupBatchActionResponse
+    GroupBatchActionResponse,
+    AgentGroupCriticalityUpdate,
 )
 from app.schemas.response_action import UndoBatchRequest, UndoBatchResponse
 from app.services.agent.agent_group_service import AgentGroupService
@@ -38,6 +39,7 @@ async def list_agent_groups(
             id=grp.id,
             name=grp.name,
             description=grp.description,
+            criticality=grp.criticality,
             member_count=count,
             created_at=grp.created_at,
             updated_at=grp.updated_at
@@ -59,6 +61,7 @@ async def create_agent_group(
         id=grp.id,
         name=grp.name,
         description=grp.description,
+        criticality=grp.criticality,
         member_count=0,
         created_at=grp.created_at,
         updated_at=grp.updated_at
@@ -92,6 +95,7 @@ async def get_agent_group_detail(
         id=grp.id,
         name=grp.name,
         description=grp.description,
+        criticality=grp.criticality,
         members=members_dto,
         created_at=grp.created_at,
         updated_at=grp.updated_at
@@ -116,6 +120,30 @@ async def update_agent_group(
         id=grp.id,
         name=grp.name,
         description=grp.description,
+        criticality=grp.criticality,
+        member_count=len(agents),
+        created_at=grp.created_at,
+        updated_at=grp.updated_at
+    )
+
+
+@router.patch("/groups/{group_id}", response_model=AgentGroupResponse)
+async def update_agent_group_criticality(
+    request: Request,
+    group_id: str,
+    dto: AgentGroupCriticalityUpdate,
+    db: AsyncSession = Depends(get_db)
+):
+    """Cập nhật mức quan trọng (criticality) của nhóm. Chỉ Admin được sửa."""
+    service = AgentGroupService(db)
+    actor = getattr(request.state, "operator", None) or "admin"
+    grp = await service.update_group_criticality(group_id, dto.criticality, actor=actor)
+    agents = await service.list_agents_in_group(group_id)
+    return AgentGroupResponse(
+        id=grp.id,
+        name=grp.name,
+        description=grp.description,
+        criticality=grp.criticality,
         member_count=len(agents),
         created_at=grp.created_at,
         updated_at=grp.updated_at
@@ -174,6 +202,7 @@ async def list_agent_groups_for_agent(
             id=g.id,
             name=g.name,
             description=g.description,
+            criticality=g.criticality,
             member_count=0,
             created_at=g.created_at,
             updated_at=g.updated_at

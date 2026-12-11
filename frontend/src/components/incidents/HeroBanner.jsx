@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
 import InfoTooltip from '../ui/InfoTooltip';
+import { CriticalityBadge, criticalityLabel } from '../common/Criticality';
 import { TOOLTIPS } from '../../constants/tooltips';
 import { isKernelOrSystem } from '../../constants/processExclusions';
 import {
@@ -38,6 +39,15 @@ export default function HeroBanner({
 
   const culprit = incident.culpritProcess || incident.culprit_process || null;
   const behavior = incident.detection_evidence?.behavior;
+  const criticality = incident.detection_evidence?.risk_snapshot?.criticality;
+  const criticalityLevel = incident.criticality_level || criticality?.level || 'normal';
+  const rawScore = incident.raw_score ?? criticality?.raw_score;
+  const adjustedScore = incident.adjusted_score ?? criticality?.adjusted_score;
+  const multiplier = incident.multiplier ?? criticality?.effective_multiplier ?? criticality?.multiplier;
+  const criticalitySource = criticality?.source;
+  const showCriticalityBreakdown =
+    rawScore != null && adjustedScore != null && multiplier != null && Math.abs(multiplier - 1.0) > 0.001;
+  const discountSuppressed = criticality && criticality.multiplier < 1.0 && Math.abs(criticality.effective_multiplier - 1.0) < 0.001;
 
   const generateNarrative = () => incident.story || incident.description || 'Chưa có bằng chứng chi tiết.';
   const isFalsePositive = incident.status === 'false_positive' || incident.label === 'false_positive';
@@ -345,7 +355,28 @@ export default function HeroBanner({
             {incident.createdAt ? formatDateTimeVN(incident.createdAt) : 'Chưa rõ'}
           </div>
         </div>
+
+        <div style={{ background: 'var(--bg-secondary)', padding: '0.6rem 0.8rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+            <FiServer size={12} /> Mức quan trọng của máy
+          </div>
+          <div style={{ marginTop: '0.25rem' }}>
+            <CriticalityBadge level={criticalityLevel} source={criticalitySource} showSource />
+          </div>
+        </div>
       </div>
+
+      {showCriticalityBreakdown && (
+        <div style={{ marginTop: '0.75rem', fontSize: '0.8rem', color: 'var(--text-secondary)', background: 'var(--bg-secondary)', padding: '0.6rem 0.8rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}>
+          Điểm rủi ro: <strong>{adjustedScore}</strong> = Điểm hành vi <strong>{rawScore}</strong> × <strong>{multiplier.toLocaleString('vi-VN')}</strong>
+          {' '}(máy {criticalityLabel(criticalityLevel)}{criticalitySource ? `, ${criticalitySource}` : ''})
+        </div>
+      )}
+      {discountSuppressed && (
+        <div style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: 'var(--warning)', background: 'rgba(245, 158, 11, 0.1)', padding: '0.5rem 0.8rem', borderRadius: 'var(--radius-sm)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+          ⚠️ Máy này có hệ số giảm điểm (mức {criticalityLabel(criticalityLevel)}), nhưng không được áp dụng vì đây có khả năng là một tấn công thật (điểm cao hoặc có dấu hiệu IOC).
+        </div>
+      )}
     </div>
   );
 }

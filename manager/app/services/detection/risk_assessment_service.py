@@ -17,6 +17,7 @@ from app.services.detection.detection_rule_service import DetectionRuleService
 from app.services.detection.network_shell import RULE_ID as NETWORK_SHELL_RULE_ID, connection_key, detect_network_shell
 from app.services.detection.risk_rules import create_default_registry, RiskRuleRegistry
 from app.services.common.agent_protection import is_agent_process
+from app.services.common.asset_criticality import get_effective_criticality
 
 logger = logging.getLogger(__name__)
 
@@ -396,13 +397,34 @@ class RiskAssessmentService:
             for k in factors.keys()
             if k not in ANOMALY_RULES and k not in {"total_score", "_scores"}
         )
-        if raw_score >= CRITICAL_BYPASS_THRESHOLD or (has_security_attack and raw_score >= 50.0):
-            smoothed = round(float(raw_score), 2)
+
+        # 3b. Mức quan trọng của máy (Feature A): R_adj = min(100, Rₜ × hệ_số), áp dụng TRƯỚC EMA.
+        # Hệ số < 1 không được hạ một tấn công thật (có IOC, Rₜ ≥ 85, hoặc đã đủ điều kiện bypass
+        # EMA phía dưới) — hệ số > 1 luôn áp dụng.
+        criticality_level, criticality_multiplier, criticality_source = await get_effective_criticality(
+            self.session, agent_id
+        )
+        has_ioc_signal = any(factors.get(rule) for rule in IOC_RULES)
+        security_bypass_eligible = raw_score >= CRITICAL_BYPASS_THRESHOLD or (has_security_attack and raw_score >= 50.0)
+        unsafe_to_discount = has_ioc_signal or raw_score >= 85.0 or security_bypass_eligible
+        effective_multiplier = (
+            criticality_multiplier if (criticality_multiplier >= 1.0 or not unsafe_to_discount) else 1.0
+        )
+        adjusted_score = round(min(100.0, raw_score * effective_multiplier), 2)
+        factors["criticality"] = {
+            "level": criticality_level, "multiplier": criticality_multiplier,
+            "effective_multiplier": effective_multiplier, "source": criticality_source,
+            "raw_score": round(float(raw_score), 2), "adjusted_score": adjusted_score,
+        }
+
+        if adjusted_score >= CRITICAL_BYPASS_THRESHOLD or (has_security_attack and adjusted_score >= 50.0):
+            smoothed = round(float(adjusted_score), 2)
             logger.info(
-                f"[SECURITY ATTACK BYPASS] Agent {agent_id} raw={raw_score} (security rule matched: {has_security_attack}), skip EMA"
+                f"[SECURITY ATTACK BYPASS] Agent {agent_id} raw={raw_score} adjusted={adjusted_score} "
+                f"(security rule matched: {has_security_attack}), skip EMA"
             )
         else:
-            smoothed = compute_ema(raw_score, prev_smoothed)
+            smoothed = compute_ema(adjusted_score, prev_smoothed)
 
         # 4. Lưu cả raw + smoothed + factors
         record = RiskScoreRecord(
@@ -446,11 +468,13 @@ class RiskAssessmentService:
         # Fetch thresholds
         thresholds = await self.setting_service.get_risk_thresholds()
         incident_creation_th = thresholds.get("incident_creation_threshold", 50.0)
-        security_attack_bypass = bool(raw_score >= CRITICAL_BYPASS_THRESHOLD or (has_security_attack and raw_score >= 50.0))
+        security_attack_bypass = bool(adjusted_score >= CRITICAL_BYPASS_THRESHOLD or (has_security_attack and adjusted_score >= 50.0))
         ema_applied = not security_attack_bypass and prev_smoothed is not None
         risk_snapshot: Dict[str, Any] = {
             "source": "risk_assessment_service",
             "raw_score": round(float(raw_score), 2),
+            "adjusted_score": adjusted_score,
+            "criticality": factors["criticality"],
             "smoothed_score": round(float(smoothed), 2),
             "previous_smoothed": round(float(prev_smoothed), 2) if prev_smoothed is not None else None,
             "ema_applied": ema_applied,

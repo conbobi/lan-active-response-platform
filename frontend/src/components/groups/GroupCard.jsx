@@ -1,7 +1,10 @@
 // src/components/groups/GroupCard.jsx
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import Button from '../ui/Button';
 import Badge from '../ui/Badge';
+import CriticalityEditor from '../common/Criticality';
+import { updateGroupCriticality } from '../../api/groups';
+import { subscribeSession, readUser } from '../../api/operatorSession';
 import {
   FiUsers,
   FiMoreVertical,
@@ -26,9 +29,26 @@ export default function GroupCard({
   onManageMembers,
   onEdit,
   onDelete,
+  onCriticalityChanged,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [savingCriticality, setSavingCriticality] = useState(false);
   const menuRef = useRef();
+  const user = useSyncExternalStore(subscribeSession, readUser);
+  const canEditCriticality = user?.role === 'admin';
+
+  const handleCriticalitySave = async (next) => {
+    setSavingCriticality(true);
+    try {
+      await updateGroupCriticality(group.id, next);
+      if (onCriticalityChanged) await onCriticalityChanged();
+    } catch (err) {
+      console.error('Failed to update group criticality', err);
+      alert('Không thể cập nhật mức quan trọng. Vui lòng thử lại.');
+    } finally {
+      setSavingCriticality(false);
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -214,6 +234,16 @@ export default function GroupCard({
           ) : (
             <Badge status="active" label="Normal" showDot={true} />
           )}
+
+          <span onClick={(e) => e.stopPropagation()}>
+            <CriticalityEditor
+              value={group.criticality || 'normal'}
+              canEdit={canEditCriticality}
+              saving={savingCriticality}
+              onSave={handleCriticalitySave}
+              entityLabel={`nhóm "${group.name}"`}
+            />
+          </span>
         </div>
       </div>
 

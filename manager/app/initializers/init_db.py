@@ -44,6 +44,23 @@ def ensure_activity_schema(connection):
         index.create(connection, checkfirst=True)
 
 
+def ensure_asset_criticality_columns(connection):
+    """Feature A: agent_groups.criticality (mặc định 'normal') và agents.criticality_override (null)."""
+    inspector = inspect(connection)
+    if connection.dialect.name == "postgresql":
+        connection.execute(text(
+            "ALTER TABLE agent_groups ADD COLUMN IF NOT EXISTS criticality VARCHAR(16) NOT NULL DEFAULT 'normal'"
+        ))
+        connection.execute(text("ALTER TABLE agents ADD COLUMN IF NOT EXISTS criticality_override VARCHAR(16)"))
+        return
+    if not any(field["name"] == "criticality" for field in inspector.get_columns("agent_groups")):
+        connection.execute(text(
+            "ALTER TABLE agent_groups ADD COLUMN criticality VARCHAR(16) NOT NULL DEFAULT 'normal'"
+        ))
+    if not any(field["name"] == "criticality_override" for field in inspector.get_columns("agents")):
+        connection.execute(text("ALTER TABLE agents ADD COLUMN criticality_override VARCHAR(16)"))
+
+
 def ensure_ai_run_schema(connection):
     """Reasoning Orchestrator runs (Rule Generator, Risk Analyst questions) on a table created before them."""
     inspector = inspect(connection)

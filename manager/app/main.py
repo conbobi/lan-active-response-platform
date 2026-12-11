@@ -14,7 +14,7 @@ from app.core.network_security import authenticate_operator_request, token_match
 from app.core.database import get_pool_status
 from app.models.soc_auth import SocUser
 from app.services.auth.jwt_service import uses_ephemeral_key
-from app.initializers.init_db import ensure_activity_schema, ensure_ai_run_schema, ensure_network_evidence_columns, ensure_process_instance_column, ensure_vuln_intel_schema, init_db
+from app.initializers.init_db import ensure_activity_schema, ensure_ai_run_schema, ensure_asset_criticality_columns, ensure_network_evidence_columns, ensure_process_instance_column, ensure_vuln_intel_schema, init_db
 from app.routers.v1 import api_router
 from app.websocket.agent_ws import agent_websocket_endpoint
 from app.websocket.dashboard_ws import router as dashboard_ws_router
@@ -61,6 +61,7 @@ async def lifespan(app: FastAPI):
             await conn.run_sync(ensure_activity_schema)
             await conn.run_sync(ensure_ai_run_schema)
             await conn.run_sync(ensure_vuln_intel_schema)
+            await conn.run_sync(ensure_asset_criticality_columns)
         logger.info(f"[STARTUP] ✓ Tables ready: {len(Base.metadata.tables)} tables")
     except Exception as e:
         logger.error(f"[STARTUP] ✗ Failed to create tables: {e}")

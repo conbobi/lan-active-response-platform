@@ -15,6 +15,7 @@ from app.services.response import lab_waf
 from app.services.detection.behavior_evidence import stable_id
 from app.models.web_access_log import WebAccessLog
 from app.services.detection.behavior_evidence import SQLI_TOOL_UA, TOOL_UA, valid_indicators
+from app.services.common.asset_criticality import get_effective_criticality
 
 
 COLLECT = "collect_additional_evidence"
@@ -270,8 +271,9 @@ async def investigate(db, incident):
     history = (await db.execute(select(ResponseAction.action_type, ResponseAction.outcome).where(
         ResponseAction.agent_id == incident.agent_id, ResponseAction.action_type.in_(ASSIST_TYPES),
         ResponseAction.outcome.is_not(None)).order_by(ResponseAction.updated_at.desc()).limit(5))).all()
+    asset_criticality_level, _asset_mult, _asset_source = await get_effective_criticality(db, incident.agent_id)
     return {
-        "asset_criticality": None,
+        "asset_criticality": asset_criticality_level,
         "recent_outcomes": [{"action_type": kind, "outcome": outcome} for kind, outcome in history
                             if outcome in {"effective", "ineffective", "caused_side_effect", "rolled_back_by_analyst"}],
         "classification": cls, "observed_facts": facts, "behavioral_interpretation": rationale,

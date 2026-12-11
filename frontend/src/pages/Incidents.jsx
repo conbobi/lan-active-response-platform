@@ -17,6 +17,7 @@ import EmptyState from '../components/ui/EmptyState';
 import InfoTooltip from '../components/ui/InfoTooltip';
 import { SkeletonTable } from '../components/ui/Skeleton';
 import { TOOLTIPS } from '../constants/tooltips';
+import { CriticalityBadge } from '../components/common/Criticality';
 import {
   FiAlertTriangle,
   FiCheckCircle,
@@ -102,6 +103,8 @@ export default function Incidents() {
   const [agentFilter, setAgentFilter] = useState('all');
   const [timeFilter, setTimeFilter] = useState('all');
   const [customDate, setCustomDate] = useState('');
+  const [criticalityFilter, setCriticalityFilter] = useState('all');
+  const [sortByCriticality, setSortByCriticality] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [isBulkActing, setIsBulkActing] = useState(false);
   const [deleteModal, setDeleteModal] = useState({
@@ -323,6 +326,14 @@ export default function Incidents() {
     { value: 'low', label: 'Low Severity' },
   ];
 
+  const criticalityOptions = [
+    { value: 'all', label: 'Mọi mức quan trọng' },
+    { value: 'critical', label: 'Rất quan trọng' },
+    { value: 'high', label: 'Cao' },
+    { value: 'normal', label: 'Bình thường' },
+    { value: 'low', label: 'Thấp' },
+  ];
+
   const timeOptions = [
     { value: 'all', label: 'Tất cả thời gian' },
     { value: 'today', label: 'Hôm nay' },
@@ -358,6 +369,9 @@ export default function Incidents() {
       // Agent
       const matchAgent = agentFilter === 'all' || inc.agentId === agentFilter;
 
+      // Criticality (Feature A — mức quan trọng của máy)
+      const matchCriticality = criticalityFilter === 'all' || (inc.criticality_level || 'normal') === criticalityFilter;
+
       // Time Range / Date Filter
       let matchTime = true;
       if (timeFilter !== 'all') {
@@ -381,16 +395,26 @@ export default function Incidents() {
         }
       }
 
-      return matchSearch && matchStatus && matchSeverity && matchAgent && matchTime;
+      return matchSearch && matchStatus && matchSeverity && matchAgent && matchTime && matchCriticality;
     });
-  }, [incidents, searchTerm, statusFilter, severityFilter, agentFilter, timeFilter, customDate]);
+  }, [incidents, searchTerm, statusFilter, severityFilter, agentFilter, timeFilter, customDate, criticalityFilter]);
+
+  const CRITICALITY_RANK = { critical: 3, high: 2, normal: 1, low: 0 };
+  const sortedIncidents = useMemo(() => {
+    if (!sortByCriticality) return filteredIncidents;
+    return [...filteredIncidents].sort((a, b) => {
+      const rankA = CRITICALITY_RANK[a.criticality_level || 'normal'] ?? 1;
+      const rankB = CRITICALITY_RANK[b.criticality_level || 'normal'] ?? 1;
+      return rankB - rankA;
+    });
+  }, [filteredIncidents, sortByCriticality]);
 
   // Pagination
-  const totalPages = Math.ceil(filteredIncidents.length / itemsPerPage) || 1;
+  const totalPages = Math.ceil(sortedIncidents.length / itemsPerPage) || 1;
   const paginatedIncidents = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
-    return filteredIncidents.slice(start, start + itemsPerPage);
-  }, [filteredIncidents, currentPage]);
+    return sortedIncidents.slice(start, start + itemsPerPage);
+  }, [sortedIncidents, currentPage]);
 
   // Multi-selection helpers
   const isAllPageSelected = paginatedIncidents.length > 0 && paginatedIncidents.every(i => selectedIds.includes(i.id));
@@ -695,7 +719,7 @@ export default function Incidents() {
           <FilterTabs tabs={statusTabs} activeTab={statusFilter} onChange={(tab) => { setStatusFilter(tab); setCurrentPage(1); }} />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: '0.75rem', alignItems: 'center' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', gap: '0.75rem', alignItems: 'center' }}>
           {/* Search Input */}
           <div style={{ position: 'relative' }}>
             <FiSearch style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-tertiary)' }} />
@@ -733,12 +757,36 @@ export default function Incidents() {
             onChange={(val) => { setAgentFilter(val); setCurrentPage(1); }}
           />
 
+          {/* Criticality Dropdown (Feature A — mức quan trọng của máy) */}
+          <Dropdown
+            options={criticalityOptions}
+            value={criticalityFilter}
+            onChange={(val) => { setCriticalityFilter(val); setCurrentPage(1); }}
+          />
+
           {/* Timeframe Dropdown */}
           <Dropdown
             options={timeOptions}
             value={timeFilter}
             onChange={(val) => { setTimeFilter(val); setCurrentPage(1); }}
           />
+
+          <button
+            type="button"
+            onClick={() => setSortByCriticality((prev) => !prev)}
+            style={{
+              fontSize: '0.8rem',
+              padding: '0.5rem 0.75rem',
+              background: sortByCriticality ? 'rgba(56, 189, 248, 0.15)' : 'var(--bg-secondary)',
+              border: sortByCriticality ? '1px solid rgba(56, 189, 248, 0.4)' : '1px solid var(--border)',
+              borderRadius: 'var(--radius-sm)',
+              color: sortByCriticality ? 'var(--primary)' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Sắp xếp theo mức quan trọng
+          </button>
 
           {/* Specific Date Picker when 'custom' is selected */}
           {timeFilter === 'custom' && (
@@ -877,6 +925,7 @@ export default function Incidents() {
               <th>Incident ID</th>
               <th>Title & Telemetry Summary</th>
               <th>Severity</th>
+              <th>Mức quan trọng</th>
               <th>Status</th>
               <th>Assigned To</th>
               <th>Risk Score</th>
@@ -887,13 +936,13 @@ export default function Incidents() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="9" style={{ padding: '1rem' }}>
+                <td colSpan="10" style={{ padding: '1rem' }}>
                   <SkeletonTable rows={5} />
                 </td>
               </tr>
             ) : paginatedIncidents.length === 0 ? (
               <tr>
-                <td colSpan="9" style={{ textAlign: 'center', padding: '1rem' }}>
+                <td colSpan="10" style={{ textAlign: 'center', padding: '1rem' }}>
                   <EmptyState
                     icon="📭"
                     title="Chưa có sự cố"
@@ -945,6 +994,7 @@ export default function Incidents() {
                     </div>
                   </td>
                   <td>{renderSeverityBadge(inc.severity)}</td>
+                  <td><CriticalityBadge level={inc.criticality_level || 'normal'} /></td>
                   <td>{renderStatusBadge(inc.status)}</td>
                   <td style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                     {inc.assignedTo !== 'Unassigned' ? (

@@ -5,8 +5,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.agent_group import AgentGroup, AgentGroupMember
 from app.models.agent import Agent
+from app.models.config_audit_log import ConfigAuditLog
 from app.repositories.agent_group_repository import AgentGroupRepository
 from app.repositories.agent_repository import AgentRepository
+from app.services.common.asset_criticality import invalidate as invalidate_criticality_cache
 from app.services.response.response_action_service import ResponseActionService
 from app.schemas.agent_group import (
     GroupBatchActionResponse,
@@ -99,6 +101,25 @@ class AgentGroupService:
         logger.info(f"Updated agent group '{group.id}' (name: {group.name}).")
         return group
 
+    async def update_group_criticality(self, group_id: str, criticality: str, actor: str) -> AgentGroup:
+        """Đổi mức quan trọng của nhóm (Feature A). Ảnh hưởng mọi máy thuộc nhóm này nên xóa
+        toàn bộ cache mức quan trọng, không chỉ của nhóm này."""
+        group = await self.group_repo.get(group_id)
+        if not group:
+            raise NotFoundError(f"Agent group with ID '{group_id}' was not found.")
+
+        before = group.criticality
+        group.criticality = criticality
+        self.session.add(ConfigAuditLog(
+            actor=actor, action="agent_group.criticality_update", target=group_id,
+            detail={"old": before, "new": criticality, "group_name": group.name},
+        ))
+        await self.session.commit()
+        await self.session.refresh(group)
+        invalidate_criticality_cache()
+        logger.info(f"Agent group '{group.name}' ({group_id}) criticality: {before} -> {criticality} (by {actor}).")
+        return group
+
     async def delete_group(self, group_id: str) -> None:
         """Xóa một Agent Group."""
         group = await self.group_repo.get(group_id)
@@ -125,6 +146,8 @@ class AgentGroupService:
             added_members.append(member)
 
         await self.session.commit()
+        if added_members:
+            invalidate_criticality_cache()
         logger.info(f"Added {len(added_members)} agents to group '{group.name}' ({group_id}).")
         return added_members
 
@@ -137,6 +160,7 @@ class AgentGroupService:
         removed = await self.group_repo.remove_agent_from_group(group_id, agent_id)
         if removed:
             await self.session.commit()
+            invalidate_criticality_cache()
             logger.info(f"Removed agent '{agent_id}' from group '{group.name}' ({group_id}).")
         return removed
 
