@@ -108,8 +108,9 @@ export default function DetectionRules({ defaultTab, initialTab }) {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [modalOpen, setModalOpen] = useState(false);
-  const [detailModalOpen, setDetailModalOpen] = useState(false);
-  const [viewingRule, setViewingRule] = useState(null);
+  const [selectedModalOpen, setDetailModalOpen] = useState(false);
+  const [selectedRule, setViewingRule] = useState(null);
+  const [linkDismissed, setLinkDismissed] = useState(false);
   const [editRule, setEditRule] = useState(null);
   const [actionNotice, setActionNotice] = useState(null);
 
@@ -187,6 +188,18 @@ export default function DetectionRules({ defaultTab, initialTab }) {
   const openDetailModal = (rule) => {
     setViewingRule(rule);
     setDetailModalOpen(true);
+  };
+
+  // /rules/detection?rule=<rule_id> (vd. từ tab "Rule liên quan" của sự cố) mở thẳng rule đó.
+  const linkedRuleId = new URLSearchParams(location.search).get('rule');
+  const linkedRule = linkedRuleId && !linkDismissed && !selectedModalOpen
+    ? rules.find((r) => r.rule_id === linkedRuleId)
+    : null;
+  const viewingRule = linkedRule || selectedRule;
+  const detailModalOpen = Boolean(linkedRule) || selectedModalOpen;
+  const closeDetailModal = () => {
+    setLinkDismissed(true);
+    setDetailModalOpen(false);
   };
 
   const handleToggle = async (rule_id) => {
@@ -653,7 +666,7 @@ export default function DetectionRules({ defaultTab, initialTab }) {
 
       {/* Modal View Details */}
       {viewingRule && (
-        <Modal isOpen={detailModalOpen} onClose={() => setDetailModalOpen(false)} title={`Detection Rule Details: ${viewingRule.rule_id}`}>
+        <Modal isOpen={detailModalOpen} onClose={closeDetailModal} title={`Detection Rule Details: ${viewingRule.rule_id}`}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
               <div>
@@ -719,7 +732,7 @@ export default function DetectionRules({ defaultTab, initialTab }) {
             )}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
-              <Button variant="outline" onClick={() => setDetailModalOpen(false)}>
+              <Button variant="outline" onClick={closeDetailModal}>
                 Close
               </Button>
             </div>

@@ -78,6 +78,10 @@ export const getIncident = async (incidentId) => {
   }
 };
 
+export const getIncidentRelatedRules = async (incidentId) => {
+  return await api.get(`/incidents/${incidentId}/related-rules`);
+};
+
 export const getIncidentTimeline = async (incidentId) => {
   try {
     const data = await api.get(`/incidents/${incidentId}/timeline`);

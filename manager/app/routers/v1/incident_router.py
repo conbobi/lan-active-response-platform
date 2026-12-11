@@ -20,6 +20,7 @@ from app.schemas.incident import (
     BulkIncidentIdsDTO,
 )
 from app.services.incident.incident_service import IncidentService
+from app.services.incident.incident_rule_mapping_service import IncidentRuleMappingService
 from app.services.incident.incident_timeline_service import IncidentTimelineService
 from app.services.ai.ai_triage_service import AITriageService
 
@@ -96,6 +97,12 @@ async def get_incident_timeline(incident_id: str, db: AsyncSession = Depends(get
     """Retrieve chronological investigation timeline aggregated from process, network, risk rules, and actions."""
     service = IncidentTimelineService(db)
     return await service.build_timeline(incident_id)
+
+
+@router.get("/{incident_id}/related-rules", response_model=Dict[str, Any])
+async def get_incident_related_rules(incident_id: str, db: AsyncSession = Depends(get_db)):
+    """Rule đã kích hoạt sự cố và rule AI harvest có cùng kỹ thuật MITRE với bằng chứng."""
+    return await IncidentRuleMappingService(db).related_rules(incident_id)
 
 
 @router.get("/{incident_id}", response_model=IncidentOut)

@@ -16,6 +16,7 @@ import ResponseAssist from './ResponseAssist';
 import AccessControlPanel from '../access/AccessControlPanel';
 import ContainmentPanel from './ContainmentPanel';
 import AIAnalysisTab from './AIAnalysisTab';
+import RelatedRulesPanel from './RelatedRulesPanel';
 
 const STORYBOARD_TABS = [
   { value: 'story', label: '📖 Diễn biến sự cố' },
@@ -25,6 +26,7 @@ const STORYBOARD_TABS = [
   { value: 'actions', label: '⚡ Hành động & Hoàn tác' },
   { value: 'notes', label: '📝 Ghi chú' },
   { value: 'ai', label: '🤖 Phân tích AI' },
+  { value: 'rules', label: '🧩 Rule liên quan' },
 ];
 
 const LABEL_OPTIONS = [
@@ -299,6 +301,10 @@ export default function IncidentDetailModal({
               httpIncident={httpIncident}
               onOpenAssist={() => selectTab('assist')}
             />
+          )}
+
+          {tab === 'rules' && (
+            <RelatedRulesPanel incident={detailedIncident} onNavigate={onClose} />
           )}
         </div>
 
