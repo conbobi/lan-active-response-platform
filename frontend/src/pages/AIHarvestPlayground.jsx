@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   FiArrowLeft,
@@ -59,9 +59,11 @@ The web server subsequently executes the uploaded file or invokes bash/sh to exe
 
 export default function AIHarvestPlayground() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [mode, setMode] = useState('assistant');
-  const [ctiText, setCtiText] = useState('');
+  // ?mode=cti&prompt=... được điền sẵn khi bấm "Tạo rule cho Txxxx" trong tab Rule liên quan của sự cố.
+  const [mode, setMode] = useState(searchParams.get('mode') === 'cti' ? 'cti' : 'assistant');
+  const [ctiText, setCtiText] = useState(searchParams.get('prompt') || '');
   const [analystId, setAnalystId] = useState('soc_analyst');
   const [generating, setGenerating] = useState(false);
   const [generatedYaml, setGeneratedYaml] = useState('');
