@@ -1,0 +1,176 @@
+LARP SOC
+LIVE
+trial-analyst (analyst)
+Đăng xuất
+Ctrl+K
+2
+SA
+OPERATIONS
+Dashboard
+AI SOC Studio
+AI Rule Harvest
+Incidents
+Investigate
+Threat Intel / CVE
+RESPONSE
+Actions History
+Chặn đang hiệu lực
+Response Policies
+MANAGEMENT
+Endpoints
+Detection Studio
+Settings
+LARP Blue Team SOC v2.0
+Incident Management & SOC Response
+
+Track, triage, investigate, and orchestrate automated response actions across security incidents
+
+Refresh
+Security Incidents
+2
+Raw Telemetry Alerts
+0
+Show 7-Day Trend Chart
+Total Incidents
+2
+Active / Open
+2
+Contained
+0
+Resolved
+0
+False Positive
+0
+Closed
+0
+All (2)
+Open / Active (2)
+Contained (0)
+Resolved (0)
+False Positive (0)
+Closed (0)
+All Severities
+All Agents
+Mọi mức quan trọng
+Tất cả thời gian
+Sắp xếp theo mức quan trọng
+Chọn tất cả (2)
+	INCIDENT ID	TITLE & TELEMETRY SUMMARY	SEVERITY	MỨC QUAN TRỌNG	STATUS	ASSIGNED TO	RISK SCORE	CREATED AT	ACTIONS
+	inc_note	
+SQLi tool indicator / note
+Agent: web-lab
+⚡ 3 rules triggered
+	
+MEDIUM	
+Bình thường
+	
+Open	Unassigned	55 / 100	01:56:23 12/12/2026	
+Assign
+Contain
+Resolve
+
+	inc_base	
+SQLi tool indicator / base
+Agent: web-lab
+⚡ 3 rules triggered
+	
+MEDIUM	
+Bình thường
+	
+Open	Unassigned	55 / 100	01:56:23 12/12/2026	
+Assign
+Contain
+Resolve
+Hồ sơ điều tra sự cố — inc_note
+MỨC ĐỘ TRUNG BÌNH
+Mã sự cố: inc_note
+SQLi tool indicator / note
+Phát hiện dấu hiệu công cụ rà quét SQLi
+Trợ lý ứng phó AI
+🌳 Xem cây tiến trình
+📖 TÓM TẮT DIỄN BIẾN SỰ CỐ
+HTTP client tool indicator
+stale · Chưa đóng sự cố
+Máy được quản lý (Agent)
+web-lab
+Đánh giá rủi ro
+55 / 100
+Trạng thái cô lập máy
+BÌNH THƯỜNG
+Phát hiện lúc (GMT+7)
+12/12/2026 08:56:23
+Mức quan trọng của máy
+Bình thường
+📖 Diễn biến sự cố
+🌳 Cây tiến trình
+🌐 Kết nối mạng
+🛡️ Trợ lý ứng phó AI
+⚡ Hành động & Hoàn tác
+📝 Ghi chú
+🤖 Phân tích AI
+🧩 Rule liên quan
+Mức độ: Trung bình
+Phân tích sự cố bằng AI · Phát hiện dấu hiệu công cụ rà quét SQLi
+Phân tích lại bằng AI
+The HTTP client identified itself as a SQL testing tool.
+Điểm rủi ro
+55/100
+Nguồn tấn công
+192.0.2.44
+Máy bị ảnh hưởng
+web-lab
+Dịch vụ mục tiêu
+flask_web
+Thời gian phát hiện (VN)
+12/12/2026 08:56:23
+Trạng thái & Hoạt động
+Chưa đóng sự cố · stale
+Độ tin cậy AI
+60%
+Mức độ đầy đủ bằng chứng
+Bằng chứng một phần
+Quá trình suy luận và kiểm chứng (AI Decision Trace)
+Sự cố này chưa có lịch sử Decision Trace (có thể được tạo trước khi bật ghi vết theo từng bước). Nhấn Phân tích lại bằng AI để theo dõi quá trình nạp dữ liệu, tính điểm, tương quan và kiểm chứng thời gian thực.
+Hỏi AI Risk Analyst
+Chỉ đọc: không đổi risk score, không thực thi ứng phó.
+Vì sao incident này có risk score 55?
+Bằng chứng nào cho thấy đây là tấn công thật?
+Còn thiếu dữ liệu gì để kết luận?
+Chuyện gì đã xảy ra?
+Chưa có bản phân tích AI
+Sự cố chưa có bản tóm tắt AI. Hệ thống vẫn hiển thị đầy đủ bằng chứng xác định và các hành động ứng phó ở dưới.
+Chạy phân tích AI ngay
+Bằng chứng quan sát
+Phân tách rõ dữ kiện đã xác thực, suy luận hành vi và phần còn thiếu
+Sự kiện đã xác nhận (Confirmed Fact)
+Quan sát HTTP từ nhật ký truy cập
+Xem bản ghi gốc
+POST (HTTP 200) · Nguồn: 192.0.2.44 · Công cụ: sqlmap
+Thời điểm: 12/12/2026 08:56:23
+Suy luận hành vi (Inference)
+The HTTP client identified itself as a SQL testing tool.
+Bằng chứng còn thiếu (Missing Evidence)
+Chưa có điểm thực thi ứng dụng (HTTP/WAF) hoặc phiếu peer trực tiếp để chặn tại lớp ứng dụng.
+Chưa có tiến trình hoặc PID trên host gắn trực tiếp vào lưu lượng này.
+Dòng thời gian sự cố thực tế
+Chỉ hiển thị các mốc có timestamp thực tế từ hệ thống (Asia/Ho_Chi_Minh)
+Tạo hồ sơ sự cố:Hệ thống mở sự cố inc_note (Risk 55/100)
+12/12/2026 08:56:23
+Hành động ứng phó:collect_additional_evidence pending_approval
+12/12/2026 08:57:00
+Đề xuất hành động:Thu thập thêm bằng chứng mạng (collect_additional_evidence)
+12/12/2026 08:56:23
+Ánh xạ MITRE ATT&CK
+Chỉ hiển thị kỹ thuật khi có bằng chứng xác thực tương ứng
+Chưa đủ bằng chứng xác thực để gán kỹ thuật MITRE ATT&CK (không suy đoán khi thiếu dữ kiện).
+Điều cần điều tra thêm
+Các bước kiểm chứng khuyến nghị trước khi kết luận hoặc đóng sự cố
+Chưa có điểm thực thi ứng dụng (HTTP/WAF) hoặc phiếu peer trực tiếp để chặn tại lớp ứng dụng.
+Chưa có tiến trình hoặc PID trên host gắn trực tiếp vào lưu lượng này.
+Mở Trợ lý ứng phó & Cách ly
+TRẠNG THÁI XỬ LÝ:
+Đánh dấu đã cô lập
+Đánh dấu đã khắc phục
+Báo động giả
+Đóng hồ sơ sự cố
+Đóng cửa sổ

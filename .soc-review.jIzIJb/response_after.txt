@@ -1,0 +1,174 @@
+LARP SOC
+LIVE
+trial-analyst (analyst)
+Đăng xuất
+Ctrl+K
+2
+SA
+OPERATIONS
+Dashboard
+AI SOC Studio
+AI Rule Harvest
+Incidents
+Investigate
+Threat Intel / CVE
+RESPONSE
+Actions History
+Chặn đang hiệu lực
+Response Policies
+MANAGEMENT
+Endpoints
+Detection Studio
+Settings
+LARP Blue Team SOC v2.0
+Incident Management & SOC Response
+
+Track, triage, investigate, and orchestrate automated response actions across security incidents
+
+Refresh
+Security Incidents
+2
+Raw Telemetry Alerts
+0
+Show 7-Day Trend Chart
+Total Incidents
+2
+Active / Open
+2
+Contained
+0
+Resolved
+0
+False Positive
+0
+Closed
+0
+All (2)
+Open / Active (2)
+Contained (0)
+Resolved (0)
+False Positive (0)
+Closed (0)
+All Severities
+All Agents
+Mọi mức quan trọng
+Tất cả thời gian
+Sắp xếp theo mức quan trọng
+Chọn tất cả (2)
+	INCIDENT ID	TITLE & TELEMETRY SUMMARY	SEVERITY	MỨC QUAN TRỌNG	STATUS	ASSIGNED TO	RISK SCORE	CREATED AT	ACTIONS
+	inc_note	
+SQLi tool indicator / note
+Agent: web-lab
+⚡ 3 rules triggered
+	
+MEDIUM	
+Bình thường
+	
+Open	Unassigned	55 / 100	01:56:23 12/12/2026	
+Assign
+Contain
+Resolve
+
+	inc_base	
+SQLi tool indicator / base
+Agent: web-lab
+⚡ 3 rules triggered
+	
+MEDIUM	
+Bình thường
+	
+Open	Unassigned	55 / 100	01:56:23 12/12/2026	
+Assign
+Contain
+Resolve
+Hồ sơ điều tra sự cố — inc_note
+MỨC ĐỘ TRUNG BÌNH
+Mã sự cố: inc_note
+SQLi tool indicator / note
+Phát hiện dấu hiệu công cụ rà quét SQLi
+Trợ lý ứng phó AI
+🌳 Xem cây tiến trình
+📖 TÓM TẮT DIỄN BIẾN SỰ CỐ
+HTTP client tool indicator
+stale · Chưa đóng sự cố
+Máy được quản lý (Agent)
+web-lab
+Đánh giá rủi ro
+55 / 100
+Trạng thái cô lập máy
+BÌNH THƯỜNG
+Phát hiện lúc (GMT+7)
+12/12/2026 08:56:23
+Mức quan trọng của máy
+Bình thường
+📖 Diễn biến sự cố
+🌳 Cây tiến trình
+🌐 Kết nối mạng
+🛡️ Trợ lý ứng phó AI
+⚡ Hành động & Hoàn tác
+📝 Ghi chú
+🤖 Phân tích AI
+🧩 Rule liên quan
+Kiểm soát truy cập · web-lab
+Chưa có IP nào được xác định để chặn cho incident này.
+Trợ lý ứng phó AI · Ranh giới kiểm soát thực thi
+Đề xuất ≠ Phê duyệt ≠ Đã thực thi ≠ Đã xác minh hiệu lực
+Tạo đề xuất từ bằng chứng
+Điều tra hoàn tất
+0
+Ngăn chặn hiệu lực
+0
+Cô lập / Kiểm soát
+0
+Chờ phê duyệt
+1
+Thất bại / Một phần
+0
+Hoàn tác / Hết TTL
+0
+Phát hiện dấu hiệu công cụ rà quét SQLi
+
+The HTTP client identified itself as a SQL testing tool.
+
+Bằng chứng còn thiếu: Chưa có điểm thực thi ứng dụng (HTTP/WAF) hoặc phiếu peer trực tiếp để chặn tại lớp ứng dụng.
+Hành động có thể đề xuất từ bằng chứng hiện tại:
++ Đề xuất: Thu thập thêm bằng chứng mạng (Điều tra)
++ Đề xuất: Tạo hướng dẫn khắc phục (Khắc phục)
++ Đề xuất: Tăng cường giám sát HTTP (Điều tra)
+CÁC HÀNH ĐỘNG ỨNG PHÓ & XÁC MINH (1)
+Thu thập thêm bằng chứng mạng
+Điều tra
+Chờ phê duyệt (PENDING_APPROVAL)
+action_type: collect_additional_evidence · id: 43e18571…d960ab
+✓ Đề xuất
+→
+Phê duyệt
+→
+Thực thi
+→
+Xác minh
+VÌ SAO HỆ THỐNG ĐỀ XUẤT?
+The HTTP client identified itself as a SQL testing tool. Collect related records and a fresh Agent network snapshot.
+Nguồn đề xuất: Bộ quy tắc dựa trên bằng chứng (tất định — không qua LLM)
+AI CHỊU TRÁCH NHIỆM?
+Đề xuất: Response Policy Engine
+Phê duyệt: Đang chờ phê duyệt
+Thực thi: LARP Agent
+Xác minh: LARP Manager
+MỤC TIÊU & LỚP THỰC THI
+Agent: web-lab
+Lớp thực thi: Agent Endpoint (Telemetry)
+Có thể hoàn tác: Không
+Đề xuất: 12/12/2026 08:57:00
+Chưa xác minh hiệu lực cuối cùng
+Đề xuất đang chờ quản trị viên hoặc operator có quyền Agent phê duyệt.
+✓ Phê duyệt
+✕ Từ chối
+⚡ Thực thi hành động · Thiếu quyền thực thi.
+📜 Xem nhật ký kiểm toán
+TRẠNG THÁI XỬ LÝ:
+Đánh dấu đã cô lập
+Đánh dấu đã khắc phục
+Báo động giả
+Đóng hồ sơ sự cố
+Đóng cửa sổ

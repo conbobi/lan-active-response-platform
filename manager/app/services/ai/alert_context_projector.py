@@ -140,8 +140,11 @@ class AlertContext:
 
     def prompt_data(self, process_limit: int, flow_limit: int) -> dict:
         def select_items(items, limit):
-            picked = sorted(items, key=lambda item: item["id"] not in self.mandatory)[:limit]
-            return [dict(item) for item in picked]
+            # The limit bounds optional context only: required evidence is never dropped here, because a
+            # partial chain is worse than none. The token budget in prepare_prompt is the size guard.
+            required = [item for item in items if item["id"] in self.mandatory]
+            optional = [item for item in items if item["id"] not in self.mandatory]
+            return [dict(item) for item in (*required, *optional[:max(0, limit - len(required))])]
 
         processes = select_items(self.processes, process_limit)
         flows = select_items(self.flows, flow_limit)
@@ -491,10 +494,21 @@ def _project_chain(result: AlertContext, evidence) -> None:
     if not chain or result.processes or result.flows:
         return
     result.chain = chain
-    procs = [p for p in _records(chain.get("process_tree")) if p.get("pid")]
-    ids = {}
-    for proc in procs:
-        ids[(proc.get("pid"), proc.get("process_start_time"))] = f"P{len(ids) + 1}"
+    ids, merged = {}, {}
+    for proc in (p for p in _records(chain.get("process_tree")) if p.get("pid")):
+        key = (proc.get("pid"), proc.get("process_start_time"))
+        if key not in merged:
+            ids[key] = f"P{len(ids) + 1}"
+            merged[key] = dict(proc)
+            continue
+        # Same pid + start time is one process that exec'd a new image (env -> apache2ctl): one evidence item,
+        # showing the final image and the images it replaced.
+        earlier = merged[key]
+        merged[key] = {
+            **earlier, **{k: v for k, v in proc.items() if v not in (None, "")},
+            "exec_from": [*earlier.get("exec_from", []), earlier.get("name")],
+        }
+    procs = list(merged.values())
     by_pid = {}
     for proc in procs:
         by_pid.setdefault(proc.get("pid"), []).append(proc)
@@ -511,6 +525,8 @@ def _project_chain(result: AlertContext, evidence) -> None:
         }
         if type(proc.get("euid")) is int:
             item["euid"] = proc["euid"]
+        if proc.get("exec_from"):
+            item["exec_from"] = [_value(name) for name in proc["exec_from"]]
         if proc.get("exited_at"):
             item["exited_at"] = _time(proc.get("exited_at"))
         result.processes.append(item)

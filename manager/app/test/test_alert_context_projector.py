@@ -92,7 +92,35 @@ def test_equal_holders_have_no_primary_and_mandatory_overflow_is_explicit():
     assert result.conflict
     assert result.flows[0]["primary_process"] == NA
     assert len(result.flows[0]["holders"]) == 2
-    assert result.prompt_data(1, 1)["omitted"]["required_evidence"] == 1
+    data = result.prompt_data(1, 1)
+    assert data["omitted"]["required_evidence"] == 0
+    sent = {item["id"] for item in (*data["processes"], *data["flows"])}
+    assert result.mandatory <= sent
+
+
+def test_record_limit_only_trims_optional_evidence():
+    result = build_alert_context(verified_incident(holder()))
+    required = [p["id"] for p in result.processes if p["id"] in result.mandatory]
+    assert len(required) == 1
+    result.processes.extend({"id": f"X{i}", "pid": 900 + i} for i in range(4))
+    ids = [item["id"] for item in result.prompt_data(3, 3)["processes"]]
+    assert ids == [*required, "X0", "X1"]
+
+
+def test_chain_exec_records_share_one_id_and_distinct_processes_never_collide():
+    tree = [
+        {"pid": 10, "parent_pid": 1, "process_start_time": 100.0, "name": "apache2", "cmdline": "apache2 -k start"},
+        {"pid": 11, "parent_pid": 10, "process_start_time": 101.0, "name": "env", "cmdline": "env -i PATH=/bin"},
+        {"pid": 11, "parent_pid": 10, "process_start_time": 101.0, "name": "apache2ctl", "cmdline": "apache2ctl graceful"},
+        {"pid": 12, "parent_pid": 11, "process_start_time": 102.0, "name": "id", "cmdline": "id -u"},
+    ]
+    incident = incident_with({"rule_id": "web_compromise_chain", "chain": {"process_tree": tree}})
+    result = build_alert_context(incident)
+    ids = [p["id"] for p in result.processes]
+    assert ids == ["P1", "P2", "P3"]
+    exec_item = next(p for p in result.processes if p["pid"] == 11)
+    assert exec_item["name"] == "apache2ctl" and exec_item["exec_from"] == ["env"]
+    assert next(p for p in result.processes if p["pid"] == 12)["parent"] == "P2"
 
 
 def test_flows_require_matching_agent_identity_and_observation_window():

@@ -544,10 +544,18 @@ def test_response_prompt_keeps_telemetry_and_history_in_data():
     assert data["historical_cases"] == [injection]
 
 
-def test_required_holders_exceeding_budget_are_not_sent(triage_tokenizer):
+def test_required_holders_beyond_record_limit_are_all_sent(triage_tokenizer):
     incident = verified_incident(*(holder(800 + index, 10 + index) for index in range(12)))
     context = build_alert_context(incident)
-    assert context.prompt_data(10, 10)["omitted"]["required_evidence"] == 2
+    assert context.prompt_data(10, 10)["omitted"]["required_evidence"] == 0
+    prepared = ai_triage_service.prepare_prompt(context, triage_tokenizer, complex_case=True)
+    assert context.mandatory <= prepared.visible_ids
+    assert len(incident.detection_evidence["network"]["holders"]) == 12
+
+
+def test_required_evidence_exceeding_token_budget_is_not_sent(triage_tokenizer):
+    tree = [{"pid": 100 + i, "parent_pid": 99 + i, "process_start_time": float(i), "name": "sh",
+             "cmdline": f"sh -c step{i}"} for i in range(80)]
+    context = build_alert_context(incident_with({"rule_id": "web_compromise_chain", "chain": {"process_tree": tree}}))
     with pytest.raises(ai_triage_service.PromptBudgetError):
         ai_triage_service.prepare_prompt(context, triage_tokenizer, complex_case=True)
-    assert len(incident.detection_evidence["network"]["holders"]) == 12

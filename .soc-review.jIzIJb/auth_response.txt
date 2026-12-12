@@ -1,0 +1,157 @@
+LARP SOC
+LIVE
+trial-analyst (analyst)
+Đăng xuất
+Ctrl+K
+3
+SA
+OPERATIONS
+Dashboard
+AI SOC Studio
+AI Rule Harvest
+Incidents
+Investigate
+Threat Intel / CVE
+RESPONSE
+Actions History
+Chặn đang hiệu lực
+Response Policies
+MANAGEMENT
+Endpoints
+Detection Studio
+Settings
+LARP Blue Team SOC v2.0
+Incident Management & SOC Response
+
+Track, triage, investigate, and orchestrate automated response actions across security incidents
+
+Refresh
+Security Incidents
+3
+Raw Telemetry Alerts
+0
+Show 7-Day Trend Chart
+Total Incidents
+3
+Active / Open
+3
+Contained
+0
+Resolved
+0
+False Positive
+0
+Closed
+0
+All (3)
+Open / Active (3)
+Contained (0)
+Resolved (0)
+False Positive (0)
+Closed (0)
+All Severities
+All Agents
+Mọi mức quan trọng
+Tất cả thời gian
+Sắp xếp theo mức quan trọng
+Chọn tất cả (3)
+	INCIDENT ID	TITLE & TELEMETRY SUMMARY	SEVERITY	MỨC QUAN TRỌNG	STATUS	ASSIGNED TO	RISK SCORE	CREATED AT	ACTIONS
+	inc_note	
+SQLi tool indicator / note
+Agent: web-lab
+⚡ 3 rules triggered
+	
+MEDIUM	
+Bình thường
+	
+Open	Unassigned	55 / 100	01:56:23 12/12/2026	
+Assign
+Contain
+Resolve
+
+	inc_base	
+SQLi tool indicator / base
+Agent: web-lab
+⚡ 3 rules triggered
+	
+MEDIUM	
+Bình thường
+	
+Open	Unassigned	55 / 100	01:56:23 12/12/2026	
+Assign
+Contain
+Resolve
+
+	inc_auth	
+Repeated login failures
+Agent: web-lab
+⚡ 3 rules triggered
+	
+MEDIUM	
+Bình thường
+	
+Open	Unassigned	75 / 100	21:58:21 11/12/2026	
+Assign
+Contain
+Resolve
+Hồ sơ điều tra sự cố — inc_auth
+MỨC ĐỘ TRUNG BÌNH
+Mã sự cố: inc_auth
+Repeated login failures
+Dò mật khẩu tự động (Brute Force) · Nguồn 192.0.2.88 · Dịch vụ flask_web
+Trợ lý ứng phó AI
+🌳 Xem cây tiến trình
+📖 TÓM TẮT DIỄN BIẾN SỰ CỐ
+No detailed description provided.
+stale · Chưa đóng sự cố
+Máy được quản lý (Agent)
+web-lab
+Đánh giá rủi ro
+75 / 100
+Trạng thái cô lập máy
+BÌNH THƯỜNG
+Phát hiện lúc (GMT+7)
+12/12/2026 04:58:21
+Mức quan trọng của máy
+Bình thường
+📖 Diễn biến sự cố
+🌳 Cây tiến trình
+🌐 Kết nối mạng
+🛡️ Trợ lý ứng phó AI
+⚡ Hành động & Hoàn tác
+📝 Ghi chú
+🤖 Phân tích AI
+🧩 Rule liên quan
+Kiểm soát truy cập · web-lab
+192.0.2.88
+Đề xuất theo bằng chứng: Nguồn của authentication_brute_force trong incident
+Trợ lý ứng phó AI · Ranh giới kiểm soát thực thi
+Đề xuất ≠ Phê duyệt ≠ Đã thực thi ≠ Đã xác minh hiệu lực
+Tạo đề xuất từ bằng chứng
+Điều tra hoàn tất
+0
+Ngăn chặn hiệu lực
+0
+Cô lập / Kiểm soát
+0
+Chờ phê duyệt
+0
+Thất bại / Một phần
+0
+Hoàn tác / Hết TTL
+0
+Ghi nhận nhiều lần đăng nhập thất bại
+
+Application authentication records contain 5 failed login attempts.
+
+Bằng chứng còn thiếu: Chưa xác minh được liệu có lần đăng nhập thành công bất thường nào hay không. · Chưa có điểm thực thi ứng dụng (HTTP/WAF) hoặc phiếu peer trực tiếp để chặn tại lớp ứng dụng.
+Hành động có thể đề xuất từ bằng chứng hiện tại:
++ Đề xuất: Thu thập thêm bằng chứng mạng (Điều tra)
++ Đề xuất: Tạo hướng dẫn khắc phục (Khắc phục)
++ Đề xuất: Tăng cường giám sát HTTP (Điều tra)
+TRẠNG THÁI XỬ LÝ:
+Đánh dấu đã cô lập
+Đánh dấu đã khắc phục
+Báo động giả
+Đóng hồ sơ sự cố
+Đóng cửa sổ

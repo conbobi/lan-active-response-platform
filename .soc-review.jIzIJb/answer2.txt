@@ -1,0 +1,47 @@
+ Kết luận AI (sec-q5:latest) đã qua kiểm chứng
+Risk score (Detection Engine): 55/100 · medium
+· 2 lần sinh
+Sự cố có bằng chứng HTTP 200 nhưng không có tiến trình hoặc kết nối mạng được ghi nhận trong cửa sổ sự cố. Theo dữ liệu có sẵn, không thể kết luận đã lấy dữ liệu. Cần kiểm tra thêm bằng cách xem xét nhật ký hệ thống hoặc phân tích lưu lượng mạng để xác định nguồn gốc của HTTP 200.
+Dữ kiện quan sát
+F1
+OBSERVED · Quan sát trực tiếp
+Detection Engine ghi nhận risk score 55.0/100, mức medium.
+inc_note
+F3
+OBSERVED · Quan sát trực tiếp
+Bằng chứng trong cửa sổ sự cố: 1 HTTP, 0 xác thực, 0 tiến trình, 0 kết nối mạng.
+F1
+http_group_note
+wlog_note
+F4
+UNKNOWN · Chưa xác minh
+Không tìm thấy tiến trình hoặc kết nối mạng tương ứng trong khoảng thời gian sự cố; không tự suy đoán PID hay shell.
+F1
+http_group_note
+wlog_note
+Giải thích khác cần cân nhắc
+INFERRED · Suy luận
+Có thể chỉ là quét hoặc thử payload không thành công. (Có request HTTP nhưng không có tiến trình con nào được ghi nhận trong cửa sổ sự cố.)
+UNKNOWN · Chưa xác minh
+Hoạt động kiểm thử bảo mật được phép. (Telemetry không phân biệt kiểm thử được phép với tấn công thật; cần xác nhận với người vận hành.)
+Dữ liệu còn thiếu
+• Phân rã điểm theo rule (risk snapshot)
+• Telemetry tiến trình trong cửa sổ sự cố
+• Kết nối mạng gắn với tiến trình
+Kết quả kiểm chứng
+Đúng schema JSON — Có đủ các trường bắt buộc.
+Chỉ trích dẫn dữ kiện có thật — Trích dẫn 3 dữ kiện hợp lệ.
+Điểm khớp Detection Engine — Mọi con số điểm trong kết luận đều lấy từ Detection Engine.
+Mã bằng chứng tồn tại trong sự cố — 4 mã bằng chứng đều thuộc sự cố.
+Không khẳng định thực thi khi thiếu bằng chứng — Không đồng nhất HTTP failure hoặc scan thành thực thi RCE nếu thiếu tiến trình chứng minh.
+Không gán quyền root nếu thiếu UID=0 — Chưa có bằng chứng UID=0; không khẳng định đặc quyền root.
+Không tuyên bố đã thực hiện ứng phó — Không tuyên bố hành động ứng phó chưa diễn ra.
+Loại tấn công có bằng chứng — Mọi loại tấn công được nêu đều có bằng chứng (hoặc được nêu để bác bỏ).
+Khuyến nghị (cần phân tích viên phê duyệt, hệ thống không tự thực thi)
+• Kiểm tra nhật ký hệ thống để xác định nguồn gốc của HTTP 200.
+• Xác minh hoạt động kiểm thử bảo mật nếu có bằng chứng phù hợp.
+Giới hạn
+• Risk score do Detection Engine tính; AI chỉ giải thích, không thay đổi điểm.
+• Khuyến nghị chỉ là đề xuất: mọi hành động ứng phó cần phân tích viên phê duyệt.
+• Không có dữ liệu tiến trình hoặc kết nối mạng để đánh giá hành vi lấy dữ liệu.
+• Không thể phân biệt kiểm thử bảo mật với tấn công thật dựa trên telemetry hiện có.
