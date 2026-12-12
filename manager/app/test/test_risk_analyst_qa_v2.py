@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 
 from app.models.command import Command
 from app.models.containment import ContainmentAction
-from app.models.incident import Incident
+from app.models.incident import Incident, IncidentSeverity, IncidentStatus
 from app.models.response_action import ResponseAction
 from app.services.ai.ollama_json import GenerationError
 from app.services.ai.question_intent import classify_question_intent
@@ -275,3 +275,22 @@ async def test_cancel_endpoint_is_limited_to_the_asker(trace_env, monkeypatch):
     assert client.post(f"/api/v1/ai/runs/{run_id}/cancel", headers=ADMIN).status_code == 403
     assert client.post("/api/v1/ai/runs/run_missing/cancel", headers=ANALYST).status_code == 404
 
+
+# ── P3: one place for response proposals ──────────────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_suggestion_policy_sends_http_incidents_to_response_assist(trace_env):
+    client, factory = trace_env
+    await _seed_http_incident(factory, INC, risk_snapshot=SNAPSHOT)
+    async with factory.begin() as db:
+        db.add(Incident(id="inc_proc", agent_id=AGENT, title="Suspicious process", description="",
+                        severity=IncidentSeverity.HIGH, status=IncidentStatus.OPEN, risk_score=80.0,
+                        detection_evidence={"rule_id": "suspicious_process", "factors": []}))
+    http = client.get(f"/api/v1/incidents/{INC}/ai-analysis/suggestion-policy", headers=ANALYST)
+    assert http.status_code == 200, http.text
+    assert http.json()["allowed"] is False and http.json()["use"] == "response_assist"
+    # The suggest call itself is refused for the same reason (the panel is never offered for it).
+    refused = client.post(f"/api/v1/incidents/{INC}/ai-analysis/suggest-response", headers=ANALYST)
+    assert refused.status_code == 409
+    other = client.get("/api/v1/incidents/inc_proc/ai-analysis/suggestion-policy", headers=ANALYST)
+    assert other.status_code == 200 and other.json()["allowed"] is True
+    assert client.get("/api/v1/incidents/missing/ai-analysis/suggestion-policy", headers=ANALYST).status_code == 404

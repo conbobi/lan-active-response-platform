@@ -308,6 +308,17 @@ async def rate_ai_analysis(
     }
 
 
+@router.get("/{incident_id}/ai-analysis/suggestion-policy")
+async def get_suggestion_policy(incident_id: str, db: AsyncSession = Depends(get_db)):
+    """Whether the AI suggestion panel applies to this incident, or AI Response Assist is the place to act."""
+    from app.models.incident import Incident
+    from app.services.ai.ai_response_service import suggestion_policy
+    incident = await db.get(Incident, incident_id)
+    if not incident:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    return {"incident_id": incident_id, **suggestion_policy(incident)}
+
+
 @router.post("/{incident_id}/ai-analysis/suggest-response")
 @router.post("/{incident_id}/ai-analysis/suggest-response/", include_in_schema=False)
 async def suggest_ai_response(
@@ -318,15 +329,16 @@ async def suggest_ai_response(
     """Trigger AI response suggestion generation asynchronously (<2s)."""
     from app.models.incident import Incident
     from app.core.exceptions import InsufficientEvidenceError, PolicyDeniedError
-    from app.services.response.http_investigation import http_behavior
+    from app.services.ai.ai_response_service import suggestion_policy
     incident = await db.get(Incident, incident_id)
     if not incident:
         raise HTTPException(status_code=404, detail="Incident not found")
     # Refuse up front what the background job would silently drop, so the dashboard never polls
     # for a suggestion that cannot arrive (RESPONSE_ROOT_CAUSE.md).
-    if http_behavior(incident):
-        raise PolicyDeniedError("HTTP incidents use evidence-scoped proposals in AI Response Assist.",
-                                extra={"use": "response_assist"})
+    policy = suggestion_policy(incident)
+    if not policy["allowed"]:
+        raise PolicyDeniedError("This incident uses evidence-scoped proposals in AI Response Assist.",
+                                extra={"use": policy["use"], "reason_code": policy["reason_code"]})
     has_triage = await db.scalar(select(AIAnalysis.id).where(
         AIAnalysis.incident_id == incident_id, AIAnalysis.analysis_type == "triage").limit(1))
     if not has_triage:

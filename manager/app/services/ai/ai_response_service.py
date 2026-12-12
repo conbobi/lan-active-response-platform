@@ -40,6 +40,23 @@ ALLOWED_ACTIONS: Set[str] = {
 }
 
 
+def suggestion_policy(incident) -> dict:
+    """Whether the legacy AI suggestion panel may propose a host action for this incident (read only).
+
+    HTTP incidents and web compromise chains are answered by evidence-scoped proposals in AI Response Assist,
+    so the panel is refused for them (``PolicyDeniedError`` on suggest/apply). The dashboard asks this instead
+    of guessing from the incident shape.
+    """
+    evidence = incident.detection_evidence if isinstance(incident.detection_evidence, dict) else {}
+    if http_behavior(incident):
+        return {"allowed": False, "reason_code": "HTTP_INCIDENT", "use": "response_assist",
+                "detail": "Sự cố HTTP dùng đề xuất gắn bằng chứng trong Trợ lý ứng phó AI."}
+    if evidence.get("rule_id") == "web_compromise_chain" or evidence.get("chain"):
+        return {"allowed": False, "reason_code": "WEB_COMPROMISE_CHAIN", "use": "response_assist",
+                "detail": "Chuỗi xâm nhập web được xử lý trong Trợ lý ứng phó AI."}
+    return {"allowed": True, "reason_code": None, "use": "ai_suggestion_panel", "detail": None}
+
+
 class AIResponseService:
     """
     Response AI Assist Service (Layer 2 AI).
@@ -223,9 +240,9 @@ class AIResponseService:
         if not incident or not incident.agent_id:
             raise NotFoundError(f"Incident '{incident_id}' or associated agent ID was not found")
 
-        if http_behavior(incident):
+        if not suggestion_policy(incident)["allowed"]:
             from app.core.exceptions import PolicyDeniedError
-            raise PolicyDeniedError("Review this HTTP incident in AI Response Assist", extra={"use": "response_assist"})
+            raise PolicyDeniedError("Review this incident in AI Response Assist", extra={"use": "response_assist"})
 
         # === VALIDATION BLOCK (thêm trước khi dispatch) ===
         suggested = suggestion.suggested_action
