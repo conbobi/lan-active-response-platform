@@ -13,8 +13,17 @@ export const changeThreatMemory = (id, operation, reason) => api.post(`/ai/threa
 export const listAnalysisRuns = (incidentId, limit = 15) =>
   api.get(`/ai/incidents/${encodeURIComponent(incidentId)}/analysis/runs`, { params: { limit } });
 
-export const askRiskAnalyst = (incidentId, question) =>
-  api.post(`/ai/incidents/${encodeURIComponent(incidentId)}/questions`, { question });
+// previousRunId: follow-up of an earlier question; the backend reads that answer from its own store.
+export const askRiskAnalyst = (incidentId, question, previousRunId = null) =>
+  api.post(`/ai/incidents/${encodeURIComponent(incidentId)}/questions`,
+    previousRunId ? { question, previous_run_id: previousRunId } : { question });
+
+// Earlier questions on the incident that look like this one (hints only; the backend never answers from them).
+export const similarQuestions = (incidentId, q) =>
+  api.get(`/ai/incidents/${encodeURIComponent(incidentId)}/questions/similar`, { params: { q } });
+
+export const cancelQuestionRun = (runId) =>
+  api.post(`/ai/runs/${encodeURIComponent(runId)}/cancel`);
 
 export const listQuestionRuns = (incidentId, limit = 10) =>
   api.get(`/ai/incidents/${encodeURIComponent(incidentId)}/analysis/runs`, { params: { limit, task_type: 'risk_question' } });
@@ -134,3 +143,7 @@ export async function streamRunTrace(
     onError?.(err);
   }
 }
+
+// Three-tier Q&A statistics (Admin only; the API answers 403 to other roles).
+export const qaStats = (days = 7) => api.get('/ai/qa/stats', { params: { days } });
+export const qaStatsCsv = (days = 7) => api.get('/ai/qa/stats.csv', { params: { days }, responseType: 'blob' });

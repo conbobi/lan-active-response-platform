@@ -8,14 +8,28 @@ import httpx
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434")
 DEFAULT_MODEL = os.getenv("AI_MODEL") or "sec-q5:latest"
+# One context size for every call to the local model (Triage, Q&A, rule and vulnerability assistants), so Ollama
+# does not reload the model with a different context between them. AI_TRIAGE_NUM_CTX is the older name.
+MODEL_NUM_CTX = int(os.getenv("AI_NUM_CTX") or os.getenv("AI_TRIAGE_NUM_CTX") or "4096")
+# How long Ollama keeps the model in RAM after a call (AI_KEEP_ALIVE, default 30m). On a CPU host a reload costs
+# ~10 s, so every caller sends the same value instead of Ollama's 5-minute default.
+MODEL_KEEP_ALIVE = os.getenv("AI_KEEP_ALIVE") or "30m"
+# Output-token ceiling for callers that do not set their own (AI_NUM_PREDICT, default 1024). On CPU every token
+# costs ~0.4 s, so each task passes the smallest budget that fits its JSON schema.
+DEFAULT_NUM_PREDICT = int(os.getenv("AI_NUM_PREDICT") or "1024")
+
+
+def ollama_options(**overrides) -> dict:
+    """Generation options every call sends: context size and output budget from configuration, plus overrides."""
+    return {"num_ctx": MODEL_NUM_CTX, "num_predict": DEFAULT_NUM_PREDICT, **overrides}
 
 
 @dataclass(frozen=True)
 class TriageInferenceSettings:
-    num_ctx: int = int(os.getenv("AI_TRIAGE_NUM_CTX", "4096"))
+    num_ctx: int = MODEL_NUM_CTX
     num_predict: int = int(os.getenv("AI_TRIAGE_NUM_PREDICT", "640"))
     temperature: float = float(os.getenv("AI_TRIAGE_TEMPERATURE", "0.1"))
-    keep_alive: str = os.getenv("AI_TRIAGE_KEEP_ALIVE", "5m")
+    keep_alive: str = os.getenv("AI_TRIAGE_KEEP_ALIVE") or MODEL_KEEP_ALIVE
     stream: bool = os.getenv("AI_TRIAGE_STREAM", "false").lower() == "true"
     think: bool | None = {"true": True, "false": False}.get(
         os.getenv("AI_TRIAGE_THINK", "").lower()
@@ -43,7 +57,7 @@ class AIClient:
     async def generate(
         self, prompt: str, system: str | None = None, *,
         options: dict | None = None, format_schema: str | dict = "json",
-        keep_alive: str | int = "5m", stream: bool = False,
+        keep_alive: str | int | None = None, stream: bool = False,
         think: bool | None = None, timeout: httpx.Timeout | None = None,
         strict: bool = False,
     ) -> dict:
@@ -58,14 +72,8 @@ class AIClient:
             "messages": messages,
             "stream": stream,
             "format": format_schema,
-            "keep_alive": keep_alive,
-            "options": {
-                "temperature": 0.2,
-                "num_predict": 2048,
-                "top_p": 0.9,
-                "num_ctx": 8192,
-                **(options or {}),
-            },
+            "keep_alive": keep_alive if keep_alive is not None else MODEL_KEEP_ALIVE,
+            "options": {"temperature": 0.2, "top_p": 0.9, **ollama_options(**(options or {}))},
         }
         if think is not None:
             payload["think"] = think

@@ -276,7 +276,7 @@ export default function AISuggestionPanel({ incidentId, onRefresh }) {
           </div>
           <div>
             <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Đề xuất phản ứng AI (AI Response Assist)
+              Gợi ý nhanh từ phân tích AI (cần xác nhận ở Trợ lý ứng phó)
             </h4>
             <span style={{ fontSize: '0.74rem', color: 'var(--text-tertiary)' }}>
               Khuyến nghị ứng phó tự động dựa trên Triage & Blast Radius • Zero Automated Dispatch

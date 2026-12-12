@@ -87,6 +87,9 @@ async def lifespan(app: FastAPI):
     # ── STEP 3: Background tasks ─────────────────────────────
     logger.info("[STARTUP] Starting background tasks...")
     scheduler = await start_background_tasks()
+    # Load the AI model into RAM now (one-token request, background, failures only logged).
+    from app.services.ai.ollama_json import start_warmup
+    app.state.ai_warmup = start_warmup()
     if uses_ephemeral_key():
         logger.warning(
             "[STARTUP] JWT_SECRET_KEY is not configured; using an ephemeral per-process signing key. "

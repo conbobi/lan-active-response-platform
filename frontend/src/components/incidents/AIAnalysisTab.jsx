@@ -12,7 +12,7 @@ import {
 import api from '../../api/api';
 import { getAIAnalysis, getIncidentTimeline, rateAIAnalysis } from '../../api/incidents';
 import Button from '../ui/Button';
-import AISuggestionPanel from './AISuggestionPanel';
+import SuggestionPolicyGate, { OpenAssistCard } from './SuggestionPolicyGate';
 import AnalysisSourcePanel from './AnalysisSourcePanel';
 import DecisionTracePanel from './DecisionTracePanel';
 import RiskAnalystQA from './RiskAnalystQA';
@@ -732,6 +732,7 @@ export default function AIAnalysisTab({ incidentId, incident = null, httpInciden
 
       <RiskAnalystQA
         incident={incident || { id: incidentId }}
+        onOpenAssist={onOpenAssist}
         onSelectEvidenceRef={(eid) => {
           navigator.clipboard?.writeText?.(eid).catch(() => {});
           toast(`Mã bằng chứng: ${eid}`, { icon: '🔍' });
@@ -1008,7 +1009,12 @@ export default function AIAnalysisTab({ incidentId, incident = null, httpInciden
         </div>
       </SectionCard>
 
-      {!httpIncident && !isChain && <AISuggestionPanel incidentId={incidentId} onRefresh={() => fetchAnalysis(true)} />}
+      <SuggestionPolicyGate incidentId={incidentId} onRefresh={() => fetchAnalysis(true)} onOpenAssist={onOpenAssist} />
+
+      {onOpenAssist && (
+        <OpenAssistCard testId="ai-tab-open-assist" onOpenAssist={onOpenAssist}
+                        text="Muốn chặn IP, cách ly máy hay diệt tiến trình? Tạo đề xuất và phê duyệt ở Trợ lý ứng phó AI." />
+      )}
 
       {/* Analyst Feedback */}
       {analysis && (

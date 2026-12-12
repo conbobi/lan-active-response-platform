@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import useSettings from '../hooks/useSettings';
 import Button from '../components/ui/Button';
 import CollapsibleSection from '../components/ui/CollapsibleSection';
 import Whitelist from './Whitelist';
 import NetworkAllowlist from './NetworkAllowlist';
+import QaStatistics from './QaStatistics';
+import { readUser, subscribeSession } from '../api/operatorSession';
 import Notifications from './Notifications';
 import Reports from './Reports';
 import DockerMonitorTable from '../components/ui/DockerMonitorTable';
@@ -22,6 +24,7 @@ import {
   FiEye,
   FiAlertTriangle,
   FiZap,
+  FiMessageSquare,
 } from 'react-icons/fi';
 
 const SETTINGS_TABS = [
@@ -31,12 +34,15 @@ const SETTINGS_TABS = [
   { id: 'notifications', label: 'Alert Channels & Webhooks', icon: FiBell },
   { id: 'reports', label: 'Executive Reports', icon: FiFileText },
   { id: 'system', label: 'System & Docker Health', icon: FiActivity },
+  { id: 'qa_stats', label: 'Thống kê hỏi–đáp', icon: FiMessageSquare, adminOnly: true },
 ];
 
 export default function Settings({ initialTab }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryTab = searchParams.get('tab') || initialTab || 'thresholds';
   const [activeTab, setActiveTab] = useState(queryTab);
+  const user = useSyncExternalStore(subscribeSession, readUser);
+  const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
     if (queryTab && queryTab !== activeTab) {
@@ -272,7 +278,7 @@ export default function Settings({ initialTab }) {
           overflowX: 'auto',
         }}
       >
-        {SETTINGS_TABS.map((tab) => {
+        {SETTINGS_TABS.filter((tab) => !tab.adminOnly || isAdmin).map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
@@ -789,6 +795,8 @@ export default function Settings({ initialTab }) {
       {activeTab === 'whitelist' && <Whitelist embedded={true} />}
 
       {activeTab === 'network_allowlist' && <NetworkAllowlist embedded={true} />}
+
+      {activeTab === 'qa_stats' && isAdmin && <QaStatistics />}
 
       {activeTab === 'notifications' && <Notifications embedded={true} />}
 

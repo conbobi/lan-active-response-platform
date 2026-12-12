@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { FiCheckCircle, FiCpu, FiDatabase, FiMessageSquare, FiSend, FiXCircle } from 'react-icons/fi';
-import { askRiskAnalyst, listQuestionRuns } from '../../api/threatMemory';
+import { FiCheckCircle, FiCpu, FiDatabase, FiMessageSquare, FiSend, FiShield, FiXCircle } from 'react-icons/fi';
+import { askRiskAnalyst, cancelQuestionRun, listQuestionRuns, similarQuestions } from '../../api/threatMemory';
 import useRunTrace from '../../hooks/useRunTrace';
 import ReasoningTracePanel from '../ai/ReasoningTracePanel';
 import CertaintyBadge from '../ai/CertaintyBadge';
@@ -39,9 +39,53 @@ function EvidenceChips({ ids, onSelect }) {
   );
 }
 
-export function StructuredAnswer({ result, onSelectEvidenceRef }) {
+// Why a data-only answer is shown instead of the model's (result.fallback_reason).
+function fallbackNote(result) {
+  const reason = result?.fallback_reason;
+  if (!reason || result?.conclusion_source === 'AI_INFERENCE') return null;
+  const tail = 'Đây là câu trả lời tổng hợp từ dữ liệu, không phải AI.';
+  const seconds = result.timeout_seconds ? ` sau ${Math.round(result.timeout_seconds)} giây` : '';
+  return {
+    llm_timeout: `AI không trả lời kịp${seconds}. ${tail}`,
+    llm_error: `AI gặp lỗi khi trả lời. ${tail}`,
+    llm_busy: `AI đang bận trả lời một câu hỏi khác. ${tail}`,
+    verification_failed: `Câu trả lời của AI không qua kiểm chứng nên bị loại. ${tail}`,
+    cancelled: `Bạn đã hủy phân tích AI. ${tail}`,
+    fast_path: `Câu hỏi này được trả lời ngay từ dữ liệu hiện tại của sự cố (tầng 1), không cần gọi AI. ${tail}`,
+    pending: `AI đang phân tích; trong lúc chờ, đây là câu trả lời tổng hợp từ dữ liệu, không phải AI.`,
+  }[reason] || tail;
+}
+
+// Tier-1 data sentences followed by the model's verified answer to the rest of the question (MIXED): each part
+// keeps its own label so a data sentence is never read as the model's.
+function MixedConclusion({ sentences }) {
+  return (
+    <div data-testid="answer-conclusion" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+      {sentences.map((s, i) => {
+        const fromAi = s.source === 'AI_INFERENCE';
+        return (
+          <div key={`${i}-${s.intent}`} style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.55 }}>
+            <span style={{ fontSize: '0.66rem', fontWeight: 700, marginRight: '0.4rem', color: fromAi ? '#a78bfa' : '#94a3b8' }}>
+              {fromAi ? 'Kết luận AI' : 'Tổng hợp từ dữ liệu — không phải AI'}
+            </span>
+            {s.text}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function formatCachedAt(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso
+    : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+}
+
+export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) {
   if (!result) return null;
-  const ai = result.conclusion_source === 'AI_INFERENCE';
+  const mixed = result.conclusion_source === 'MIXED';
+  const ai = result.conclusion_source === 'AI_INFERENCE' || mixed;
   const text = { fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 };
   return (
     <div data-testid="structured-answer" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
@@ -50,8 +94,12 @@ export function StructuredAnswer({ result, onSelectEvidenceRef }) {
           fontSize: '0.7rem', fontWeight: 700, padding: '0.1rem 0.5rem', borderRadius: '999px',
           color: ai ? '#a78bfa' : '#94a3b8', border: `1px solid ${ai ? '#a78bfa66' : '#94a3b866'}`,
         }}>
-          {ai ? <><FiCpu size={11} /> Kết luận AI ({result.model_name}) đã qua kiểm chứng</>
-            : <><FiDatabase size={11} /> Tổng hợp từ dữ liệu — không phải AI</>}
+          {mixed ? <><FiCpu size={11} /> Dữ liệu + kết luận AI ({result.model_name}) đã qua kiểm chứng</>
+            : ai ? <><FiCpu size={11} /> Kết luận AI ({result.model_name}) đã qua kiểm chứng</>
+              : <><FiDatabase size={11} /> Tổng hợp từ dữ liệu — không phải AI</>}
+          {result.cached_at && ai && (
+            <span data-testid="answer-cached"> · đã lưu lúc {formatCachedAt(result.cached_at)}, dữ liệu chưa thay đổi</span>
+          )}
         </span>
         <span data-testid="answer-risk-score" style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
           Risk score (Detection Engine): <strong style={{ color: 'var(--text-primary)' }}>{result.risk_score?.value}/100</strong>
@@ -60,9 +108,26 @@ export function StructuredAnswer({ result, onSelectEvidenceRef }) {
         {result.attempts > 1 && <span style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)' }}>· {result.attempts} lần sinh</span>}
       </div>
 
-      <div data-testid="answer-conclusion" style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.55 }}>
-        {result.conclusion}
-      </div>
+      {fallbackNote(result) && (
+        <div data-testid="answer-fallback-note" style={{ fontSize: '0.72rem', color: '#fbbf24' }}>
+          {fallbackNote(result)}
+        </div>
+      )}
+      {mixed && result.conclusion_sentences?.length ? <MixedConclusion sentences={result.conclusion_sentences} /> : (
+        <div data-testid="answer-conclusion" style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.55 }}>
+          {result.conclusion}
+        </div>
+      )}
+      {result.intents?.includes('action_request') && onOpenAssist && (
+        <div>
+          <button data-testid="answer-open-assist" type="button" onClick={onOpenAssist}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem',
+                           padding: '0.3rem 0.7rem', borderRadius: '6px', cursor: 'pointer',
+                           border: '1px solid rgba(16,185,129,0.45)', background: 'rgba(16,185,129,0.12)', color: '#6ee7b7' }}>
+            <FiShield size={13} /> Mở Trợ lý ứng phó AI
+          </button>
+        </div>
+      )}
 
       <Section title="Dữ kiện quan sát" testId="answer-facts">
         {result.observed_facts.map((f) => (
@@ -128,18 +193,34 @@ export function StructuredAnswer({ result, onSelectEvidenceRef }) {
   );
 }
 
-export default function RiskAnalystQA({ incident, onSelectEvidenceRef }) {
+export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAssist }) {
   const incidentId = incident?.id;
   const trace = useRunTrace(incidentId ? `risk-question-run:${incidentId}` : null);
   const [question, setQuestion] = useState('');
   const [runs, setRuns] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // Earlier turns of the current conversation (oldest first); the latest turn is the run ``trace`` follows.
+  const [thread, setThread] = useState({ incidentId, turns: [] });
+  const turns = thread.incidentId === incidentId ? thread.turns : [];
   const suggestions = [
     `Vì sao incident này có risk score ${incident?.risk_score ?? ''}?`.replace(' ?', '?'),
     'Bằng chứng nào cho thấy đây là tấn công thật?',
     'Còn thiếu dữ liệu gì để kết luận?',
   ];
+
+  // Similar earlier questions on this incident: shown as hints the analyst may click, never used as the answer.
+  const [similar, setSimilar] = useState([]);
+  useEffect(() => {
+    const q = question.trim();
+    const tooShort = !incidentId || q.length < 6;
+    const timer = setTimeout(() => {
+      if (tooShort) { setSimilar([]); return; }
+      similarQuestions(incidentId, q).then((res) => setSimilar(Array.isArray(res?.similar) ? res.similar : []))
+        .catch(() => setSimilar([]));
+    }, tooShort ? 0 : 400);
+    return () => clearTimeout(timer);
+  }, [incidentId, question]);
 
   const refreshRuns = () => incidentId && listQuestionRuns(incidentId)
     .then((res) => setRuns(Array.isArray(res?.runs) ? res.runs : []))
@@ -148,13 +229,19 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef }) {
   useEffect(() => { refreshRuns(); }, [incidentId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (trace.status && trace.status !== 'RUNNING') refreshRuns(); }, [trace.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ask = async (text) => {
+  const canFollowUp = Boolean(trace.runId && trace.run?.result);
+  const ask = async (text, { followUp = false } = {}) => {
     const q = (text ?? question).trim();
     if (q.length < 3 || busy) return;
     setBusy(true);
     setError(null);
+    const previous = followUp && canFollowUp ? trace.runId : null;
     try {
-      const res = await askRiskAnalyst(incidentId, q);
+      const res = await askRiskAnalyst(incidentId, q, previous);
+      setThread({
+        incidentId,
+        turns: previous ? [...turns, { runId: previous, question: trace.run.question, result: trace.run.result }] : [],
+      });
       trace.attach(res.run_id);
       setQuestion('');
     } catch (err) {
@@ -165,6 +252,45 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef }) {
   };
 
   const running = trace.status === 'RUNNING' || trace.status === 'CREATED';
+  const startedAt = trace.run?.started_at || trace.run?.created_at;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  const waited = running && startedAt ? Math.max(0, Math.round((now - Date.parse(startedAt)) / 1000)) : 0;
+  // The backend answers from data first (provisional) and replaces it with the model's answer when it arrives.
+  const provisional = running
+    ? [...(trace.events || [])].reverse().find((e) => e.safe_result?.provisional)?.safe_result?.result
+    : null;
+  // Real progress from the backend: queue position, reading the prompt, tokens written (streamed from Ollama).
+  // The clock runs against the same per-call limit the backend uses (AI_ANALYST_TIMEOUT_SECONDS); never cut earlier.
+  const progressEvents = running ? (trace.events || []).filter((e) => e.safe_result?.progress) : [];
+  const lastProgress = progressEvents.at(-1)?.safe_result;
+  const readingSince = [...progressEvents].reverse().find((e) => e.safe_result?.phase === 'reading');
+  const limit = lastProgress?.timeout_seconds || provisional?.timeout_seconds;
+  const callStarted = readingSince ? Date.parse(readingSince.started_at || readingSince.created_at) : NaN;
+  const callWaited = Number.isFinite(callStarted) ? Math.max(0, Math.round((now - callStarted) / 1000)) : waited;
+  const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+  const ofLimit = limit ? ` / ${clock(limit)}` : '';
+  const progressText = !lastProgress ? `AI đang phân tích… ${clock(waited)}`
+    : lastProgress.phase === 'queued' ? `Đang chờ AI: vị trí ${lastProgress.position} trong hàng chờ · ${clock(waited)}`
+      : lastProgress.phase === 'writing'
+        ? `AI đang viết… ${lastProgress.tokens}/${lastProgress.num_predict} token · ${clock(callWaited)}${ofLimit}`
+        : `AI đang đọc dữ liệu… ${clock(callWaited)}${ofLimit}`;
+  const [cancelling, setCancelling] = useState(false);
+  const cancel = async () => {
+    if (!trace.runId || cancelling) return;
+    setCancelling(true);
+    try {
+      await cancelQuestionRun(trace.runId);
+    } catch (err) {
+      setError(err?.message || 'Không hủy được');
+    } finally {
+      setCancelling(false);
+    }
+  };
   return (
     <div data-testid="risk-analyst-qa" style={card}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -186,16 +312,67 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef }) {
       <div style={{ display: 'flex', gap: '0.4rem' }}>
         <input data-testid="risk-question-input" value={question} maxLength={500}
                onChange={(e) => setQuestion(e.target.value)}
-               onKeyDown={(e) => e.key === 'Enter' && ask()}
+               onKeyDown={(e) => e.key === 'Enter' && ask(undefined, { followUp: canFollowUp })}
                placeholder="Ví dụ: Vì sao incident này có risk score 55?"
                style={{ flex: 1, background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)',
                         borderRadius: '6px', padding: '0.45rem 0.6rem', fontSize: '0.82rem' }} />
-        <button data-testid="risk-question-send" type="button" onClick={() => ask()} disabled={busy || running || question.trim().length < 3}
+        <button data-testid="risk-question-send" type="button" onClick={() => ask(undefined, { followUp: canFollowUp })}
+                disabled={busy || running || question.trim().length < 3}
+                title={canFollowUp ? 'Hỏi tiếp trong cùng chuỗi hội thoại' : 'Gửi câu hỏi'}
                 style={{ background: 'rgba(167,139,250,0.15)', border: '1px solid rgba(167,139,250,0.45)', color: '#c4b5fd',
-                         borderRadius: '6px', padding: '0.4rem 0.75rem', cursor: 'pointer' }}>
-          <FiSend size={13} />
+                         borderRadius: '6px', padding: '0.4rem 0.75rem', cursor: 'pointer',
+                         display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem' }}>
+          <FiSend size={13} /> {canFollowUp ? 'Hỏi tiếp' : 'Gửi'}
         </button>
+        {(canFollowUp || turns.length > 0) && (
+          <button data-testid="risk-question-new" type="button" disabled={busy || running}
+                  onClick={() => { setThread({ incidentId, turns: [] }); trace.attach(null); }}
+                  style={{ background: 'transparent', border: '1px solid var(--border-color)', color: 'var(--text-secondary)',
+                           borderRadius: '6px', padding: '0.4rem 0.7rem', cursor: 'pointer', fontSize: '0.78rem' }}>
+            Câu hỏi mới
+          </button>
+        )}
       </div>
+      {similar.length > 0 && (
+        <div data-testid="risk-question-similar" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <span>Câu tương tự đã hỏi ở sự cố này:</span>
+          {similar.map((s) => (
+            <button key={s.run_id} type="button" onClick={() => setQuestion(s.question)}
+                    style={{ fontSize: '0.72rem', padding: '0.1rem 0.5rem', borderRadius: '999px', cursor: 'pointer',
+                             border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-secondary)' }}>
+              {s.question}
+            </button>
+          ))}
+        </div>
+      )}
+      <div style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)' }}>
+        Câu hỏi về điểm, bằng chứng (đăng nhập, IP, request, tiến trình, kết nối), luật khớp, dữ liệu thiếu được trả lời ngay từ dữ liệu. Trợ lý nhớ tối đa 3 câu gần nhất trong sự cố này.
+      </div>
+      {turns.length > 0 && (
+        <div data-testid="risk-question-thread" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+          {turns.map((t) => (
+            <div key={t.runId} style={{ borderLeft: '2px solid rgba(167,139,250,0.45)', paddingLeft: '0.6rem', fontSize: '0.78rem' }}>
+              <div style={{ color: 'var(--text-secondary)' }}>Hỏi: <em>{t.question}</em></div>
+              <div style={{ color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                <span style={{ fontSize: '0.68rem', color: t.result?.conclusion_source === 'AI_INFERENCE' ? '#a78bfa' : '#94a3b8' }}>
+                  {t.result?.conclusion_source === 'AI_INFERENCE' ? 'Kết luận AI' : 'Tổng hợp từ dữ liệu — không phải AI'}
+                </span>{' '}
+                {t.result?.conclusion}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {running && (
+        <div data-testid="risk-question-waiting" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.78rem', color: '#c4b5fd' }}>
+          <span data-testid="risk-question-progress">{progressText}</span>
+          <button data-testid="risk-question-cancel" type="button" onClick={cancel} disabled={cancelling}
+                  style={{ fontSize: '0.72rem', padding: '0.15rem 0.55rem', borderRadius: '6px', cursor: 'pointer',
+                           border: '1px solid rgba(239,68,68,0.45)', background: 'rgba(239,68,68,0.1)', color: '#fca5a5' }}>
+            {cancelling ? 'Đang hủy…' : 'Hủy'}
+          </button>
+        </div>
+      )}
       {error && <div style={{ fontSize: '0.78rem', color: '#fca5a5' }}>{error}</div>}
       {trace.error && <div style={{ fontSize: '0.78rem', color: '#fbbf24' }}>{trace.error}</div>}
 
@@ -216,7 +393,12 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef }) {
           emptyText="Chọn một câu hỏi trước đó hoặc đặt câu hỏi mới."
         />
       )}
-      {trace.run?.result && <StructuredAnswer result={trace.run.result} onSelectEvidenceRef={onSelectEvidenceRef} />}
+      {!trace.run?.result && provisional && (
+        <StructuredAnswer result={provisional} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
+      )}
+      {trace.run?.result && (
+        <StructuredAnswer result={trace.run.result} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
+      )}
     </div>
   );
 }

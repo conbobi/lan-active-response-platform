@@ -117,7 +117,8 @@ class StructuredExplanation(_Strict):
     task_type: Literal["risk_question"] = "risk_question"
     question: str
     conclusion: str = Field(max_length=1200)
-    conclusion_source: Literal["AI_INFERENCE", "DETERMINISTIC"]
+    # MIXED: tier-1 sentences from the data followed by the model's verified answer to the rest of the question.
+    conclusion_source: Literal["AI_INFERENCE", "DETERMINISTIC", "MIXED"]
     risk_score: RiskScoreRef
     observed_facts: List[Claim]
     evidence_ids: List[str]
@@ -129,6 +130,24 @@ class StructuredExplanation(_Strict):
     limitations: List[str]
     model_name: Optional[str] = None
     attempts: int = 0
+    # Why the conclusion is not the model's (None when it is): fast_path, llm_timeout, llm_error, llm_busy,
+    # verification_failed, cancelled. Intents are the rule-based reading of the question (question_intent).
+    fallback_reason: Optional[str] = None
+    timeout_seconds: Optional[float] = None
+    # Follow-up questions: the run this one continues, and how many earlier turns the model was shown.
+    previous_run_id: Optional[str] = None
+    context_turns: int = 0
+    intents: List[str] = Field(default_factory=list)
+    # Sentence-level grounding of a data-only conclusion: every sentence names the facts it comes from.
+    conclusion_sentences: List[Dict[str, Any]] = Field(default_factory=list)
+    # Three-tier Q&A: which tier answered (1 = intent tree, 2 = exact-key cache, 3 = model, fallback), the tree nodes
+    # that matched, the part of the question left for the model, and the entities named (for follow-up pronouns).
+    tier: Optional[str] = None
+    intent_nodes: List[str] = Field(default_factory=list)
+    tree_version: Optional[str] = None
+    residual_question: Optional[str] = None
+    entities: Dict[str, List[str]] = Field(default_factory=dict)
+    cached_at: Optional[str] = None
 
 
 # ── Bounded self-verification loop ──────────────────────────────────────────────────────────────

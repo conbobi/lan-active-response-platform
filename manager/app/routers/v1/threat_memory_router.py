@@ -48,6 +48,8 @@ class RunBody(BaseModel):
 
 class QuestionBody(BaseModel):
     question: str = Field(..., min_length=3, max_length=500)
+    # Follow-up: the earlier question run this continues. Its answer is read from the store, never sent by the browser.
+    previous_run_id: Optional[str] = Field(None, max_length=64)
 
 
 async def _auth(db, authorization, agent_id=None, roles=None):
@@ -234,6 +236,12 @@ async def ask_risk_analyst(incident_id: str, body: QuestionBody, request: Reques
     """AI Risk Analyst answers a question about the incident. Read-only: the score and incident are never changed."""
     incident, actor = await _incident(db, incident_id, authorization)
     question = body.question.strip()
+    if body.previous_run_id:
+        from app.services.ai.risk_analyst import ConversationError, load_conversation
+        try:
+            await load_conversation(db, incident_id, body.previous_run_id)
+        except ConversationError:
+            raise HTTPException(400, "Câu hỏi trước không thuộc sự cố này")
     run = await trace_broker.create_task_run(
         db, task_type="risk_question", requested_by=actor, incident_id=incident_id, agent_id=incident.agent_id,
         question=question, model_name=ai_client.model, evidence_version=evidence_version(incident))
@@ -242,11 +250,57 @@ async def ask_risk_analyst(incident_id: str, body: QuestionBody, request: Reques
 
     async def job():
         from app.services.ai.risk_analyst import answer_question
-        await answer_question(run.id, incident_id, question, session_factory=factory, model=ai_client.model)
+        await answer_question(run.id, incident_id, question, session_factory=factory, model=ai_client.model,
+                              previous_run_id=body.previous_run_id, requested_by=actor)
 
     background.add_task(job)
     return {"status": "analyzing", "analysis_run_id": run.id, "run_id": run.id, "task_type": "risk_question",
             "stream_url": f"/api/v1/ai/runs/{run.id}/stream"}
+
+
+@router.get("/qa/stats")
+async def qa_statistics(days: int = Query(7, ge=1, le=90), authorization: Optional[str] = Header(None),
+                        db=Depends(get_db)):
+    """Three-tier Q&A statistics. Admin only: the questions of every analyst are listed."""
+    await _auth(db, authorization, roles={"admin"})
+    from app.services.ai.qa_store import qa_stats
+    return await qa_stats(db, days)
+
+
+@router.get("/qa/stats.csv")
+async def qa_statistics_csv(days: int = Query(7, ge=1, le=90), authorization: Optional[str] = Header(None),
+                            db=Depends(get_db)):
+    await _auth(db, authorization, roles={"admin"})
+    from fastapi.responses import Response
+
+    from app.services.ai.qa_store import qa_stats, stats_csv
+    body = "\ufeff" + stats_csv(await qa_stats(db, days))  # BOM so spreadsheet tools read the Vietnamese text
+    return Response(body, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="qa-stats-{days}d.csv"'})
+
+
+@router.get("/incidents/{incident_id}/questions/similar")
+async def similar_risk_questions(incident_id: str, q: str = Query(..., min_length=3, max_length=500),
+                                 authorization: Optional[str] = Header(None), db=Depends(get_db)):
+    """Earlier questions on this incident that look like ``q``. Hints only: never used to answer ``q``."""
+    await _incident(db, incident_id, authorization)
+    from app.services.ai.qa_store import similar_questions
+    return {"incident_id": incident_id, "similar": await similar_questions(db, incident_id, q)}
+
+
+@router.post("/runs/{run_id}/cancel")
+async def cancel_question_run(run_id: str, authorization: Optional[str] = Header(None), db=Depends(get_db)):
+    """Stop waiting for the model on one of your own questions. The run still ends with the data-only answer."""
+    run = await db.get(AIAnalysisRun, run_id)
+    if run is None or run.task_type != "risk_question":
+        raise HTTPException(404, "Không tìm thấy phiên hỏi–đáp")
+    actor = await _authorize_run(db, authorization, run)
+    if actor != run.requested_by:
+        raise HTTPException(403, "Chỉ người đặt câu hỏi mới hủy được phiên này")
+    from app.services.ai.risk_analyst import cancel_model_call
+    cancelled = cancel_model_call(run_id)
+    return {"run_id": run_id, "cancelled": cancelled,
+            "detail": "Đã hủy lần gọi AI." if cancelled else "Không có lần gọi AI nào đang chạy cho phiên này."}
 
 
 @router.get("/runs/{run_id}/trace")

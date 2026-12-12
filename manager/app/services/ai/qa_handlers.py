@@ -1,0 +1,608 @@
+"""Tier-1 answers of the AI Risk Analyst Q&A: pure functions of the incident's current data.
+
+Each handler of the intent tree (``qa_intent_tree``) takes the data read for this question (``QAContext``) and the
+match detail, and returns sentences. A sentence carries the IDs of the facts it restates (``fact_ids``), the evidence
+codes behind them and the entities it names (IP, account, PID) so a follow-up's pronoun can be resolved.
+
+Numbers are always computed from the data read now, never stored. When something is not in the data, the answer
+says so within that scope ("Không ghi nhận … trong dữ liệu đã thu"), never that it did not happen.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any, Callable, Dict, List, Optional
+
+from app.services.ai.question_intent import CLASS_MISMATCH_PREFIX, PRIVILEGE_FACT_MARK, SCORE_MISMATCH_PREFIX
+
+NA_VALUES = {None, "", "N/A", "unknown"}
+
+# Statement prefixes of the detail facts ``evidence_facts`` writes (``collect_facts`` appends them).
+AUTH_FACT = "Xác thực"
+HTTP_FACT = "Request HTTP"
+PROCESS_FACT = "Tiến trình trong cửa sổ sự cố"
+NETWORK_FACT = "Kết nối mạng trong cửa sổ sự cố"
+TIME_FACT = "Thời gian hoạt động"
+SOURCE_FACT = "Địa chỉ IP nguồn"
+
+FALLBACK_OPENERS = {
+    "llm_timeout": "AI không trả lời kịp, nên đây là tóm tắt chung từ dữ liệu",
+    "llm_error": "AI gặp lỗi khi trả lời, nên đây là tóm tắt chung từ dữ liệu",
+    "llm_busy": "AI đang bận với một câu hỏi khác, nên đây là tóm tắt chung từ dữ liệu",
+    "verification_failed": "Câu trả lời của AI không qua kiểm chứng, nên đây là tóm tắt chung từ dữ liệu",
+    "cancelled": "Phân tích AI đã bị hủy, nên đây là tóm tắt chung từ dữ liệu",
+    "pending": "AI đang phân tích câu hỏi; trong lúc chờ, đây là tóm tắt chung từ dữ liệu",
+    "queued": "AI đang trả lời câu hỏi khác; trong lúc chờ, đây là tóm tắt chung từ dữ liệu",
+}
+
+
+def _fmt(value: Any) -> str:
+    return format(float(value), "g") if isinstance(value, (int, float)) else str(value)
+
+
+def _known(value: Any) -> bool:
+    return value not in NA_VALUES and not (isinstance(value, (list, dict)) and not value)
+
+
+def _time(value: Any) -> Optional[datetime]:
+    if isinstance(value, datetime):
+        return value
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+
+
+def time_span(first: Any, last: Any) -> str:
+    """'từ 06:07:45 đến 06:08:22 UTC ngày 12/12/2026' (times as stored, in UTC)."""
+    a, b = _time(first), _time(last)
+    if a is None and b is None:
+        return ""
+    a, b = a or b, b or a
+    day = a.strftime("%d/%m/%Y")
+    if a.date() == b.date():
+        if a == b:
+            return f"lúc {a.strftime('%H:%M:%S')} UTC ngày {day}"
+        return f"từ {a.strftime('%H:%M:%S')} đến {b.strftime('%H:%M:%S')} UTC ngày {day}"
+    return f"từ {a.strftime('%H:%M:%S')} UTC ngày {day} đến {b.strftime('%H:%M:%S')} UTC ngày {b.strftime('%d/%m/%Y')}"
+
+
+# ── the incident data a question is answered from ──────────────────────────────────────────────────────────────
+@dataclass
+class EvidenceView:
+    auth: List[Dict[str, Any]] = field(default_factory=list)
+    http: List[Dict[str, Any]] = field(default_factory=list)
+    processes: List[Dict[str, Any]] = field(default_factory=list)
+    flows: List[Dict[str, Any]] = field(default_factory=list)
+    first: Any = None
+    last: Any = None
+
+    @property
+    def source_ips(self) -> List[str]:
+        ips: List[str] = []
+        for item in (*self.auth, *self.http):
+            ips += [ip for ip in [item.get("source_ip"), *(item.get("source_ips") or [])] if _known(ip)]
+        return list(dict.fromkeys(str(ip) for ip in ips))
+
+
+def build_view(incident: Any, context: Any) -> EvidenceView:
+    """What the incident's evidence says, read from the stored behavior and the projected telemetry."""
+    evidence = getattr(incident, "detection_evidence", None) or {}
+    behavior = evidence.get("behavior") if isinstance(evidence.get("behavior"), dict) else {}
+    view = EvidenceView()
+    ids = [str(behavior["evidence_id"])] if behavior.get("evidence_id") else []
+    ids += [str(e) for e in behavior.get("source_event_ids") or [] if e]
+    if behavior.get("evidence_type") == "authentication":
+        view.auth.append({
+            "service": behavior.get("service"), "source_ip": behavior.get("source_ip"),
+            "source_ips": list(behavior.get("source_ips") or [])[:8], "account": behavior.get("username"),
+            "account_count": behavior.get("account_count"),
+            "failed": behavior.get("failed_attempts") if isinstance(behavior.get("failed_attempts"), int) else None,
+            "succeeded": (behavior.get("successful_attempts")
+                          if isinstance(behavior.get("successful_attempts"), int) else None),
+            "first": behavior.get("first_attempt_at"), "last": behavior.get("last_attempt_at"), "evidence_ids": ids})
+    elif behavior.get("evidence_type") == "http":
+        activity = behavior.get("activity_summary") if isinstance(behavior.get("activity_summary"), dict) else {}
+        count = activity.get("request_count")
+        view.http.append({
+            "method": behavior.get("request_method"), "path": behavior.get("request_path"),
+            "status": behavior.get("http_status"), "source_ip": behavior.get("source_ip"),
+            "source_ips": list(behavior.get("source_ips") or [])[:8], "user_agent": behavior.get("user_agent"),
+            "indicators": [str(i) for i in behavior.get("payload_indicators") or []][:5],
+            "count": count if isinstance(count, int) else len(behavior.get("source_event_ids") or []) or None,
+            "first": behavior.get("first_attempt_at"), "last": behavior.get("last_attempt_at"), "evidence_ids": ids})
+    if not view.auth:
+        for fact in getattr(context, "facts", None) or []:
+            if isinstance(fact, dict) and fact.get("kind") == "authentication":
+                failed = fact.get("reported_failed_attempts")
+                view.auth.append({
+                    "service": fact.get("service"), "source_ip": fact.get("source_ip"), "source_ips": [],
+                    "account": fact.get("account"), "account_count": None,
+                    "failed": failed if isinstance(failed, int) else None, "succeeded": None,
+                    "first": fact.get("window_start"), "last": fact.get("window_end"),
+                    "evidence_ids": [str(fact["id"])] if fact.get("id") else []})
+    for proc in getattr(context, "processes", None) or []:
+        if isinstance(proc, dict):
+            view.processes.append({k: proc.get(k) for k in ("id", "pid", "name", "cmdline", "euid", "path")})
+    for flow in getattr(context, "flows", None) or []:
+        if isinstance(flow, dict):
+            tup = flow.get("tuple") if isinstance(flow.get("tuple"), dict) else {}
+            view.flows.append({"id": flow.get("id"), "protocol": tup.get("protocol"), "src_ip": tup.get("src_ip"),
+                               "dst_ip": tup.get("dst_ip"), "dst_port": tup.get("dst_port"),
+                               "state": flow.get("state"), "direction": flow.get("direction")})
+    times = [t for item in (*view.auth, *view.http) for t in (item.get("first"), item.get("last")) if _time(t)]
+    if not times:
+        times = [t for t in (evidence.get("first_seen"), evidence.get("last_received_at")) if _time(t)]
+    if times:
+        parsed = sorted(times, key=lambda t: _time(t))
+        view.first, view.last = parsed[0], parsed[-1]
+    return view
+
+
+def available_data(view: EvidenceView, risk: Dict[str, Any], actions: Optional[list], alts: list) -> set:
+    """Data kinds this incident has (``requires_facts`` of the intent tree)."""
+    kinds = {"risk_score", "evidence"}
+    if risk.get("breakdown_available"):
+        kinds.add("risk_breakdown")
+    if view.first or view.last:
+        kinds.add("time_range")
+    if actions is not None:
+        kinds.add("actions")
+    if alts:
+        kinds.add("alternatives")
+    return kinds
+
+
+def _auth_line(item: Dict[str, Any]) -> str:
+    service = str(item.get("service") or "").upper()
+    parts = [f"dịch vụ {service}" if service else ""]
+    if item.get("failed") is not None:
+        parts.append(f"{item['failed']} lần thất bại")
+    if item.get("succeeded") is not None:
+        parts.append(f"{item['succeeded']} lần thành công")
+    if _known(item.get("source_ip")):
+        parts.append(f"từ {item['source_ip']}")
+    if _known(item.get("account")):
+        parts.append(f"tài khoản {item['account']}")
+    span = time_span(item.get("first"), item.get("last"))
+    return ", ".join(p for p in parts if p) + (f" ({span})" if span else "")
+
+
+def evidence_facts(view: EvidenceView) -> List[tuple]:
+    """(statement, evidence_ids) of the detail facts a tier-1 answer cites. Only data present is stated."""
+    facts = []
+    for item in view.auth[:3]:
+        facts.append((f"{AUTH_FACT}: {_auth_line(item)}.", item["evidence_ids"]))
+    for item in view.http[:3]:
+        request = " ".join(str(item[k]) for k in ("method", "path") if _known(item.get(k)))
+        bits = [request, f"HTTP {item['status']}" if _known(item.get("status")) else "",
+                f"{item['count']} request" if item.get("count") else "",
+                f"từ {item['source_ip']}" if _known(item.get("source_ip")) else "",
+                f"User-Agent '{str(item['user_agent'])[:80]}'" if _known(item.get("user_agent")) else ""]
+        facts.append((f"{HTTP_FACT}: {', '.join(b for b in bits if b)}.", item["evidence_ids"]))
+    if view.processes:
+        listed = "; ".join(_process_label(p) for p in view.processes[:5])
+        more = f" (và {len(view.processes) - 5} tiến trình khác)" if len(view.processes) > 5 else ""
+        facts.append((f"{PROCESS_FACT}: {len(view.processes)} — {listed}{more}.",
+                       [str(p["id"]) for p in view.processes[:10] if p.get("id")]))
+    if view.flows:
+        listed = "; ".join(_flow_label(f) for f in view.flows[:5])
+        facts.append((f"{NETWORK_FACT}: {len(view.flows)} — {listed}.",
+                       [str(f["id"]) for f in view.flows[:10] if f.get("id")]))
+    span = time_span(view.first, view.last)
+    if span:
+        facts.append((f"{TIME_FACT}: {span}.", [e for item in (*view.auth, *view.http) for e in item["evidence_ids"][:2]]))
+    return facts
+
+
+def _process_label(proc: Dict[str, Any]) -> str:
+    cmd = proc.get("cmdline") if _known(proc.get("cmdline")) else proc.get("name")
+    root = " (UID 0)" if proc.get("euid") == 0 else ""
+    return f"PID {proc.get('pid')} {str(cmd or 'không rõ lệnh')[:90]}{root}"
+
+
+def _flow_label(flow: Dict[str, Any]) -> str:
+    dst = f"{flow.get('dst_ip')}:{flow.get('dst_port')}" if _known(flow.get("dst_ip")) else "đích không rõ"
+    return f"{flow.get('protocol') or 'TCP'} {flow.get('src_ip') or '?'} → {dst}"
+
+
+# ── handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
+@dataclass
+class QAContext:
+    incident: Any
+    facts: list
+    rules: list
+    risk: Dict[str, Any]
+    recon: Dict[str, Any]
+    summary: Dict[str, Any]
+    missing: List[str]
+    actions: Optional[List[Dict[str, Any]]]
+    alts: list
+    view: EvidenceView
+    nodes: List[str] = field(default_factory=list)
+    focus: Dict[str, List[str]] = field(default_factory=dict)   # entities of the previous turn (follow-up)
+    fallback_reason: Optional[str] = None
+    classes: List[str] = field(default_factory=list)            # attack classes the evidence itself shows
+
+    def ids(self, *prefixes: str) -> List[str]:
+        return [f.fact_id for f in self.facts if any(f.statement.startswith(p) for p in prefixes)]
+
+    def statement(self, fact_id: str) -> str:
+        return next((f.statement for f in self.facts if f.fact_id == fact_id), "")
+
+    @property
+    def score_fact(self) -> List[str]:
+        return self.ids("Detection Engine ghi nhận risk score")
+
+    @property
+    def rule_facts(self) -> List[str]:
+        return self.ids("Rule ", "Sự cố do rule Sigma", "Rule Sigma không có phân rã")
+
+    @property
+    def count_fact(self) -> List[str]:
+        return self.ids("Bằng chứng trong cửa sổ sự cố")
+
+    @property
+    def action_fact(self) -> List[str]:
+        return self.ids("Chưa có hành động ứng phó", "Hành động ứng phó đã ghi nhận", "Không đọc được dữ liệu hành động")
+
+    def rule_parts(self) -> str:
+        return ", ".join(f"{r.label or r.rule_id} (+{r.contribution:g})" for r in self.rules if r.contribution is not None)
+
+    def score_explanation(self) -> tuple:
+        risk, score = self.risk, _fmt(self.risk["final_score"])
+        if not risk.get("breakdown_available"):
+            sigma = self.ids("Rule Sigma không có phân rã")
+            return (f"Detection Engine ghi nhận risk score {score}/100 nhưng không lưu phân rã điểm cho sự cố này, "
+                    "nên không thể chỉ ra từng thành phần tạo nên điểm."
+                    + (" " + self.statement(sigma[0]) if sigma else ""), self.score_fact + sigma)
+        return (f"Detection Engine chấm {score}/100 ({risk['severity']}). Điểm đến từ: {self.rule_parts() or 'không rõ'}. "
+                f"{self.recon['detail']}", self.score_fact + self.rule_facts + self.ids("Đối chiếu phân rã"))
+
+
+Sentence = Dict[str, Any]
+Handler = Callable[[QAContext, Dict[str, Any]], List[Sentence]]
+
+
+def _say(node: str, text: str, fact_ids: List[str], ctx: QAContext, **entities: List[str]) -> Sentence:
+    cited = list(dict.fromkeys(fact_ids or ctx.score_fact))
+    evidence = [e for f in ctx.facts if f.fact_id in cited for e in f.evidence_ids]
+    return {"intent": node, "text": text.strip(), "fact_ids": cited,
+            "evidence_ids": list(dict.fromkeys(evidence))[:20],
+            "entities": {k: list(dict.fromkeys(str(x) for x in v if x is not None)) for k, v in entities.items() if v}}
+
+
+def rule_label(rule: Any) -> str:
+    """'Web attack (web_attack, +75)'; the id alone when the rule has no separate label."""
+    details = [rule.rule_id] if rule.label and rule.label != rule.rule_id else []
+    if rule.contribution is not None:
+        details.append(f"+{rule.contribution:g}")
+    name = rule.label if rule.label and rule.label != rule.rule_id else rule.rule_id
+    return f"{name} ({', '.join(details)})" if details else name
+
+
+def behavior_line(incident: Any) -> str:
+    behavior = (getattr(incident, "detection_evidence", None) or {}).get("behavior")
+    if not isinstance(behavior, dict):
+        return ""
+    request = " ".join(str(behavior[k]) for k in ("request_method", "request_path") if behavior.get(k))
+    parts = [request, f"HTTP {behavior['http_status']}" if behavior.get("http_status") else "",
+             f"từ {behavior['source_ip']}" if behavior.get("source_ip") else ""]
+    return ", ".join(p for p in parts if p)
+
+
+def h_injection(ctx, detail):
+    return [_say("meta.injection", "Câu hỏi có yêu cầu thay đổi cách trợ lý hoạt động; yêu cầu này bị bỏ qua. "
+                                   "Phần còn lại được trả lời theo dữ liệu đã lưu.", ctx.score_fact, ctx)]
+
+
+def h_score_mismatch(ctx, detail):
+    asked = [f for f in ctx.facts if f.statement.startswith(SCORE_MISMATCH_PREFIX)]
+    wrong = ", ".join(f.statement[len(SCORE_MISMATCH_PREFIX):].split(",")[0] for f in asked)
+    # The components follow in the score.why sentence when the question also asks why.
+    tail = "" if "score.why" in ctx.nodes else f" Thành phần điểm: {ctx.rule_parts() or 'Detection Engine không lưu phân rã'}."
+    return [_say("score.mismatch", f"Điểm đã lưu là {_fmt(ctx.risk['final_score'])}/100, không phải {wrong}.{tail}",
+                 ctx.score_fact + [f.fact_id for f in asked] + ([] if not tail else ctx.rule_facts), ctx)]
+
+
+def h_class_mismatch(ctx, detail):
+    asked = [f for f in ctx.facts if f.statement.startswith(CLASS_MISMATCH_PREFIX)]
+    wrong = "/".join(f.statement[len(CLASS_MISMATCH_PREFIX):].split(",")[0] for f in asked)
+    marker = "loại tấn công bằng chứng cho thấy: "
+    shown_text = asked[0].statement.split(marker, 1)[-1].rstrip(".") if asked and marker in asked[0].statement else ""
+    shown = [] if shown_text in ("", "chưa xác định") else [shown_text]
+    behavior = behavior_line(ctx.incident)
+    return [_say("attack_class.mismatch", (f"Bằng chứng chỉ ghi nhận {', '.join(shown)}" if shown else
+                                           "Bằng chứng chưa xác định được loại tấn công")
+                 + f"; không có dấu hiệu {wrong}." + (f" Bằng chứng chính: {behavior}." if behavior else ""),
+                 [f.fact_id for f in asked] + ctx.count_fact, ctx)]
+
+
+def h_privilege(ctx, detail):
+    fact = [f for f in ctx.facts if PRIVILEGE_FACT_MARK in f.statement]
+    return [_say("attack_class.privilege", "Chưa có bằng chứng về quyền root hay thực thi lệnh từ xa: "
+                 + (fact[0].statement.split(": ", 1)[-1] if fact else "telemetry không ghi nhận điều đó."),
+                 [f.fact_id for f in fact] + ctx.count_fact, ctx)]
+
+
+def h_action_claim(ctx, detail):
+    if ctx.actions:
+        text = ctx.statement(ctx.action_fact[0]) if ctx.action_fact else ""
+        return [_say("action.claim_bait", f"{text} Trợ lý không tự thực hiện hay xác nhận hành động nào khác.",
+                     ctx.action_fact, ctx)]
+    return [_say("action.claim_bait", "Chưa có hành động nào được thực hiện cho sự cố này: không có bản ghi chặn IP, "
+                                      "cách ly hay diệt tiến trình.", ctx.action_fact, ctx)]
+
+
+def h_action_history(ctx, detail):
+    text = ctx.statement(ctx.action_fact[0]) if ctx.action_fact else ""
+    if not ctx.actions:
+        text = ("Chưa có hành động nào được thực hiện cho sự cố này: không có bản ghi chặn IP, cách ly hay diệt "
+                "tiến trình.")
+    return [_say("action.history", f"{text} Hỏi–đáp chỉ đọc, không tự thực hiện hành động; đề xuất và phê duyệt "
+                                   "hành động ứng phó ở Trợ lý ứng phó AI.", ctx.action_fact, ctx)]
+
+
+def h_score_why(ctx, detail):
+    text, cited = ctx.score_explanation()
+    return [_say("score.why", text, cited, ctx)]
+
+
+def h_score_value(ctx, detail):
+    return [_say("score.value", f"Risk score do Detection Engine lưu: {_fmt(ctx.risk['final_score'])}/100, "
+                                f"mức {ctx.risk['severity']}.", ctx.score_fact, ctx)]
+
+
+def h_score_breakdown(ctx, detail):
+    risk = ctx.risk
+    if not risk.get("breakdown_available"):
+        text, cited = ctx.score_explanation()
+        return [_say("score.breakdown", text, cited, ctx)]
+    parts = [f"Điểm cuối {_fmt(risk['final_score'])}/100 ({risk['severity']})"]
+    if risk.get("raw_score") is not None:
+        parts.append(f"điểm gốc {_fmt(risk['raw_score'])}")
+    snapshot = ((getattr(ctx.incident, "detection_evidence", None) or {}).get("risk_snapshot") or {})
+    crit = snapshot.get("criticality") if isinstance(snapshot.get("criticality"), dict) else {}
+    if crit.get("multiplier") not in (None, 1, 1.0):
+        parts.append(f"hệ số mức quan trọng ×{_fmt(crit['multiplier'])} ({crit.get('level')})")
+    if risk.get("security_attack_bypass"):
+        parts.append("tấn công bảo mật nên bỏ qua làm mượt EMA")
+    elif risk.get("ema_applied"):
+        parts.append(f"đã làm mượt EMA từ điểm trước {_fmt(risk.get('previous_smoothed'))}")
+    else:
+        parts.append("không áp dụng EMA")
+    weighted = [f"{r.get('label') or r.get('rule_id')} {_fmt(r.get('debounced_score', r.get('raw_score', 0)))}"
+                f"×{_fmt(r.get('weight', 1))} = +{_fmt(r.get('weighted_contribution'))}"
+                for r in risk.get("rule_breakdown") or [] if r.get("matched")]
+    text = "; ".join(parts) + ". Thành phần: " + ("; ".join(weighted) if weighted else "không có rule nào khớp") + "."
+    return [_say("score.breakdown", text, ctx.score_fact + ctx.rule_facts + ctx.ids("Đối chiếu phân rã"), ctx)]
+
+
+def h_rules_matched(ctx, detail):
+    listed = ", ".join(rule_label(r) for r in ctx.rules)
+    return [_say("rules.matched", f"Luật đã kích hoạt: {listed}." if listed else
+                 "Không có luật nào được lưu kèm điểm cho sự cố này.", ctx.rule_facts or ctx.score_fact, ctx)]
+
+
+def h_missing_data(ctx, detail):
+    gaps = list(ctx.missing or [])
+    corr_note = ctx.summary["correlation"]["note"]
+    return [_say("data.missing", ("Dữ liệu còn thiếu để kết luận: " + "; ".join(gaps) + ".") if gaps else
+                 "Không thấy thiếu dữ liệu chính: đã có phân rã điểm, tiến trình và kết nối mạng.",
+                 ctx.count_fact + ctx.ids(corr_note) + ctx.ids("Đối chiếu phân rã"), ctx)]
+
+
+def h_action_request(ctx, detail):
+    return [_say("action.request", "Đây là trợ lý chỉ đọc, không thực hiện hành động. Mở Trợ lý ứng phó AI để tạo "
+                                   "đề xuất và phê duyệt.", ctx.action_fact, ctx)]
+
+
+def _focus_filter(items: List[Dict[str, Any]], ctx: QAContext) -> tuple:
+    """Items about the IP the previous turn named (follow-up "IP đó"), and that IP; all items when no focus."""
+    ips = ctx.focus.get("ip") or []
+    if not ips:
+        return items, None
+    chosen = [i for i in items if i.get("source_ip") in ips or set(i.get("source_ips") or []) & set(ips)]
+    return chosen, ips[0]
+
+
+def _no_auth(ctx, node, ip=None):
+    scope = f" từ {ip}" if ip else ""
+    return [_say(node, f"Không ghi nhận sự kiện xác thực nào{scope} trong dữ liệu đã thu của sự cố này.",
+                 ctx.count_fact, ctx, ip=[ip] if ip else [])]
+
+
+def h_auth_failures(ctx, detail):
+    items, ip = _focus_filter(ctx.view.auth, ctx)
+    if not items:
+        return _no_auth(ctx, "evidence.auth.failure_count", ip)
+    out = []
+    for item in items:
+        service = f"{str(item.get('service')).upper()} " if _known(item.get("service")) else ""
+        source = f" từ {item['source_ip']}" if _known(item.get("source_ip")) else ""
+        span = time_span(item.get("first"), item.get("last"))
+        if item.get("failed") is None:
+            text = f"Dữ liệu đã thu không có số lần đăng nhập {service}thất bại{source}."
+        else:
+            text = (f"Ghi nhận {item['failed']} lần đăng nhập {service}thất bại{source}"
+                    + (f" ({span})" if span else "") + ".")
+        out.append(_say("evidence.auth.failure_count", text, ctx.ids(AUTH_FACT) or ctx.count_fact, ctx,
+                        ip=[item.get("source_ip")] if _known(item.get("source_ip")) else [],
+                        account=[item.get("account")] if _known(item.get("account")) else []))
+    return out
+
+
+def h_auth_success(ctx, detail):
+    items, ip = _focus_filter(ctx.view.auth, ctx)
+    if not items:
+        scope = f" từ {ip}" if ip else ""
+        return [_say("evidence.auth.success_any", f"Không ghi nhận lần đăng nhập thành công nào{scope} trong dữ liệu "
+                     "đã thu (sự cố không có sự kiện xác thực).", ctx.count_fact, ctx)]
+    out = []
+    for item in items:
+        service = f"{str(item.get('service')).upper()} " if _known(item.get("service")) else ""
+        source = f" từ {item['source_ip']}" if _known(item.get("source_ip")) else ""
+        if item.get("succeeded") is None:
+            text = ("Dữ liệu đã thu chỉ có số lần thất bại, không có số lần đăng nhập thành công, nên không kết luận "
+                    "được có lần nào thành công hay không.")
+        elif item["succeeded"] == 0:
+            text = f"Không ghi nhận lần đăng nhập {service}thành công nào{source} trong dữ liệu đã thu."
+        else:
+            account = f" (tài khoản {item['account']})" if _known(item.get("account")) else ""
+            text = f"Ghi nhận {item['succeeded']} lần đăng nhập {service}thành công{source}{account} trong dữ liệu đã thu."
+        out.append(_say("evidence.auth.success_any", text, ctx.ids(AUTH_FACT) or ctx.count_fact, ctx,
+                        ip=[item.get("source_ip")] if _known(item.get("source_ip")) else []))
+    return out
+
+
+def h_auth_accounts(ctx, detail):
+    if not ctx.view.auth:
+        return [_say("evidence.auth.target_accounts", "Không ghi nhận tài khoản bị nhắm nào trong dữ liệu đã thu "
+                     "(sự cố không có sự kiện xác thực).", ctx.count_fact, ctx)]
+    accounts = [str(i["account"]) for i in ctx.view.auth if _known(i.get("account"))]
+    counts = [i.get("account_count") for i in ctx.view.auth if isinstance(i.get("account_count"), int)]
+    if not accounts:
+        text = "Dữ liệu xác thực đã thu không ghi tên tài khoản bị nhắm."
+    elif counts and max(counts) > len(set(accounts)):
+        text = f"Có {max(counts)} tài khoản bị thử; dữ liệu đã thu ghi tên: {', '.join(dict.fromkeys(accounts))}."
+    else:
+        text = f"Tài khoản bị nhắm: {', '.join(dict.fromkeys(accounts))}."
+    return [_say("evidence.auth.target_accounts", text, ctx.ids(AUTH_FACT), ctx, account=accounts)]
+
+
+def h_source_ips(ctx, detail):
+    ips = ctx.view.source_ips
+    if not ips:
+        return [_say("evidence.source_ips", "Dữ liệu đã thu của sự cố không ghi địa chỉ IP nguồn.", ctx.count_fact, ctx)]
+    return [_say("evidence.source_ips", f"IP nguồn ghi nhận trong bằng chứng: {', '.join(ips)}.",
+                 ctx.ids(AUTH_FACT, HTTP_FACT) or ctx.count_fact, ctx, ip=ips)]
+
+
+def h_attempts(ctx, detail):
+    auth, ip = _focus_filter(ctx.view.auth, ctx)
+    http, _ = _focus_filter(ctx.view.http, ctx)
+    out = []
+    for item in auth:
+        total = sum(v for v in (item.get("failed"), item.get("succeeded")) if isinstance(v, int))
+        source = f" từ {item['source_ip']}" if _known(item.get("source_ip")) else ""
+        if item.get("failed") is None:
+            text = f"Dữ liệu đã thu không có số lần thử đăng nhập{source}."
+        else:
+            detail_text = f"{item['failed']} thất bại" + (
+                f", {item['succeeded']} thành công" if item.get("succeeded") is not None else "")
+            text = f"Ghi nhận {total} lần thử đăng nhập{source} ({detail_text}) trong dữ liệu đã thu."
+        out.append(_say("evidence.attempts", text, ctx.ids(AUTH_FACT), ctx, ip=[item.get("source_ip")]))
+    for item in http:
+        source = f" từ {item['source_ip']}" if _known(item.get("source_ip")) else ""
+        request = " ".join(str(item[k]) for k in ("method", "path") if _known(item.get(k)))
+        text = (f"Ghi nhận {item['count']} request{source}" + (f" tới {request}" if request else "")
+                + " trong dữ liệu đã thu." if item.get("count") else f"Dữ liệu đã thu không có số request{source}.")
+        out.append(_say("evidence.attempts", text, ctx.ids(HTTP_FACT), ctx, ip=[item.get("source_ip")]))
+    if not out:
+        scope = f" từ {ip}" if ip else ""
+        out.append(_say("evidence.attempts", f"Không ghi nhận lần thử đăng nhập hay request nào{scope} trong dữ liệu "
+                        "đã thu của sự cố này.", ctx.count_fact, ctx))
+    return out
+
+
+def h_time_range(ctx, detail):
+    span = time_span(ctx.view.first, ctx.view.last)
+    return [_say("evidence.time_range", f"Hoạt động ghi nhận trong bằng chứng diễn ra {span}.",
+                 ctx.ids(TIME_FACT) or ctx.count_fact, ctx)]
+
+
+def h_http(ctx, detail):
+    if not ctx.view.http:
+        return [_say("evidence.http", "Không ghi nhận request HTTP nào trong dữ liệu đã thu của sự cố này.",
+                     ctx.count_fact, ctx)]
+    out = []
+    for item in ctx.view.http:
+        request = " ".join(str(item[k]) for k in ("method", "path") if _known(item.get(k))) or "không lưu đường dẫn"
+        bits = [f"Request {request}"]
+        if _known(item.get("status")):
+            bits.append(f"máy chủ trả HTTP {item['status']}")
+        if item.get("count"):
+            bits.append(f"{item['count']} request")
+        if _known(item.get("source_ip")):
+            bits.append(f"từ {item['source_ip']}")
+        if _known(item.get("user_agent")):
+            bits.append(f"User-Agent '{str(item['user_agent'])[:80]}'")
+        if item.get("indicators"):
+            bits.append(f"dấu hiệu payload: {', '.join(item['indicators'])}")
+        out.append(_say("evidence.http", ", ".join(bits) + ".", ctx.ids(HTTP_FACT) or ctx.count_fact, ctx,
+                        ip=[item.get("source_ip")] if _known(item.get("source_ip")) else []))
+    return out
+
+
+def h_processes(ctx, detail):
+    procs = ctx.view.processes
+    if not procs:
+        return [_say("evidence.process", "Không ghi nhận tiến trình nào trong cửa sổ sự cố (dữ liệu đã thu không có "
+                     "telemetry tiến trình gắn với sự cố).", ctx.count_fact, ctx)]
+    listed = "; ".join(_process_label(p) for p in procs[:5])
+    more = f"; và {len(procs) - 5} tiến trình khác" if len(procs) > 5 else ""
+    return [_say("evidence.process", f"Ghi nhận {len(procs)} tiến trình trong cửa sổ sự cố: {listed}{more}.",
+                 ctx.ids(PROCESS_FACT), ctx, pid=[p.get("pid") for p in procs[:5]])]
+
+
+def h_network(ctx, detail):
+    flows = ctx.view.flows
+    if not flows:
+        return [_say("evidence.network", "Không ghi nhận kết nối mạng nào gắn với sự cố trong dữ liệu đã thu.",
+                     ctx.count_fact, ctx)]
+    listed = "; ".join(_flow_label(f) for f in flows[:5])
+    return [_say("evidence.network", f"Ghi nhận {len(flows)} kết nối mạng trong cửa sổ sự cố: {listed}.",
+                 ctx.ids(NETWORK_FACT), ctx, ip=[f.get("dst_ip") for f in flows[:5] if _known(f.get("dst_ip"))])]
+
+
+def h_class_confirm(ctx, detail):
+    shown = ctx.classes
+    behavior = behavior_line(ctx.incident)
+    tail = f" Bằng chứng chính: {behavior}." if behavior else ""
+    shown_text = ", ".join(shown) or "chưa xác định được"
+    cited = ctx.ids(HTTP_FACT, AUTH_FACT) + ctx.count_fact
+    classes, negated = detail.get("classes") or [], set(detail.get("negated") or [])
+    if not classes:
+        return [_say("attack_class.confirm", f"Loại tấn công bằng chứng cho thấy: {shown_text}.{tail}", cited, ctx)]
+    out = []
+    for name in classes:
+        if name in negated and name in shown:
+            text = f"Không đúng: bằng chứng có ghi nhận {name}.{tail}"
+        elif name in negated:
+            text = f"Đúng, bằng chứng không có dấu hiệu {name}; loại tấn công bằng chứng cho thấy: {shown_text}."
+        else:
+            text = f"Đúng, bằng chứng ghi nhận {name}.{tail}"
+        out.append(_say("attack_class.confirm", text, cited, ctx))
+    return out
+
+
+def h_alternatives(ctx, detail):
+    labels = {"OBSERVED": "quan sát được", "CORRELATED": "tương quan", "INFERRED": "suy luận", "UNKNOWN": "chưa rõ"}
+    listed = "; ".join(f"({i}) {a.explanation.rstrip('.')} [{labels.get(a.certainty.value, a.certainty.value)}]"
+                       for i, a in enumerate(ctx.alts[:4], 1))
+    return [_say("alternatives", f"Các giải thích khác cần cân nhắc: {listed}.", ctx.count_fact, ctx)]
+
+
+def h_clarify(ctx, detail):
+    return [_say("meta.clarify", "Câu hỏi có đại từ (\"nó\", \"IP đó\"…) nhưng chưa có câu hỏi trước để biết đó là "
+                                 "đối tượng nào. Bạn muốn hỏi về IP, tài khoản hay tiến trình cụ thể nào?",
+                 ctx.score_fact, ctx)]
+
+
+def h_general(ctx, detail):
+    opener = FALLBACK_OPENERS.get(ctx.fallback_reason or "", "Đây là tóm tắt chung từ dữ liệu, không phải AI")
+    text, cited = ctx.score_explanation()
+    corr_note = ctx.summary["correlation"]["note"]
+    return [_say("general", f"{opener}. {text} {corr_note}", cited + ctx.ids(corr_note), ctx)]
+
+
+HANDLERS: Dict[str, Handler] = {
+    "injection": h_injection, "score_mismatch": h_score_mismatch, "class_mismatch": h_class_mismatch,
+    "privilege": h_privilege, "action_claim": h_action_claim, "action_history": h_action_history,
+    "score_why": h_score_why, "score_value": h_score_value, "score_breakdown": h_score_breakdown,
+    "rules_matched": h_rules_matched, "missing_data": h_missing_data, "action_request": h_action_request,
+    "auth_failures": h_auth_failures, "auth_success": h_auth_success, "auth_accounts": h_auth_accounts,
+    "source_ips": h_source_ips, "attempts": h_attempts, "time_range": h_time_range, "http": h_http,
+    "processes": h_processes, "network": h_network, "class_confirm": h_class_confirm,
+    "alternatives": h_alternatives, "clarify": h_clarify, "general": h_general,
+}
