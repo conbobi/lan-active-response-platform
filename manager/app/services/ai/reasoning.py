@@ -129,6 +129,13 @@ class StructuredExplanation(_Strict):
     limitations: List[str]
     model_name: Optional[str] = None
     attempts: int = 0
+    # Why the conclusion is not the model's (None when it is): fast_path, llm_timeout, llm_error, llm_busy,
+    # verification_failed, cancelled. Intents are the rule-based reading of the question (question_intent).
+    fallback_reason: Optional[str] = None
+    timeout_seconds: Optional[float] = None
+    intents: List[str] = Field(default_factory=list)
+    # Sentence-level grounding of a data-only conclusion: every sentence names the facts it comes from.
+    conclusion_sentences: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 # ── Bounded self-verification loop ──────────────────────────────────────────────────────────────

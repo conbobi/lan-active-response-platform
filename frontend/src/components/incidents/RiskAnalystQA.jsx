@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FiCheckCircle, FiCpu, FiDatabase, FiMessageSquare, FiSend, FiXCircle } from 'react-icons/fi';
+import { FiCheckCircle, FiCpu, FiDatabase, FiMessageSquare, FiSend, FiShield, FiXCircle } from 'react-icons/fi';
 import { askRiskAnalyst, listQuestionRuns } from '../../api/threatMemory';
 import useRunTrace from '../../hooks/useRunTrace';
 import ReasoningTracePanel from '../ai/ReasoningTracePanel';
@@ -39,7 +39,24 @@ function EvidenceChips({ ids, onSelect }) {
   );
 }
 
-export function StructuredAnswer({ result, onSelectEvidenceRef }) {
+// Why a data-only answer is shown instead of the model's (result.fallback_reason).
+function fallbackNote(result) {
+  const reason = result?.fallback_reason;
+  if (!reason || result?.conclusion_source === 'AI_INFERENCE') return null;
+  const tail = 'Đây là câu trả lời tổng hợp từ dữ liệu, không phải AI.';
+  const seconds = result.timeout_seconds ? ` sau ${Math.round(result.timeout_seconds)} giây` : '';
+  return {
+    llm_timeout: `AI không trả lời kịp${seconds}. ${tail}`,
+    llm_error: `AI gặp lỗi khi trả lời. ${tail}`,
+    llm_busy: `AI đang bận trả lời một câu hỏi khác. ${tail}`,
+    verification_failed: `Câu trả lời của AI không qua kiểm chứng nên bị loại. ${tail}`,
+    cancelled: `Bạn đã hủy phân tích AI. ${tail}`,
+    fast_path: `Câu hỏi này được trả lời ngay từ dữ liệu đã lưu, không cần gọi AI. ${tail}`,
+    pending: `AI đang phân tích; trong lúc chờ, đây là câu trả lời tổng hợp từ dữ liệu, không phải AI.`,
+  }[reason] || tail;
+}
+
+export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) {
   if (!result) return null;
   const ai = result.conclusion_source === 'AI_INFERENCE';
   const text = { fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 };
@@ -60,9 +77,24 @@ export function StructuredAnswer({ result, onSelectEvidenceRef }) {
         {result.attempts > 1 && <span style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)' }}>· {result.attempts} lần sinh</span>}
       </div>
 
+      {fallbackNote(result) && (
+        <div data-testid="answer-fallback-note" style={{ fontSize: '0.72rem', color: '#fbbf24' }}>
+          {fallbackNote(result)}
+        </div>
+      )}
       <div data-testid="answer-conclusion" style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.55 }}>
         {result.conclusion}
       </div>
+      {result.intents?.includes('action_request') && onOpenAssist && (
+        <div>
+          <button data-testid="answer-open-assist" type="button" onClick={onOpenAssist}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem',
+                           padding: '0.3rem 0.7rem', borderRadius: '6px', cursor: 'pointer',
+                           border: '1px solid rgba(16,185,129,0.45)', background: 'rgba(16,185,129,0.12)', color: '#6ee7b7' }}>
+            <FiShield size={13} /> Mở Trợ lý ứng phó AI
+          </button>
+        </div>
+      )}
 
       <Section title="Dữ kiện quan sát" testId="answer-facts">
         {result.observed_facts.map((f) => (
@@ -128,7 +160,7 @@ export function StructuredAnswer({ result, onSelectEvidenceRef }) {
   );
 }
 
-export default function RiskAnalystQA({ incident, onSelectEvidenceRef }) {
+export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAssist }) {
   const incidentId = incident?.id;
   const trace = useRunTrace(incidentId ? `risk-question-run:${incidentId}` : null);
   const [question, setQuestion] = useState('');
@@ -216,7 +248,9 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef }) {
           emptyText="Chọn một câu hỏi trước đó hoặc đặt câu hỏi mới."
         />
       )}
-      {trace.run?.result && <StructuredAnswer result={trace.run.result} onSelectEvidenceRef={onSelectEvidenceRef} />}
+      {trace.run?.result && (
+        <StructuredAnswer result={trace.run.result} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
+      )}
     </div>
   );
 }

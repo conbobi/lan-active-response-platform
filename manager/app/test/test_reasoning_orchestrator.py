@@ -263,7 +263,10 @@ async def test_unknown_evidence_is_rejected_and_never_presented_as_ai(trace_env,
     assert len(calls) == 2 and result["conclusion_source"] == "DETERMINISTIC" and result["model_name"] is None
     assert stage_status(run["events"], "ANSWER_VERIFICATION") == ["FAILED", "FAILED"]
     assert any("bị từ chối sau 2 lần" in item for item in result["limitations"])
-    assert result["conclusion"].startswith("Detection Engine chấm 75.0/100")
+    # The data-only answer rebuts the question's 55 first, then explains the stored score.
+    assert result["conclusion"].startswith("Điểm đã lưu là 75/100, không phải 55.")
+    assert "Detection Engine chấm 75/100" in result["conclusion"]
+    assert result["fallback_reason"] == "verification_failed" and result["intents"] == ["score_mismatch", "why_score"]
     assert run["run"]["status"] == "COMPLETED"
 
 

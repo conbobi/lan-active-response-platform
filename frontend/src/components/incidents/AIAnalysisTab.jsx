@@ -732,6 +732,7 @@ export default function AIAnalysisTab({ incidentId, incident = null, httpInciden
 
       <RiskAnalystQA
         incident={incident || { id: incidentId }}
+        onOpenAssist={onOpenAssist}
         onSelectEvidenceRef={(eid) => {
           navigator.clipboard?.writeText?.(eid).catch(() => {});
           toast(`Mã bằng chứng: ${eid}`, { icon: '🔍' });
