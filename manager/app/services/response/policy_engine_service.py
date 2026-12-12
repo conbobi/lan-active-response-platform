@@ -15,6 +15,12 @@ from app.services.common.agent_protection import (
     is_agent_process,
     check_agent_kill_protection,
 )
+from app.services.common.asset_criticality import get_effective_criticality
+
+# Hành động mạnh (cô lập máy / diệt cây tiến trình) trên máy "Rất quan trọng" luôn chờ người
+# duyệt, ngay cả khi graduated response coi mức đó là auto — cô lập một máy chủ CSDL có thể
+# làm sập dịch vụ, nên không để tự động quyết định một mình.
+CRITICAL_ASSET_GATED_ACTIONS = {"isolate", "kill_process_tree"}
 from app.schemas.response_policy import (
     PolicyEvaluateResponse,
     ResponsePolicyResponse,
@@ -224,13 +230,23 @@ class PolicyEngineService:
 
         if not matched_policy:
             level = get_action_for_score(risk_score)
+            gating_reason = None
+            if level["auto"] and level["action"] in CRITICAL_ASSET_GATED_ACTIONS:
+                criticality_level, _, _ = await get_effective_criticality(self.session, agent_id)
+                if criticality_level == "critical":
+                    level = {**level, "auto": False}
+                    gating_reason = "Chờ duyệt vì máy Rất quan trọng"
             logger.info(
                 f"[GRADUATED RESPONSE] Agent '{agent_id}' score {risk_score:.2f} -> "
                 f"Level '{level['action']}' (score {level['min_score']}-{level['max_score']}, auto={level['auto']})"
+                + (f" [{gating_reason}]" if gating_reason else "")
             )
             if not level["auto"]:
                 # Chỉ alert, tạo incident với nút "Action" trên UI
-                return await self._create_alert_only(agent, risk_score, level, context=context, incident_id=incident_id, dry_run=dry_run)
+                return await self._create_alert_only(
+                    agent, risk_score, level, context=context, incident_id=incident_id, dry_run=dry_run,
+                    override_reason=gating_reason,
+                )
             # Auto action
             return await self._execute(agent, level["action"], risk_score, level, context=context, incident_id=incident_id, dry_run=dry_run)
 
@@ -406,12 +422,15 @@ class PolicyEngineService:
         level: dict,
         context: Optional[Dict[str, Any]] = None,
         incident_id: Optional[str] = None,
-        dry_run: bool = False
+        dry_run: bool = False,
+        override_reason: Optional[str] = None,
     ) -> PolicyEvaluateResponse:
         """Chỉ alert, tạo incident với nút Action trên UI (chờ analyst quyết định)."""
         logger.warning(
             f"[GRADUATED RESPONSE] Agent '{agent.id}' (score: {risk_score:.2f}) triggered '{level['action']}'. "
-            f"Auto-action is disabled (auto=False). Alert generated with manual action button on UI."
+            f"Auto-action is disabled (auto=False). "
+            + (f"{override_reason}. " if override_reason else "")
+            + "Alert generated with manual action button on UI."
         )
         policy_dto = ResponsePolicyResponse(
             id=f"graduated_{level['action']}",
@@ -449,7 +468,10 @@ class PolicyEngineService:
                 "status": "alert_with_action",
                 "action": level["action"],
                 "auto": False,
-                "message": "Graduated response: alert generated. Action requires analyst confirmation."
+                "gating_reason": override_reason,
+                "message": (
+                    override_reason or "Graduated response: alert generated. Action requires analyst confirmation."
+                ),
             }
         )
 

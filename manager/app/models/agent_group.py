@@ -18,6 +18,8 @@ class AgentGroup(Base, TimestampMixin):
     )
     name: Mapped[str] = mapped_column(String(128), unique=True, nullable=False, index=True)
     description: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
+    # Mức quan trọng: low|normal|high|critical (xem app.services.common.asset_criticality).
+    criticality: Mapped[str] = mapped_column(String(16), nullable=False, default="normal", server_default="normal")
 
     # Relationships
     members = relationship(

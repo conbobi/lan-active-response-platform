@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Line } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler } from 'chart.js';
 import { useAgentHistory } from '../../hooks/useAgentHistory';
@@ -7,7 +7,10 @@ import ActionTimeline from '../actions/ActionTimeline';
 import AgentSecurityContext from '../agents/AgentSecurityContext';
 import NetworkFirewallTab from '../agents/NetworkFirewallTab';
 import Badge from './Badge';
-import { FiX, FiCpu, FiHardDrive, FiShield, FiGlobe, FiTrash2 } from 'react-icons/fi';
+import { CriticalityBadge, CRITICALITY_ORDER, criticalityLabel } from '../common/Criticality';
+import { updateAgentCriticality } from '../../api/agents';
+import { subscribeSession, readUser } from '../../api/operatorSession';
+import { FiX, FiCpu, FiHardDrive, FiShield, FiGlobe, FiTrash2, FiLock } from 'react-icons/fi';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
 
@@ -23,7 +26,29 @@ export default function AgentDetailModal({ agent, onClose, onDeleteAgent, initia
         handleUndoAll,
     } = useActions({ agentId: agent?.id });
     const [tab, setTab] = useState(initialTab);
+    const [override, setOverride] = useState(agent?.criticality_override ?? '');
+    const [effectiveCriticality, setEffectiveCriticality] = useState(agent?.effective_criticality || 'normal');
+    const [criticalitySource, setCriticalitySource] = useState(agent?.criticality_source || 'default');
+    const [savingCriticality, setSavingCriticality] = useState(false);
+    const user = useSyncExternalStore(subscribeSession, readUser);
+    const canEditCriticality = user?.role === 'admin';
     if (!agent) return null;
+
+    const handleOverrideChange = async (e) => {
+        const next = e.target.value || null;
+        setSavingCriticality(true);
+        try {
+            const updated = await updateAgentCriticality(agent.id, next);
+            setOverride(updated.criticality_override ?? '');
+            setEffectiveCriticality(updated.effective_criticality || 'normal');
+            setCriticalitySource(updated.criticality_source || 'default');
+        } catch (err) {
+            console.error('Failed to update agent criticality override', err);
+            alert('Không thể cập nhật mức quan trọng. Vui lòng thử lại.');
+        } finally {
+            setSavingCriticality(false);
+        }
+    };
 
     const isDead = ['dead', 'offline', 'inactive'].includes(String(agent.status || '').toLowerCase());
 
@@ -127,6 +152,31 @@ export default function AgentDetailModal({ agent, onClose, onDeleteAgent, initia
                                     <span style={{ fontWeight: 500 }}>{v}</span>
                                 </div>
                             ))}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 0', borderBottom: '1px solid var(--border)', fontSize: '0.875rem' }}>
+                                <span style={{ color: 'var(--text-secondary)' }}>Mức quan trọng (hiệu lực)</span>
+                                <CriticalityBadge level={effectiveCriticality} source={criticalitySource} showSource />
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 0', borderBottom: '1px solid var(--border)', fontSize: '0.875rem' }}>
+                                <span style={{ color: 'var(--text-secondary)' }}>Ghi đè riêng cho máy này</span>
+                                {canEditCriticality ? (
+                                    <select
+                                        value={override || ''}
+                                        onChange={handleOverrideChange}
+                                        disabled={savingCriticality}
+                                        style={{ padding: '0.3rem 0.5rem', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', fontSize: '0.8rem', background: 'var(--bg)', color: 'var(--text-primary)', outline: 'none' }}
+                                    >
+                                        <option value="">(Không ghi đè — theo nhóm)</option>
+                                        {CRITICALITY_ORDER.map((level) => (
+                                            <option key={level} value={level}>{criticalityLabel(level)}</option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <span title="Chỉ Admin được sửa" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--text-tertiary)' }}>
+                                        {override ? criticalityLabel(override) : '(Không ghi đè)'}
+                                        <FiLock size={12} />
+                                    </span>
+                                )}
+                            </div>
                         </div>
                     )}
                     {tab === 'Network & Firewall' && <NetworkFirewallTab key={agent.id} agent={agent} />}

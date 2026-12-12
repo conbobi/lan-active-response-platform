@@ -13,7 +13,9 @@ from app.schemas.agent import AgentCreate
 from app.schemas.heartbeat import HeartbeatDTO
 from app.schemas.enums import AgentStatus
 from app.core.exceptions import AgentNotFoundError, ConflictError
+from app.models.config_audit_log import ConfigAuditLog
 from app.services.core.base import AbstractService
+from app.services.common.asset_criticality import get_effective_criticality, invalidate as invalidate_criticality_cache
 from app.core.agent_health import OFFLINE_AFTER, as_utc
 
 logger = logging.getLogger(__name__)
@@ -151,15 +153,44 @@ class AgentService(AbstractService[AgentRepository]):
         await self.session.flush()
         return agent
 
+    async def _attach_criticality(self, agent: Agent) -> Agent:
+        """Gắn effective_criticality/criticality_source (Feature A) vào đối tượng Agent để trả về API.
+        Đây là các thuộc tính động, không lưu vào DB."""
+        level, _multiplier, source = await get_effective_criticality(self.session, agent.id)
+        agent.effective_criticality = level
+        agent.criticality_source = source
+        return agent
+
     async def get_agent(self, agent_id: str) -> Agent:
         agent = await self.repository.get(agent_id)
         if not agent:
             raise AgentNotFoundError(agent_id)
-        return agent
+        return await self._attach_criticality(agent)
 
     async def list_agents(self, skip: int = 0, limit: int = 100, deduplicate: bool = True) -> List[Agent]:
         stmt = select(Agent).order_by(Agent.last_seen.desc(), Agent.id).offset(skip).limit(limit)
-        return list((await self.session.execute(stmt)).scalars().all())
+        agents = list((await self.session.execute(stmt)).scalars().all())
+        for agent in agents:
+            await self._attach_criticality(agent)
+        return agents
+
+    async def update_criticality_override(self, agent_id: str, override: Optional[str], actor: str) -> Agent:
+        """Đặt/xóa mức quan trọng ghi đè riêng cho một máy (Feature A)."""
+        agent = await self.repository.get(agent_id)
+        if not agent:
+            raise AgentNotFoundError(agent_id)
+
+        before = agent.criticality_override
+        agent.criticality_override = override
+        self.session.add(ConfigAuditLog(
+            actor=actor, action="agent.criticality_override_update", target=agent_id,
+            detail={"old": before, "new": override},
+        ))
+        await self.session.commit()
+        await self.session.refresh(agent)
+        invalidate_criticality_cache(agent_id)
+        logger.info(f"Agent '{agent_id}' criticality_override: {before} -> {override} (by {actor}).")
+        return await self._attach_criticality(agent)
 
     async def delete_agent(self, agent_id: str) -> bool:
         agent = await self.repository.get(agent_id)

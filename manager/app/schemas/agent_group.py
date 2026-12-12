@@ -1,6 +1,12 @@
 from datetime import datetime
-from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Any, Dict, List, Literal, Optional
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+CriticalityLevel = Literal["low", "normal", "high", "critical"]
+_CRITICALITY_VALUES = {"low", "normal", "high", "critical"}
+_CRITICALITY_INVALID_MESSAGE = (
+    "Mức quan trọng không hợp lệ. Giá trị cho phép: 'low', 'normal', 'high', 'critical'."
+)
 
 
 class AgentGroupCreate(BaseModel):
@@ -12,6 +18,28 @@ class AgentGroupCreate(BaseModel):
 class AgentGroupUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=128)
     description: Optional[str] = Field(None, max_length=256)
+
+
+class AgentGroupCriticalityUpdate(BaseModel):
+    criticality: CriticalityLevel
+
+    @field_validator("criticality", mode="before")
+    @classmethod
+    def _validate_criticality(cls, value: Any) -> Any:
+        if value not in _CRITICALITY_VALUES:
+            raise ValueError(_CRITICALITY_INVALID_MESSAGE)
+        return value
+
+
+class AgentCriticalityOverrideUpdate(BaseModel):
+    override: Optional[CriticalityLevel] = None
+
+    @field_validator("override", mode="before")
+    @classmethod
+    def _validate_override(cls, value: Any) -> Any:
+        if value is not None and value not in _CRITICALITY_VALUES:
+            raise ValueError(_CRITICALITY_INVALID_MESSAGE)
+        return value
 
 
 class AgentGroupMemberResponse(BaseModel):
@@ -32,6 +60,7 @@ class AgentGroupResponse(BaseModel):
     name: str
     description: Optional[str] = None
     member_count: int = 0
+    criticality: CriticalityLevel = "normal"
     created_at: datetime
     updated_at: datetime
 
@@ -43,6 +72,7 @@ class AgentGroupDetailResponse(BaseModel):
     name: str
     description: Optional[str] = None
     members: List[AgentGroupMemberResponse] = []
+    criticality: CriticalityLevel = "normal"
     created_at: datetime
     updated_at: datetime
 

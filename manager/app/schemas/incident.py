@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from app.schemas.base import ORMBaseModel
 from app.schemas.enums import IncidentSeverity, IncidentStatus
 
@@ -100,6 +100,26 @@ class IncidentOut(ORMBaseModel):
     risk_calculated_at: Optional[datetime] = None
     rule_version: Optional[str] = None
     confidence: Optional[float] = None
+    # Feature A (mức quan trọng của máy): rút ra từ detection_evidence.risk_snapshot để tiện hiển thị,
+    # không cần client phải tự đào sâu vào detection_evidence.
+    criticality_level: Optional[str] = None
+    raw_score: Optional[float] = None
+    adjusted_score: Optional[float] = None
+    multiplier: Optional[float] = None
+
+    @model_validator(mode="after")
+    def _fill_criticality_from_risk_snapshot(self):
+        snapshot = (self.detection_evidence or {}).get("risk_snapshot") or {}
+        criticality = snapshot.get("criticality") or {}
+        if self.criticality_level is None:
+            self.criticality_level = criticality.get("level")
+        if self.raw_score is None:
+            self.raw_score = snapshot.get("raw_score")
+        if self.adjusted_score is None:
+            self.adjusted_score = snapshot.get("adjusted_score")
+        if self.multiplier is None:
+            self.multiplier = criticality.get("multiplier")
+        return self
 
 
 class AIAnalysisOut(ORMBaseModel):

@@ -25,6 +25,8 @@ class Agent(Base, TimestampMixin):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )
     decommissioned_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Ghi đè mức quan trọng riêng cho máy này; null = lấy theo nhóm (xem app.services.common.asset_criticality).
+    criticality_override: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
 
     @property
     def health(self):
