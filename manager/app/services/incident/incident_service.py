@@ -26,11 +26,32 @@ from app.services.core.base import AbstractService
 from app.services.core.command_dispatcher import command_dispatcher
 from app.services.common.notification_service import NotificationService
 from app.services.detection.network_reputation_service import NetworkReputationService
-from app.services.detection.behavior_evidence import SQLI, SQLI_TOOL, AUTOMATED_HTTP
+from app.services.detection.behavior_evidence import SQLI, SQLI_TOOL, AUTOMATED_HTTP, BRUTE_FORCE, REPEATED
 from app.services.detection.http_scan import scan_title, source_activity
 
 # Tool-tagged HTTP activity is grouped per source and service, not per path: one scan is one incident.
 SOURCE_GROUPED_HTTP = {AUTOMATED_HTTP, SQLI_TOOL}
+# One password-guessing run from one source escalates repeated failures → brute force → successful brute force.
+# Each stage upgrades the same incident instead of opening a new one per classification.
+AUTH_ESCALATION = {REPEATED, BRUTE_FORCE}
+COMPROMISE_KEYS = ("brute_force_outcome", "compromise_suspected", "first_success_at", "failures_before_success",
+                   "success_username", "success_auth_method", "success_event_id")
+
+
+def auth_title(behavior: dict, agent_id: str, score: float) -> Optional[str]:
+    """Vietnamese title of a successful brute force; None for the other stages (they keep the generic title)."""
+    if not behavior.get("compromise_suspected"):
+        return None
+    service = str(behavior.get("service") or "").upper() or "dịch vụ"
+    return (f"Brute force {service} thành công từ {behavior.get('source_ip') or 'nhiều nguồn'} vào máy "
+            f"'{agent_id}' — nghi ngờ máy bị chiếm (Score: {score})")
+
+
+def compromise_note(behavior: dict) -> str:
+    account = behavior.get("success_username")
+    return (f"Đăng nhập {str(behavior.get('service') or '').upper()} thành công lúc {behavior.get('first_success_at')}"
+            f"{f' (tài khoản {account})' if account else ''} từ {behavior.get('source_ip')} sau "
+            f"{behavior.get('failures_before_success')} lần thất bại — nghi ngờ brute force đã thành công.")
 
 logger = logging.getLogger(__name__)
 
@@ -194,6 +215,9 @@ class IncidentService(AbstractService[IncidentRepository]):
                 identity = [source, behavior.get("service"), behavior.get("source_ip"), behavior["request_path"]]
             elif source in SOURCE_GROUPED_HTTP and behavior.get("evidence_type") == "http":
                 identity = [source, "http", behavior.get("service"), behavior.get("source_ip")]
+            elif source in AUTH_ESCALATION and behavior.get("evidence_type") == "authentication" \
+                    and behavior.get("source_ip"):
+                identity = ["authentication_guessing", behavior.get("service"), behavior.get("source_ip")]
         fingerprint = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
         await self.session.execute(select(Agent.id).where(Agent.id == agent_id).with_for_update())
         stmt = select(Incident).where(
@@ -262,10 +286,26 @@ class IncidentService(AbstractService[IncidentRepository]):
                 **best, "first_seen": previous.get("first_seen", now.isoformat()),
                 "last_received_at": now.isoformat(), "observations": previous.get("observations", 1) + int(not same_request),
             }
+            newly_compromised = False
+            if source in AUTH_ESCALATION and behavior:
+                kept = dict(existing.detection_evidence.get("behavior") or {})
+                if prior_observation.get("compromise_suspected") and not kept.get("compromise_suspected"):
+                    # Failures that keep coming after the successful login do not undo it.
+                    kept.update({key: prior_observation[key] for key in COMPROMISE_KEYS if key in prior_observation})
+                newly_compromised = bool(kept.get("compromise_suspected")) and not prior_observation.get(
+                    "compromise_suspected")
+                existing.detection_evidence = {**existing.detection_evidence, "behavior": kept,
+                                               "rule_id": kept.get("classification") or source}
             existing.updated_at = now
             if risk_score > existing.risk_score:
                 existing.risk_score = risk_score
                 existing.severity = severity
+                if source in AUTH_ESCALATION and behavior:
+                    existing.title = auth_title(existing.detection_evidence["behavior"], agent_id, risk_score) or (
+                        f"{source.replace('_', ' ').capitalize()} on Agent '{agent_id}' (Score: {risk_score})")
+            if newly_compromised:
+                await self.add_note(existing.id, compromise_note(existing.detection_evidence["behavior"]),
+                                    user="system")
             if source in SOURCE_GROUPED_HTTP and behavior:
                 existing.detection_evidence = await self._with_source_activity(
                     agent_id, existing.detection_evidence, now)
@@ -278,7 +318,8 @@ class IncidentService(AbstractService[IncidentRepository]):
 
         inc_id = f"inc_{uuid.uuid4().hex[:12]}"
         title = (
-            f"{source.replace('_', ' ').capitalize()} on Agent '{agent_id}' (Score: {risk_score})" if behavior
+            auth_title(behavior, agent_id, risk_score) if behavior and behavior.get("compromise_suspected")
+            else f"{source.replace('_', ' ').capitalize()} on Agent '{agent_id}' (Score: {risk_score})" if behavior
             else f"Authentication Risk on Agent '{agent_id}' (Score: {risk_score})" if auth_alert
             else f"High Risk Threat Spike on Agent '{agent_id}' (Score: {risk_score})"
         )
@@ -305,6 +346,8 @@ class IncidentService(AbstractService[IncidentRepository]):
         await self.session.flush()
 
         await self.add_note(inc_id, f"Automated incident created due to risk score {risk_score}.", user="system")
+        if behavior and behavior.get("compromise_suspected"):
+            await self.add_note(inc_id, compromise_note(behavior), user="system")
 
         context = getattr(self.session, "info", {})
         if context.get("defer_incident_events") is True:

@@ -46,8 +46,12 @@ async def test_password_burst_and_success_on_same_account():
     assert score == 85.0
     assert findings[0]["classification"] == BRUTE_FORCE
     assert len(findings[0]["source_event_ids"]) == 9
-    for mismatch in ({"auth_method": "publickey"}, {"username": "other"}, {"source_ip": "192.0.2.99"}):
-        assert (await classify([*attempts, {**success, **mismatch}]))[0] == 75.0
+    assert findings[0]["compromise_suspected"] is True
+    # A success from the same source on the same service after the run is a successful brute force whatever account
+    # or method it used; a success from another source is not.
+    for same_source in ({"auth_method": "publickey"}, {"username": "other"}):
+        assert (await classify([*attempts, {**success, **same_source}]))[0] == 85.0
+    assert (await classify([*attempts, {**success, "source_ip": "192.0.2.99"}]))[0] == 75.0
 
 
 @pytest.mark.asyncio

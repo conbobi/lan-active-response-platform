@@ -71,6 +71,34 @@ def _burst(events, limit, seconds):
     return False
 
 
+def _success_after_failures(events, minimum, seconds):
+    """First successful login preceded, within the window, by at least ``minimum`` failures from the same cohort.
+
+    Syslog stamps have one-second resolution: sshd writes the last "Failed password" and the "Accepted password"
+    of a hydra run in the same second, so failures stamped in the same second as the success count as before it.
+    """
+    for event in events:
+        if event["status"] != "success":
+            continue
+        start = event["timestamp"] - timedelta(seconds=seconds)
+        prior = sum(row["count"] for row in events
+                    if row["status"] == "failed" and start <= row["timestamp"] <= event["timestamp"])
+        if prior >= minimum:
+            return event, prior
+    return None
+
+
+def _mark_compromise(evidence, success, prior):
+    evidence.update(
+        brute_force_outcome="success", compromise_suspected=True,
+        first_success_at=success["timestamp"].isoformat(), failures_before_success=prior,
+        success_username=success["username"] if success["username"] != "unknown" else None,
+        success_auth_method=success.get("auth_method"),
+        success_event_id=success.get("evidence_id"),
+    )
+    return evidence
+
+
 def _evidence(kind, events, window, agent_id, criteria=None):
     first, last = events[0], events[-1]
     source_ids = evidence_ids(events)
@@ -140,12 +168,15 @@ class BruteForceRule(RiskRule):
     weight = 1.0
     base_score = 30.0
     category = "identity"
-    config = {"threshold": 5, "critical_threshold": 15, "window_seconds": 60}
+    # success_min_failures: failures from one source before a successful login on the same service for the login
+    # to count as a successful brute force (85, critical). Never below 3, so one or two mistypes stay benign.
+    config = {"threshold": 5, "critical_threshold": 15, "window_seconds": 60, "success_min_failures": 5}
 
     async def evaluate(self, telemetry, context):
         threshold = max(1, int(self.config.get("threshold", 5)))
         critical = max(8, threshold, int(self.config.get("critical_threshold", 15)))
         window = min(3600, max(1, int(self.config.get("window_seconds", 60))))
+        success_min = max(3, int(self.config.get("success_min_failures", threshold)))
         fallback = context.get("auth_history_before") or datetime.now(timezone.utc)
         current = []
         seen = set()
@@ -198,7 +229,15 @@ class BruteForceRule(RiskRule):
             if web_probe:
                 findings.append((75.0, _evidence(SQLI, events, window, agent_id)))
                 continue
-            if failures < threshold:
+            compromise = _success_after_failures(events, success_min, window)
+            if failures < threshold and compromise is None:
+                continue
+            if compromise is not None:
+                # A login that succeeded right after a run of failures from the same source on the same service:
+                # the guessing worked, whichever account or method the success used.
+                findings.append((85.0, _mark_compromise(
+                    _evidence(BRUTE_FORCE, events, window, agent_id, "failures_then_success_same_source"),
+                    *compromise)))
                 continue
             accounts = defaultdict(list)
             for event in events:
@@ -208,8 +247,7 @@ class BruteForceRule(RiskRule):
             for rows in accounts.values():
                 attempts = [event for event in rows if event["status"] == "failed"]
                 if _burst(attempts, critical, window) or _burst(attempts, max(8, threshold), 10):
-                    score = 85.0 if any(event["status"] == "success" and event["timestamp"] > attempts[-1]["timestamp"] for event in rows) else 75.0
-                    findings.append((score, _evidence(BRUTE_FORCE, rows, window, agent_id, "password_burst_same_account_source")))
+                    findings.append((75.0, _evidence(BRUTE_FORCE, rows, window, agent_id, "password_burst_same_account_source")))
                     matched = True
             if not matched and key in failing:
                 findings.append((55.0, _evidence(REPEATED, events, window, agent_id)))
@@ -242,4 +280,6 @@ class BruteForceRule(RiskRule):
         context.setdefault("behavior_findings", {})[self.rule_id] = findings
         score, best = findings[0]
         reason = f"{best['classification']} on {best['service']} from {best['source_ip']}: {best['failed_attempts']} recorded failures"
+        if best.get("compromise_suspected"):
+            reason += f", then a successful login at {best['first_success_at']} (suspected compromise)"
         return score * self.base_score / 30.0, reason
