@@ -226,3 +226,20 @@ async def test_qa_on_failures_only_says_no_success_in_the_collected_data(trace_e
         result, _ = ask(client, inc, question)
         assert result["conclusion"] == ("Không ghi nhận lần đăng nhập SSH thành công nào từ 192.168.0.1 trong dữ "
                                         "liệu đã thu.")
+
+
+@pytest.mark.asyncio
+async def test_timeline_shows_the_failures_and_the_successful_login(lab):
+    from app.services.incident.incident_timeline_service import IncidentTimelineService
+    _, factory = lab
+    await replay_lab_run(factory)
+    incident, = await auth_incidents(factory)
+    async with factory() as db:
+        items = (await IncidentTimelineService(db).build_timeline(incident.id))["timeline"]
+    kinds = [i["type"] for i in items]
+    assert "auth_failure" in kinds and "auth_success" in kinds
+    success = next(i for i in items if i["type"] == "auth_success")
+    assert success["severity"] == "critical" and success["time"] == incident.detection_evidence["behavior"][
+        "first_success_at"]
+    assert "Đăng nhập SSH thành công vào tài khoản root" in success["title"] and "17 lần thất bại" in success["title"]
+    assert kinds.index("auth_failure") < kinds.index("auth_success")

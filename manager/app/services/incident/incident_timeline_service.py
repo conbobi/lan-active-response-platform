@@ -391,6 +391,28 @@ class IncidentTimelineService:
                 "time": observed, "type": "network_connection", "severity": "warning",
                 "title": evidence["story"], "details": network,
             })
+        behavior = evidence.get("behavior") if isinstance(evidence.get("behavior"), dict) else {}
+        if behavior.get("evidence_type") == "authentication":
+            service = str(behavior.get("service") or "").upper()
+            source = behavior.get("source_ip") or "nhiều nguồn"
+            if behavior.get("first_attempt_at"):
+                timeline.append({
+                    "time": behavior["first_attempt_at"], "type": "auth_failure", "severity": "warning",
+                    "title": f"Bắt đầu chuỗi đăng nhập {service} thất bại từ {source}",
+                    "details": {"source_ip": behavior.get("source_ip"), "service": behavior.get("service"),
+                                "failed_attempts": behavior.get("failed_attempts")},
+                })
+            if behavior.get("compromise_suspected") and behavior.get("first_success_at"):
+                account = behavior.get("success_username")
+                timeline.append({
+                    "time": behavior["first_success_at"], "type": "auth_success", "severity": "critical",
+                    "title": (f"Đăng nhập {service} thành công{f' vào tài khoản {account}' if account else ''} từ "
+                              f"{source} sau {behavior.get('failures_before_success')} lần thất bại — nghi ngờ "
+                              "máy bị chiếm"),
+                    "details": {"source_ip": behavior.get("source_ip"), "username": account,
+                                "auth_method": behavior.get("success_auth_method"),
+                                "evidence_id": behavior.get("success_event_id")},
+                })
         chain = evidence.get("chain") if isinstance(evidence.get("chain"), dict) else None
         if chain:
             anchor_id = (chain.get("anchor") or {}).get("id")

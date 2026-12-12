@@ -18,6 +18,8 @@ import {
   FiChevronUp,
   FiRotateCcw,
   FiClock,
+  FiLock,
+  FiUnlock,
   FiRefreshCw
 } from 'react-icons/fi';
 
@@ -69,6 +71,10 @@ export default function StoryTimeline({
         return <FiAlertTriangle size={15} />;
       case 'action':
         return <FiShield size={15} />;
+      case 'auth_failure':
+        return <FiLock size={15} />;
+      case 'auth_success':
+        return <FiUnlock size={15} />;
       default:
         return <FiClock size={15} />;
     }

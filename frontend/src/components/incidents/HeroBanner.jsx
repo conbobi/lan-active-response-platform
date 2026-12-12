@@ -181,6 +181,25 @@ export default function HeroBanner({
           <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
             {incident.title}
           </h2>
+          {behavior?.compromise_suspected === true && (
+            <div
+              role="alert"
+              style={{
+                marginTop: '0.5rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem',
+                background: 'rgba(239, 68, 68, 0.12)', color: 'var(--error, #ef4444)',
+                border: '1px solid var(--error, #ef4444)', borderRadius: 'var(--radius-sm)',
+                padding: '0.35rem 0.7rem', fontWeight: 800, fontSize: '0.85rem',
+              }}
+            >
+              <FiUnlock size={14} />
+              Đăng nhập thành công — nghi ngờ máy bị chiếm
+              <span style={{ fontWeight: 600 }}>
+                · {behavior.failures_before_success ?? behavior.failed_attempts} thất bại · {behavior.successful_attempts ?? 1} thành công
+                {behavior.success_username && <> · tài khoản {behavior.success_username}</>}
+                {behavior.first_success_at && <> · lúc {formatDateTimeVN(behavior.first_success_at)}</>}
+              </span>
+            </div>
+          )}
           {behavior?.classification && (
             <div style={{ marginTop: '0.4rem', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
               <strong>{translateClassification(behavior.classification)}</strong>

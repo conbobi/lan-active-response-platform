@@ -389,6 +389,7 @@ export function translateTimelineEventType(type) {
     incident_created: 'Tạo sự cố',
     http_observed: 'Quan sát HTTP',
     auth_failure: 'Đăng nhập thất bại',
+    auth_success: 'Đăng nhập thành công',
   };
   return map[type] || (type ? type.replaceAll('_', ' ') : 'Sự kiện');
 }

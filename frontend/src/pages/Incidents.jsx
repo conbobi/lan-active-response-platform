@@ -973,6 +973,14 @@ export default function Incidents() {
                       <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.875rem' }}>
                         {inc.title}
                       </span>
+                      {inc.detection_evidence?.behavior?.compromise_suspected === true && (
+                        <span
+                          title="Có đăng nhập thành công sau chuỗi thất bại từ cùng nguồn"
+                          style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--error, #ef4444)', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid var(--error, #ef4444)', padding: '1px 6px', borderRadius: '4px' }}
+                        >
+                          🔓 Brute force thành công
+                        </span>
+                      )}
                       {(inc.title?.includes('MSBuild') || inc.id?.includes('1127')) && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '0.72rem', background: 'rgba(59, 130, 246, 0.1)', padding: '1px 6px', borderRadius: '4px' }}>
                           🎯 <InfoTooltip {...TOOLTIPS["T1127.001"]}>T1127.001</InfoTooltip>
