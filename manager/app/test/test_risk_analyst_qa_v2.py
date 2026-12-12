@@ -309,6 +309,12 @@ def model_says(conclusion="Nguồn 100.67.222.3 gửi request SQLi tới /login 
     return fake
 
 
+# Free-form questions the intent tree leaves to the model ("IP nguồn là gì?" / "Nó đã thử mấy lần?" are answered at
+# tier 1 since the three-tier Q&A, so they no longer reach the model and cannot test the conversation context).
+FREE_FIRST = "Nguồn tấn công này đáng lo đến mức nào?"
+FREE_FOLLOW = "Nó có thể đã làm gì tiếp theo?"
+
+
 def ask_api(client, question, previous=None):
     body = {"question": question, **({"previous_run_id": previous} if previous else {})}
     response = client.post(f"/api/v1/ai/incidents/{INC}/questions", headers=ANALYST, json=body)
@@ -321,12 +327,12 @@ async def test_follow_up_question_sees_the_previous_turn(trace_env, monkeypatch)
     calls = []
     monkeypatch.setattr(risk_analyst, "generate_json", model_says(calls=calls))
     await _seed_http_incident(factory, INC, risk_snapshot=SNAPSHOT)
-    first = ask_api(client, "IP nguồn là gì?").json()["run_id"]
-    second = ask_api(client, "Nó đã thử mấy lần?", previous=first)
+    first = ask_api(client, FREE_FIRST).json()["run_id"]
+    second = ask_api(client, FREE_FOLLOW, previous=first)
     assert second.status_code == 202, second.text
     result = trace(client, second.json()["run_id"], ANALYST)["run"]["result"]
     assert len(calls) == 2 and "EARLIER TURNS" not in calls[0]
-    assert "T1 QUESTION (untrusted): IP nguồn là gì?" in calls[1] and "NOT evidence" in calls[1]
+    assert f"T1 QUESTION (untrusted): {FREE_FIRST}" in calls[1] and "NOT evidence" in calls[1]
     assert "Nguồn 100.67.222.3" in calls[1]  # the stored, verified answer — not something the browser sent
     assert result["previous_run_id"] == first and result["context_turns"] == 1
 
@@ -338,9 +344,9 @@ async def test_previous_run_of_another_incident_is_refused(trace_env, monkeypatc
     await _seed_http_incident(factory, INC, risk_snapshot=SNAPSHOT)
     await _seed_http_incident(factory, "inc_other", risk_snapshot=SNAPSHOT)
     other = client.post("/api/v1/ai/incidents/inc_other/questions", headers=ANALYST,
-                        json={"question": "IP nguồn là gì?"}).json()["run_id"]
-    assert ask_api(client, "Nó đã thử mấy lần?", previous=other).status_code == 400
-    assert ask_api(client, "Nó đã thử mấy lần?", previous="run_missing").status_code == 400
+                        json={"question": FREE_FIRST}).json()["run_id"]
+    assert ask_api(client, FREE_FOLLOW, previous=other).status_code == 400
+    assert ask_api(client, FREE_FOLLOW, previous="run_missing").status_code == 400
 
 
 @pytest.mark.asyncio
@@ -363,7 +369,7 @@ async def test_rejected_model_answer_is_not_used_as_context(trace_env, monkeypat
     calls = []
     monkeypatch.setattr(risk_analyst, "generate_json", model_says(calls=calls))
     await _seed_http_incident(factory, INC, risk_snapshot=SNAPSHOT)
-    first = ask_api(client, "IP nguồn là gì?").json()["run_id"]
+    first = ask_api(client, FREE_FIRST).json()["run_id"]
     # Make the stored first answer look like one the verifier rejected (a failed check on an AI conclusion).
     async with factory.begin() as db:
         run = await db.get(AIAnalysisRun, first)
@@ -371,5 +377,5 @@ async def test_rejected_model_answer_is_not_used_as_context(trace_env, monkeypat
         result["conclusion"] = "Đã chặn IP 100.67.222.3."
         result["validation_results"] = [{**c, "passed": False} for c in result["validation_results"]]
         run.result = result
-    ask_api(client, "Nó đã thử mấy lần?", previous=first)
+    ask_api(client, FREE_FOLLOW, previous=first)
     assert "Đã chặn IP" not in calls[-1] and "EARLIER TURNS" not in calls[-1]

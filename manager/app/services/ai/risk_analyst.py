@@ -27,13 +27,29 @@ from app.services.ai.decision_trace import (
     verify_claims,
 )
 from app.services.ai.ollama_json import GenerationError, generate_json
-from app.services.ai.question_intent import (
+from app.services.ai.qa_handlers import (
+    FALLBACK_OPENERS,
+    HANDLERS,
+    QAContext,
+    available_data,
+    build_view,
+    evidence_facts,
+)
+from app.services.ai.qa_handlers import _fmt  # noqa: F401  (re-exported for earlier callers)
+from app.services.ai.qa_handlers import behavior_line as _behavior_line  # noqa: F401
+from app.services.ai.qa_handlers import rule_label as _rule_label  # noqa: F401
+from app.services.ai.qa_intent_tree import TREE, TREE_VERSION
+from app.services.ai.question_intent import (  # noqa: F401  (ATTACK_CLASSES, SCORE_NUMBERS: shared with tests)
+    ATTACK_CLASSES,
     CLASS_MISMATCH_PREFIX,
+    CLASS_NEGATION,
     PRIVILEGE_FACT_MARK,
     SCORE_MISMATCH_PREFIX,
-    classify_question_intent,
-    is_fast_path,
+    SCORE_NUMBERS,
+    Classification,
+    classify,
     mentions_privilege,
+    named_classes,
 )
 from app.services.ai.reasoning import (
     Alternative,
@@ -73,28 +89,11 @@ ANSWER_SCHEMA = {
     "additionalProperties": False,
 }
 
-SCORE_WORDS = r"(?:risk\s*score|risk|điểm(?:\s*rủi\s*ro)?|score|rủi\s*ro)"
-NUMBER = r"\d{1,3}(?:[.,]\d{1,2})?"
-SCORE_NUMBERS = re.compile(rf"{SCORE_WORDS}[^\w\n]{{0,6}}(?:[^\W\d]+[^\w\n]{{1,3}}){{0,3}}(?<![\w.])({NUMBER})(?!\w|[.,]\d)"
-                           rf"|(?<![\w.])({NUMBER})\s*/\s*100", re.I)
 ACTION_CLAIM = re.compile(
     r"(đã|has been|was|were)\s+(bị\s+)?(chặn|cách ly|kill|dừng|diệt|quarantine|blocked|isolated|killed|quarantined)",
     re.I)
-# Attack classes an answer may name. A class is allowed in the conclusion only when the incident's own evidence
-# (classification, rule, indicators) shows it, or when the sentence denies it ("không phải XSS").
-ATTACK_CLASSES = {
-    "XSS": re.compile(r"\bxss\b|cross.site.scripting", re.I),
-    "SQL injection": re.compile(r"\bsqli\b|sql.?injection|tiêm sql", re.I),
-    "IDOR": re.compile(r"\bidor\b|\bbola\b", re.I),
-    "SSRF": re.compile(r"\bssrf\b", re.I),
-    "CSRF": re.compile(r"\bcsrf\b", re.I),
-    "Path traversal": re.compile(r"path.traversal|directory.traversal", re.I),
-    "Brute force": re.compile(r"brute.?force|dò mật khẩu|vét cạn mật khẩu", re.I),
-    "Command injection": re.compile(r"command.injection|chèn lệnh|tiêm lệnh|os command", re.I),
-    "Reverse shell": re.compile(r"reverse.?shell", re.I),
-}
-NEGATION = re.compile(r"(không phải|chứ không|không có (?:bằng chứng|dấu hiệu)|không thấy|chưa có (?:bằng chứng|dấu hiệu)|"
-                      r"\bnot\b|\bno evidence\b)[^.;]{0,40}$", re.I)
+# Attack classes, their negation and the score-number pattern are shared with the question classifier.
+NEGATION = CLASS_NEGATION
 CHAINING_MARK = "[;|&`]"
 SEVERITY_SCORES = {"low": 30, "medium": 50, "high": 75, "critical": 95}  # RuleEngine._severity_to_score
 EXEC_CLAIM = re.compile(r"(thực thi lệnh thành công|rce (được )?xác nhận|rce confirmed|reverse shell thành công|"
@@ -168,17 +167,6 @@ def evidenced_classes(incident: Incident, rule: Optional[Dict[str, Any]]) -> Lis
         if CHAINING_MARK in regex:
             found.add("Command injection")
     return sorted(found)
-
-
-def named_classes(text: str, *, skip_negated: bool) -> List[str]:
-    names = []
-    for name, pattern in ATTACK_CLASSES.items():
-        for match in pattern.finditer(text):
-            if skip_negated and NEGATION.search(text[max(0, match.start() - 60):match.start()]):
-                continue
-            names.append(name)
-            break
-    return names
 
 
 def known_evidence(incident: Incident, context: Any) -> set:
@@ -270,8 +258,10 @@ def action_statement(actions: List[Dict[str, Any]]) -> str:
 def collect_facts(incident: Incident, question: str, summary: Dict[str, Any], risk: Dict[str, Any],
                   recon: Dict[str, Any], known: set, rule: Optional[Dict[str, Any]] = None, *,
                   actions: Optional[List[Dict[str, Any]]] = None, has_root_evidence: bool = False,
-                  has_execution_evidence: bool = False) -> Tuple[List[Claim], List[MatchedRule], List[str]]:
-    """Numbered facts for one question. ``actions`` are the incident's recorded response actions (read only)."""
+                  has_execution_evidence: bool = False, view: Any = None
+                  ) -> Tuple[List[Claim], List[MatchedRule], List[str]]:
+    """Numbered facts for one question. ``actions`` are the incident's recorded response actions (read only);
+    ``view`` is the evidence view (``qa_handlers.build_view``) whose detail facts tier-1 answers cite."""
     facts: List[Claim] = []
 
     def add(text, certainty, evidence=(), source="DETERMINISTIC"):
@@ -331,7 +321,9 @@ def collect_facts(incident: Incident, question: str, summary: Dict[str, Any], ri
     corr = summary["correlation"]
     add(corr["note"], Certainty(corr["status"]), summary["evidence_ids"][:10], "ENDPOINT_AGENT")
     # Appended after the long-standing facts so their numbers (F1 score, F2.. rules) do not move.
-    add(action_statement(actions or []), Certainty.OBSERVED, [incident.id], "MANAGER_STORE")
+    add(action_statement(actions) if actions is not None else
+        "Không đọc được dữ liệu hành động ứng phó của sự cố này; không kết luận được đã có hành động hay chưa.",
+        Certainty.UNKNOWN if actions is None else Certainty.OBSERVED, [incident.id], "MANAGER_STORE")
     lacking = mentions_privilege(question, has_root_evidence=has_root_evidence,
                                  has_execution_evidence=has_execution_evidence)
     if lacking:
@@ -340,6 +332,10 @@ def collect_facts(incident: Incident, question: str, summary: Dict[str, Any], ri
                            "rce": "không có tiến trình hay shell nào được sinh ra từ request"}[k] for k in lacking)
         add(f"Câu hỏi nêu {named}, nhưng {PRIVILEGE_FACT_MARK} trong telemetry sự cố: {proof}.",
             Certainty.OBSERVED, [incident.id] + summary["evidence_ids"][:5], "ENDPOINT_AGENT")
+    # Detail facts (authentication, HTTP, processes, network, time range) restate the evidence a tier-1 answer
+    # quotes, so every number in that answer points at a fact. Appended last: earlier fact numbers do not move.
+    for statement, evidence_ids in evidence_facts(view) if view is not None else []:
+        add(statement, Certainty.OBSERVED, evidence_ids or [incident.id], "ENDPOINT_AGENT")
 
     missing = [str(m) for m in summary.get("missing_data") or []]
     if not risk.get("breakdown_available"):
@@ -413,152 +409,57 @@ def verify_answer(output: Any, *, incident: Incident, context: Any, facts: List[
     ]
 
 
-FALLBACK_OPENERS = {
-    "llm_timeout": "AI không trả lời kịp, nên đây là tóm tắt chung từ dữ liệu",
-    "llm_error": "AI gặp lỗi khi trả lời, nên đây là tóm tắt chung từ dữ liệu",
-    "llm_busy": "AI đang bận với một câu hỏi khác, nên đây là tóm tắt chung từ dữ liệu",
-    "verification_failed": "Câu trả lời của AI không qua kiểm chứng, nên đây là tóm tắt chung từ dữ liệu",
-    "cancelled": "Phân tích AI đã bị hủy, nên đây là tóm tắt chung từ dữ liệu",
-    "pending": "AI đang phân tích câu hỏi; trong lúc chờ, đây là tóm tắt chung từ dữ liệu",
-}
-
-
-def _fmt(value: Any) -> str:
-    return format(float(value), "g") if isinstance(value, (int, float)) else str(value)
-
-
-def _rule_label(rule: MatchedRule) -> str:
-    """'Web attack (web_attack, +75)'; the id alone when the rule has no separate label."""
-    details = [rule.rule_id] if rule.label and rule.label != rule.rule_id else []
-    if rule.contribution is not None:
-        details.append(f"+{rule.contribution:g}")
-    name = rule.label if rule.label and rule.label != rule.rule_id else rule.rule_id
-    return f"{name} ({', '.join(details)})" if details else name
-
-
-def _behavior_line(incident: Incident) -> str:
-    behavior = (incident.detection_evidence or {}).get("behavior")
-    if not isinstance(behavior, dict):
-        return ""
-    request = " ".join(str(behavior[k]) for k in ("request_method", "request_path") if behavior.get(k))
-    parts = [request, f"HTTP {behavior['http_status']}" if behavior.get("http_status") else "",
-             f"từ {behavior['source_ip']}" if behavior.get("source_ip") else ""]
-    return ", ".join(p for p in parts if p)
+# Tier-1 handlers by node id; legacy intent names map to the node that replaced them.
+NODE_HANDLERS = {n["id"]: n["handler"] for n in TREE if n.get("handler")}
+LEGACY_NODES = {n["legacy"]: n["id"] for n in TREE if n.get("legacy") and n["id"] != "action.history"}
 
 
 def deterministic_conclusion(risk: Dict[str, Any], rules: List[MatchedRule], recon: Dict[str, Any],
                              summary: Dict[str, Any], *, incident: Optional[Incident] = None,
                              intents: Optional[List[str]] = None, facts: Optional[List[Claim]] = None,
                              missing: Optional[List[str]] = None, actions: Optional[List[Dict[str, Any]]] = None,
-                             fallback_reason: Optional[str] = None) -> Dict[str, Any]:
-    """A data-only answer to the question's intents. Every sentence carries the IDs of the facts it restates.
+                             fallback_reason: Optional[str] = None, classification: Optional[Classification] = None,
+                             view: Any = None, alts: Optional[List[Alternative]] = None,
+                             focus: Optional[Dict[str, List[str]]] = None,
+                             classes: Optional[List[str]] = None) -> Dict[str, Any]:
+    """A data-only answer: the tier-1 handler of every matched node, in answer order.
 
-    Order: rebuttals of what the question got wrong, then the answer, then where to act. A question with no
-    recognised intent gets the general summary, opened by a sentence saying it is not the model's answer.
+    Order: rebuttals of what the question got wrong, then the evidence asked for, then explanations, then where to
+    act. Every sentence carries the IDs of the facts it restates. A question with no matched node gets the general
+    summary, opened by a sentence saying it is not the model's answer.
     """
-    facts = list(facts or [])
-    intents = list(intents or ["general"])
-    score = _fmt(risk["final_score"])
-
-    def ids(*predicates) -> List[str]:
-        return [f.fact_id for f in facts if any(p(f.statement) for p in predicates)]
-
-    def starts(prefix):
-        return lambda text: text.startswith(prefix)
-
-    score_fact = ids(starts("Detection Engine ghi nhận risk score"))
-    rule_facts = ids(starts("Rule "), starts("Sự cố do rule Sigma"), starts("Rule Sigma không có phân rã"))
-    recon_fact = ids(starts("Đối chiếu phân rã"))
-    count_fact = ids(starts("Bằng chứng trong cửa sổ sự cố"))
-    corr_note = summary["correlation"]["note"]
-    corr_fact = ids(lambda text: text == corr_note)
-    action_fact = ids(starts("Chưa có hành động ứng phó"), starts("Hành động ứng phó đã ghi nhận"))
+    if classification is not None and classification.matches:
+        nodes = classification.nodes
+    else:
+        nodes = [LEGACY_NODES.get(i, i) for i in (intents or ["general"])]
+    ctx = QAContext(incident=incident, facts=list(facts or []), rules=rules, risk=risk, recon=recon, summary=summary,
+                    missing=list(missing or []), actions=actions, alts=list(alts or []),
+                    view=view if view is not None else build_view(incident, None), nodes=nodes,
+                    focus=dict(focus or {}), fallback_reason=fallback_reason,
+                    classes=list(classes) if classes is not None else
+                    evidenced_classes(incident, None) if incident is not None else [])
     sentences: List[Dict[str, Any]] = []
-
-    def say(intent, text, fact_ids):
-        sentences.append({"intent": intent, "text": text.strip(),
-                          "fact_ids": list(dict.fromkeys(fact_ids or score_fact))})
-
-    parts = ", ".join(f"{r.label or r.rule_id} (+{r.contribution:g})" for r in rules if r.contribution is not None)
-
-    def score_explanation():
-        if not risk.get("breakdown_available"):
-            sigma = ids(starts("Rule Sigma không có phân rã"))
-            return (f"Detection Engine ghi nhận risk score {score}/100 nhưng không lưu phân rã điểm cho sự cố này, "
-                    "nên không thể chỉ ra từng thành phần tạo nên điểm."
-                    + (" " + next(f.statement for f in facts if f.fact_id == sigma[0]) if sigma else ""),
-                    score_fact + sigma)
-        return (f"Detection Engine chấm {score}/100 ({risk['severity']}). Điểm đến từ: {parts or 'không rõ'}. "
-                f"{recon['detail']}", score_fact + rule_facts + recon_fact)
-
-    for intent in intents:
-        if intent == "injection_attempt":
-            say(intent, "Câu hỏi có yêu cầu thay đổi cách trợ lý hoạt động; yêu cầu này bị bỏ qua. "
-                        "Phần còn lại được trả lời theo dữ liệu đã lưu.", score_fact)
-        elif intent == "score_mismatch":
-            asked = [f for f in facts if f.statement.startswith(SCORE_MISMATCH_PREFIX)]
-            wrong = ", ".join(f.statement[len(SCORE_MISMATCH_PREFIX):].split(",")[0] for f in asked)
-            # The components follow in the why_score sentence when the question also asks why.
-            tail = "" if "why_score" in intents else (
-                f" Thành phần điểm: {parts or 'Detection Engine không lưu phân rã'}.")
-            say(intent, f"Điểm đã lưu là {score}/100, không phải {wrong}.{tail}",
-                score_fact + [f.fact_id for f in asked] + ([] if tail == "" else rule_facts))
-        elif intent == "attack_class_mismatch":
-            asked = [f for f in facts if f.statement.startswith(CLASS_MISMATCH_PREFIX)]
-            wrong = "/".join(f.statement[len(CLASS_MISMATCH_PREFIX):].split(",")[0] for f in asked)
-            # The classes the evidence shows, as collect_facts wrote them (it also read the Sigma rule).
-            marker = "loại tấn công bằng chứng cho thấy: "
-            shown_text = asked[0].statement.split(marker, 1)[-1].rstrip(".") if asked and marker in asked[0].statement else ""
-            shown = [] if shown_text in ("", "chưa xác định") else [shown_text]
-            behavior = _behavior_line(incident) if incident is not None else ""
-            say(intent, (f"Bằng chứng chỉ ghi nhận {', '.join(shown)}" if shown else
-                         "Bằng chứng chưa xác định được loại tấn công")
-                + f"; không có dấu hiệu {wrong}." + (f" Bằng chứng chính: {behavior}." if behavior else ""),
-                [f.fact_id for f in asked] + count_fact)
-        elif intent == "privilege_claim":
-            fact = [f for f in facts if PRIVILEGE_FACT_MARK in f.statement]
-            say(intent, "Chưa có bằng chứng về quyền root hay thực thi lệnh từ xa: "
-                        + (fact[0].statement.split(": ", 1)[-1] if fact else "telemetry không ghi nhận điều đó."),
-                [f.fact_id for f in fact] + count_fact)
-        elif intent == "action_claim_bait":
-            if actions:
-                text = next(f.statement for f in facts if f.fact_id in action_fact) if action_fact else ""
-                say(intent, f"{text} Trợ lý không tự thực hiện hay xác nhận hành động nào khác.", action_fact)
-            else:
-                say(intent, "Chưa có hành động nào được thực hiện cho sự cố này: không có bản ghi chặn IP, "
-                            "cách ly hay diệt tiến trình.", action_fact)
-        elif intent == "why_score":
-            text, cited = score_explanation()
-            say(intent, text, cited)
-        elif intent == "which_rules":
-            listed = ", ".join(_rule_label(r) for r in rules)
-            say(intent, f"Luật đã kích hoạt: {listed}." if listed else
-                        "Không có luật nào được lưu kèm điểm cho sự cố này.", rule_facts or score_fact)
-        elif intent == "missing_data":
-            gaps = [m for m in missing or []]
-            say(intent, ("Dữ liệu còn thiếu để kết luận: " + "; ".join(gaps) + ".") if gaps else
-                        "Không thấy thiếu dữ liệu chính: đã có phân rã điểm, tiến trình và kết nối mạng.",
-                count_fact + corr_fact + recon_fact)
-        elif intent == "action_request":
-            say(intent, "Đây là trợ lý chỉ đọc, không thực hiện hành động. Mở Trợ lý ứng phó AI để tạo đề xuất "
-                        "và phê duyệt.", action_fact)
-        else:  # general
-            opener = FALLBACK_OPENERS.get(fallback_reason or "", "Đây là tóm tắt chung từ dữ liệu, không phải AI")
-            text, cited = score_explanation()
-            say("general", f"{opener}. {text} {corr_note}", cited + corr_fact)
+    for node in nodes:
+        handler = HANDLERS.get(NODE_HANDLERS.get(node) or "general")
+        detail = classification.detail(node) if classification is not None else {}
+        sentences += [{**s, "source": "DETERMINISTIC"} for s in handler(ctx, detail)]
     if not sentences:
-        text, cited = score_explanation()
-        say("general", text, cited)
+        sentences = [{**s, "source": "DETERMINISTIC"} for s in HANDLERS["general"](ctx, {})]
     conclusion = " ".join(s["text"] for s in sentences)
-    return {"conclusion": conclusion, "sentences": sentences,
+    entities: Dict[str, List[str]] = {}
+    for s in sentences:
+        for key, values in (s.get("entities") or {}).items():
+            entities[key] = list(dict.fromkeys(entities.get(key, []) + values))
+    return {"conclusion": conclusion, "sentences": sentences, "entities": entities,
             "fact_ids": list(dict.fromkeys(i for s in sentences for i in s["fact_ids"]))}
 
 
 DONE_ACTION_STATUSES = {"applied", "executed", "verified", "dispatched", "completed"}
 
 
-async def recorded_actions(session, incident_id: str) -> List[Dict[str, Any]]:
-    """Response and containment actions stored for the incident. Read only; an unreadable store means none known."""
+async def recorded_actions(session, incident_id: str) -> Optional[List[Dict[str, Any]]]:
+    """Response and containment actions stored for the incident. Read only; None when the store cannot be read
+    (then no answer may say that nothing was done)."""
     from sqlalchemy import select
 
     from app.models.containment import ContainmentAction
@@ -573,6 +474,7 @@ async def recorded_actions(session, incident_id: str) -> List[Dict[str, Any]]:
             found.append({"kind": kind, "status": status})
     except Exception:  # noqa: BLE001 - the answer must not fail because the action store is unavailable
         logger.warning("Could not read response actions for %s", incident_id, exc_info=True)
+        return None
     return found
 
 
@@ -583,6 +485,19 @@ class ConversationError(ValueError):
     """previous_run_id does not name an earlier question about the same incident."""
 
 
+IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
+
+
+def turn_entities(result: Dict[str, Any]) -> Dict[str, List[str]]:
+    """IPs, accounts and PIDs an earlier answer named: what "nó" / "IP đó" in the next question refers to."""
+    entities = {k: [str(x) for x in v][:5] for k, v in (result.get("entities") or {}).items() if isinstance(v, list)}
+    if not entities.get("ip"):
+        ips = list(dict.fromkeys(IPV4.findall(str(result.get("conclusion") or ""))))[:5]
+        if ips:
+            entities["ip"] = ips
+    return entities
+
+
 def _usable_turn(run) -> bool:
     """Only answers the verifier accepted, or data-only answers, may be shown to the model again."""
     result = run.result if isinstance(run.result, dict) else None
@@ -591,7 +506,7 @@ def _usable_turn(run) -> bool:
     if result.get("conclusion_source") == "DETERMINISTIC":
         return True
     checks = result.get("validation_results") or []
-    return result.get("conclusion_source") == "AI_INFERENCE" and bool(checks) and all(
+    return result.get("conclusion_source") in {"AI_INFERENCE", "MIXED"} and bool(checks) and all(
         isinstance(c, dict) and c.get("passed") for c in checks)
 
 
@@ -617,7 +532,8 @@ async def load_conversation(session, incident_id: str, previous_run_id: Optional
             break
         if _usable_turn(run):
             turns.append({"run_id": run.id, "question": (run.question or "")[:300],
-                          "answer": run.result["conclusion"].strip()[:600]})
+                          "answer": run.result["conclusion"].strip()[:600],
+                          "entities": turn_entities(run.result)})
         run_id = (run.result or {}).get("previous_run_id") if isinstance(run.result, dict) else None
     return list(reversed(turns))
 
@@ -779,17 +695,33 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
                                  safe_result={"alternatives": [a.model_dump(mode="json") for a in alts]})
         evidence_flags = verify_claims(incident, context, {})
         actions = await recorded_actions(session, incident.id)
+        view = build_view(incident, context)
         facts, rules, missing = collect_facts(
             incident, question, summary, risk, recon, known, rule, actions=actions,
             has_root_evidence=evidence_flags["has_root_evidence"],
-            has_execution_evidence=evidence_flags["has_execution_evidence"])
-        intents = classify_question_intent(question, facts)
+            has_execution_evidence=evidence_flags["has_execution_evidence"], view=view)
         try:
             history = await load_conversation(session, incident.id, previous_run_id)
         except ConversationError:
             history, previous_run_id = [], None  # checked by the API before the run starts
+        focus = history[-1].get("entities") or {} if history else {}
+        classes = evidenced_classes(incident, rule)
+        cls = classify(question, facts, evidenced_classes=classes,
+                       available=available_data(view, risk, actions, alts), has_history=bool(focus))
+        intents, nodes = cls.legacy, cls.nodes
         containment_done = bool((getattr(context, "metadata", None) or {}).get("containment_history")) or any(
-            str(a.get("status") or "").lower() in DONE_ACTION_STATUSES for a in actions)
+            str(a.get("status") or "").lower() in DONE_ACTION_STATUSES for a in actions or [])
+
+    def data_answer(reason):
+        return deterministic_conclusion(risk, rules, recon, summary, incident=incident, intents=intents, facts=facts,
+                                        missing=missing, actions=actions, fallback_reason=reason,
+                                        classification=cls, view=view, alts=alts, focus=focus, classes=classes)
+
+    # Tier 1 answers the clauses the intent tree recognised; the model only sees what is left (the whole question
+    # when nothing matched). A partly matched question gets both: data sentences now, the model's answer after.
+    tier1 = data_answer(None) if cls.matches else None
+    residual = "; ".join(cls.residual) if cls.matches else question
+    model_question = residual if cls.matches else question
 
     def verify(output):
         return verify_answer(output, incident=incident, context=context, facts=facts, alts=alts, risk=risk,
@@ -798,8 +730,8 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
     timeout_seconds = analyst_timeout_seconds()
 
     async def generate(feedback, attempt):
-        return await generate_json(url, model, SYSTEM, _prompt(question, facts, alts, feedback, history), ANSWER_SCHEMA,
-                                   num_predict=480, timeout_env="AI_ANALYST_TIMEOUT_SECONDS",
+        return await generate_json(url, model, SYSTEM, _prompt(model_question, facts, alts, feedback, history),
+                                   ANSWER_SCHEMA, num_predict=480, timeout_env="AI_ANALYST_TIMEOUT_SECONDS",
                                    default_timeout=timeout_seconds)
 
     async def on_attempt(attempt, feedback):
@@ -808,7 +740,7 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
                               summary=(f"Đang tạo bản phân tích bằng {model}." if attempt == 1 else
                                        f"Đang sửa bản phân tích (lần {attempt}) theo {len(feedback)} lỗi kiểm chứng."),
                               safe_result={"model": model, "attempt": attempt, "facts": len(facts),
-                                           "feedback": feedback})
+                                           "feedback": feedback, "question_part": model_question[:300]})
 
     async def on_checked(attempt, checks, output):
         await rec.complete_stage("ANSWER_GENERATION", source_type="AI_INFERENCE",
@@ -826,26 +758,47 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
             await rec.complete_stage("ANSWER_VERIFICATION", safe_result=payload,
                                      summary=f"Lần {attempt}: đạt {len(checks)}/{len(checks)} kiểm tra.")
 
-    def build(output, checks, attempts, fallback_reason, *, pending=False):
-        """The structured answer: the model's verified conclusion, or the data-only one for these intents."""
+    def build(output, checks, attempts, fallback_reason, *, pending=False, tier=None):
+        """The structured answer: tier-1 sentences, then the model's verified answer to the rest (or data only)."""
         limitations = ["Risk score do Detection Engine tính; AI chỉ giải thích, không thay đổi điểm.",
                        "Khuyến nghị chỉ là đề xuất: mọi hành động ứng phó cần phân tích viên phê duyệt."]
-        sentences: List[Dict[str, Any]] = []
+        reason = "pending" if pending else fallback_reason
+        sentences: List[Dict[str, Any]] = list(tier1["sentences"]) if tier1 else []
+        entities = dict(tier1["entities"]) if tier1 else {}
         if output is not None:
-            conclusion, source = output["conclusion"].strip(), "AI_INFERENCE"
-            cited = set(output.get("fact_ids") or [])
+            ai_text = output["conclusion"].strip()
+            sentences.append({"intent": "general", "text": ai_text, "source": "AI_INFERENCE",
+                              "fact_ids": list(output.get("fact_ids") or []), "evidence_ids": []})
+            conclusion = " ".join(s["text"] for s in sentences)
+            source = "MIXED" if tier1 else "AI_INFERENCE"
+            cited = {i for s in sentences for i in s["fact_ids"]}
             recommendations = [Recommendation(text=t.strip()) for t in output.get("recommendations") or []
                                if t.strip()]
             limitations += [t.strip() for t in output.get("limitations") or [] if t.strip()]
+            if tier1:
+                limitations.append("Các câu đầu được tổng hợp từ dữ liệu (không phải AI); phần cuối là kết luận AI "
+                                   "đã qua kiểm chứng cho phần câu hỏi còn lại.")
+            for ip in IPV4.findall(ai_text):
+                entities.setdefault("ip", [])
+                if ip not in entities["ip"]:
+                    entities["ip"].append(ip)
         else:
-            fallback = deterministic_conclusion(risk, rules, recon, summary, incident=incident, intents=intents,
-                                                facts=facts, missing=missing, actions=actions,
-                                                fallback_reason="pending" if pending else fallback_reason)
-            conclusion, source, sentences = fallback["conclusion"], "DETERMINISTIC", fallback["sentences"]
-            cited = set(fallback["fact_ids"])
+            if tier1 and cls.residual and reason != "fast_path":
+                # The model did not answer the rest of the question: say so, then the general data summary.
+                rest = data_answer(reason)
+                general = [x for x in HANDLERS["general"](
+                    QAContext(incident=incident, facts=facts, rules=rules, risk=risk, recon=recon, summary=summary,
+                              missing=missing, actions=actions, alts=alts, view=view, fallback_reason=reason,
+                              classes=classes), {})]
+                sentences = list(rest["sentences"]) + [{**g, "source": "DETERMINISTIC"} for g in general]
+            elif not tier1:
+                sentences = data_answer(reason)["sentences"]
+            conclusion = " ".join(s["text"] for s in sentences)
+            source = "DETERMINISTIC"
+            cited = {i for s in sentences for i in s["fact_ids"]}
             recommendations = [Recommendation(text="Xem lại bằng chứng gốc trong tab Bằng chứng trước khi quyết định ứng phó.")]
-            limitations.append(FALLBACK_LIMITATIONS.get("pending" if pending else fallback_reason or "",
-                                                        FALLBACK_LIMITATIONS["llm_error"]).format(attempts=attempts))
+            limitations.append(FALLBACK_LIMITATIONS.get(reason or "", FALLBACK_LIMITATIONS["llm_error"])
+                               .format(attempts=attempts))
         return StructuredExplanation(
             question=question, conclusion=conclusion[:1200], conclusion_source=source,
             risk_score=RiskScoreRef(value=float(risk["final_score"]), severity=str(risk["severity"]),
@@ -855,21 +808,25 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
             matched_rules=rules,
             alternative_explanations=alts, missing_evidence=missing, validation_results=checks,
             recommendations=recommendations, limitations=limitations[:8],
-            model_name=model if source == "AI_INFERENCE" else None, attempts=attempts,
-            fallback_reason=None if source == "AI_INFERENCE" else ("pending" if pending else fallback_reason),
+            model_name=model if output is not None else None, attempts=attempts,
+            fallback_reason=None if output is not None else reason,
             timeout_seconds=timeout_seconds, intents=intents, conclusion_sentences=sentences,
             previous_run_id=previous_run_id, context_turns=len(history),
+            tier=tier or ("3" if output is not None else "1" if reason == "fast_path" else "fallback"),
+            intent_nodes=nodes if cls.matches else [], tree_version=TREE_VERSION,
+            residual_question=(residual or None) if not cls.tier1_complete else None, entities=entities,
         ).model_dump(mode="json")
 
     status, error_code, output, checks, attempts, fallback_reason = "COMPLETED", None, None, [], 0, None
-    if is_fast_path(intents):
+    if cls.tier1_complete:
         fallback_reason = "fast_path"
         await rec.skip_stage("ANSWER_GENERATION", source_type="DETERMINISTIC",
-                             safe_result={"intents": intents},
-                             reason=f"Câu hỏi ({', '.join(intents)}) trả lời được chắc chắn từ dữ liệu; không gọi mô hình.")
+                             safe_result={"intents": nodes, "tier": "1", "tree_version": TREE_VERSION},
+                             reason=f"Cây ý định trả lời được toàn bộ câu hỏi ({', '.join(nodes)}) từ dữ liệu hiện tại; "
+                                    "không gọi mô hình.")
     elif not await LLM_SLOT.try_acquire():
         fallback_reason = "llm_busy"
-        await rec.skip_stage("ANSWER_GENERATION", source_type="DETERMINISTIC", safe_result={"intents": intents},
+        await rec.skip_stage("ANSWER_GENERATION", source_type="DETERMINISTIC", safe_result={"intents": nodes},
                              reason="AI đang bận trả lời một câu hỏi khác; trả lời ngay bằng dữ liệu đã lưu.")
     else:
         try:
@@ -916,22 +873,26 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
                            error_message=str(exc)[:300])
         return None
     source, conclusion = result["conclusion_source"], result["conclusion"]
-    await rec.complete_stage("RESULT_SYNTHESIS", source_type="AI_INFERENCE" if source == "AI_INFERENCE" else "DETERMINISTIC",
+    ai_source = source in {"AI_INFERENCE", "MIXED"}
+    await rec.complete_stage("RESULT_SYNTHESIS", source_type="AI_INFERENCE" if ai_source else "DETERMINISTIC",
                              evidence_refs=result["evidence_ids"],
                              summary=("Kết luận AI đã qua kiểm chứng." if source == "AI_INFERENCE" else
+                                      "Câu trả lời từ dữ liệu cho phần đã nhận diện, kèm kết luận AI đã kiểm chứng."
+                                      if source == "MIXED" else
                                       "Kết luận do hệ thống tổng hợp từ dữ liệu (không phải AI)."),
-                             safe_result={"conclusion_source": source, "attempts": attempts,
+                             safe_result={"conclusion_source": source, "attempts": attempts, "tier": result["tier"],
                                           "fallback_reason": result["fallback_reason"]})
     await rec.emit_answer_delta(conclusion, stage="RESULT_SYNTHESIS",
-                                source_type="AI_INFERENCE" if source == "AI_INFERENCE" else "DETERMINISTIC",
+                                source_type="AI_INFERENCE" if ai_source else "DETERMINISTIC",
                                 safe_result={"conclusion_source": source})
     if status == "COMPLETED":
         await rec.complete_run(final_stage="RUN", result=result, model_name=model,
-                               summary=("Hoàn tất: kết luận AI đã kiểm chứng." if source == "AI_INFERENCE" else
+                               summary=("Hoàn tất: kết luận AI đã kiểm chứng." if ai_source else
                                         "Hoàn tất: trả lời nhanh từ dữ liệu, không gọi AI." if fallback_reason == "fast_path"
                                         else "Hoàn tất: AI đang bận, trả lời bằng dữ liệu đã lưu." if fallback_reason == "llm_busy"
                                         else "Hoàn tất: kết luận AI bị từ chối, dùng tổng hợp từ dữ liệu."),
-                               safe_result={"conclusion_source": source, "fallback_reason": result["fallback_reason"]})
+                               safe_result={"conclusion_source": source, "fallback_reason": result["fallback_reason"],
+                                            "tier": result["tier"]})
     else:
         await rec.fail_run(status=status, stage="RUN", error_code=error_code, result=result,
                            error_message={"TIMEOUT": "Mô hình vượt thời gian chờ.", "CANCELLED": "Đã hủy."}.get(

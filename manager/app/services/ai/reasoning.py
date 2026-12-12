@@ -117,7 +117,8 @@ class StructuredExplanation(_Strict):
     task_type: Literal["risk_question"] = "risk_question"
     question: str
     conclusion: str = Field(max_length=1200)
-    conclusion_source: Literal["AI_INFERENCE", "DETERMINISTIC"]
+    # MIXED: tier-1 sentences from the data followed by the model's verified answer to the rest of the question.
+    conclusion_source: Literal["AI_INFERENCE", "DETERMINISTIC", "MIXED"]
     risk_score: RiskScoreRef
     observed_facts: List[Claim]
     evidence_ids: List[str]
@@ -139,6 +140,14 @@ class StructuredExplanation(_Strict):
     intents: List[str] = Field(default_factory=list)
     # Sentence-level grounding of a data-only conclusion: every sentence names the facts it comes from.
     conclusion_sentences: List[Dict[str, Any]] = Field(default_factory=list)
+    # Three-tier Q&A: which tier answered (1 = intent tree, 2 = exact-key cache, 3 = model, fallback), the tree nodes
+    # that matched, the part of the question left for the model, and the entities named (for follow-up pronouns).
+    tier: Optional[str] = None
+    intent_nodes: List[str] = Field(default_factory=list)
+    tree_version: Optional[str] = None
+    residual_question: Optional[str] = None
+    entities: Dict[str, List[str]] = Field(default_factory=dict)
+    cached_at: Optional[str] = None
 
 
 # ── Bounded self-verification loop ──────────────────────────────────────────────────────────────

@@ -51,14 +51,35 @@ function fallbackNote(result) {
     llm_busy: `AI đang bận trả lời một câu hỏi khác. ${tail}`,
     verification_failed: `Câu trả lời của AI không qua kiểm chứng nên bị loại. ${tail}`,
     cancelled: `Bạn đã hủy phân tích AI. ${tail}`,
-    fast_path: `Câu hỏi này được trả lời ngay từ dữ liệu đã lưu, không cần gọi AI. ${tail}`,
+    fast_path: `Câu hỏi này được trả lời ngay từ dữ liệu hiện tại của sự cố (tầng 1), không cần gọi AI. ${tail}`,
     pending: `AI đang phân tích; trong lúc chờ, đây là câu trả lời tổng hợp từ dữ liệu, không phải AI.`,
   }[reason] || tail;
 }
 
+// Tier-1 data sentences followed by the model's verified answer to the rest of the question (MIXED): each part
+// keeps its own label so a data sentence is never read as the model's.
+function MixedConclusion({ sentences }) {
+  return (
+    <div data-testid="answer-conclusion" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+      {sentences.map((s, i) => {
+        const fromAi = s.source === 'AI_INFERENCE';
+        return (
+          <div key={`${i}-${s.intent}`} style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.55 }}>
+            <span style={{ fontSize: '0.66rem', fontWeight: 700, marginRight: '0.4rem', color: fromAi ? '#a78bfa' : '#94a3b8' }}>
+              {fromAi ? 'Kết luận AI' : 'Tổng hợp từ dữ liệu — không phải AI'}
+            </span>
+            {s.text}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) {
   if (!result) return null;
-  const ai = result.conclusion_source === 'AI_INFERENCE';
+  const mixed = result.conclusion_source === 'MIXED';
+  const ai = result.conclusion_source === 'AI_INFERENCE' || mixed;
   const text = { fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 };
   return (
     <div data-testid="structured-answer" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
@@ -67,8 +88,9 @@ export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) 
           fontSize: '0.7rem', fontWeight: 700, padding: '0.1rem 0.5rem', borderRadius: '999px',
           color: ai ? '#a78bfa' : '#94a3b8', border: `1px solid ${ai ? '#a78bfa66' : '#94a3b866'}`,
         }}>
-          {ai ? <><FiCpu size={11} /> Kết luận AI ({result.model_name}) đã qua kiểm chứng</>
-            : <><FiDatabase size={11} /> Tổng hợp từ dữ liệu — không phải AI</>}
+          {mixed ? <><FiCpu size={11} /> Dữ liệu + kết luận AI ({result.model_name}) đã qua kiểm chứng</>
+            : ai ? <><FiCpu size={11} /> Kết luận AI ({result.model_name}) đã qua kiểm chứng</>
+              : <><FiDatabase size={11} /> Tổng hợp từ dữ liệu — không phải AI</>}
         </span>
         <span data-testid="answer-risk-score" style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
           Risk score (Detection Engine): <strong style={{ color: 'var(--text-primary)' }}>{result.risk_score?.value}/100</strong>
@@ -82,9 +104,11 @@ export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) 
           {fallbackNote(result)}
         </div>
       )}
-      <div data-testid="answer-conclusion" style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.55 }}>
-        {result.conclusion}
-      </div>
+      {mixed && result.conclusion_sentences?.length ? <MixedConclusion sentences={result.conclusion_sentences} /> : (
+        <div data-testid="answer-conclusion" style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.55 }}>
+          {result.conclusion}
+        </div>
+      )}
       {result.intents?.includes('action_request') && onOpenAssist && (
         <div>
           <button data-testid="answer-open-assist" type="button" onClick={onOpenAssist}
@@ -273,7 +297,7 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
         )}
       </div>
       <div style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)' }}>
-        Câu hỏi về điểm, luật khớp, dữ liệu thiếu được trả lời ngay. Trợ lý nhớ tối đa 3 câu gần nhất trong sự cố này.
+        Câu hỏi về điểm, bằng chứng (đăng nhập, IP, request, tiến trình, kết nối), luật khớp, dữ liệu thiếu được trả lời ngay từ dữ liệu. Trợ lý nhớ tối đa 3 câu gần nhất trong sự cố này.
       </div>
       {turns.length > 0 && (
         <div data-testid="risk-question-thread" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
