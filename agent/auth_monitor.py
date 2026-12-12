@@ -59,6 +59,9 @@ class AuthMonitor:
         r"Accepted (?P<method>password|publickey) for (?P<user>\S+) from (?P<ip>\S+) port \d+ ssh2",
         re.IGNORECASE
     )
+    # rsyslog collapses identical consecutive lines: "sshd[42]: message repeated 2 times: [ Failed password for
+    # root from 192.0.2.1 port 55738 ssh2]" stands for two attempts, not one.
+    REPEATED_RE = re.compile(r"message repeated (?P<times>\d{1,6}) times:\s*\[", re.IGNORECASE)
     FAILED_PAM_RE = re.compile(
         r"pam_unix\((?P<service>[^:\s]+):auth\): authentication failure;.*rhost=(?P<ip>\S*)\s+user=(?P<user>\S*)",
         re.IGNORECASE
@@ -190,13 +193,15 @@ class AuthMonitor:
                     # 3. Check Failed SSH
                     m_fail = self.FAILED_SSH_RE.search(line_str)
                     if m_fail:
+                        repeated = self.REPEATED_RE.search(line_str)
                         events.append({
                             "agent_id": self.agent_id,
                             "service": "ssh",
                             "source_ip": m_fail.group("ip"),
                             "username": m_fail.group("user"),
                             "status": "failed",
-                            "auth_method": "password", "count": 1,
+                            "auth_method": "password",
+                            "count": max(1, int(repeated.group("times"))) if repeated else 1,
                             **timestamp_fields
                         })
                         continue

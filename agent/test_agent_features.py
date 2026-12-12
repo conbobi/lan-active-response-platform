@@ -222,3 +222,36 @@ def test_auth_monitor_deduplicates_mirrors_and_ignores_non_auth_records(tmp_path
     assert observed["timestamp"] == event["timestamp"]
     assert observed["event_id"] == event["request_id"]
     assert monitor.get_new_events() == []
+
+
+def test_auth_monitor_ssh_brute_force_then_success_without_passwords(tmp_path):
+    """Lab run 2026-12-12: failures, an rsyslog "message repeated" line, then a success in the same second."""
+    from auth_monitor import AuthMonitor
+    log_path = tmp_path / "auth.log"
+    log_path.write_text("")
+    monitor = AuthMonitor(agent_id="test-agent")
+    monitor.LOG_PATHS = [str(log_path)]
+    monitor.file_positions[str(log_path)] = 0
+    host = "Dec 12 13:39:{:02d} victim sshd[{}]: "
+    lines = [host.format(16 + 2 * i, 100 + i) + f"Failed password for root from 192.0.2.1 port {55700 + i} ssh2"
+             for i in range(16)]
+    lines.append(host.format(49, 120) + "message repeated 2 times: [ Failed password for root from 192.0.2.1 "
+                 "port 55730 ssh2]")
+    lines.append(host.format(51, 121) + "Accepted password for root from 192.0.2.1 port 55746 ssh2")
+    lines.append(host.format(52, 122) + "Accepted publickey for deploy from 192.0.2.1 port 55750 ssh2: RSA SHA256:x")
+    log_path.write_text("\n".join(lines[:9]) + "\n")
+    first = monitor.get_new_events()
+    with open(log_path, "a") as f:               # the rest arrives later: read from the stored position
+        f.write("\n".join(lines[9:]) + "\n")
+    events = first + monitor.get_new_events()
+    failed = [e for e in events if e["status"] == "failed"]
+    success = [e for e in events if e["status"] == "success"]
+    assert len(failed) == 17 and sum(e["count"] for e in failed) == 18
+    assert [(e["username"], e["auth_method"], e["source_ip"]) for e in success] == [
+        ("root", "password", "192.0.2.1"), ("deploy", "publickey", "192.0.2.1")]
+    assert all(e["timestamp_source"] == "log" and e["service"] == "ssh" for e in events)
+    assert len({e["event_id"] for e in events}) == len(events)
+    # Only account, source and outcome travel: no field can carry a guessed password.
+    allowed = {"agent_id", "service", "source_ip", "username", "status", "auth_method", "count", "timestamp",
+               "timestamp_source", "event_id"}
+    assert all(set(e) <= allowed for e in events)
