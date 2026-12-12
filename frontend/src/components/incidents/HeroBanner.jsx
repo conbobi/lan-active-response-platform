@@ -1,10 +1,31 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
+import Modal from '../ui/Modal';
 import InfoTooltip from '../ui/InfoTooltip';
 import { TOOLTIPS } from '../../constants/tooltips';
 import { isKernelOrSystem } from '../../constants/processExclusions';
+import { readUser, subscribeSession } from '../../api/operatorSession';
+import { createNetworkAllowlistEntry } from '../../api/networkAllowlist';
+import { updateIncidentStatus } from '../../api/incidents';
+import { FiShield as FiShieldAllow } from 'react-icons/fi';
+
+// Sự cố ghi lại classification (ví dụ "sqli_probing"), không phải rule_id của risk rule
+// (ví dụ "web_attack"). sqli_probing có thể đến từ web_attack_rule HOẶC brute_force_rule
+// (web_probe) — chọn web_attack làm mặc định hợp lý nhất, người dùng vẫn sửa được trong form.
+const CLASSIFICATION_TO_ALLOWLIST_RULE = {
+  network_service_scanning: 'network_service_scanning',
+  authentication_brute_force: 'brute_force',
+  repeated_auth_failures: 'brute_force',
+  sqli_probing: 'web_attack',
+  sqli_tool_indicator: 'web_attack',
+  sqli_probe_observed: 'web_attack',
+  sqli_exploitation_suspected: 'web_attack',
+  sqli_exploitation_confirmed: 'web_attack',
+  automated_http_activity: 'web_attack',
+  unknown_automated_activity: 'web_attack',
+};
 import {
   formatDateTimeVN,
   translateActivity,
@@ -34,10 +55,42 @@ export default function HeroBanner({
   isIsolated,
 }) {
   const navigate = useNavigate();
+  const user = useSyncExternalStore(subscribeSession, readUser);
+  const isAdmin = user?.role === 'admin';
+  const [allowModalOpen, setAllowModalOpen] = useState(false);
+  const [allowReason, setAllowReason] = useState('');
+  const [alsoMarkFalsePositive, setAlsoMarkFalsePositive] = useState(true);
+  const [allowError, setAllowError] = useState('');
+  const [allowSaved, setAllowSaved] = useState(false);
   if (!incident) return null;
 
   const culprit = incident.culpritProcess || incident.culprit_process || null;
   const behavior = incident.detection_evidence?.behavior;
+  const allowlistRuleId = behavior?.classification
+    ? CLASSIFICATION_TO_ALLOWLIST_RULE[behavior.classification]
+    : null;
+
+  const submitMarkSourceAllowed = async () => {
+    setAllowError('');
+    if (allowReason.trim().length < 10) {
+      setAllowError('Lý do phải có ít nhất 10 ký tự.');
+      return;
+    }
+    try {
+      await createNetworkAllowlistEntry({
+        cidr: behavior.source_ip,
+        rule_ids: [allowlistRuleId],
+        scope_type: 'all',
+        reason: allowReason.trim(),
+      });
+      if (alsoMarkFalsePositive) {
+        await updateIncidentStatus(incident.id, 'false_positive');
+      }
+      setAllowSaved(true);
+    } catch (err) {
+      setAllowError(err?.message || 'Không tạo được mục allowlist.');
+    }
+  };
 
   const generateNarrative = () => incident.story || incident.description || 'Chưa có bằng chứng chi tiết.';
   const isFalsePositive = incident.status === 'false_positive' || incident.label === 'false_positive';
@@ -133,8 +186,54 @@ export default function HeroBanner({
                 <div>Có thể có bản ghi trùng giữa các file log.</div>
               )}
               {behavior.exploitation_outcome === 'undetermined' && <div>Kết quả khai thác chưa xác định.</div>}
+              {behavior.source_ip && isAdmin && allowlistRuleId && (
+                <div style={{ marginTop: '0.4rem' }}>
+                  <Button
+                    variant="outline" size="sm" iconLeft={<FiShieldAllow size={13} />}
+                    onClick={() => { setAllowReason(''); setAllowError(''); setAllowSaved(false); setAllowModalOpen(true); }}
+                  >
+                    Đánh dấu nguồn hợp lệ…
+                  </Button>
+                </div>
+              )}
             </div>
           )}
+
+          <Modal isOpen={allowModalOpen} onClose={() => setAllowModalOpen(false)} title="Đánh dấu nguồn hợp lệ" maxWidth={440}>
+            {allowSaved ? (
+              <div>
+                <p>Từ nay luật <strong>{allowlistRuleId}</strong> từ <strong>{behavior?.source_ip}</strong> sẽ được bỏ qua trong 30 ngày.</p>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
+                  <Button variant="primary" onClick={() => setAllowModalOpen(false)}>Đóng</Button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  IP nguồn: <strong>{behavior?.source_ip}</strong> · Luật: <strong>{allowlistRuleId}</strong>
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '0.25rem' }}>
+                    Lý do *
+                  </label>
+                  <textarea
+                    rows={2} value={allowReason} onChange={(e) => setAllowReason(e.target.value)}
+                    placeholder="Vì sao nguồn này hợp lệ? (ít nhất 10 ký tự)"
+                    style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
+                  />
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem' }}>
+                  <input type="checkbox" checked={alsoMarkFalsePositive} onChange={(e) => setAlsoMarkFalsePositive(e.target.checked)} />
+                  Đồng thời gắn nhãn sự cố này là Báo nhầm
+                </label>
+                {allowError && <div style={{ color: 'var(--danger, #ef4444)', fontSize: '0.85rem' }}>{allowError}</div>}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                  <Button variant="ghost" onClick={() => setAllowModalOpen(false)}>Hủy</Button>
+                  <Button variant="primary" onClick={submitMarkSourceAllowed}>Lưu</Button>
+                </div>
+              </div>
+            )}
+          </Modal>
           <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.4rem', flexWrap: 'wrap' }}>
             {mitreTags.map(tag => (
               <span key={tag.id} className="badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'rgba(59, 130, 246, 0.15)', border: '1px solid rgba(59, 130, 246, 0.3)', padding: '2px 8px', borderRadius: '4px', fontSize: '0.78rem' }}>

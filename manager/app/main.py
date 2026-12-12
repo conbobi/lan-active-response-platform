@@ -158,6 +158,8 @@ ANALYST_WRITE = [(frozenset(methods), re.compile(p)) for methods, p in (
     ({"POST"}, rf"{_V1}/reports/generate/?"),
     # Read-only AI explanation of an Agent's CVE findings (Agent scope is checked by the route).
     ({"POST"}, rf"{_V1}/vuln-intel/agents/[A-Za-z0-9_.:-]{{1,64}}/analyses/?"),
+    # Dry-run allowlist match check: does not create/modify any allowlist entry.
+    ({"POST"}, rf"{_V1}/allowlist/network/test/?"),
 )]
 
 

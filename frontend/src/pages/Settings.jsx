@@ -4,6 +4,7 @@ import useSettings from '../hooks/useSettings';
 import Button from '../components/ui/Button';
 import CollapsibleSection from '../components/ui/CollapsibleSection';
 import Whitelist from './Whitelist';
+import NetworkAllowlist from './NetworkAllowlist';
 import Notifications from './Notifications';
 import Reports from './Reports';
 import DockerMonitorTable from '../components/ui/DockerMonitorTable';
@@ -26,6 +27,7 @@ import {
 const SETTINGS_TABS = [
   { id: 'thresholds', label: 'Thresholds & Automation', icon: FiSliders },
   { id: 'whitelist', label: 'Process & IP Exclusions', icon: FiCheckSquare },
+  { id: 'network_allowlist', label: 'IP được phép', icon: FiShield },
   { id: 'notifications', label: 'Alert Channels & Webhooks', icon: FiBell },
   { id: 'reports', label: 'Executive Reports', icon: FiFileText },
   { id: 'system', label: 'System & Docker Health', icon: FiActivity },
@@ -785,6 +787,8 @@ export default function Settings({ initialTab }) {
       )}
 
       {activeTab === 'whitelist' && <Whitelist embedded={true} />}
+
+      {activeTab === 'network_allowlist' && <NetworkAllowlist embedded={true} />}
 
       {activeTab === 'notifications' && <Notifications embedded={true} />}
 

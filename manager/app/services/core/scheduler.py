@@ -163,4 +163,18 @@ async def start_background_tasks(scheduler: Optional[Scheduler] = None) -> Sched
 
     from app.services.response.assist_worker import reconcile_pending
     scheduler.schedule_task(10, reconcile_pending)
+
+    # 5. Network allowlist expiry sweep: disables entries past expires_at and logs the change.
+    async def periodic_allowlist_expiry():
+        try:
+            from app.services.common.network_allowlist_service import NetworkAllowlistService
+            async with AsyncSessionLocal() as session:
+                expired = await NetworkAllowlistService(session).expire_due(actor="system")
+                await session.commit()
+                if expired:
+                    logger.info(f"Network allowlist: {expired} entry(ies) auto-disabled on expiry.")
+        except Exception as e:
+            logger.error(f"Error in periodic network allowlist expiry sweep: {e}")
+
+    scheduler.schedule_task(settings.NETWORK_ALLOWLIST_SWEEP_INTERVAL_SECONDS, periodic_allowlist_expiry)
     return scheduler

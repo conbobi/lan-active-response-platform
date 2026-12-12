@@ -39,6 +39,8 @@ from app.models.ai_cache import AIAnalysisCache, IncidentPatternCase, ThreatMemo
 from app.models.rule_conversation import RuleConversation
 from app.models.soc_auth import SocUser, SocUserAgentScope, SocRefreshSession, SocAuthAuditLog
 from app.models.decision_trace import AIAnalysisRun, AIDecisionTraceEvent
+from app.models.network_allowlist import NetworkAllowlistEntry, NetworkAllowlistHit
+from app.models.config_audit_log import ConfigAuditLog
 
 __all__ = [
     "Base",
@@ -89,6 +91,9 @@ __all__ = [
     "SocAuthAuditLog",
     "AIAnalysisRun",
     "AIDecisionTraceEvent",
+    "NetworkAllowlistEntry",
+    "NetworkAllowlistHit",
+    "ConfigAuditLog",
 ]
 from app.models.vuln_intel import (HostInventory, InventoryPackage, IntelRecord, PackageQueryCache, KevEntry,
                                    VulnFinding, VulnFindingHistory, IntelSyncRun, IntelSettings, IntelAuditLog,
