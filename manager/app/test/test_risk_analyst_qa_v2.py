@@ -179,7 +179,8 @@ async def test_score_question_is_answered_under_a_second_without_the_model(trace
 async def test_hanging_model_falls_back_after_the_qa_timeout(trace_env, monkeypatch):
     """A real HTTP call to a server that accepts and never answers: the Q&A timeout ends it, not Triage's."""
     _, factory = trace_env
-    assert risk_analyst.analyst_timeout_seconds() == 90.0 and risk_analyst.analyst_max_revisions() == 1
+    # Defaults since the three-tier Q&A (P4): 420 s per model call, no revision.
+    assert risk_analyst.analyst_timeout_seconds() == 420.0 and risk_analyst.analyst_max_revisions() == 0
     monkeypatch.setenv("AI_ANALYST_TIMEOUT_SECONDS", "1")
     server = await asyncio.start_server(lambda reader, writer: asyncio.sleep(30), "127.0.0.1", 0)
     url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
@@ -199,6 +200,8 @@ async def test_hanging_model_falls_back_after_the_qa_timeout(trace_env, monkeypa
 @pytest.mark.asyncio
 async def test_second_concurrent_question_is_told_the_ai_is_busy(trace_env, monkeypatch):
     _, factory = trace_env
+    # With no queue the second question is answered from data at once (the three-tier Q&A queues by default).
+    monkeypatch.setenv("AI_ANALYST_MAX_QUEUE", "0")
     release, calls = asyncio.Event(), []
 
     async def slow_model(url, model, system, user, schema, **kwargs):

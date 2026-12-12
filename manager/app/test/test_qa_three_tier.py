@@ -418,7 +418,7 @@ async def test_rejected_answer_is_never_cached(trace_env, monkeypatch):
     assert first["conclusion_source"] == "DETERMINISTIC" and first["fallback_reason"] == "verification_failed"
     assert await cache_rows(factory) == []
     ask_free(client, "inc_c4")
-    assert len(prompts) == 4  # 2 attempts each time; nothing served from the cache
+    assert len(prompts) == 2  # one model call each time (no revision by default); nothing served from the cache
 
 
 @pytest.mark.asyncio
@@ -442,3 +442,166 @@ async def test_similar_questions_are_hints_only(trace_env, monkeypatch):
                           params={"q": "Kẻ tấn công muốn đạt được gì trên máy chủ?"})
     assert response.status_code == 200
     assert [s["question"] for s in response.json()["similar"]] == ["Kẻ tấn công muốn đạt được gì trên máy chủ web?"]
+
+
+# ── P4: faster tier 3 ──────────────────────────────────────────────────────────────────────────────────────────
+import asyncio  # noqa: E402
+import json  # noqa: E402
+
+import httpx  # noqa: E402
+
+from app.services.ai import ai_client as ai_client_mod  # noqa: E402
+from app.services.ai import ollama_json  # noqa: E402
+from app.services.ai import validation_service as validation_mod  # noqa: E402
+
+
+def capture(monkeypatch, module, reply):
+    sent = []
+    real = httpx.AsyncClient
+
+    def handler(request):
+        sent.append(json.loads(request.content))
+        return reply(request)
+    monkeypatch.setattr(module.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    return sent
+
+
+@pytest.mark.asyncio
+async def test_every_ollama_call_sends_configured_num_predict_keep_alive_and_num_ctx(monkeypatch):
+    def reply(request):
+        if request.url.path == "/api/chat":
+            return httpx.Response(200, json={"message": {"content": "{}"}, "done": True})
+        return httpx.Response(200, json={"response": "{}", "done": True, "done_reason": "stop"})
+    sent = capture(monkeypatch, ollama_json, reply)  # one httpx module: every caller goes through this transport
+    await ollama_json.generate_json("http://o", "m", "s", "u", {"type": "object"})
+    await ollama_json.generate_json("http://o", "m", "s", "u", {"type": "object"}, num_predict=400)
+    await ollama_json.warm_up("http://o", "m")
+    await ai_client_mod.AIClient("http://o", "m").generate("p", strict=True)
+    await ai_client_mod.AIClient("http://o", "m").generate("p", strict=True, options={"num_predict": 384})
+    await validation_mod.ValidationService()._generate_llm_fp_explanation("rule", [], 0.5)
+    assert len(sent) == 6
+    for payload in sent:
+        assert payload["keep_alive"] == ai_client_mod.MODEL_KEEP_ALIVE == "30m"
+        assert payload["options"]["num_ctx"] == ai_client_mod.MODEL_NUM_CTX
+        assert isinstance(payload["options"]["num_predict"], int)
+    assert sent[0]["options"]["num_predict"] == ai_client_mod.DEFAULT_NUM_PREDICT
+    assert sent[1]["options"]["num_predict"] == 400 and sent[2]["options"]["num_predict"] == 1
+    assert sent[4]["options"]["num_predict"] == 384
+
+
+@pytest.mark.asyncio
+async def test_qa_prompt_is_small_and_uses_the_configured_budget(trace_env, monkeypatch):
+    client, factory = trace_env
+    seen = []
+
+    async def fake(url, model, system, user, schema, **kwargs):
+        seen.append((system, user, schema, kwargs))
+        return {"conclusion": "Nguồn 100.67.222.3 thử SQLi lên /login (F1).", "fact_ids": ["F1"], "recommendations": []}
+    monkeypatch.setattr(risk_analyst, "generate_json", fake)
+    await _seed_http_incident(factory, "inc_p4", risk_snapshot=SNAPSHOT)
+    result = ask_free(client, "inc_p4")
+    system, user, schema, kwargs = seen[0]
+    assert (len(system) + len(user)) / 3.5 <= 1500, len(system) + len(user)
+    assert kwargs["num_predict"] == 400 and kwargs["default_timeout"] == 420.0 and kwargs["on_token"] is not None
+    assert set(schema["properties"]) == {"conclusion", "fact_ids", "recommendations"}
+    assert all(p.get("maxItems", 3) <= 3 for p in schema["properties"].values() if p.get("type") == "array")
+    assert len([line for line in user.splitlines() if line[:1] == "F" and line[1:2].isdigit()]) <= 10
+    assert result["tier"] == "3"
+
+
+@pytest.mark.asyncio
+async def test_warm_up_failure_never_breaks_start_up(monkeypatch):
+    assert await ollama_json.warm_up("http://127.0.0.1:9", "m", timeout=2) is False
+
+    async def boom(*args, **kwargs):
+        raise RuntimeError("ollama down")
+    monkeypatch.setattr(ollama_json, "warm_up", boom)
+    task = ollama_json.start_warmup()
+    assert task is not None
+    with pytest.raises(RuntimeError):
+        await task  # the failure stays inside the background task
+    monkeypatch.setenv("AI_WARMUP_ON_START", "false")
+    assert ollama_json.start_warmup() is None
+
+
+@pytest.mark.asyncio
+async def test_cancel_closes_the_stream_so_ollama_stops_generating(monkeypatch):
+    produced, closed, tokens = [], asyncio.Event(), []
+
+    async def body():
+        try:
+            for i in range(1000):
+                produced.append(i)
+                yield (json.dumps({"response": "x", "done": False}) + "\n").encode()
+                await asyncio.sleep(0.01)
+        finally:
+            closed.set()
+    capture(monkeypatch, ollama_json, lambda r: httpx.Response(200, content=body()))
+
+    async def on_token(count):
+        tokens.append(count)
+    task = asyncio.create_task(ollama_json.raw_generate("http://o", "m", "s", "u", {}, on_token=on_token))
+    while len(tokens) < 5:
+        await asyncio.sleep(0.01)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    await asyncio.wait_for(closed.wait(), 2)
+    count = len(produced)
+    await asyncio.sleep(0.1)
+    assert len(produced) == count < 1000  # nothing more is generated for this request
+
+
+@pytest.mark.asyncio
+async def test_cancelled_question_is_logged_as_cancelled(trace_env, monkeypatch):
+    client, factory = trace_env
+    started = asyncio.Event()
+
+    async def hanging(*args, **kwargs):
+        started.set()
+        await asyncio.sleep(60)
+    monkeypatch.setattr(risk_analyst, "generate_json", hanging)
+    await _seed_http_incident(factory, "inc_q", risk_snapshot=SNAPSHOT)
+    from test_risk_analyst_qa_v2 import new_run
+    run_id = await new_run(factory, FREE)
+    job = asyncio.create_task(risk_analyst.answer_question(run_id, "inc_q", FREE, session_factory=factory))
+    await started.wait()
+    assert risk_analyst.cancel_model_call(run_id) is True
+    await asyncio.wait_for(job, 5)
+    (row,) = await logs(factory)
+    assert row.fallback_reason == "cancelled" and row.tier == "fallback"
+
+
+@pytest.mark.asyncio
+async def test_second_question_waits_in_the_queue_and_sees_its_position(trace_env, monkeypatch):
+    client, factory = trace_env
+    release, active, peak = asyncio.Event(), [0], [0]
+
+    async def model(url, model_name, system, user, schema, **kwargs):
+        active[0] += 1
+        peak[0] = max(peak[0], active[0])
+        try:
+            await release.wait()
+            return {"conclusion": "Có request SQLi tới /login (F1).", "fact_ids": ["F1"], "recommendations": []}
+        finally:
+            active[0] -= 1
+    monkeypatch.setattr(risk_analyst, "generate_json", model)
+    await _seed_http_incident(factory, "inc_q", risk_snapshot=SNAPSHOT)
+    from test_risk_analyst_qa_v2 import new_run
+    first_id, second_id = await new_run(factory, FREE), await new_run(factory, FREE + " (2)")
+    first = asyncio.create_task(risk_analyst.answer_question(first_id, "inc_q", FREE, session_factory=factory))
+    while not active[0]:
+        await asyncio.sleep(0.01)
+    second = asyncio.create_task(risk_analyst.answer_question(second_id, "inc_q", FREE + " (2)",
+                                                              session_factory=factory))
+    for _ in range(200):
+        events = trace(client, second_id, ANALYST)["events"]
+        if any((e.get("safe_result") or {}).get("phase") == "queued" for e in events):
+            break
+        await asyncio.sleep(0.02)
+    queued = [e["safe_result"] for e in events if (e.get("safe_result") or {}).get("phase") == "queued"]
+    assert queued and queued[0]["position"] == 1
+    release.set()
+    a, b = await asyncio.wait_for(asyncio.gather(first, second), 10)
+    assert a["conclusion_source"] == b["conclusion_source"] == "AI_INFERENCE"
+    assert peak[0] == 1 and risk_analyst.LLM_SLOT.used == 0 and not risk_analyst.LLM_SLOT.waiters

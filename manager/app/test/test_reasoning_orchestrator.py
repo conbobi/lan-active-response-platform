@@ -190,6 +190,9 @@ SNAPSHOT = {
 
 def stub_analyst(monkeypatch, *answers):
     calls = []
+    # These tests exercise the Generate → Verify → Revise loop: allow the one revision the three-tier Q&A turns off
+    # by default (AI_ANALYST_MAX_REVISIONS=0 since P4).
+    monkeypatch.setenv("AI_ANALYST_MAX_REVISIONS", "1")
 
     async def fake(url, model, system, user, schema, **kwargs):
         calls.append(user)

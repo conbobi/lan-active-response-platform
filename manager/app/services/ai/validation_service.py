@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Dict, Any, Optional, List, Tuple
 
 import httpx
+
+from app.services.ai.ai_client import MODEL_KEEP_ALIVE, ollama_options
 import pandas as pd
 import yaml
 
@@ -325,7 +327,8 @@ class ValidationService:
                 {"role": "user", "content": prompt}
             ],
             "stream": False,
-            "options": {"temperature": 0.2, "num_predict": 400}
+            "keep_alive": MODEL_KEEP_ALIVE,
+            "options": ollama_options(temperature=0.2, num_predict=400),
         }
 
         async with httpx.AsyncClient(timeout=15.0) as client:

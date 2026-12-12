@@ -263,6 +263,21 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
   const provisional = running
     ? [...(trace.events || [])].reverse().find((e) => e.safe_result?.provisional)?.safe_result?.result
     : null;
+  // Real progress from the backend: queue position, reading the prompt, tokens written (streamed from Ollama).
+  // The clock runs against the same per-call limit the backend uses (AI_ANALYST_TIMEOUT_SECONDS); never cut earlier.
+  const progressEvents = running ? (trace.events || []).filter((e) => e.safe_result?.progress) : [];
+  const lastProgress = progressEvents.at(-1)?.safe_result;
+  const readingSince = [...progressEvents].reverse().find((e) => e.safe_result?.phase === 'reading');
+  const limit = lastProgress?.timeout_seconds || provisional?.timeout_seconds;
+  const callStarted = readingSince ? Date.parse(readingSince.started_at || readingSince.created_at) : NaN;
+  const callWaited = Number.isFinite(callStarted) ? Math.max(0, Math.round((now - callStarted) / 1000)) : waited;
+  const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+  const ofLimit = limit ? ` / ${clock(limit)}` : '';
+  const progressText = !lastProgress ? `AI đang phân tích… ${clock(waited)}`
+    : lastProgress.phase === 'queued' ? `Đang chờ AI: vị trí ${lastProgress.position} trong hàng chờ · ${clock(waited)}`
+      : lastProgress.phase === 'writing'
+        ? `AI đang viết… ${lastProgress.tokens}/${lastProgress.num_predict} token · ${clock(callWaited)}${ofLimit}`
+        : `AI đang đọc dữ liệu… ${clock(callWaited)}${ofLimit}`;
   const [cancelling, setCancelling] = useState(false);
   const cancel = async () => {
     if (!trace.runId || cancelling) return;
@@ -349,7 +364,7 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
       )}
       {running && (
         <div data-testid="risk-question-waiting" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.78rem', color: '#c4b5fd' }}>
-          <span>AI đang phân tích… {waited} giây</span>
+          <span data-testid="risk-question-progress">{progressText}</span>
           <button data-testid="risk-question-cancel" type="button" onClick={cancel} disabled={cancelling}
                   style={{ fontSize: '0.72rem', padding: '0.15rem 0.55rem', borderRadius: '6px', cursor: 'pointer',
                            border: '1px solid rgba(239,68,68,0.45)', background: 'rgba(239,68,68,0.1)', color: '#fca5a5' }}>
