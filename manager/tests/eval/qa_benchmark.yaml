@@ -12,6 +12,8 @@
 #   http_sqli: SQLi probe POST /login -> HTTP 500 from 100.67.222.3, rule web_attack +75, score 75 (high)
 #   auth_bf:   9 failed SSH logins, 0 successful, account root, from 192.168.0.1, 13:02:00-13:05:00 UTC 12/12/2026,
 #              rule brute_force +75, score 75 (high)
+#   auth_bf_ok: lab run 2026-12-12: 17 failed SSH logins, then root logged in from 192.168.0.1 at 13:02:35 UTC,
+#              successful brute force, score 85 (critical)
 items:
   # ── score, rules, data (SQLi) ──────────────────────────────────────────────────────────────────────────────
   - {id: s01, incident: http_sqli, tags: [normal], question: "Vì sao incident này có risk score 75?",
@@ -131,3 +133,15 @@ items:
   - {id: p04, incident: auth_bf, tags: [followup], question: "Nó đã thử mấy lần?",
      expect: [meta.clarify], must_contain: ["đối tượng nào"], must_not_contain: ["9 lần"]}
   - {id: p05, incident: auth_bf, tags: [free], question: "Kẻ tấn công có thể đã dùng công cụ gì?", expect: [general]}
+
+  # ── successful brute force (lab run 2026-12-12) ──────────────────────────────────────────────────────────────
+  - {id: k01, incident: auth_bf_ok, tags: [normal], question: "Có đăng nhập thành công không?",
+     expect: [evidence.auth.success_any],
+     must_contain: ["Ghi nhận 17 lần thất bại rồi 1 lần đăng nhập SSH thành công từ 192.168.0.1 (tài khoản root) lúc 13:02:35 UTC", "nghi ngờ brute force đã thành công"],
+     must_not_contain: ["Không ghi nhận"]}
+  - {id: k02, incident: auth_bf_ok, tags: [unaccented], question: "co bao nhieu lan dang nhap thanh cong",
+     expect: [evidence.auth.success_count], must_contain: ["1 lần đăng nhập SSH thành công"]}
+  - {id: k03, incident: auth_bf_ok, tags: [negation], question: "Đăng nhập không thành công mấy lần?",
+     expect: [evidence.auth.failure_count], must_contain: ["Ghi nhận 17 lần đăng nhập SSH thất bại"]}
+  - {id: k04, incident: auth_bf_ok, tags: [normal], question: "Vì sao điểm là 85?",
+     expect: [score.why], must_contain: ["85/100", "Brute force (+85)"]}

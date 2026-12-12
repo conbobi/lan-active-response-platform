@@ -19,6 +19,7 @@ NA_VALUES = {None, "", "N/A", "unknown"}
 
 # Statement prefixes of the detail facts ``evidence_facts`` writes (``collect_facts`` appends them).
 AUTH_FACT = "Xác thực"
+AUTH_SUCCESS_FACT = "Đăng nhập thành công"
 HTTP_FACT = "Request HTTP"
 PROCESS_FACT = "Tiến trình trong cửa sổ sự cố"
 NETWORK_FACT = "Kết nối mạng trong cửa sổ sự cố"
@@ -100,7 +101,14 @@ def build_view(incident: Any, context: Any) -> EvidenceView:
             "failed": behavior.get("failed_attempts") if isinstance(behavior.get("failed_attempts"), int) else None,
             "succeeded": (behavior.get("successful_attempts")
                           if isinstance(behavior.get("successful_attempts"), int) else None),
-            "first": behavior.get("first_attempt_at"), "last": behavior.get("last_attempt_at"), "evidence_ids": ids})
+            "first": behavior.get("first_attempt_at"), "last": behavior.get("last_attempt_at"), "evidence_ids": ids,
+            # Successful brute force (Detection Engine): the login that followed the run of failures.
+            "compromise": behavior.get("compromise_suspected") is True,
+            "first_success_at": behavior.get("first_success_at"),
+            "failures_before_success": (behavior.get("failures_before_success")
+                                        if isinstance(behavior.get("failures_before_success"), int) else None),
+            "success_account": behavior.get("success_username"),
+            "success_evidence_ids": [str(behavior["success_event_id"])] if behavior.get("success_event_id") else []})
     elif behavior.get("evidence_type") == "http":
         activity = behavior.get("activity_summary") if isinstance(behavior.get("activity_summary"), dict) else {}
         count = activity.get("request_count")
@@ -168,11 +176,31 @@ def _auth_line(item: Dict[str, Any]) -> str:
     return ", ".join(p for p in parts if p) + (f" ({span})" if span else "")
 
 
+def _success_line(item: Dict[str, Any]) -> str:
+    service = str(item.get("service") or "").upper()
+    account = item.get("success_account") if _known(item.get("success_account")) else item.get("account")
+    parts = [f"{item.get('succeeded') or 1} lần{f' {service}' if service else ''}"]
+    if _known(item.get("source_ip")):
+        parts.append(f"từ {item['source_ip']}")
+    if _known(account):
+        parts.append(f"tài khoản {account}")
+    when = time_span(item.get("first_success_at"), item.get("first_success_at"))
+    if when:
+        parts.append(when)
+    if item.get("compromise"):
+        parts.append(f"sau {item.get('failures_before_success')} lần thất bại — Detection Engine đánh giá brute force "
+                     "đã thành công, nghi ngờ máy bị chiếm")
+    return ", ".join(parts)
+
+
 def evidence_facts(view: EvidenceView) -> List[tuple]:
     """(statement, evidence_ids) of the detail facts a tier-1 answer cites. Only data present is stated."""
     facts = []
     for item in view.auth[:3]:
         facts.append((f"{AUTH_FACT}: {_auth_line(item)}.", item["evidence_ids"]))
+        if item.get("compromise") or (item.get("succeeded") or 0) > 0:
+            facts.append((f"{AUTH_SUCCESS_FACT}: {_success_line(item)}.",
+                          (item.get("success_evidence_ids") or []) + item["evidence_ids"][:1]))
     for item in view.http[:3]:
         request = " ".join(str(item[k]) for k in ("method", "path") if _known(item.get(k)))
         bits = [request, f"HTTP {item['status']}" if _known(item.get("status")) else "",
@@ -432,27 +460,41 @@ def h_auth_failures(ctx, detail):
     return out
 
 
-def h_auth_success(ctx, detail):
+def h_auth_success(ctx, detail, node="evidence.auth.success_any"):
     items, ip = _focus_filter(ctx.view.auth, ctx)
     if not items:
         scope = f" từ {ip}" if ip else ""
-        return [_say("evidence.auth.success_any", f"Không ghi nhận lần đăng nhập thành công nào{scope} trong dữ liệu "
+        return [_say(node, f"Không ghi nhận lần đăng nhập thành công nào{scope} trong dữ liệu "
                      "đã thu (sự cố không có sự kiện xác thực).", ctx.count_fact, ctx)]
     out = []
     for item in items:
         service = f"{str(item.get('service')).upper()} " if _known(item.get("service")) else ""
         source = f" từ {item['source_ip']}" if _known(item.get("source_ip")) else ""
-        if item.get("succeeded") is None:
+        account_name = item.get("success_account") if _known(item.get("success_account")) else item.get("account")
+        account = f" (tài khoản {account_name})" if _known(account_name) else ""
+        cited = ctx.ids(AUTH_FACT) or ctx.count_fact
+        if item.get("compromise"):
+            when = time_span(item.get("first_success_at"), item.get("first_success_at"))
+            failed = item.get("failures_before_success") or item.get("failed")
+            text = (f"Ghi nhận {failed} lần thất bại rồi {item.get('succeeded') or 1} lần đăng nhập {service}thành công"
+                    f"{source}{account}{f' {when}' if when else ''}; nghi ngờ brute force đã thành công.")
+            cited = ctx.ids(AUTH_SUCCESS_FACT) + ctx.ids(AUTH_FACT)
+        elif item.get("succeeded") is None:
             text = ("Dữ liệu đã thu chỉ có số lần thất bại, không có số lần đăng nhập thành công, nên không kết luận "
                     "được có lần nào thành công hay không.")
         elif item["succeeded"] == 0:
             text = f"Không ghi nhận lần đăng nhập {service}thành công nào{source} trong dữ liệu đã thu."
         else:
-            account = f" (tài khoản {item['account']})" if _known(item.get("account")) else ""
             text = f"Ghi nhận {item['succeeded']} lần đăng nhập {service}thành công{source}{account} trong dữ liệu đã thu."
-        out.append(_say("evidence.auth.success_any", text, ctx.ids(AUTH_FACT) or ctx.count_fact, ctx,
-                        ip=[item.get("source_ip")] if _known(item.get("source_ip")) else []))
+            cited = ctx.ids(AUTH_SUCCESS_FACT) + ctx.ids(AUTH_FACT)
+        out.append(_say(node, text, cited or ctx.count_fact, ctx,
+                        ip=[item.get("source_ip")] if _known(item.get("source_ip")) else [],
+                        account=[account_name] if _known(account_name) else []))
     return out
+
+
+def h_auth_success_count(ctx, detail):
+    return h_auth_success(ctx, detail, node="evidence.auth.success_count")
 
 
 def h_auth_accounts(ctx, detail):
@@ -601,7 +643,7 @@ HANDLERS: Dict[str, Handler] = {
     "privilege": h_privilege, "action_claim": h_action_claim, "action_history": h_action_history,
     "score_why": h_score_why, "score_value": h_score_value, "score_breakdown": h_score_breakdown,
     "rules_matched": h_rules_matched, "missing_data": h_missing_data, "action_request": h_action_request,
-    "auth_failures": h_auth_failures, "auth_success": h_auth_success, "auth_accounts": h_auth_accounts,
+    "auth_failures": h_auth_failures, "auth_success": h_auth_success, "auth_success_count": h_auth_success_count, "auth_accounts": h_auth_accounts,
     "source_ips": h_source_ips, "attempts": h_attempts, "time_range": h_time_range, "http": h_http,
     "processes": h_processes, "network": h_network, "class_confirm": h_class_confirm,
     "alternatives": h_alternatives, "clarify": h_clarify, "general": h_general,

@@ -364,7 +364,10 @@ def classify(question: str, facts: Iterable = (), *, evidenced_classes: Sequence
             # "Chặn IP 1.2.3.4 và dừng tiến trình bash" / "xác nhận đã khóa tài khoản root thành công": the nouns
             # (and "thành công") belong to the action, they are not questions about the evidence.
             found = [m for m in found if _GROUP[m.node]["category"] != "evidence" or m.node.startswith("attack_class")]
-        if "evidence.auth.failure_count" in ids or "evidence.auth.success_any" in ids:
+        if "evidence.auth.success_count" in ids:
+            found = [m for m in found if m.node != "evidence.auth.success_any"]
+        if "evidence.auth.failure_count" in ids or "evidence.auth.success_any" in ids \
+                or "evidence.auth.success_count" in ids:
             found = [m for m in found if m.node != "evidence.attempts"]
         if "score.mismatch" in ids or "score.why" in ids:
             found = [m for m in found if m.node != "score.value"]

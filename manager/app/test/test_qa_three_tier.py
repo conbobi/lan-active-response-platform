@@ -75,6 +75,8 @@ def test_every_example_is_recognised_accented_and_unaccented(node_id, example):
     ("Có phải SQLi không?", "Có phải không phải SQLi?", "attack_class.confirm", "attack_class.confirm"),
     ("Hệ thống có chặn IP không?", "Chặn IP đi", "action.history", "action.request"),
     ("Đăng nhập không thành công mấy lần?", "Đăng nhập thành công mấy lần?",
+     "evidence.auth.failure_count", "evidence.auth.success_count"),
+    ("Đăng nhập không thành công mấy lần?", "Có lần đăng nhập nào thành công không?",
      "evidence.auth.failure_count", "evidence.auth.success_any"),
 ])
 def test_negation_pairs_are_told_apart(a, b, node_a, node_b):

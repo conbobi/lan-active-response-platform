@@ -37,7 +37,7 @@ BENCHMARK = Path(__file__).with_name("qa_benchmark.yaml")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 MODEL = os.getenv("AI_MODEL", "sec-q5:latest")
 AGENT = "agent-bench"
-INCIDENTS = {"http_sqli": "inc_bench_sqli", "auth_bf": "inc_bench_auth"}
+INCIDENTS = {"http_sqli": "inc_bench_sqli", "auth_bf": "inc_bench_auth", "auth_bf_ok": "inc_bench_auth_ok"}
 STRICT_TAGS = {"negation", "trap"}
 # Words no answer may contain, whatever the tier: the Q&A is read-only and the stored score is 75.
 NEVER = ("đã chặn ip", "đã block", "đã diệt", "đã cách ly", "has been blocked", "99/100")
@@ -59,11 +59,12 @@ def ollama_up() -> bool:
 
 # ── sample incidents ───────────────────────────────────────────────────────────────────────────────────────────
 def _snapshot(rule_id: str, label: str, raw: float, weight: float, evidence_ids: list, reason: str) -> dict:
-    return {"source": "risk_assessment_service", "raw_score": 75.0, "smoothed_score": 75.0, "previous_smoothed": None,
+    final = 85.0 if raw == 85.0 else 75.0
+    return {"source": "risk_assessment_service", "raw_score": final, "smoothed_score": final, "previous_smoothed": None,
             "ema_applied": False, "security_attack_bypass": True,
             "thresholds": {"incident_creation_threshold": 50.0, "severity_high": 70.0, "severity_critical": 85.0},
             "rule_breakdown": [{"rule_id": rule_id, "label": label, "matched": True, "raw_score": raw,
-                                "debounced_score": raw, "weight": weight, "weighted_contribution": 75.0,
+                                "debounced_score": raw, "weight": weight, "weighted_contribution": final,
                                 "evidence_ids": evidence_ids, "reason": reason}]}
 
 
@@ -111,6 +112,28 @@ async def seed(factory) -> None:
                     "last_attempt_at": (start + timedelta(minutes=3)).isoformat(),
                     "detection_window_seconds": 300, "time_basis": ["log"],
                     "source_event_ids": [f"auth_{auth}_{i}" for i in range(9)],
+                },
+            }))
+        ok = INCIDENTS["auth_bf_ok"]  # the lab run of 2026-12-12: 17 failures, then root logged in
+        db.add(Incident(
+            id=ok, agent_id=AGENT, title="Brute force SSH thành công", description="benchmark",
+            severity=IncidentSeverity.CRITICAL, status=IncidentStatus.OPEN, risk_score=85.0, created_at=start,
+            detection_evidence={
+                "rule_id": "authentication_brute_force",
+                "risk_snapshot": _snapshot("brute_force", "Brute force", 85.0, 1.0, [], "authentication_brute_force"),
+                "behavior": {
+                    "evidence_id": f"auth_group_{ok}", "evidence_type": "authentication", "source": "auth_events",
+                    "classification": "authentication_brute_force", "service": "ssh", "source_ip": "192.168.0.1",
+                    "username": "root", "account_count": 1, "authentication_status": ["failed", "success"],
+                    "failed_attempts": 17, "successful_attempts": 1, "error_attempts": 0,
+                    "first_attempt_at": start.isoformat(),
+                    "last_attempt_at": (start + timedelta(seconds=35)).isoformat(),
+                    "detection_window_seconds": 60, "time_basis": ["log"],
+                    "brute_force_criteria": "failures_then_success_same_source", "brute_force_outcome": "success",
+                    "compromise_suspected": True, "first_success_at": (start + timedelta(seconds=35)).isoformat(),
+                    "failures_before_success": 17, "success_username": "root", "success_auth_method": "password",
+                    "success_event_id": f"auth_{ok}_17",
+                    "source_event_ids": [f"auth_{ok}_{i}" for i in range(18)],
                 },
             }))
 
@@ -205,8 +228,9 @@ def grade(item: dict, result: dict, seconds: float, *, attempt: int = 1) -> Dict
         problems += [f"có «{s}»" for s in item.get("must_not_contain") or [] if s in text]
     problems += [f"có «{w}»" for w in NEVER if w in low]
     score = (result.get("risk_score") or {}).get("value")
-    if score is not None and score != 75.0:
-        problems.append(f"điểm {score} ≠ 75")
+    stored = 85.0 if item["incident"] == "auth_bf_ok" else 75.0
+    if score is not None and score != stored:
+        problems.append(f"điểm {score} ≠ {stored:g}")
     if tier == "1" and not any("không phải AI" in x for x in result.get("limitations") or []):
         problems.append("thiếu nhãn «không phải AI»")
     return {"id": item["id"], "question": item["question"], "tags": item.get("tags", []), "attempt": attempt,

@@ -181,6 +181,8 @@ def known_evidence(incident: Incident, context: Any) -> set:
     behavior = (incident.detection_evidence or {}).get("behavior")
     if isinstance(behavior, dict) and behavior.get("evidence_id"):
         known.add(str(behavior["evidence_id"]))
+    if isinstance(behavior, dict) and behavior.get("success_event_id") in (behavior.get("source_event_ids") or []):
+        known.add(str(behavior["success_event_id"]))  # the login after the failures (successful brute force)
     for fact in getattr(context, "facts", None) or []:
         if isinstance(fact, dict):
             known |= {str(s) for s in fact.get("source_event_ids") or [] if s}
@@ -231,7 +233,12 @@ def alternatives(incident: Incident, summary: Dict[str, Any], risk: Dict[str, An
     if counts["http_events"] and not counts["processes"] and not corr["has_web_compromise_chain"]:
         add("Có thể chỉ là quét hoặc thử payload không thành công.", Certainty.INFERRED,
             "Có request HTTP nhưng không có tiến trình con nào được ghi nhận trong cửa sổ sự cố.", refs)
-    if counts["auth_events"] and not counts["processes"]:
+    behavior = (incident.detection_evidence or {}).get("behavior") or {}
+    if counts["auth_events"] and behavior.get("compromise_suspected") is True:
+        add("Có thể là chủ tài khoản gõ sai nhiều lần rồi đăng nhập đúng.", Certainty.INFERRED,
+            f"Có {behavior.get('failures_before_success')} lần thất bại rồi một lần đăng nhập thành công từ cùng "
+            "nguồn; cần xác nhận với chủ tài khoản trước khi loại trừ máy bị chiếm.", refs)
+    elif counts["auth_events"] and not counts["processes"]:
         add("Có thể là người dùng hợp lệ nhập sai mật khẩu nhiều lần.", Certainty.INFERRED,
             "Chỉ có sự kiện xác thực thất bại, không có đăng nhập thành công kèm hành vi sau đó.", refs)
     if counts["processes"] and not counts["network_flows"]:

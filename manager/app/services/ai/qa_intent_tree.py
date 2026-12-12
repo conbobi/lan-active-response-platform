@@ -29,7 +29,7 @@ cached under an older tree are never served again.
 """
 from __future__ import annotations
 
-TREE_VERSION = "2026-12-12.1"
+TREE_VERSION = "2026-12-12.2"
 
 REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE = "rebuttal", "evidence", "explanation", "guidance"
 CATEGORY_ORDER = (REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE)
@@ -94,6 +94,17 @@ TREE = [
      "requires_facts": ["evidence"], "handler": "auth_success",
      "examples": ["Có lần đăng nhập nào thành công chưa?", "co lan dang nhap nao thanh cong chua",
                   "Did any login succeed?", "ke tan cong dang nhap dc ko"]},
+    {"id": "evidence.auth.success_count", "parent": "evidence.auth", "category": EVIDENCE, "entity_scoped": True,
+     "patterns": [r"(?:bao nhiêu|mấy|số lần).{0,40}(?:thành công|đăng nhập được|vào được)"
+                  r"|(?:thành công|đăng nhập được|vào được).{0,40}(?:bao nhiêu|mấy lần|số lần)",
+                  r"(?:bao nhieu|may lan|so lan).{0,40}(?:thanh cong|dang nhap (?:duoc|dc)|vao (?:duoc|dc))"
+                  r"|(?:thanh cong|dang nhap (?:duoc|dc)|vao (?:duoc|dc)).{0,40}(?:bao nhieu|may lan|so lan)",
+                  r"how many .{0,40}(?:success\w*|succeed\w*|accepted|logged in)"],
+     "negative_patterns": [rf"(?<!\w)(?:{NEGATION})\s+(?:{SUCCESS_WORDS})"],
+     "context_patterns": [AUTH_WORDS],
+     "requires_facts": ["evidence"], "handler": "auth_success_count",
+     "examples": ["Đăng nhập thành công bao nhiêu lần?", "co bao nhieu lan dang nhap thanh cong",
+                  "How many successful logins were there?", "Có mấy lần đăng nhập SSH thành công?"]},
     {"id": "evidence.auth.target_accounts", "parent": "evidence.auth", "category": EVIDENCE,
      "patterns": [r"(?:tài khoản|người dùng|user(?:name)?|account)s?\s*(?:nào|gì|bị nhắm|bị tấn công|bị thử|mục tiêu)",
                   r"(?:tai khoan|nguoi dung|user(?:name)?|account)s?\s*(?:nao|gi|bi nham|bi tan cong|bi thu|muc tieu)",

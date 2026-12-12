@@ -172,3 +172,57 @@ async def test_lab_run_without_success_stays_a_brute_force_without_compromise(la
     assert incident.risk_score == 75.0 and behavior["classification"] == BRUTE_FORCE
     assert behavior["failed_attempts"] == 17 and behavior["successful_attempts"] == 0
     assert "compromise_suspected" not in behavior and "thành công" not in incident.title
+
+
+# ── Q&A answers successful-login questions from the data (tier 1) ─────────────────────────────────────────────
+import time  # noqa: E402
+
+from test_decision_trace import trace_env  # noqa: E402,F401  (fixture re-export)
+from test_qa_three_tier import ask, no_model, seed_auth_incident  # noqa: E402
+
+
+async def seed_compromised(factory, inc_id="inc_bf_ok"):
+    await seed_auth_incident(factory, inc_id, failed=17, succeeded=1)
+    async with factory.begin() as db:
+        row = await db.get(Incident, inc_id)
+        evidence = dict(row.detection_evidence)
+        evidence["behavior"] = {**evidence["behavior"], "compromise_suspected": True, "brute_force_outcome": "success",
+                                "first_success_at": "2026-12-12T13:05:00+00:00", "failures_before_success": 17,
+                                "success_username": "root", "success_auth_method": "password",
+                                "success_event_id": f"auth_{inc_id}_17"}
+        row.detection_evidence = evidence
+        row.risk_score = 85.0
+    return inc_id
+
+
+@pytest.mark.asyncio
+async def test_qa_reports_the_successful_brute_force_without_the_model(trace_env, monkeypatch):
+    client, factory = trace_env
+    calls = no_model(monkeypatch)
+    inc = await seed_compromised(factory)
+    started = time.perf_counter()
+    result, _ = ask(client, inc, "Có đăng nhập thành công không?")
+    assert calls == [] and time.perf_counter() - started < 1.0
+    assert result["tier"] == "1" and result["intent_nodes"] == ["evidence.auth.success_any"]
+    assert result["conclusion"] == ("Ghi nhận 17 lần thất bại rồi 1 lần đăng nhập SSH thành công từ 192.168.0.1 "
+                                    "(tài khoản root) lúc 13:05:00 UTC ngày 12/12/2026; nghi ngờ brute force đã thành "
+                                    "công.")
+    sentence, = result["conclusion_sentences"]
+    shown = {f["fact_id"]: f["statement"] for f in result["observed_facts"]}
+    assert set(sentence["fact_ids"]) <= set(shown)
+    assert any(shown[f].startswith("Đăng nhập thành công:") for f in sentence["fact_ids"])
+    assert f"auth_{inc}_17" in sentence["evidence_ids"]
+    count, _ = ask(client, inc, "Đăng nhập thành công bao nhiêu lần?")
+    assert count["intent_nodes"] == ["evidence.auth.success_count"] and "1 lần đăng nhập SSH thành công" in \
+        count["conclusion"]
+
+
+@pytest.mark.asyncio
+async def test_qa_on_failures_only_says_no_success_in_the_collected_data(trace_env, monkeypatch):
+    client, factory = trace_env
+    no_model(monkeypatch)
+    inc = await seed_auth_incident(factory, "inc_bf_fail")
+    for question in ("Có đăng nhập thành công không?", "Đăng nhập thành công bao nhiêu lần?"):
+        result, _ = ask(client, inc, question)
+        assert result["conclusion"] == ("Không ghi nhận lần đăng nhập SSH thành công nào từ 192.168.0.1 trong dữ "
+                                        "liệu đã thu.")
