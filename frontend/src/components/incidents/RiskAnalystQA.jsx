@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FiCheckCircle, FiCpu, FiDatabase, FiMessageSquare, FiSend, FiShield, FiXCircle } from 'react-icons/fi';
-import { askRiskAnalyst, cancelQuestionRun, listQuestionRuns } from '../../api/threatMemory';
+import { askRiskAnalyst, cancelQuestionRun, listQuestionRuns, similarQuestions } from '../../api/threatMemory';
 import useRunTrace from '../../hooks/useRunTrace';
 import ReasoningTracePanel from '../ai/ReasoningTracePanel';
 import CertaintyBadge from '../ai/CertaintyBadge';
@@ -76,6 +76,12 @@ function MixedConclusion({ sentences }) {
   );
 }
 
+function formatCachedAt(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso
+    : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+}
+
 export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) {
   if (!result) return null;
   const mixed = result.conclusion_source === 'MIXED';
@@ -91,6 +97,9 @@ export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) 
           {mixed ? <><FiCpu size={11} /> Dữ liệu + kết luận AI ({result.model_name}) đã qua kiểm chứng</>
             : ai ? <><FiCpu size={11} /> Kết luận AI ({result.model_name}) đã qua kiểm chứng</>
               : <><FiDatabase size={11} /> Tổng hợp từ dữ liệu — không phải AI</>}
+          {result.cached_at && ai && (
+            <span data-testid="answer-cached"> · đã lưu lúc {formatCachedAt(result.cached_at)}, dữ liệu chưa thay đổi</span>
+          )}
         </span>
         <span data-testid="answer-risk-score" style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
           Risk score (Detection Engine): <strong style={{ color: 'var(--text-primary)' }}>{result.risk_score?.value}/100</strong>
@@ -200,6 +209,18 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
     'Còn thiếu dữ liệu gì để kết luận?',
   ];
 
+  // Similar earlier questions on this incident: shown as hints the analyst may click, never used as the answer.
+  const [similar, setSimilar] = useState([]);
+  useEffect(() => {
+    const q = question.trim();
+    if (!incidentId || q.length < 6) { setSimilar([]); return undefined; }
+    const timer = setTimeout(() => {
+      similarQuestions(incidentId, q).then((res) => setSimilar(Array.isArray(res?.similar) ? res.similar : []))
+        .catch(() => setSimilar([]));
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [incidentId, question]);
+
   const refreshRuns = () => incidentId && listQuestionRuns(incidentId)
     .then((res) => setRuns(Array.isArray(res?.runs) ? res.runs : []))
     .catch(() => {});
@@ -296,6 +317,18 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
           </button>
         )}
       </div>
+      {similar.length > 0 && (
+        <div data-testid="risk-question-similar" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <span>Câu tương tự đã hỏi ở sự cố này:</span>
+          {similar.map((s) => (
+            <button key={s.run_id} type="button" onClick={() => setQuestion(s.question)}
+                    style={{ fontSize: '0.72rem', padding: '0.1rem 0.5rem', borderRadius: '999px', cursor: 'pointer',
+                             border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-secondary)' }}>
+              {s.question}
+            </button>
+          ))}
+        </div>
+      )}
       <div style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)' }}>
         Câu hỏi về điểm, bằng chứng (đăng nhập, IP, request, tiến trình, kết nối), luật khớp, dữ liệu thiếu được trả lời ngay từ dữ liệu. Trợ lý nhớ tối đa 3 câu gần nhất trong sự cố này.
       </div>

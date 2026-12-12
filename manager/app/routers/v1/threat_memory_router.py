@@ -258,6 +258,15 @@ async def ask_risk_analyst(incident_id: str, body: QuestionBody, request: Reques
             "stream_url": f"/api/v1/ai/runs/{run.id}/stream"}
 
 
+@router.get("/incidents/{incident_id}/questions/similar")
+async def similar_risk_questions(incident_id: str, q: str = Query(..., min_length=3, max_length=500),
+                                 authorization: Optional[str] = Header(None), db=Depends(get_db)):
+    """Earlier questions on this incident that look like ``q``. Hints only: never used to answer ``q``."""
+    await _incident(db, incident_id, authorization)
+    from app.services.ai.qa_store import similar_questions
+    return {"incident_id": incident_id, "similar": await similar_questions(db, incident_id, q)}
+
+
 @router.post("/runs/{run_id}/cancel")
 async def cancel_question_run(run_id: str, authorization: Optional[str] = Header(None), db=Depends(get_db)):
     """Stop waiting for the model on one of your own questions. The run still ends with the data-only answer."""

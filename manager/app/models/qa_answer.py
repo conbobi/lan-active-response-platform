@@ -37,3 +37,25 @@ class QaAnswerLog(Base):
     verifier_passed: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     tree_version: Mapped[str] = mapped_column(String(32), nullable=False)
     model_version: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+
+
+class QaAnswerCache(Base):
+    """A verified model answer (tier 3) reused for the exact same question on unchanged data (tier 2).
+
+    ``key`` = SHA-256 of incident, evidence hash, normalised question, model version, tree version and the follow-up
+    chain. The evidence hash covers the evidence IDs, score, matched rules, response actions and the facts the answer
+    cites, so any new evidence, score change or new action yields another key and the old answer is never served.
+    """
+    __tablename__ = "qa_answer_cache"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    incident_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    evidence_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    question_normalized: Mapped[str] = mapped_column(Text, nullable=False)
+    model_version: Mapped[str] = mapped_column(String(128), nullable=False)
+    tree_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    source_run_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    answer: Mapped[dict] = mapped_column(JSON, nullable=False)
+    hits: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)

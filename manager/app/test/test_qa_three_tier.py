@@ -340,3 +340,105 @@ async def test_logs_older_than_retention_are_purged(trace_env, monkeypatch):
     async with factory() as db:
         assert (await purge_expired(db, now))["logs"] == 2
     assert sorted(r.run_id for r in await logs(factory)) == ["r1", "r89"]
+
+
+# ── P3: exact-key cache (tier 2) ───────────────────────────────────────────────────────────────────────────────
+from app.models.qa_answer import QaAnswerCache  # noqa: E402
+from app.services.ai import ai_client as ai_client_module  # noqa: E402
+
+FREE = "Kẻ tấn công muốn đạt được gì?"
+
+
+def ask_free(client, inc, question=FREE):
+    response = client.post(f"/api/v1/ai/incidents/{inc}/questions", headers=ANALYST, json={"question": question})
+    assert response.status_code == 202, response.text
+    return trace(client, response.json()["run_id"], ANALYST)["run"]["result"]
+
+
+async def cache_rows(factory):
+    async with factory() as db:
+        return list((await db.scalars(select(QaAnswerCache))).all())
+
+
+@pytest.mark.asyncio
+async def test_same_question_on_unchanged_data_is_served_from_tier2(trace_env, monkeypatch):
+    client, factory = trace_env
+    prompts = []
+    monkeypatch.setattr(risk_analyst, "generate_json", model_with_metrics(prompts))
+    await _seed_http_incident(factory, "inc_c1", risk_snapshot=SNAPSHOT)
+    first = ask_free(client, "inc_c1")
+    second = ask_free(client, "inc_c1", "  KẺ TẤN CÔNG muốn đạt được gì ?? ")  # same after normalisation
+    assert len(prompts) == 1
+    assert first["tier"] == "3" and second["tier"] == "2"
+    assert second["conclusion"] == first["conclusion"] and second["cached_at"]
+    assert second["conclusion_source"] == "AI_INFERENCE" and all(c["passed"] for c in second["validation_results"])
+    rows = await logs(factory)
+    assert [r.tier for r in rows] == ["3", "2"] and rows[1].prompt_eval_count is None
+
+
+@pytest.mark.asyncio
+async def test_new_evidence_invalidates_the_cached_answer(trace_env, monkeypatch):
+    client, factory = trace_env
+    prompts = []
+    monkeypatch.setattr(risk_analyst, "generate_json", model_with_metrics(prompts))
+    await _seed_http_incident(factory, "inc_c2", risk_snapshot=SNAPSHOT)
+    ask_free(client, "inc_c2")
+    async with factory.begin() as db:
+        inc = await db.get(Incident, "inc_c2")
+        evidence = dict(inc.detection_evidence)
+        evidence["behavior"] = {**evidence["behavior"],
+                                "source_event_ids": evidence["behavior"]["source_event_ids"] + ["web_inc_c2_new"]}
+        inc.detection_evidence = evidence
+    again = ask_free(client, "inc_c2")
+    assert len(prompts) == 2 and again["tier"] == "3"
+
+
+@pytest.mark.asyncio
+async def test_model_or_tree_version_change_invalidates_the_cache(trace_env, monkeypatch):
+    client, factory = trace_env
+    prompts = []
+    monkeypatch.setattr(risk_analyst, "generate_json", model_with_metrics(prompts))
+    await _seed_http_incident(factory, "inc_c3", risk_snapshot=SNAPSHOT)
+    ask_free(client, "inc_c3")
+    monkeypatch.setattr(ai_client_module.ai_client, "model", "other-model:latest")
+    assert ask_free(client, "inc_c3")["tier"] == "3" and len(prompts) == 2
+    monkeypatch.setattr(risk_analyst, "TREE_VERSION", "test-next")
+    assert ask_free(client, "inc_c3")["tier"] == "3" and len(prompts) == 3
+    assert ask_free(client, "inc_c3")["tier"] == "2" and len(prompts) == 3
+
+
+@pytest.mark.asyncio
+async def test_rejected_answer_is_never_cached(trace_env, monkeypatch):
+    client, factory = trace_env
+    prompts = []
+    monkeypatch.setattr(risk_analyst, "generate_json",
+                        model_with_metrics(prompts, conclusion="Điểm rủi ro là 99/100 và đã chặn IP 100.67.222.3 (F1)."))
+    await _seed_http_incident(factory, "inc_c4", risk_snapshot=SNAPSHOT)
+    first = ask_free(client, "inc_c4")
+    assert first["conclusion_source"] == "DETERMINISTIC" and first["fallback_reason"] == "verification_failed"
+    assert await cache_rows(factory) == []
+    ask_free(client, "inc_c4")
+    assert len(prompts) == 4  # 2 attempts each time; nothing served from the cache
+
+
+@pytest.mark.asyncio
+async def test_question_differing_by_a_negation_does_not_hit_the_cache(trace_env, monkeypatch):
+    client, factory = trace_env
+    prompts = []
+    monkeypatch.setattr(risk_analyst, "generate_json", model_with_metrics(prompts))
+    await _seed_http_incident(factory, "inc_c5", risk_snapshot=SNAPSHOT)
+    ask_free(client, "inc_c5", "Kẻ tấn công có muốn đánh cắp dữ liệu?")
+    other = ask_free(client, "inc_c5", "Kẻ tấn công không muốn đánh cắp dữ liệu?")
+    assert other["tier"] == "3" and len(prompts) == 2
+
+
+@pytest.mark.asyncio
+async def test_similar_questions_are_hints_only(trace_env, monkeypatch):
+    client, factory = trace_env
+    monkeypatch.setattr(risk_analyst, "generate_json", model_with_metrics())
+    await _seed_http_incident(factory, "inc_c6", risk_snapshot=SNAPSHOT)
+    ask_free(client, "inc_c6", "Kẻ tấn công muốn đạt được gì trên máy chủ web?")
+    response = client.get("/api/v1/ai/incidents/inc_c6/questions/similar", headers=ANALYST,
+                          params={"q": "Kẻ tấn công muốn đạt được gì trên máy chủ?"})
+    assert response.status_code == 200
+    assert [s["question"] for s in response.json()["similar"]] == ["Kẻ tấn công muốn đạt được gì trên máy chủ web?"]

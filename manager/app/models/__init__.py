@@ -41,7 +41,7 @@ from app.models.soc_auth import SocUser, SocUserAgentScope, SocRefreshSession, S
 from app.models.decision_trace import AIAnalysisRun, AIDecisionTraceEvent
 from app.models.network_allowlist import NetworkAllowlistEntry, NetworkAllowlistHit
 from app.models.config_audit_log import ConfigAuditLog
-from app.models.qa_answer import QaAnswerLog
+from app.models.qa_answer import QaAnswerCache, QaAnswerLog
 
 __all__ = [
     "Base",
@@ -96,6 +96,7 @@ __all__ = [
     "NetworkAllowlistHit",
     "ConfigAuditLog",
     "QaAnswerLog",
+    "QaAnswerCache",
 ]
 from app.models.vuln_intel import (HostInventory, InventoryPackage, IntelRecord, PackageQueryCache, KevEntry,
                                    VulnFinding, VulnFindingHistory, IntelSyncRun, IntelSettings, IntelAuditLog,

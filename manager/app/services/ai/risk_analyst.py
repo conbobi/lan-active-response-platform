@@ -28,6 +28,7 @@ from app.services.ai.decision_trace import (
     verify_claims,
 )
 from app.services.ai.ollama_json import GenerationError, generate_json
+from app.services.ai.qa_store import cache_get, cache_key, cache_put, evidence_hash
 from app.services.ai.qa_handlers import (
     FALLBACK_OPENERS,
     HANDLERS,
@@ -51,6 +52,7 @@ from app.services.ai.question_intent import (  # noqa: F401  (ATTACK_CLASSES, SC
     classify,
     mentions_privilege,
     named_classes,
+    normalize_question,
 )
 from app.services.ai.reasoning import (
     Alternative,
@@ -872,13 +874,47 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
             fallback_reason=None if output is not None else reason,
             timeout_seconds=timeout_seconds, intents=intents, conclusion_sentences=sentences,
             previous_run_id=previous_run_id, context_turns=len(history),
-            tier=tier or ("3" if output is not None else "1" if reason == "fast_path" else "fallback"),
+            tier=tier or ("2" if cached is not None and output is not None else "3" if output is not None
+                          else "1" if reason == "fast_path" else "fallback"),
+            cached_at=cached["cached_at"] if cached is not None and output is not None else None,
             intent_nodes=nodes if cls.matches else [], tree_version=TREE_VERSION,
             residual_question=(residual or None) if not cls.tier1_complete else None, entities=entities,
         ).model_dump(mode="json")
 
     status, error_code, output, checks, attempts, fallback_reason = "COMPLETED", None, None, [], 0, None
-    if cls.tier1_complete:
+    cached = None
+    if not cls.tier1_complete:
+        # Tier 2: the verified model answer to exactly this question on exactly this data, if one was stored.
+        evidence_fp = evidence_hash(evidence_ids=known, score=risk.get("final_score"),
+                                    rule_ids=[r.rule_id for r in rules], actions=actions,
+                                    fact_statements=[f.statement for f in facts])
+        key = cache_key(incident_id=incident_id, evidence=evidence_fp, question_normalized=normalize_question(question),
+                        model_version=model, tree_version=TREE_VERSION, chain=[t["run_id"] for t in history])
+        try:
+            async with session_factory() as session:
+                row = await cache_get(session, key)
+                if row is not None:
+                    candidate = (row.answer or {}).get("output")
+                    recheck = verify(candidate)
+                    if recheck and all(c.passed for c in recheck):  # still true on today's facts
+                        cached = {"output": candidate, "checks": recheck, "cached_at": row.created_at.isoformat(),
+                                  "source_run_id": row.source_run_id}
+                        row.hits = (row.hits or 0) + 1
+                        await session.commit()
+        except Exception:  # noqa: BLE001 - a cache failure only costs a model call
+            logger.warning("Q&A cache lookup failed for %s", rec.run_id, exc_info=True)
+    if cached is not None:
+        output, checks = cached["output"], cached["checks"]
+        stats.update(cache_hit=True, verifier_passed=True)
+        await rec.skip_stage("ANSWER_GENERATION", source_type="DETERMINISTIC",
+                             safe_result={"tier": "2", "cached_at": cached["cached_at"], "model": None,
+                                          "source_run_id": cached["source_run_id"]},
+                             reason=f"Dùng lại kết luận AI đã kiểm chứng lúc {cached['cached_at'][:16].replace('T', ' ')} "
+                                    "UTC: cùng câu hỏi, cùng mô hình, dữ liệu sự cố chưa thay đổi.")
+        await rec.complete_stage("ANSWER_VERIFICATION", summary=f"Kiểm chứng lại câu trả lời đã lưu: đạt "
+                                                                f"{len(checks)}/{len(checks)} kiểm tra.",
+                                 safe_result={"attempt": 0, "checks": [c.model_dump() for c in checks]})
+    elif cls.tier1_complete:
         fallback_reason = "fast_path"
         await rec.skip_stage("ANSWER_GENERATION", source_type="DETERMINISTIC",
                              safe_result={"intents": nodes, "tier": "1", "tree_version": TREE_VERSION},
@@ -903,6 +939,14 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
                 output, checks, attempts = await task
                 if output is None:
                     fallback_reason = "verification_failed"
+                elif checks and all(c.passed for c in checks):
+                    try:
+                        async with session_factory() as session:
+                            await cache_put(session, key=key, incident_id=incident_id, evidence=evidence_fp,
+                                            question_normalized=normalize_question(question), model_version=model,
+                                            tree_version=TREE_VERSION, run_id=rec.run_id, answer={"output": output})
+                    except Exception:  # noqa: BLE001
+                        logger.warning("Q&A cache store failed for %s", rec.run_id, exc_info=True)
             except GenerationError as exc:
                 timeout = _is_timeout(exc)
                 status, error_code = ("TIMEOUT", "OLLAMA_TIMEOUT") if timeout else ("FAILED", "MODEL_ERROR")
@@ -936,9 +980,8 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
     ai_source = source in {"AI_INFERENCE", "MIXED"}
     stats.update(tier=result["tier"], nodes=result["intent_nodes"], fallback_reason=result["fallback_reason"],
                  verifier_passed=(all(c["passed"] for c in result["validation_results"])
-                                  if stats.get("model_called") and result["validation_results"] else
-                                  False if stats.get("model_called") and fallback_reason == "verification_failed"
-                                  else None))
+                                  if (stats.get("model_called") or stats.get("cache_hit"))
+                                  and result["validation_results"] else None))
     await rec.complete_stage("RESULT_SYNTHESIS", source_type="AI_INFERENCE" if ai_source else "DETERMINISTIC",
                              evidence_refs=result["evidence_ids"],
                              summary=("Kết luận AI đã qua kiểm chứng." if source == "AI_INFERENCE" else
@@ -952,7 +995,9 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
                                 safe_result={"conclusion_source": source})
     if status == "COMPLETED":
         await rec.complete_run(final_stage="RUN", result=result, model_name=model,
-                               summary=("Hoàn tất: kết luận AI đã kiểm chứng." if ai_source else
+                               summary=("Hoàn tất: dùng lại kết luận AI đã kiểm chứng (dữ liệu chưa thay đổi)."
+                                        if result["tier"] == "2" else
+                                        "Hoàn tất: kết luận AI đã kiểm chứng." if ai_source else
                                         "Hoàn tất: trả lời nhanh từ dữ liệu, không gọi AI." if fallback_reason == "fast_path"
                                         else "Hoàn tất: AI đang bận, trả lời bằng dữ liệu đã lưu." if fallback_reason == "llm_busy"
                                         else "Hoàn tất: kết luận AI bị từ chối, dùng tổng hợp từ dữ liệu."),

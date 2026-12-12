@@ -18,6 +18,10 @@ export const askRiskAnalyst = (incidentId, question, previousRunId = null) =>
   api.post(`/ai/incidents/${encodeURIComponent(incidentId)}/questions`,
     previousRunId ? { question, previous_run_id: previousRunId } : { question });
 
+// Earlier questions on the incident that look like this one (hints only; the backend never answers from them).
+export const similarQuestions = (incidentId, q) =>
+  api.get(`/ai/incidents/${encodeURIComponent(incidentId)}/questions/similar`, { params: { q } });
+
 export const cancelQuestionRun = (runId) =>
   api.post(`/ai/runs/${encodeURIComponent(runId)}/cancel`);
 
