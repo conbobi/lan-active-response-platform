@@ -16,6 +16,9 @@ export const listAnalysisRuns = (incidentId, limit = 15) =>
 export const askRiskAnalyst = (incidentId, question) =>
   api.post(`/ai/incidents/${encodeURIComponent(incidentId)}/questions`, { question });
 
+export const cancelQuestionRun = (runId) =>
+  api.post(`/ai/runs/${encodeURIComponent(runId)}/cancel`);
+
 export const listQuestionRuns = (incidentId, limit = 10) =>
   api.get(`/ai/incidents/${encodeURIComponent(incidentId)}/analysis/runs`, { params: { limit, task_type: 'risk_question' } });
 

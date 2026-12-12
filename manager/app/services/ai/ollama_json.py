@@ -10,6 +10,8 @@ import os
 
 import httpx
 
+from app.services.ai.ai_client import MODEL_NUM_CTX
+
 
 class GenerationError(ValueError):
     """The model produced no usable answer (timeout, transport error, truncated or invalid output)."""
@@ -21,7 +23,7 @@ def chat_prompt(system: str, user: str) -> str:
 
 async def raw_generate(url: str, model: str, system: str, user: str, schema: dict, *,
                        temperature: float = 0.1, num_predict: int = 512, timeout_env: str = "HARVEST_TIMEOUT_SECONDS",
-                       default_timeout: float = 120.0) -> str:
+                       default_timeout: float = 120.0, num_ctx: int = MODEL_NUM_CTX) -> str:
     """One model call; returns the raw text, never retries."""
     payload = {
         "model": model,
@@ -30,7 +32,7 @@ async def raw_generate(url: str, model: str, system: str, user: str, schema: dic
         "format": schema,
         "stream": False,
         "keep_alive": "5m",
-        "options": {"temperature": temperature, "num_predict": num_predict, "top_p": 0.9},
+        "options": {"temperature": temperature, "num_predict": num_predict, "top_p": 0.9, "num_ctx": num_ctx},
     }
     timeout = httpx.Timeout(float(os.getenv(timeout_env, str(default_timeout))), connect=5.0)
     try:

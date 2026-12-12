@@ -8,11 +8,14 @@ import httpx
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434")
 DEFAULT_MODEL = os.getenv("AI_MODEL") or "sec-q5:latest"
+# One context size for every call to the local model (Triage, Q&A, rule and vulnerability assistants), so Ollama
+# does not reload the model with a different context between them. AI_TRIAGE_NUM_CTX is the older name.
+MODEL_NUM_CTX = int(os.getenv("AI_NUM_CTX") or os.getenv("AI_TRIAGE_NUM_CTX") or "4096")
 
 
 @dataclass(frozen=True)
 class TriageInferenceSettings:
-    num_ctx: int = int(os.getenv("AI_TRIAGE_NUM_CTX", "4096"))
+    num_ctx: int = MODEL_NUM_CTX
     num_predict: int = int(os.getenv("AI_TRIAGE_NUM_PREDICT", "640"))
     temperature: float = float(os.getenv("AI_TRIAGE_TEMPERATURE", "0.1"))
     keep_alive: str = os.getenv("AI_TRIAGE_KEEP_ALIVE", "5m")

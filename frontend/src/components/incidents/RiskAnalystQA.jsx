@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FiCheckCircle, FiCpu, FiDatabase, FiMessageSquare, FiSend, FiShield, FiXCircle } from 'react-icons/fi';
-import { askRiskAnalyst, listQuestionRuns } from '../../api/threatMemory';
+import { askRiskAnalyst, cancelQuestionRun, listQuestionRuns } from '../../api/threatMemory';
 import useRunTrace from '../../hooks/useRunTrace';
 import ReasoningTracePanel from '../ai/ReasoningTracePanel';
 import CertaintyBadge from '../ai/CertaintyBadge';
@@ -197,6 +197,30 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
   };
 
   const running = trace.status === 'RUNNING' || trace.status === 'CREATED';
+  const startedAt = trace.run?.started_at || trace.run?.created_at;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  const waited = running && startedAt ? Math.max(0, Math.round((now - Date.parse(startedAt)) / 1000)) : 0;
+  // The backend answers from data first (provisional) and replaces it with the model's answer when it arrives.
+  const provisional = running
+    ? [...(trace.events || [])].reverse().find((e) => e.safe_result?.provisional)?.safe_result?.result
+    : null;
+  const [cancelling, setCancelling] = useState(false);
+  const cancel = async () => {
+    if (!trace.runId || cancelling) return;
+    setCancelling(true);
+    try {
+      await cancelQuestionRun(trace.runId);
+    } catch (err) {
+      setError(err?.message || 'Không hủy được');
+    } finally {
+      setCancelling(false);
+    }
+  };
   return (
     <div data-testid="risk-analyst-qa" style={card}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -228,6 +252,19 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
           <FiSend size={13} />
         </button>
       </div>
+      <div style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)' }}>
+        Câu hỏi về điểm, luật khớp, dữ liệu thiếu được trả lời ngay.
+      </div>
+      {running && (
+        <div data-testid="risk-question-waiting" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.78rem', color: '#c4b5fd' }}>
+          <span>AI đang phân tích… {waited} giây</span>
+          <button data-testid="risk-question-cancel" type="button" onClick={cancel} disabled={cancelling}
+                  style={{ fontSize: '0.72rem', padding: '0.15rem 0.55rem', borderRadius: '6px', cursor: 'pointer',
+                           border: '1px solid rgba(239,68,68,0.45)', background: 'rgba(239,68,68,0.1)', color: '#fca5a5' }}>
+            {cancelling ? 'Đang hủy…' : 'Hủy'}
+          </button>
+        </div>
+      )}
       {error && <div style={{ fontSize: '0.78rem', color: '#fca5a5' }}>{error}</div>}
       {trace.error && <div style={{ fontSize: '0.78rem', color: '#fbbf24' }}>{trace.error}</div>}
 
@@ -247,6 +284,9 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
           onRetry={trace.run?.question ? () => ask(trace.run.question) : undefined}
           emptyText="Chọn một câu hỏi trước đó hoặc đặt câu hỏi mới."
         />
+      )}
+      {!trace.run?.result && provisional && (
+        <StructuredAnswer result={provisional} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
       )}
       {trace.run?.result && (
         <StructuredAnswer result={trace.run.result} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />

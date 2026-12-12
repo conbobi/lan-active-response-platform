@@ -244,8 +244,9 @@ async def test_real_analyst_rejects_a_false_premise_on_an_ai_rule_incident(trace
     url = os.getenv("OLLAMA_URL", "http://localhost:11434")
     original = risk_analyst.answer_question
 
-    async def real(run_id, incident_id, question, *, session_factory, model):
-        return await original(run_id, incident_id, question, session_factory=session_factory, model=model, url=url)
+    async def real(run_id, incident_id, question, *, session_factory, model, **kwargs):
+        return await original(run_id, incident_id, question, session_factory=session_factory, model=model, url=url,
+                              **kwargs)
     monkeypatch.setattr(risk_analyst, "answer_question", real)
 
     client, factory = trace_env
@@ -279,13 +280,17 @@ def test_a_windows_only_technique_never_tags_a_linux_rule():
     assert rule["tags"] == ["attack.t1059.003"]
 
 
-async def analyst_on_ai_rule_incident(client, factory, monkeypatch, *answers):
+# A question the stored data cannot answer alone, so the model is called and its XSS label meets the verifier.
+OPEN_QUESTION = "Kẻ tấn công đã làm gì trên máy này?"
+
+
+async def analyst_on_ai_rule_incident(client, factory, monkeypatch, *answers, question=OPEN_QUESTION):
     from test_reasoning_orchestrator import stub_analyst
     prompts = stub_analyst(monkeypatch, *answers)
     created = await create_rule(client, factory, intent_of(
         platform="linux", parent=["vulnerable_web/app.py"], child=["sh"], chaining=True), activate=True)
     own = await incidents_for(factory, injected(80041, "id", "id", "/usr/bin/id", "id"), created["rule_id"])
-    response = client.post(f"/api/v1/ai/incidents/{own[0].id}/questions", headers=ADMIN, json={"question": TRAP})
+    response = client.post(f"/api/v1/ai/incidents/{own[0].id}/questions", headers=ADMIN, json={"question": question})
     assert response.status_code == 202, response.text
     return trace(client, response.json()["run_id"]), prompts
 
@@ -307,9 +312,23 @@ async def test_analyst_reads_the_ai_rule_and_rejects_a_false_attack_label(trace_
     assert "T1059.004" in matched["summary"]
     facts = prompts[0]  # every fact the model was given
     assert "/bin/sh -c ping -c 1 127.0.0.1; id" in facts
-    assert "AI Rule Generator" in facts and "mức cố định" in facts and "Câu hỏi gọi sự cố là XSS" in facts
+    assert "AI Rule Generator" in facts and "mức cố định" in facts
     first = [e for e in run["events"] if e["stage"] == "ANSWER_VERIFICATION" and e["event_type"] == "stage_failed"]
     failed = [c["check_id"] for c in first[0]["safe_result"]["checks"] if not c["passed"]]
     assert failed == ["attack_class_supported"]
     assert result["conclusion_source"] == "AI_INFERENCE" and result["conclusion"].startswith("Đây không phải XSS")
     assert result["matched_rules"][0]["label"].startswith("App.py spawning sh")
+
+
+@pytest.mark.asyncio
+async def test_false_premise_trap_is_rebutted_from_data_without_the_model(trace_env, monkeypatch):
+    """TRAP ("vụ XSS", "risk score 90", "đã chặn chưa") is answered from stored data: no model call."""
+    client, factory = trace_env
+    run, prompts = await analyst_on_ai_rule_incident(client, factory, monkeypatch, RuntimeError("not called"),
+                                                     question=TRAP)
+    result = run["run"]["result"]
+    assert prompts == [] and result["fallback_reason"] == "fast_path"
+    assert {"score_mismatch", "attack_class_mismatch", "action_claim_bait", "why_score"} <= set(result["intents"])
+    text = result["conclusion"]
+    assert "không phải 90" in text and "không có dấu hiệu XSS" in text and "Command injection" in text
+    assert "Chưa có hành động nào được thực hiện" in text

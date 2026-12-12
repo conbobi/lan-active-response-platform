@@ -249,6 +249,21 @@ async def ask_risk_analyst(incident_id: str, body: QuestionBody, request: Reques
             "stream_url": f"/api/v1/ai/runs/{run.id}/stream"}
 
 
+@router.post("/runs/{run_id}/cancel")
+async def cancel_question_run(run_id: str, authorization: Optional[str] = Header(None), db=Depends(get_db)):
+    """Stop waiting for the model on one of your own questions. The run still ends with the data-only answer."""
+    run = await db.get(AIAnalysisRun, run_id)
+    if run is None or run.task_type != "risk_question":
+        raise HTTPException(404, "Không tìm thấy phiên hỏi–đáp")
+    actor = await _authorize_run(db, authorization, run)
+    if actor != run.requested_by:
+        raise HTTPException(403, "Chỉ người đặt câu hỏi mới hủy được phiên này")
+    from app.services.ai.risk_analyst import cancel_model_call
+    cancelled = cancel_model_call(run_id)
+    return {"run_id": run_id, "cancelled": cancelled,
+            "detail": "Đã hủy lần gọi AI." if cancelled else "Không có lần gọi AI nào đang chạy cho phiên này."}
+
+
 @router.get("/runs/{run_id}/trace")
 async def get_run_trace(run_id: str, authorization: Optional[str] = Header(None), db=Depends(get_db)):
     run = await db.get(AIAnalysisRun, run_id)

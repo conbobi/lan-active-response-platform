@@ -9,6 +9,7 @@ labelled as such. Each step is a Decision Trace stage emitted while it runs.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import re
@@ -31,6 +32,7 @@ from app.services.ai.question_intent import (
     PRIVILEGE_FACT_MARK,
     SCORE_MISMATCH_PREFIX,
     classify_question_intent,
+    is_fast_path,
     mentions_privilege,
 )
 from app.services.ai.reasoning import (
@@ -585,11 +587,60 @@ def _prompt(question: str, facts: List[Claim], alts: List[Alternative], feedback
 
 
 def analyst_timeout_seconds() -> float:
-    """Seconds one Q&A model call may take (AI_ANALYST_TIMEOUT_SECONDS)."""
+    """Seconds one Q&A model call may take (AI_ANALYST_TIMEOUT_SECONDS, default 90). Triage has its own limit."""
     try:
-        return max(5.0, float(os.getenv("AI_ANALYST_TIMEOUT_SECONDS", "240")))
+        return max(1.0, float(os.getenv("AI_ANALYST_TIMEOUT_SECONDS", "90")))
     except ValueError:
-        return 240.0
+        return 90.0
+
+
+def analyst_max_revisions() -> int:
+    """Model calls after a rejected Q&A answer (AI_ANALYST_MAX_REVISIONS, default 1, at most 1)."""
+    try:
+        return max(0, min(1, int(os.getenv("AI_ANALYST_MAX_REVISIONS", "1"))))
+    except ValueError:
+        return 1
+
+
+class _Slot:
+    """Non-blocking semaphore: on CPU one Q&A model call at a time; a second caller is told the AI is busy."""
+
+    def __init__(self, size: int = 1) -> None:
+        self.size, self.used = size, 0
+
+    async def try_acquire(self) -> bool:
+        if self.used >= self.size:
+            return False
+        self.used += 1
+        return True
+
+    def release(self) -> None:
+        self.used = max(0, self.used - 1)
+
+
+LLM_SLOT = _Slot(1)
+# Model calls in progress by run id, so an analyst can cancel one (the HTTP request to Ollama is closed).
+INFLIGHT: Dict[str, "asyncio.Future"] = {}
+
+
+def cancel_model_call(run_id: str) -> bool:
+    task = INFLIGHT.get(run_id)
+    if task is None or task.done():
+        return False
+    task.cancel()
+    return True
+
+
+FALLBACK_LIMITATIONS = {
+    "fast_path": "Câu hỏi được trả lời ngay từ dữ liệu đã lưu, không gọi AI; phần kết luận là tổng hợp từ dữ liệu, không phải AI.",
+    "llm_timeout": "Mô hình không trả lời kịp; phần kết luận do hệ thống tổng hợp từ dữ liệu, không phải AI.",
+    "llm_error": "Mô hình không trả lời được; phần kết luận do hệ thống tổng hợp từ dữ liệu, không phải AI.",
+    "llm_busy": "AI đang bận trả lời câu hỏi khác; phần kết luận do hệ thống tổng hợp từ dữ liệu, không phải AI.",
+    "verification_failed": ("Kết luận của mô hình bị từ chối sau {attempts} lần vì không qua kiểm chứng; "
+                            "phần kết luận do hệ thống tổng hợp từ dữ liệu, không phải AI."),
+    "cancelled": "Phân tích viên đã hủy lần gọi AI; phần kết luận do hệ thống tổng hợp từ dữ liệu, không phải AI.",
+    "pending": "AI đang phân tích; phần kết luận tạm thời do hệ thống tổng hợp từ dữ liệu, không phải AI.",
+}
 
 
 def _is_timeout(exc: BaseException) -> bool:
@@ -716,44 +767,27 @@ async def _answer(rec, incident_id, question, session_factory, model, url):
             await rec.complete_stage("ANSWER_VERIFICATION", safe_result=payload,
                                      summary=f"Lần {attempt}: đạt {len(checks)}/{len(checks)} kiểm tra.")
 
-    status, error_code, output, checks, attempts, fallback_reason = "COMPLETED", None, None, [], 0, None
-    try:
-        output, checks, attempts = await generate_verified(generate, verify, on_attempt=on_attempt,
-                                                           on_checked=on_checked)
-        if output is None:
-            fallback_reason = "verification_failed"
-    except GenerationError as exc:
-        timeout = _is_timeout(exc)
-        status, error_code = ("TIMEOUT", "OLLAMA_TIMEOUT") if timeout else ("FAILED", "MODEL_ERROR")
-        fallback_reason = "llm_timeout" if timeout else "llm_error"
-        await rec.fail_stage("ANSWER_GENERATION", status=status, error_code=error_code, source_type="AI_INFERENCE",
-                             summary=("Mô hình vượt thời gian chờ; không có kết luận AI." if timeout else
-                                      "Mô hình không trả về câu trả lời hợp lệ; không có kết luận AI."),
-                             safe_result={"error": str(exc)[:200]})
-
-    await rec.start_stage("RESULT_SYNTHESIS", summary="Đang tổng hợp kết quả.")
-    limitations = ["Risk score do Detection Engine tính; AI chỉ giải thích, không thay đổi điểm.",
-                   "Khuyến nghị chỉ là đề xuất: mọi hành động ứng phó cần phân tích viên phê duyệt."]
-    sentences: List[Dict[str, Any]] = []
-    if output is not None:
-        conclusion, source = output["conclusion"].strip(), "AI_INFERENCE"
-        cited = set(output.get("fact_ids") or [])
-        recommendations = [Recommendation(text=t.strip()) for t in output.get("recommendations") or [] if t.strip()]
-        limitations += [t.strip() for t in output.get("limitations") or [] if t.strip()]
-    else:
-        fallback = deterministic_conclusion(risk, rules, recon, summary, incident=incident, intents=intents,
-                                            facts=facts, missing=missing, actions=actions,
-                                            fallback_reason=fallback_reason)
-        conclusion, source, sentences = fallback["conclusion"], "DETERMINISTIC", fallback["sentences"]
-        cited = set(fallback["fact_ids"])
-        recommendations = [Recommendation(text="Xem lại bằng chứng gốc trong tab Bằng chứng trước khi quyết định ứng phó.")]
-        if status == "COMPLETED":
-            limitations.append(f"Kết luận của mô hình bị từ chối sau {attempts} lần vì không qua kiểm chứng; "
-                               "phần kết luận do hệ thống tổng hợp từ dữ liệu.")
+    def build(output, checks, attempts, fallback_reason, *, pending=False):
+        """The structured answer: the model's verified conclusion, or the data-only one for these intents."""
+        limitations = ["Risk score do Detection Engine tính; AI chỉ giải thích, không thay đổi điểm.",
+                       "Khuyến nghị chỉ là đề xuất: mọi hành động ứng phó cần phân tích viên phê duyệt."]
+        sentences: List[Dict[str, Any]] = []
+        if output is not None:
+            conclusion, source = output["conclusion"].strip(), "AI_INFERENCE"
+            cited = set(output.get("fact_ids") or [])
+            recommendations = [Recommendation(text=t.strip()) for t in output.get("recommendations") or []
+                               if t.strip()]
+            limitations += [t.strip() for t in output.get("limitations") or [] if t.strip()]
         else:
-            limitations.append("Mô hình không trả lời được; phần kết luận do hệ thống tổng hợp từ dữ liệu, không phải AI.")
-    try:
-        result = StructuredExplanation(
+            fallback = deterministic_conclusion(risk, rules, recon, summary, incident=incident, intents=intents,
+                                                facts=facts, missing=missing, actions=actions,
+                                                fallback_reason="pending" if pending else fallback_reason)
+            conclusion, source, sentences = fallback["conclusion"], "DETERMINISTIC", fallback["sentences"]
+            cited = set(fallback["fact_ids"])
+            recommendations = [Recommendation(text="Xem lại bằng chứng gốc trong tab Bằng chứng trước khi quyết định ứng phó.")]
+            limitations.append(FALLBACK_LIMITATIONS.get("pending" if pending else fallback_reason or "",
+                                                        FALLBACK_LIMITATIONS["llm_error"]).format(attempts=attempts))
+        return StructuredExplanation(
             question=question, conclusion=conclusion[:1200], conclusion_source=source,
             risk_score=RiskScoreRef(value=float(risk["final_score"]), severity=str(risk["severity"]),
                                     breakdown_source=str(risk.get("source"))),
@@ -763,31 +797,86 @@ async def _answer(rec, incident_id, question, session_factory, model, url):
             alternative_explanations=alts, missing_evidence=missing, validation_results=checks,
             recommendations=recommendations, limitations=limitations[:8],
             model_name=model if source == "AI_INFERENCE" else None, attempts=attempts,
-            fallback_reason=None if source == "AI_INFERENCE" else fallback_reason, intents=intents,
-            timeout_seconds=timeout_seconds,
-            conclusion_sentences=sentences,
+            fallback_reason=None if source == "AI_INFERENCE" else ("pending" if pending else fallback_reason),
+            timeout_seconds=timeout_seconds, intents=intents, conclusion_sentences=sentences,
         ).model_dump(mode="json")
+
+    status, error_code, output, checks, attempts, fallback_reason = "COMPLETED", None, None, [], 0, None
+    if is_fast_path(intents):
+        fallback_reason = "fast_path"
+        await rec.skip_stage("ANSWER_GENERATION", source_type="DETERMINISTIC",
+                             safe_result={"intents": intents},
+                             reason=f"Câu hỏi ({', '.join(intents)}) trả lời được chắc chắn từ dữ liệu; không gọi mô hình.")
+    elif not await LLM_SLOT.try_acquire():
+        fallback_reason = "llm_busy"
+        await rec.skip_stage("ANSWER_GENERATION", source_type="DETERMINISTIC", safe_result={"intents": intents},
+                             reason="AI đang bận trả lời một câu hỏi khác; trả lời ngay bằng dữ liệu đã lưu.")
+    else:
+        try:
+            # Answer now from the data; the model's answer replaces it when (if) it arrives.
+            await rec.emit_answer_delta(
+                "Câu trả lời tạm thời từ dữ liệu trong lúc chờ AI.", stage="DETERMINISTIC_FALLBACK",
+                source_type="DETERMINISTIC",
+                safe_result={"provisional": True, "ai_status": "pending",
+                             "result": build(None, [], 0, None, pending=True)})
+            task = asyncio.ensure_future(generate_verified(generate, verify, revisions=analyst_max_revisions(),
+                                                           on_attempt=on_attempt, on_checked=on_checked))
+            INFLIGHT[rec.run_id] = task
+            try:
+                output, checks, attempts = await task
+                if output is None:
+                    fallback_reason = "verification_failed"
+            except GenerationError as exc:
+                timeout = _is_timeout(exc)
+                status, error_code = ("TIMEOUT", "OLLAMA_TIMEOUT") if timeout else ("FAILED", "MODEL_ERROR")
+                fallback_reason = "llm_timeout" if timeout else "llm_error"
+                await rec.fail_stage("ANSWER_GENERATION", status=status, error_code=error_code,
+                                     source_type="AI_INFERENCE",
+                                     summary=("Mô hình vượt thời gian chờ; không có kết luận AI." if timeout else
+                                              "Mô hình không trả về câu trả lời hợp lệ; không có kết luận AI."),
+                                     safe_result={"error": str(exc)[:200]})
+            except asyncio.CancelledError:
+                current = asyncio.current_task()
+                if not task.cancelled() or (current is not None and current.cancelling()):
+                    raise  # the whole run is being cancelled (shutdown), not only the model call
+                status, error_code, fallback_reason = "CANCELLED", "CANCELLED_BY_ANALYST", "cancelled"
+                await rec.fail_stage("ANSWER_GENERATION", status="CANCELLED", error_code=error_code,
+                                     source_type="AI_INFERENCE", summary="Phân tích viên đã hủy lần gọi mô hình.")
+            finally:
+                INFLIGHT.pop(rec.run_id, None)
+        finally:
+            LLM_SLOT.release()
+
+    await rec.start_stage("RESULT_SYNTHESIS", summary="Đang tổng hợp kết quả.")
+    try:
+        result = build(output, checks, attempts, fallback_reason)
     except ValidationError as exc:
         await rec.fail_stage("RESULT_SYNTHESIS", error_code="RESULT_SCHEMA_INVALID", summary="Kết quả không hợp lệ.")
         await rec.fail_run(stage="RESULT_SYNTHESIS", error_code="RESULT_SCHEMA_INVALID",
                            error_message=str(exc)[:300])
         return None
+    source, conclusion = result["conclusion_source"], result["conclusion"]
     await rec.complete_stage("RESULT_SYNTHESIS", source_type="AI_INFERENCE" if source == "AI_INFERENCE" else "DETERMINISTIC",
                              evidence_refs=result["evidence_ids"],
                              summary=("Kết luận AI đã qua kiểm chứng." if source == "AI_INFERENCE" else
                                       "Kết luận do hệ thống tổng hợp từ dữ liệu (không phải AI)."),
-                             safe_result={"conclusion_source": source, "attempts": attempts})
+                             safe_result={"conclusion_source": source, "attempts": attempts,
+                                          "fallback_reason": result["fallback_reason"]})
     await rec.emit_answer_delta(conclusion, stage="RESULT_SYNTHESIS",
                                 source_type="AI_INFERENCE" if source == "AI_INFERENCE" else "DETERMINISTIC",
                                 safe_result={"conclusion_source": source})
     if status == "COMPLETED":
         await rec.complete_run(final_stage="RUN", result=result, model_name=model,
                                summary=("Hoàn tất: kết luận AI đã kiểm chứng." if source == "AI_INFERENCE" else
-                                        "Hoàn tất: kết luận AI bị từ chối, dùng tổng hợp từ dữ liệu."),
-                               safe_result={"conclusion_source": source})
+                                        "Hoàn tất: trả lời nhanh từ dữ liệu, không gọi AI." if fallback_reason == "fast_path"
+                                        else "Hoàn tất: AI đang bận, trả lời bằng dữ liệu đã lưu." if fallback_reason == "llm_busy"
+                                        else "Hoàn tất: kết luận AI bị từ chối, dùng tổng hợp từ dữ liệu."),
+                               safe_result={"conclusion_source": source, "fallback_reason": result["fallback_reason"]})
     else:
         await rec.fail_run(status=status, stage="RUN", error_code=error_code, result=result,
-                           error_message="Mô hình vượt thời gian chờ." if status == "TIMEOUT" else "Mô hình lỗi.",
-                           summary=("Hết thời gian chờ mô hình — chỉ có dữ kiện do hệ thống tổng hợp." if status == "TIMEOUT"
-                                    else "Mô hình lỗi — chỉ có dữ kiện do hệ thống tổng hợp."))
+                           error_message={"TIMEOUT": "Mô hình vượt thời gian chờ.", "CANCELLED": "Đã hủy."}.get(
+                               status, "Mô hình lỗi."),
+                           summary={"TIMEOUT": "Hết thời gian chờ mô hình — chỉ có dữ kiện do hệ thống tổng hợp.",
+                                    "CANCELLED": "Phân tích viên đã hủy — chỉ có dữ kiện do hệ thống tổng hợp."}.get(
+                               status, "Mô hình lỗi — chỉ có dữ kiện do hệ thống tổng hợp."))
     return result
