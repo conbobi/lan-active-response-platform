@@ -120,3 +120,76 @@ async def similar_questions(session, incident_id: str, question: str, *, limit: 
             found.append({"run_id": run_id, "question": text, "similarity": round(score, 2),
                           "asked_at": created.isoformat() if created else None})
     return sorted(found, key=lambda f: -f["similarity"])[:limit]
+
+
+# ── statistics for the Admin page ─────────────────────────────────────────────────────────────────────────────
+TIERS = ("1", "2", "3", "fallback")
+MODEL_ATTEMPT_REASONS = {"llm_timeout", "llm_error", "verification_failed", "cancelled"}
+
+
+def _p95(values: List[int]) -> Optional[int]:
+    if not values:
+        return None
+    ordered = sorted(values)
+    return ordered[min(len(ordered) - 1, max(0, int(round(0.95 * len(ordered) + 0.5)) - 1))]
+
+
+def summarize(rows: Sequence[Any], days: int) -> Dict[str, Any]:
+    """Counts, share and latency (mean, p95) per tier, timeout and verifier-reject rates, and the questions that
+    needed the model (no tree branch), grouped by normalised question. ``rows`` are qa_answer_log rows."""
+    total = len(rows)
+    tiers: Dict[str, Any] = {}
+    for tier in TIERS:
+        latencies = [r.latency_ms for r in rows if r.tier == tier]
+        tiers[tier] = {"count": len(latencies), "share": round(len(latencies) / total, 4) if total else 0.0,
+                       "avg_ms": round(sum(latencies) / len(latencies)) if latencies else None,
+                       "p95_ms": _p95(latencies)}
+    model_tried = [r for r in rows if r.tier == "3" or (r.tier == "fallback" and r.fallback_reason in MODEL_ATTEMPT_REASONS)]
+    verified_or_rejected = [r for r in rows if r.tier == "3" or r.fallback_reason == "verification_failed"]
+    timeouts = sum(1 for r in rows if r.fallback_reason == "llm_timeout")
+    rejected = sum(1 for r in rows if r.fallback_reason == "verification_failed")
+    unmatched: Dict[str, Dict[str, Any]] = {}
+    for r in rows:
+        if r.tier == "1":
+            continue  # answered by the tree
+        item = unmatched.setdefault(r.question_normalized, {"question": r.question_normalized, "count": 0,
+                                                            "last_asked": None, "tiers": {}})
+        item["count"] += 1
+        item["tiers"][r.tier] = item["tiers"].get(r.tier, 0) + 1
+        asked = r.created_at.isoformat() if r.created_at else None
+        if asked and (item["last_asked"] is None or asked > item["last_asked"]):
+            item["last_asked"] = asked
+    return {
+        "window_days": days, "total": total, "tiers": tiers,
+        "timeout_rate": round(timeouts / len(model_tried), 4) if model_tried else 0.0,
+        "verifier_reject_rate": round(rejected / len(verified_or_rejected), 4) if verified_or_rejected else 0.0,
+        "model_attempts": len(model_tried),
+        "unmatched_questions": sorted(unmatched.values(), key=lambda i: (-i["count"], i["question"]))[:100],
+    }
+
+
+async def qa_stats(session, days: int, now: Optional[datetime] = None) -> Dict[str, Any]:
+    from app.models.qa_answer import QaAnswerLog
+    now = now or datetime.now(timezone.utc)
+    rows = (await session.scalars(select(QaAnswerLog).where(QaAnswerLog.created_at >= now - timedelta(days=days))))
+    return summarize(list(rows.all()), days)
+
+
+def stats_csv(stats: Dict[str, Any]) -> str:
+    """The statistics as CSV for reports: one block per tier, the rates, then the questions without a branch."""
+    import csv
+    import io
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["Thống kê hỏi–đáp", f"{stats['window_days']} ngày", f"Tổng {stats['total']} câu hỏi"])
+    w.writerow(["Tầng", "Số câu", "Tỉ lệ", "Trung bình (ms)", "p95 (ms)"])
+    for tier, item in stats["tiers"].items():
+        w.writerow([tier, item["count"], item["share"], item["avg_ms"] if item["avg_ms"] is not None else "",
+                    item["p95_ms"] if item["p95_ms"] is not None else ""])
+    w.writerow(["Tỉ lệ hết giờ", stats["timeout_rate"]])
+    w.writerow(["Tỉ lệ câu AI bị bộ kiểm tra loại", stats["verifier_reject_rate"]])
+    w.writerow([])
+    w.writerow(["Câu hỏi chưa có nhánh", "Số lần hỏi", "Lần hỏi gần nhất"])
+    for item in stats["unmatched_questions"]:
+        w.writerow([item["question"], item["count"], item["last_asked"] or ""])
+    return out.getvalue()

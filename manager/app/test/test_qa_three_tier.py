@@ -605,3 +605,59 @@ async def test_second_question_waits_in_the_queue_and_sees_its_position(trace_en
     a, b = await asyncio.wait_for(asyncio.gather(first, second), 10)
     assert a["conclusion_source"] == b["conclusion_source"] == "AI_INFERENCE"
     assert peak[0] == 1 and risk_analyst.LLM_SLOT.used == 0 and not risk_analyst.LLM_SLOT.waiters
+
+
+# ── P5: statistics page (Admin) ────────────────────────────────────────────────────────────────────────────────
+from test_http_response_assist import ADMIN  # noqa: E402
+
+
+async def seed_logs(factory):
+    now = datetime.now(timezone.utc)
+    rows = [
+        # tier, latency, reason, question, days ago
+        ("1", 100, "fast_path", "vì sao điểm 75", 1), ("1", 300, "fast_path", "rule nào khớp", 2),
+        ("1", 200, "fast_path", "ip nguồn là gì", 3), ("2", 500, None, "kẻ tấn công muốn gì", 1),
+        ("3", 60000, None, "kẻ tấn công muốn gì", 2), ("3", 120000, None, "có nên lo không", 2),
+        ("fallback", 420000, "llm_timeout", "kẻ tấn công muốn gì", 3),
+        ("fallback", 90000, "verification_failed", "máy này có bị chiếm không", 4),
+        ("3", 80000, None, "câu cũ ngoài 7 ngày", 20),
+    ]
+    async with factory.begin() as db:
+        for i, (tier, latency, reason, question, ago) in enumerate(rows):
+            db.add(QaAnswerLog(run_id=f"run_{i}", incident_id="inc_s", question_normalized=question,
+                               matched_intents=[], tier=tier, latency_ms=latency, fallback_reason=reason,
+                               tree_version=TREE_VERSION, created_at=now - timedelta(days=ago, minutes=i)))
+
+
+@pytest.mark.asyncio
+async def test_statistics_match_the_log(trace_env):
+    client, factory = trace_env
+    await seed_logs(factory)
+    week = client.get("/api/v1/ai/qa/stats", headers=ADMIN, params={"days": 7})
+    assert week.status_code == 200, week.text
+    s = week.json()
+    assert s["total"] == 8 and s["window_days"] == 7
+    assert s["tiers"]["1"] == {"count": 3, "share": 0.375, "avg_ms": 200, "p95_ms": 300}
+    assert s["tiers"]["2"]["count"] == 1 and s["tiers"]["3"]["count"] == 2
+    assert s["tiers"]["3"]["avg_ms"] == 90000 and s["tiers"]["3"]["p95_ms"] == 120000
+    assert s["tiers"]["fallback"]["count"] == 2
+    assert s["model_attempts"] == 4 and s["timeout_rate"] == 0.25          # 1 timeout / 4 model attempts
+    assert s["verifier_reject_rate"] == round(1 / 3, 4)                    # 1 rejected / (2 verified + 1 rejected)
+    top = s["unmatched_questions"][0]
+    assert top["question"] == "kẻ tấn công muốn gì" and top["count"] == 3
+    assert {q["question"] for q in s["unmatched_questions"]} == {"kẻ tấn công muốn gì", "có nên lo không",
+                                                                  "máy này có bị chiếm không"}
+    month = client.get("/api/v1/ai/qa/stats", headers=ADMIN, params={"days": 30}).json()
+    assert month["total"] == 9
+    csv_resp = client.get("/api/v1/ai/qa/stats.csv", headers=ADMIN, params={"days": 7})
+    assert csv_resp.status_code == 200 and csv_resp.headers["content-type"].startswith("text/csv")
+    body = csv_resp.content.decode("utf-8-sig")
+    assert "Câu hỏi chưa có nhánh" in body and "kẻ tấn công muốn gì,3," in body
+
+
+@pytest.mark.asyncio
+async def test_analyst_cannot_read_statistics(trace_env):
+    client, factory = trace_env
+    assert client.get("/api/v1/ai/qa/stats", headers=ANALYST).status_code == 403
+    assert client.get("/api/v1/ai/qa/stats.csv", headers=ANALYST).status_code == 403
+    assert client.get("/api/v1/ai/qa/stats").status_code == 401

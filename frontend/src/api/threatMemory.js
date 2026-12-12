@@ -143,3 +143,7 @@ export async function streamRunTrace(
     onError?.(err);
   }
 }
+
+// Three-tier Q&A statistics (Admin only; the API answers 403 to other roles).
+export const qaStats = (days = 7) => api.get('/ai/qa/stats', { params: { days } });
+export const qaStatsCsv = (days = 7) => api.get('/ai/qa/stats.csv', { params: { days }, responseType: 'blob' });

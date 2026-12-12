@@ -258,6 +258,27 @@ async def ask_risk_analyst(incident_id: str, body: QuestionBody, request: Reques
             "stream_url": f"/api/v1/ai/runs/{run.id}/stream"}
 
 
+@router.get("/qa/stats")
+async def qa_statistics(days: int = Query(7, ge=1, le=90), authorization: Optional[str] = Header(None),
+                        db=Depends(get_db)):
+    """Three-tier Q&A statistics. Admin only: the questions of every analyst are listed."""
+    await _auth(db, authorization, roles={"admin"})
+    from app.services.ai.qa_store import qa_stats
+    return await qa_stats(db, days)
+
+
+@router.get("/qa/stats.csv")
+async def qa_statistics_csv(days: int = Query(7, ge=1, le=90), authorization: Optional[str] = Header(None),
+                            db=Depends(get_db)):
+    await _auth(db, authorization, roles={"admin"})
+    from fastapi.responses import Response
+
+    from app.services.ai.qa_store import qa_stats, stats_csv
+    body = "\ufeff" + stats_csv(await qa_stats(db, days))  # BOM so spreadsheet tools read the Vietnamese text
+    return Response(body, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="qa-stats-{days}d.csv"'})
+
+
 @router.get("/incidents/{incident_id}/questions/similar")
 async def similar_risk_questions(incident_id: str, q: str = Query(..., min_length=3, max_length=500),
                                  authorization: Optional[str] = Header(None), db=Depends(get_db)):

@@ -213,11 +213,12 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
   const [similar, setSimilar] = useState([]);
   useEffect(() => {
     const q = question.trim();
-    if (!incidentId || q.length < 6) { setSimilar([]); return undefined; }
+    const tooShort = !incidentId || q.length < 6;
     const timer = setTimeout(() => {
+      if (tooShort) { setSimilar([]); return; }
       similarQuestions(incidentId, q).then((res) => setSimilar(Array.isArray(res?.similar) ? res.similar : []))
         .catch(() => setSimilar([]));
-    }, 400);
+    }, tooShort ? 0 : 400);
     return () => clearTimeout(timer);
   }, [incidentId, question]);
 
