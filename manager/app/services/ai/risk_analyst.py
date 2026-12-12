@@ -13,6 +13,7 @@ import asyncio
 import logging
 import os
 import re
+import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import httpx
@@ -618,27 +619,70 @@ def _is_timeout(exc: BaseException) -> bool:
         exc.__cause__, (TimeoutError, httpx.TimeoutException)) or "timed out" in str(exc)
 
 
+def _ns_to_ms(value: Any) -> Optional[int]:
+    return int(value / 1_000_000) if isinstance(value, int) else None
+
+
+async def write_answer_log(session_factory, *, run_id: str, incident_id: str, user_id: Optional[str], question: str,
+                           stats: Dict[str, Any], result: Optional[Dict[str, Any]], model: str,
+                           latency_ms: int) -> None:
+    """One qa_answer_log row per question. Never fails the answer: a log write error is only logged."""
+    from app.models.qa_answer import QaAnswerLog
+    from app.services.ai.question_intent import normalize_question
+    result = result or {}
+    llm = stats.get("llm") or {}
+    tier = stats.get("tier") or result.get("tier") or "fallback"
+    try:
+        async with session_factory() as session:
+            session.add(QaAnswerLog(
+                run_id=run_id, incident_id=incident_id, user_id=user_id,
+                question_normalized=normalize_question(question)[:2000],
+                matched_intents=list(result.get("intent_nodes") or stats.get("nodes") or []),
+                tier=tier, latency_ms=max(0, int(latency_ms)),
+                prompt_eval_count=llm.get("prompt_eval_count"), eval_count=llm.get("eval_count"),
+                llm_duration_ms=_ns_to_ms(llm.get("total_duration")) or stats.get("llm_elapsed_ms"),
+                fallback_reason=stats.get("fallback_reason") or result.get("fallback_reason"),
+                verifier_passed=stats.get("verifier_passed"), tree_version=TREE_VERSION,
+                model_version=model if stats.get("model_called") or tier in {"2", "3"} else None))
+            await session.commit()
+    except Exception:  # noqa: BLE001
+        logger.warning("Could not write qa_answer_log for run %s", run_id, exc_info=True)
+
+
 async def answer_question(run_id: str, incident_id: str, question: str, *, session_factory: Callable[[], Any],
                           model: str = DEFAULT_MODEL, url: str = OLLAMA_URL,
-                          previous_run_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+                          previous_run_id: Optional[str] = None,
+                          requested_by: Optional[str] = None) -> Optional[Dict[str, Any]]:
     rec = TraceRecorder(run_id=run_id, incident_id=incident_id, session_factory=session_factory)
+    stats: Dict[str, Any] = {}
+    started = time.perf_counter()
+    result: Optional[Dict[str, Any]] = None
     try:
-        return await _answer(rec, incident_id, question, session_factory, model, url, previous_run_id)
+        result = await _answer(rec, incident_id, question, session_factory, model, url, previous_run_id, stats)
+        return result
     except Exception as exc:  # noqa: BLE001 - every failure must end the run visibly
         logger.exception("Risk question failed run=%s", run_id)
+        stats.update(tier="fallback", fallback_reason="system_error")
         await rec.fail_run(status="FAILED", stage="RUN", error_code=type(exc).__name__.upper()[:64],
                            error_message="Lỗi hệ thống khi trả lời câu hỏi.",
                            summary="Phiên phân tích thất bại do lỗi hệ thống; không có kết luận.")
         return None
+    finally:
+        if not stats.get("incident_missing"):
+            await write_answer_log(session_factory, run_id=run_id, incident_id=incident_id, user_id=requested_by,
+                                   question=question, stats=stats, result=result, model=model,
+                                   latency_ms=int((time.perf_counter() - started) * 1000))
 
 
-async def _answer(rec, incident_id, question, session_factory, model, url, previous_run_id=None):
+async def _answer(rec, incident_id, question, session_factory, model, url, previous_run_id=None, stats=None):
+    stats = {} if stats is None else stats
     await rec.start_run(summary="Bắt đầu trả lời câu hỏi của phân tích viên", stage="RUN", mode="fresh",
                         model_name=model, safe_result={"task_type": "risk_question"})
     await rec.start_stage("INCIDENT_LOADED", summary="Đang truy xuất incident.", source_type="MANAGER_STORE")
     async with session_factory() as session:
         incident = await session.get(Incident, incident_id)
         if incident is None:
+            stats["incident_missing"] = True
             await rec.fail_stage("INCIDENT_LOADED", error_code="INCIDENT_NOT_FOUND", summary="Không tìm thấy incident.")
             await rec.fail_run(stage="INCIDENT_LOADED", error_code="INCIDENT_NOT_FOUND",
                                error_message="Không tìm thấy incident.")
@@ -730,9 +774,20 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
     timeout_seconds = analyst_timeout_seconds()
 
     async def generate(feedback, attempt):
-        return await generate_json(url, model, SYSTEM, _prompt(model_question, facts, alts, feedback, history),
-                                   ANSWER_SCHEMA, num_predict=480, timeout_env="AI_ANALYST_TIMEOUT_SECONDS",
-                                   default_timeout=timeout_seconds)
+        metrics: Dict[str, Any] = {}
+        stats["model_called"] = True
+        began = time.perf_counter()
+        try:
+            return await generate_json(url, model, SYSTEM, _prompt(model_question, facts, alts, feedback, history),
+                                       ANSWER_SCHEMA, num_predict=480, timeout_env="AI_ANALYST_TIMEOUT_SECONDS",
+                                       default_timeout=timeout_seconds, metrics=metrics)
+        finally:
+            # Totals over every attempt (a revision is a second model call).
+            llm = stats.setdefault("llm", {})
+            for key, value in metrics.items():
+                llm[key] = llm.get(key, 0) + value
+            stats["llm_elapsed_ms"] = stats.get("llm_elapsed_ms", 0) + int((time.perf_counter() - began) * 1000)
+            stats["last_metrics"] = metrics
 
     async def on_attempt(attempt, feedback):
         await rec.start_stage("ANSWER_GENERATION", source_type="AI_INFERENCE",
@@ -743,10 +798,15 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
                                            "feedback": feedback, "question_part": model_question[:300]})
 
     async def on_checked(attempt, checks, output):
+        last = stats.get("last_metrics") or {}
         await rec.complete_stage("ANSWER_GENERATION", source_type="AI_INFERENCE",
                                  summary=f"Mô hình trả lời (lần {attempt}); chuyển sang kiểm chứng.",
                                  safe_result={"model": model, "attempt": attempt,
-                                              "cited_facts": list((output or {}).get("fact_ids") or [])[:12]})
+                                              "cited_facts": list((output or {}).get("fact_ids") or [])[:12],
+                                              "prompt_eval_count": last.get("prompt_eval_count"),
+                                              "eval_count": last.get("eval_count"),
+                                              "llm_duration_ms": _ns_to_ms(last.get("total_duration")),
+                                              "load_duration_ms": _ns_to_ms(last.get("load_duration"))})
         await rec.start_stage("ANSWER_VERIFICATION", summary="Đang kiểm chứng kết luận.")
         failed = [c for c in checks if not c.passed]
         payload = {"attempt": attempt, "checks": [c.model_dump() for c in checks]}
@@ -874,6 +934,11 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
         return None
     source, conclusion = result["conclusion_source"], result["conclusion"]
     ai_source = source in {"AI_INFERENCE", "MIXED"}
+    stats.update(tier=result["tier"], nodes=result["intent_nodes"], fallback_reason=result["fallback_reason"],
+                 verifier_passed=(all(c["passed"] for c in result["validation_results"])
+                                  if stats.get("model_called") and result["validation_results"] else
+                                  False if stats.get("model_called") and fallback_reason == "verification_failed"
+                                  else None))
     await rec.complete_stage("RESULT_SYNTHESIS", source_type="AI_INFERENCE" if ai_source else "DETERMINISTIC",
                              evidence_refs=result["evidence_ids"],
                              summary=("Kết luận AI đã qua kiểm chứng." if source == "AI_INFERENCE" else

@@ -521,7 +521,18 @@ function StageSafeBody({ stage, item, deltas, onSelectEvidenceRef, onSelectRuleR
 
       {stage === 'ANSWER_GENERATION' && sr && (
         <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <span>Mô hình: <code>{sr.model}</code> · Lần {sr.attempt}{sr.facts != null ? ` · ${sr.facts} dữ kiện đầu vào` : ''}</span>
+          {sr.model ? (
+            <span>Mô hình: <code>{sr.model}</code>{sr.attempt != null ? ` · Lần ${sr.attempt}` : ''}{sr.facts != null ? ` · ${sr.facts} dữ kiện đầu vào` : ''}</span>
+          ) : (
+            <span>Không gọi mô hình{sr.tier === '1' ? ' — trả lời ở tầng 1 (cây ý định) từ dữ liệu hiện tại' : sr.tier === '2' ? ' — dùng câu trả lời AI đã lưu (tầng 2)' : ''}.</span>
+          )}
+          {(sr.prompt_eval_count != null || sr.eval_count != null) && (
+            <span data-testid="trace-token-counts">
+              Token đọc: {sr.prompt_eval_count ?? '—'} · Token viết: {sr.eval_count ?? '—'}
+              {sr.llm_duration_ms != null ? ` · Thời gian mô hình: ${(sr.llm_duration_ms / 1000).toFixed(1)} giây` : ''}
+              {sr.load_duration_ms ? ` (nạp mô hình ${(sr.load_duration_ms / 1000).toFixed(1)} giây)` : ''}
+            </span>
+          )}
           {Array.isArray(sr.feedback) && sr.feedback.length > 0 && (
             <div>Yêu cầu sửa từ bộ kiểm chứng: {sr.feedback.join(' · ')}</div>
           )}

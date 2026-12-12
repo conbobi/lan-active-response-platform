@@ -13,6 +13,10 @@ import httpx
 from app.services.ai.ai_client import MODEL_NUM_CTX
 
 
+METRIC_KEYS = ("prompt_eval_count", "eval_count", "total_duration", "load_duration", "prompt_eval_duration",
+               "eval_duration")
+
+
 class GenerationError(ValueError):
     """The model produced no usable answer (timeout, transport error, truncated or invalid output)."""
 
@@ -23,8 +27,9 @@ def chat_prompt(system: str, user: str) -> str:
 
 async def raw_generate(url: str, model: str, system: str, user: str, schema: dict, *,
                        temperature: float = 0.1, num_predict: int = 512, timeout_env: str = "HARVEST_TIMEOUT_SECONDS",
-                       default_timeout: float = 120.0, num_ctx: int = MODEL_NUM_CTX) -> str:
-    """One model call; returns the raw text, never retries."""
+                       default_timeout: float = 120.0, num_ctx: int = MODEL_NUM_CTX,
+                       metrics: dict | None = None) -> str:
+    """One model call; returns the raw text, never retries. ``metrics`` receives Ollama's token counts and timings."""
     payload = {
         "model": model,
         "prompt": chat_prompt(system, user),
@@ -44,6 +49,8 @@ async def raw_generate(url: str, model: str, system: str, user: str, schema: dic
         raise GenerationError("Ollama generation timed out") from exc
     except (httpx.HTTPError, ValueError) as exc:
         raise GenerationError(f"Ollama generation failed: {exc}") from exc
+    if isinstance(body, dict) and metrics is not None:
+        metrics.update({k: body[k] for k in METRIC_KEYS if isinstance(body.get(k), int)})
     if not isinstance(body, dict) or not isinstance(body.get("response"), str):
         raise GenerationError("Ollama returned no generated text")
     if body.get("done_reason") == "length":

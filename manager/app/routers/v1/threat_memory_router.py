@@ -251,7 +251,7 @@ async def ask_risk_analyst(incident_id: str, body: QuestionBody, request: Reques
     async def job():
         from app.services.ai.risk_analyst import answer_question
         await answer_question(run.id, incident_id, question, session_factory=factory, model=ai_client.model,
-                              previous_run_id=body.previous_run_id)
+                              previous_run_id=body.previous_run_id, requested_by=actor)
 
     background.add_task(job)
     return {"status": "analyzing", "analysis_run_id": run.id, "run_id": run.id, "task_type": "risk_question",

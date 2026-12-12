@@ -252,3 +252,91 @@ async def test_partly_matched_question_answers_the_known_part_and_asks_the_model
     assert result["conclusion"].startswith("Detection Engine chấm 75/100")
     sources = [s["source"] for s in result["conclusion_sentences"]]
     assert sources == ["DETERMINISTIC", "AI_INFERENCE"]
+
+
+# ── P2: one log row per question ───────────────────────────────────────────────────────────────────────────────
+from sqlalchemy import select  # noqa: E402
+
+from app.models.qa_answer import QaAnswerLog  # noqa: E402
+from app.services.ai.ollama_json import GenerationError  # noqa: E402
+from app.services.ai.qa_store import purge_expired  # noqa: E402
+
+
+def model_with_metrics(prompts=None, conclusion="Nguồn 100.67.222.3 thử payload SQLi lên /login (F1)."):
+    async def fake(url, model, system, user, schema, **kwargs):
+        if prompts is not None:
+            prompts.append(user)
+        if kwargs.get("metrics") is not None:
+            kwargs["metrics"].update(prompt_eval_count=812, eval_count=96, total_duration=41_500_000_000,
+                                     load_duration=200_000_000)
+        return {"conclusion": conclusion, "fact_ids": ["F1"], "alternative_ids": [], "recommendations": [],
+                "limitations": []}
+    return fake
+
+
+async def logs(factory):
+    async with factory() as db:
+        return list((await db.scalars(select(QaAnswerLog).order_by(QaAnswerLog.created_at))).all())
+
+
+@pytest.mark.asyncio
+async def test_each_question_writes_one_log_row_with_its_tier(trace_env, monkeypatch):
+    client, factory = trace_env
+    no_model(monkeypatch)
+    await seed_auth_incident(factory)
+    _, run_id = ask(client, AUTH_INC, "Đăng nhập thất bại bao nhiêu lần?")
+    rows = await logs(factory)
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.run_id == run_id and row.incident_id == AUTH_INC and row.tier == "1"
+    assert row.matched_intents == ["evidence.auth.failure_count"]
+    assert row.question_normalized == "đăng nhập thất bại bao nhiêu lần"
+    assert 0 <= row.latency_ms < 1000 and row.fallback_reason == "fast_path"
+    assert row.prompt_eval_count is None and row.model_version is None and row.tree_version == TREE_VERSION
+    assert row.user_id  # the asking analyst
+
+
+@pytest.mark.asyncio
+async def test_tier3_log_row_has_ollama_token_counts_and_trace_step7_shows_them(trace_env, monkeypatch):
+    client, factory = trace_env
+    monkeypatch.setattr(risk_analyst, "generate_json", model_with_metrics())
+    await _seed_http_incident(factory, "inc_t3", risk_snapshot=SNAPSHOT)
+    response = client.post("/api/v1/ai/incidents/inc_t3/questions", headers=ANALYST,
+                           json={"question": "Kẻ tấn công muốn đạt được gì?"})
+    data = trace(client, response.json()["run_id"], ANALYST)
+    (row,) = await logs(factory)
+    assert row.tier == "3" and row.verifier_passed is True and row.fallback_reason is None
+    assert (row.prompt_eval_count, row.eval_count, row.llm_duration_ms) == (812, 96, 41500)
+    assert row.model_version and row.matched_intents == []
+    step7 = [e for e in data["events"] if e["stage"] == "ANSWER_GENERATION" and e["event_type"] == "stage_completed"]
+    assert step7 and step7[-1]["safe_result"]["eval_count"] == 96
+    assert step7[-1]["safe_result"]["prompt_eval_count"] == 812
+
+
+@pytest.mark.asyncio
+async def test_timeout_is_logged_as_fallback(trace_env, monkeypatch):
+    client, factory = trace_env
+
+    async def slow(*args, **kwargs):
+        raise GenerationError("Ollama generation timed out")
+    monkeypatch.setattr(risk_analyst, "generate_json", slow)
+    await _seed_http_incident(factory, "inc_to", risk_snapshot=SNAPSHOT)
+    client.post("/api/v1/ai/incidents/inc_to/questions", headers=ANALYST,
+                json={"question": "Kẻ tấn công muốn đạt được gì?"})
+    (row,) = await logs(factory)
+    assert row.tier == "fallback" and row.fallback_reason == "llm_timeout" and row.verifier_passed is None
+
+
+@pytest.mark.asyncio
+async def test_logs_older_than_retention_are_purged(trace_env, monkeypatch):
+    client, factory = trace_env
+    monkeypatch.setenv("QA_LOG_RETENTION_DAYS", "90")
+    now = datetime.now(timezone.utc)
+    async with factory.begin() as db:
+        for days in (1, 89, 91, 400):
+            db.add(QaAnswerLog(run_id=f"r{days}", incident_id="i", question_normalized="q", matched_intents=[],
+                               tier="1", latency_ms=1, tree_version=TREE_VERSION,
+                               created_at=now - timedelta(days=days)))
+    async with factory() as db:
+        assert (await purge_expired(db, now))["logs"] == 2
+    assert sorted(r.run_id for r in await logs(factory)) == ["r1", "r89"]

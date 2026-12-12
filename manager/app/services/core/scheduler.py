@@ -177,4 +177,17 @@ async def start_background_tasks(scheduler: Optional[Scheduler] = None) -> Sched
             logger.error(f"Error in periodic network allowlist expiry sweep: {e}")
 
     scheduler.schedule_task(settings.NETWORK_ALLOWLIST_SWEEP_INTERVAL_SECONDS, periodic_allowlist_expiry)
+
+    # 6. AI Q&A retention: log rows older than QA_LOG_RETENTION_DAYS (and expired cached answers).
+    async def periodic_qa_purge():
+        try:
+            from app.services.ai.qa_store import purge_expired
+            async with AsyncSessionLocal() as session:
+                removed = await purge_expired(session)
+                if any(removed.values()):
+                    logger.info(f"AI Q&A retention: removed {removed}.")
+        except Exception as e:
+            logger.error(f"Error in AI Q&A retention sweep: {e}")
+
+    scheduler.schedule_task(6 * 3600, periodic_qa_purge)
     return scheduler
