@@ -48,6 +48,8 @@ class RunBody(BaseModel):
 
 class QuestionBody(BaseModel):
     question: str = Field(..., min_length=3, max_length=500)
+    # Follow-up: the earlier question run this continues. Its answer is read from the store, never sent by the browser.
+    previous_run_id: Optional[str] = Field(None, max_length=64)
 
 
 async def _auth(db, authorization, agent_id=None, roles=None):
@@ -234,6 +236,12 @@ async def ask_risk_analyst(incident_id: str, body: QuestionBody, request: Reques
     """AI Risk Analyst answers a question about the incident. Read-only: the score and incident are never changed."""
     incident, actor = await _incident(db, incident_id, authorization)
     question = body.question.strip()
+    if body.previous_run_id:
+        from app.services.ai.risk_analyst import ConversationError, load_conversation
+        try:
+            await load_conversation(db, incident_id, body.previous_run_id)
+        except ConversationError:
+            raise HTTPException(400, "Câu hỏi trước không thuộc sự cố này")
     run = await trace_broker.create_task_run(
         db, task_type="risk_question", requested_by=actor, incident_id=incident_id, agent_id=incident.agent_id,
         question=question, model_name=ai_client.model, evidence_version=evidence_version(incident))
@@ -242,7 +250,8 @@ async def ask_risk_analyst(incident_id: str, body: QuestionBody, request: Reques
 
     async def job():
         from app.services.ai.risk_analyst import answer_question
-        await answer_question(run.id, incident_id, question, session_factory=factory, model=ai_client.model)
+        await answer_question(run.id, incident_id, question, session_factory=factory, model=ai_client.model,
+                              previous_run_id=body.previous_run_id)
 
     background.add_task(job)
     return {"status": "analyzing", "analysis_run_id": run.id, "run_id": run.id, "task_type": "risk_question",

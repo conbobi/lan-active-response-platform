@@ -350,9 +350,9 @@ async def test_real_model_question(trace_env, monkeypatch):
     import app.routers.v1.threat_memory_router as router_module
     original = risk_analyst.answer_question
 
-    async def real(run_id, incident_id, question, *, session_factory, model):
+    async def real(run_id, incident_id, question, *, session_factory, model, **kwargs):
         return await original(run_id, incident_id, question, session_factory=session_factory, model=model,
-                              url=os.getenv("OLLAMA_URL", "http://localhost:11434"))
+                              url=os.getenv("OLLAMA_URL", "http://localhost:11434"), **kwargs)
     monkeypatch.setattr(risk_analyst, "answer_question", real)
     run = await ask(client, factory)
     out = os.getenv("LARP_UAT_EVIDENCE", "/tmp/uat-evidence")

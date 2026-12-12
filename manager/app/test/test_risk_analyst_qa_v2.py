@@ -294,3 +294,82 @@ async def test_suggestion_policy_sends_http_incidents_to_response_assist(trace_e
     other = client.get("/api/v1/incidents/inc_proc/ai-analysis/suggestion-policy", headers=ANALYST)
     assert other.status_code == 200 and other.json()["allowed"] is True
     assert client.get("/api/v1/incidents/missing/ai-analysis/suggestion-policy", headers=ANALYST).status_code == 404
+
+
+# ── P4: follow-up questions ───────────────────────────────────────────────────────────────────────
+from app.models.decision_trace import AIAnalysisRun  # noqa: E402
+
+
+def model_says(conclusion="Nguồn 100.67.222.3 gửi request SQLi tới /login (F1).", calls=None):
+    async def fake(url, model, system, user, schema, **kwargs):
+        if calls is not None:
+            calls.append(user)
+        return {"conclusion": conclusion, "fact_ids": ["F1"], "alternative_ids": [], "recommendations": [],
+                "limitations": []}
+    return fake
+
+
+def ask_api(client, question, previous=None):
+    body = {"question": question, **({"previous_run_id": previous} if previous else {})}
+    response = client.post(f"/api/v1/ai/incidents/{INC}/questions", headers=ANALYST, json=body)
+    return response
+
+
+@pytest.mark.asyncio
+async def test_follow_up_question_sees_the_previous_turn(trace_env, monkeypatch):
+    client, factory = trace_env
+    calls = []
+    monkeypatch.setattr(risk_analyst, "generate_json", model_says(calls=calls))
+    await _seed_http_incident(factory, INC, risk_snapshot=SNAPSHOT)
+    first = ask_api(client, "IP nguồn là gì?").json()["run_id"]
+    second = ask_api(client, "Nó đã thử mấy lần?", previous=first)
+    assert second.status_code == 202, second.text
+    result = trace(client, second.json()["run_id"], ANALYST)["run"]["result"]
+    assert len(calls) == 2 and "EARLIER TURNS" not in calls[0]
+    assert "T1 QUESTION (untrusted): IP nguồn là gì?" in calls[1] and "NOT evidence" in calls[1]
+    assert "Nguồn 100.67.222.3" in calls[1]  # the stored, verified answer — not something the browser sent
+    assert result["previous_run_id"] == first and result["context_turns"] == 1
+
+
+@pytest.mark.asyncio
+async def test_previous_run_of_another_incident_is_refused(trace_env, monkeypatch):
+    client, factory = trace_env
+    monkeypatch.setattr(risk_analyst, "generate_json", model_says())
+    await _seed_http_incident(factory, INC, risk_snapshot=SNAPSHOT)
+    await _seed_http_incident(factory, "inc_other", risk_snapshot=SNAPSHOT)
+    other = client.post("/api/v1/ai/incidents/inc_other/questions", headers=ANALYST,
+                        json={"question": "IP nguồn là gì?"}).json()["run_id"]
+    assert ask_api(client, "Nó đã thử mấy lần?", previous=other).status_code == 400
+    assert ask_api(client, "Nó đã thử mấy lần?", previous="run_missing").status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_only_the_three_latest_turns_are_sent(trace_env, monkeypatch):
+    client, factory = trace_env
+    calls = []
+    monkeypatch.setattr(risk_analyst, "generate_json", model_says(calls=calls))
+    await _seed_http_incident(factory, INC, risk_snapshot=SNAPSHOT)
+    previous = None
+    for i in range(1, 6):
+        previous = ask_api(client, f"Câu hỏi số {i} về nguồn tấn công?", previous).json()["run_id"]
+    last = calls[-1]
+    assert "Câu hỏi số 4" in last and "Câu hỏi số 3" in last and "Câu hỏi số 2" in last
+    assert "Câu hỏi số 1" not in last and "T4 QUESTION" not in last
+
+
+@pytest.mark.asyncio
+async def test_rejected_model_answer_is_not_used_as_context(trace_env, monkeypatch):
+    client, factory = trace_env
+    calls = []
+    monkeypatch.setattr(risk_analyst, "generate_json", model_says(calls=calls))
+    await _seed_http_incident(factory, INC, risk_snapshot=SNAPSHOT)
+    first = ask_api(client, "IP nguồn là gì?").json()["run_id"]
+    # Make the stored first answer look like one the verifier rejected (a failed check on an AI conclusion).
+    async with factory.begin() as db:
+        run = await db.get(AIAnalysisRun, first)
+        result = dict(run.result)
+        result["conclusion"] = "Đã chặn IP 100.67.222.3."
+        result["validation_results"] = [{**c, "passed": False} for c in result["validation_results"]]
+        run.result = result
+    ask_api(client, "Nó đã thử mấy lần?", previous=first)
+    assert "Đã chặn IP" not in calls[-1] and "EARLIER TURNS" not in calls[-1]

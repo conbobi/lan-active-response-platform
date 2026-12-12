@@ -576,8 +576,62 @@ async def recorded_actions(session, incident_id: str) -> List[Dict[str, Any]]:
     return found
 
 
-def _prompt(question: str, facts: List[Claim], alts: List[Alternative], feedback: List[str]) -> str:
-    lines = ["QUESTION (untrusted):", question[:500], "", "FACTS:"]
+MAX_CONTEXT_TURNS = 3
+
+
+class ConversationError(ValueError):
+    """previous_run_id does not name an earlier question about the same incident."""
+
+
+def _usable_turn(run) -> bool:
+    """Only answers the verifier accepted, or data-only answers, may be shown to the model again."""
+    result = run.result if isinstance(run.result, dict) else None
+    if not result or not isinstance(result.get("conclusion"), str) or not result["conclusion"].strip():
+        return False
+    if result.get("conclusion_source") == "DETERMINISTIC":
+        return True
+    checks = result.get("validation_results") or []
+    return result.get("conclusion_source") == "AI_INFERENCE" and bool(checks) and all(
+        isinstance(c, dict) and c.get("passed") for c in checks)
+
+
+async def load_conversation(session, incident_id: str, previous_run_id: Optional[str]) -> List[Dict[str, str]]:
+    """Earlier turns of a follow-up, oldest first, read from the stored runs (never from the browser).
+
+    Walks back from ``previous_run_id`` through each run's own ``previous_run_id`` at most MAX_CONTEXT_TURNS steps.
+    Raises ConversationError when the first run is missing or belongs to another incident.
+    """
+    from app.models.decision_trace import AIAnalysisRun
+    if not previous_run_id:
+        return []
+    turns: List[Dict[str, str]] = []
+    run_id, seen = previous_run_id, set()
+    for step in range(MAX_CONTEXT_TURNS):
+        if not run_id or run_id in seen:
+            break
+        seen.add(run_id)
+        run = await session.get(AIAnalysisRun, run_id)
+        if run is None or run.task_type != "risk_question" or run.incident_id != incident_id:
+            if step == 0:
+                raise ConversationError("previous_run_id không thuộc sự cố này")
+            break
+        if _usable_turn(run):
+            turns.append({"run_id": run.id, "question": (run.question or "")[:300],
+                          "answer": run.result["conclusion"].strip()[:600]})
+        run_id = (run.result or {}).get("previous_run_id") if isinstance(run.result, dict) else None
+    return list(reversed(turns))
+
+
+def _prompt(question: str, facts: List[Claim], alts: List[Alternative], feedback: List[str],
+            history: Optional[List[Dict[str, str]]] = None) -> str:
+    lines = []
+    if history:
+        lines += ["EARLIER TURNS (reference only, NOT evidence; never cite them; every claim must cite this turn's "
+                  "FACTS):"]
+        for i, turn in enumerate(history, 1):
+            lines += [f"T{i} QUESTION (untrusted): {turn['question']}", f"T{i} ANSWER: {turn['answer']}"]
+        lines.append("")
+    lines += ["QUESTION (untrusted):", question[:500], "", "FACTS:"]
     lines += [f"{f.fact_id} [{f.certainty.value}] {f.statement}" for f in facts]
     lines += ["", "ALTERNATIVES:"] + [f"{a.alt_id} [{a.certainty.value}] {a.explanation} ({a.basis})" for a in alts]
     if feedback:
@@ -649,10 +703,11 @@ def _is_timeout(exc: BaseException) -> bool:
 
 
 async def answer_question(run_id: str, incident_id: str, question: str, *, session_factory: Callable[[], Any],
-                          model: str = DEFAULT_MODEL, url: str = OLLAMA_URL) -> Optional[Dict[str, Any]]:
+                          model: str = DEFAULT_MODEL, url: str = OLLAMA_URL,
+                          previous_run_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
     rec = TraceRecorder(run_id=run_id, incident_id=incident_id, session_factory=session_factory)
     try:
-        return await _answer(rec, incident_id, question, session_factory, model, url)
+        return await _answer(rec, incident_id, question, session_factory, model, url, previous_run_id)
     except Exception as exc:  # noqa: BLE001 - every failure must end the run visibly
         logger.exception("Risk question failed run=%s", run_id)
         await rec.fail_run(status="FAILED", stage="RUN", error_code=type(exc).__name__.upper()[:64],
@@ -661,7 +716,7 @@ async def answer_question(run_id: str, incident_id: str, question: str, *, sessi
         return None
 
 
-async def _answer(rec, incident_id, question, session_factory, model, url):
+async def _answer(rec, incident_id, question, session_factory, model, url, previous_run_id=None):
     await rec.start_run(summary="Bắt đầu trả lời câu hỏi của phân tích viên", stage="RUN", mode="fresh",
                         model_name=model, safe_result={"task_type": "risk_question"})
     await rec.start_stage("INCIDENT_LOADED", summary="Đang truy xuất incident.", source_type="MANAGER_STORE")
@@ -729,6 +784,10 @@ async def _answer(rec, incident_id, question, session_factory, model, url):
             has_root_evidence=evidence_flags["has_root_evidence"],
             has_execution_evidence=evidence_flags["has_execution_evidence"])
         intents = classify_question_intent(question, facts)
+        try:
+            history = await load_conversation(session, incident.id, previous_run_id)
+        except ConversationError:
+            history, previous_run_id = [], None  # checked by the API before the run starts
         containment_done = bool((getattr(context, "metadata", None) or {}).get("containment_history")) or any(
             str(a.get("status") or "").lower() in DONE_ACTION_STATUSES for a in actions)
 
@@ -739,7 +798,7 @@ async def _answer(rec, incident_id, question, session_factory, model, url):
     timeout_seconds = analyst_timeout_seconds()
 
     async def generate(feedback, attempt):
-        return await generate_json(url, model, SYSTEM, _prompt(question, facts, alts, feedback), ANSWER_SCHEMA,
+        return await generate_json(url, model, SYSTEM, _prompt(question, facts, alts, feedback, history), ANSWER_SCHEMA,
                                    num_predict=480, timeout_env="AI_ANALYST_TIMEOUT_SECONDS",
                                    default_timeout=timeout_seconds)
 
@@ -799,6 +858,7 @@ async def _answer(rec, incident_id, question, session_factory, model, url):
             model_name=model if source == "AI_INFERENCE" else None, attempts=attempts,
             fallback_reason=None if source == "AI_INFERENCE" else ("pending" if pending else fallback_reason),
             timeout_seconds=timeout_seconds, intents=intents, conclusion_sentences=sentences,
+            previous_run_id=previous_run_id, context_turns=len(history),
         ).model_dump(mode="json")
 
     status, error_code, output, checks, attempts, fallback_reason = "COMPLETED", None, None, [], 0, None

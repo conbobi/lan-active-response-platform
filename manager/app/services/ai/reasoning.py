@@ -133,6 +133,9 @@ class StructuredExplanation(_Strict):
     # verification_failed, cancelled. Intents are the rule-based reading of the question (question_intent).
     fallback_reason: Optional[str] = None
     timeout_seconds: Optional[float] = None
+    # Follow-up questions: the run this one continues, and how many earlier turns the model was shown.
+    previous_run_id: Optional[str] = None
+    context_turns: int = 0
     intents: List[str] = Field(default_factory=list)
     # Sentence-level grounding of a data-only conclusion: every sentence names the facts it comes from.
     conclusion_sentences: List[Dict[str, Any]] = Field(default_factory=list)

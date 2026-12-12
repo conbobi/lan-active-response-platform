@@ -13,8 +13,10 @@ export const changeThreatMemory = (id, operation, reason) => api.post(`/ai/threa
 export const listAnalysisRuns = (incidentId, limit = 15) =>
   api.get(`/ai/incidents/${encodeURIComponent(incidentId)}/analysis/runs`, { params: { limit } });
 
-export const askRiskAnalyst = (incidentId, question) =>
-  api.post(`/ai/incidents/${encodeURIComponent(incidentId)}/questions`, { question });
+// previousRunId: follow-up of an earlier question; the backend reads that answer from its own store.
+export const askRiskAnalyst = (incidentId, question, previousRunId = null) =>
+  api.post(`/ai/incidents/${encodeURIComponent(incidentId)}/questions`,
+    previousRunId ? { question, previous_run_id: previousRunId } : { question });
 
 export const cancelQuestionRun = (runId) =>
   api.post(`/ai/runs/${encodeURIComponent(runId)}/cancel`);

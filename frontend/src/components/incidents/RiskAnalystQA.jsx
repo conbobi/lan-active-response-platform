@@ -167,6 +167,9 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
   const [runs, setRuns] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // Earlier turns of the current conversation (oldest first); the latest turn is the run ``trace`` follows.
+  const [thread, setThread] = useState({ incidentId, turns: [] });
+  const turns = thread.incidentId === incidentId ? thread.turns : [];
   const suggestions = [
     `Vì sao incident này có risk score ${incident?.risk_score ?? ''}?`.replace(' ?', '?'),
     'Bằng chứng nào cho thấy đây là tấn công thật?',
@@ -180,13 +183,19 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
   useEffect(() => { refreshRuns(); }, [incidentId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (trace.status && trace.status !== 'RUNNING') refreshRuns(); }, [trace.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ask = async (text) => {
+  const canFollowUp = Boolean(trace.runId && trace.run?.result);
+  const ask = async (text, { followUp = false } = {}) => {
     const q = (text ?? question).trim();
     if (q.length < 3 || busy) return;
     setBusy(true);
     setError(null);
+    const previous = followUp && canFollowUp ? trace.runId : null;
     try {
-      const res = await askRiskAnalyst(incidentId, q);
+      const res = await askRiskAnalyst(incidentId, q, previous);
+      setThread({
+        incidentId,
+        turns: previous ? [...turns, { runId: previous, question: trace.run.question, result: trace.run.result }] : [],
+      });
       trace.attach(res.run_id);
       setQuestion('');
     } catch (err) {
@@ -242,19 +251,45 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
       <div style={{ display: 'flex', gap: '0.4rem' }}>
         <input data-testid="risk-question-input" value={question} maxLength={500}
                onChange={(e) => setQuestion(e.target.value)}
-               onKeyDown={(e) => e.key === 'Enter' && ask()}
+               onKeyDown={(e) => e.key === 'Enter' && ask(undefined, { followUp: canFollowUp })}
                placeholder="Ví dụ: Vì sao incident này có risk score 55?"
                style={{ flex: 1, background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)',
                         borderRadius: '6px', padding: '0.45rem 0.6rem', fontSize: '0.82rem' }} />
-        <button data-testid="risk-question-send" type="button" onClick={() => ask()} disabled={busy || running || question.trim().length < 3}
+        <button data-testid="risk-question-send" type="button" onClick={() => ask(undefined, { followUp: canFollowUp })}
+                disabled={busy || running || question.trim().length < 3}
+                title={canFollowUp ? 'Hỏi tiếp trong cùng chuỗi hội thoại' : 'Gửi câu hỏi'}
                 style={{ background: 'rgba(167,139,250,0.15)', border: '1px solid rgba(167,139,250,0.45)', color: '#c4b5fd',
-                         borderRadius: '6px', padding: '0.4rem 0.75rem', cursor: 'pointer' }}>
-          <FiSend size={13} />
+                         borderRadius: '6px', padding: '0.4rem 0.75rem', cursor: 'pointer',
+                         display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem' }}>
+          <FiSend size={13} /> {canFollowUp ? 'Hỏi tiếp' : 'Gửi'}
         </button>
+        {(canFollowUp || turns.length > 0) && (
+          <button data-testid="risk-question-new" type="button" disabled={busy || running}
+                  onClick={() => { setThread({ incidentId, turns: [] }); trace.attach(null); }}
+                  style={{ background: 'transparent', border: '1px solid var(--border-color)', color: 'var(--text-secondary)',
+                           borderRadius: '6px', padding: '0.4rem 0.7rem', cursor: 'pointer', fontSize: '0.78rem' }}>
+            Câu hỏi mới
+          </button>
+        )}
       </div>
       <div style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)' }}>
-        Câu hỏi về điểm, luật khớp, dữ liệu thiếu được trả lời ngay.
+        Câu hỏi về điểm, luật khớp, dữ liệu thiếu được trả lời ngay. Trợ lý nhớ tối đa 3 câu gần nhất trong sự cố này.
       </div>
+      {turns.length > 0 && (
+        <div data-testid="risk-question-thread" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+          {turns.map((t) => (
+            <div key={t.runId} style={{ borderLeft: '2px solid rgba(167,139,250,0.45)', paddingLeft: '0.6rem', fontSize: '0.78rem' }}>
+              <div style={{ color: 'var(--text-secondary)' }}>Hỏi: <em>{t.question}</em></div>
+              <div style={{ color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                <span style={{ fontSize: '0.68rem', color: t.result?.conclusion_source === 'AI_INFERENCE' ? '#a78bfa' : '#94a3b8' }}>
+                  {t.result?.conclusion_source === 'AI_INFERENCE' ? 'Kết luận AI' : 'Tổng hợp từ dữ liệu — không phải AI'}
+                </span>{' '}
+                {t.result?.conclusion}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {running && (
         <div data-testid="risk-question-waiting" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.78rem', color: '#c4b5fd' }}>
           <span>AI đang phân tích… {waited} giây</span>
