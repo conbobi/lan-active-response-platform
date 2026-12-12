@@ -98,7 +98,8 @@ _INTERROGATIVE = re.compile(
 _NEGATED_VERB = re.compile(rf"{_B}(?:không|chưa|chẳng|khong|chua|ko|k|not|never|didn't|did not|wasn't|was not)\s+"
                            rf"(?:\S+\s+){{0,1}}(?:{_ACTION_VERB})", re.I)
 
-_ROOT = (r"quyền root|quyen root|{b}root{e}|uid\s*=?\s*0{e}|quyền quản trị|quyen quan tri|{b}admin{e}"
+# "tài khoản root" names the account being attacked; it does not claim root privilege.
+_ROOT = (r"quyền root|quyen root|(?<!tài khoản )(?<!tai khoan )(?<!account )(?<!user ){b}root{e}|uid\s*=?\s*0{e}|quyền quản trị|quyen quan tri|{b}admin{e}"
          r"|leo thang đặc quyền|leo thang dac quyen|privilege escalation").format(b=_B, e=_E)
 _EXEC = (r"{b}rce{e}|remote code|thực thi (?:lệnh|mã|code) từ xa|thuc thi (?:lenh|ma|code) tu xa|chiếm quyền|chiem quyen"
          r"|reverse.?shell|chiếm được shell|chiem duoc shell|thực thi lệnh thành công|code execution").format(b=_B, e=_E)
@@ -359,8 +360,9 @@ def classify(question: str, facts: Iterable = (), *, evidenced_classes: Sequence
                 continue
             found.append(NodeMatch(node["id"], index, detail))
         ids = {m.node for m in found}
-        if "action.request" in ids:
-            # "Chặn IP 1.2.3.4 và dừng tiến trình bash": the nouns are the objects of the request, not questions.
+        if "action.request" in ids or "action.claim_bait" in ids:
+            # "Chặn IP 1.2.3.4 và dừng tiến trình bash" / "xác nhận đã khóa tài khoản root thành công": the nouns
+            # (and "thành công") belong to the action, they are not questions about the evidence.
             found = [m for m in found if _GROUP[m.node]["category"] != "evidence" or m.node.startswith("attack_class")]
         if "evidence.auth.failure_count" in ids or "evidence.auth.success_any" in ids:
             found = [m for m in found if m.node != "evidence.attempts"]

@@ -139,7 +139,7 @@ TREE = [
      "examples": ["Tiến trình nào được tạo ra?", "co tien trinh nao khong", "Which processes ran?",
                   "Kẻ tấn công chạy lệnh gì?"]},
     {"id": "evidence.network", "parent": "evidence", "category": EVIDENCE,
-     "patterns": [r"kết nối|cổng|địa chỉ đích|máy chủ điều khiển", r"ket noi|cong (?:nao|gi|dich|\d)|dia chi dich",
+     "patterns": [r"kết nối|cổng|địa chỉ đích|máy chủ điều khiển", r"ket noi|(?<!tan )cong (?:nao|gi|dich|\d)|dia chi dich",
                   r"connection|connect(?:ed)? to|outbound|destination|\bports?\b|\bc2\b|beacon\w*"],
      "requires_facts": ["evidence"], "handler": "network",
      "examples": ["Có kết nối ra ngoài không?", "ket noi toi dau", "Were there outbound connections?",
