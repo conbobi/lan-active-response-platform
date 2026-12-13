@@ -380,7 +380,7 @@ def _flows_from_connections(target_agent_id: str, conns: Any) -> List[Flow]:
             socket_evidence = None
             if conn.get("attribution") or conn.get("direction") in ("inbound", "outbound"):
                 socket_evidence = {key: conn[key] for key in (
-                    "status", "direction", "direction_basis", "observed_at", "first_seen", "inode", "socket_id",
+                    "status", "direction", "direction_basis", "observed_at", "first_seen", "inode", "socket_id", "tcp_flags",
                     "holders", "originator_pid",
                     "attribution", "attribution_reason", "interfaces", "overlay", "bytes_sent", "bytes_received",
                 ) if key in conn}
@@ -418,8 +418,12 @@ async def _handle_conn_event(agent_id: str, data: dict, session: AsyncSession) -
     if flows:
         session.add_all(flows)
         await session.flush()
+    collector = str(payload.get("collector") or "conntrack_connector")[:64]
     if payload.get("dropped"):
-        logger.warning("Agent '%s' conntrack connector dropped %s event(s)", agent_id, payload["dropped"])
+        logger.warning("Agent '%s' %s dropped %s event(s)", agent_id, collector, payload["dropped"])
+    if payload.get("suppressed"):
+        logger.info("Agent '%s' %s capped %s repeated probe(s) beyond the per-source port limit",
+                    agent_id, collector, payload["suppressed"])
     if flows:
         risk_service = RiskAssessmentService(session)
         record = await risk_service.process_risk(agent_id=agent_id, data={"agent_id": agent_id}, flow_observations=flows)

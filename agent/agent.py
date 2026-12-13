@@ -22,6 +22,7 @@ from web_log_monitor import web_log_monitor_task
 from delivery import AUTH_OUTBOX, WEB_OUTBOX
 from proc_events import ProcEventListener
 from conn_events import ConnEventListener
+from packet_probes import PacketProbeListener
 from network_channel import NetworkChannel, TOKEN as NETWORK_TOKEN, websocket_auth
 from firewall_control import SAFETY_VERSION
 
@@ -137,6 +138,8 @@ def collect_stats():
         start_process_events()
     if CONN_EVENTS is None:
         start_conn_events()
+    if PACKET_PROBES is None:
+        start_packet_probes()
     return {
         "agent_id": AGENT_ID,
         "platform": platform.system().lower(),
@@ -151,7 +154,8 @@ def collect_stats():
         "capabilities": sorted([*COMMAND_HANDLERS, "kill_process_tree_verified", "kill_process_verified",
                                 INVENTORY_COMMAND, "package_inventory",
                                 *(["proc_events"] if PROC_EVENTS is not None and PROC_EVENTS.available else []),
-                                *(["conn_events"] if CONN_EVENTS is not None and CONN_EVENTS.available else [])]),
+                                *(["conn_events"] if CONN_EVENTS is not None and CONN_EVENTS.available else []),
+                                *(["packet_probes"] if PACKET_PROBES is not None and PACKET_PROBES.available else [])]),
     }
 
 SUSPICIOUS_PATTERNS = [
@@ -723,31 +727,53 @@ def start_conn_events():
     return CONN_EVENTS
 
 
+PACKET_PROBES = None
+
+
+def start_packet_probes():
+    """Inbound TCP probes read at the interface before the firewall (see packet_probes.py): a SYN to a
+    filtered port and FIN/NULL/Xmas stealth probes never reach conntrack, so without this a scan of a
+    firewalled host shows only its few open ports."""
+    global PACKET_PROBES
+    if PACKET_PROBES is None and platform.system() == "Linux" and os.getenv("LARP_PACKET_PROBES", "1") != "0":
+        listener = PacketProbeListener()
+        if listener.open():
+            listener.start()
+            print(f"[{AGENT_ID}] Packet probe capture enabled: inbound SYN/FIN/NULL/Xmas probes", flush=True)
+        else:
+            print(f"[{AGENT_ID}] Packet probe capture unavailable ({listener.error})", flush=True)
+        PACKET_PROBES = listener
+    return PACKET_PROBES
+
+
 async def send_conn_events(websocket):
     """Forward buffered inbound-connection observations every 2 s (backlog kept, bounded,
-    across reconnects). Only sent when there is something to report, so an idle host adds
+    across reconnects): conntrack NEW events and interface-level probe captures, each as its own
+    CONN_EVENT message. Only sent when there is something to report, so an idle host adds
     no extra load on the Manager."""
-    listener = start_conn_events()
-    last_status = 0.0
+    sources = [(start_conn_events(), "conntrack_connector", 500), (start_packet_probes(), "packet_probe_capture", 200)]
+    last_status = {name: 0.0 for _, name, _ in sources}
     while True:
-        if listener is None:
-            await asyncio.sleep(60)
-            continue
-        events, stats = listener.drain(500)
-        if events or stats["dropped"] or time.time() - last_status > 60:
-            message = {
-                "type": "CONN_EVENT",
-                "payload": {"agent_id": AGENT_ID, "events": events, "collector": "conntrack_connector", **stats,
-                            "timestamp": datetime.now(timezone.utc).isoformat()},
-                "wait_ack": False,
-            }
-            try:
-                await send_ws_json_no_wait(websocket, message)
-            except (websockets.exceptions.ConnectionClosed, ConnectionResetError, BrokenPipeError, EOFError, OSError):
-                listener.requeue(events)  # resent after reconnect
-                raise
-            last_status = time.time()
-        await asyncio.sleep(0.2 if stats["pending"] else 2)
+        pending = False
+        for listener, collector, limit in sources:
+            if listener is None:
+                continue
+            events, stats = listener.drain(limit)
+            pending = pending or bool(stats["pending"])
+            if events or stats["dropped"] or time.time() - last_status[collector] > 60:
+                message = {
+                    "type": "CONN_EVENT",
+                    "payload": {"agent_id": AGENT_ID, "events": events, "collector": collector, **stats,
+                                "timestamp": datetime.now(timezone.utc).isoformat()},
+                    "wait_ack": False,
+                }
+                try:
+                    await send_ws_json_no_wait(websocket, message)
+                except (websockets.exceptions.ConnectionClosed, ConnectionResetError, BrokenPipeError, EOFError, OSError):
+                    listener.requeue(events)  # resent after reconnect
+                    raise
+                last_status[collector] = time.time()
+        await asyncio.sleep(0.2 if pending else 2)
 
 
 async def send_blocklist_state(websocket):
