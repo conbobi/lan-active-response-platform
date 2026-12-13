@@ -2,6 +2,7 @@ import re
 import ast
 import json
 import logging
+from app.services.incident.score_explanation import NON_RULE_FACTOR_KEYS
 from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List, Optional
 from sqlalchemy import select
@@ -284,7 +285,7 @@ class IncidentTimelineService:
                 if rrec.factors and isinstance(rrec.factors, dict):
                     factors_found = True
                     for r_name, r_reason in rrec.factors.items():
-                        if r_name in ("total_score", "score"):
+                        if r_name in NON_RULE_FACTOR_KEYS:
                             continue
                         r_time = rrec.timestamp or (inc_time - timedelta(seconds=2))
                         timeline.append({
@@ -447,6 +448,8 @@ class IncidentTimelineService:
         signals = evidence.get("signals", evidence.get("factors", []))
         if not chain:
             for signal in signals:
+                if not isinstance(signal, dict) or signal.get("rule") in NON_RULE_FACTOR_KEYS:
+                    continue  # mức quan trọng của máy, bảng điểm: không phải luật đã kích hoạt
                 timeline.append({
                     "time": observed, "type": "rule_trigger", "severity": "warning",
                     "title": signal["reason"], "details": {"rule": evidence.get("rule_id"), **signal},

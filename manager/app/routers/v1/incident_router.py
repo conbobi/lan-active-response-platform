@@ -105,6 +105,18 @@ async def get_incident_related_rules(incident_id: str, db: AsyncSession = Depend
     return await IncidentRuleMappingService(db).related_rules(incident_id)
 
 
+@router.get("/{incident_id}/score-explanation", response_model=Dict[str, Any])
+async def get_incident_score_explanation(incident_id: str, db: AsyncSession = Depends(get_db)):
+    """Risk score được tính thế nào: từng bước phép tính, luật đóng góp (có liên kết) và bằng chứng."""
+    from app.core.exceptions import NotFoundError
+    from app.models.incident import Incident
+    from app.services.incident.score_explanation import build_score_explanation
+    incident = await db.get(Incident, incident_id)
+    if incident is None:
+        raise NotFoundError(f"Incident '{incident_id}' was not found.")
+    return await build_score_explanation(db, incident)
+
+
 @router.get("/{incident_id}", response_model=IncidentOut)
 async def get_incident(incident_id: str, db: AsyncSession = Depends(get_db)):
     """Get security incident detail."""

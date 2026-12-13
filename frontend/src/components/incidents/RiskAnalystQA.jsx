@@ -1,5 +1,17 @@
-import { useEffect, useState } from 'react';
-import { FiCheckCircle, FiCpu, FiDatabase, FiMessageSquare, FiSend, FiShield, FiXCircle } from 'react-icons/fi';
+import { useEffect, useRef, useState } from 'react';
+import {
+  FiCheckCircle,
+  FiChevronDown,
+  FiCpu,
+  FiDatabase,
+  FiMaximize2,
+  FiMessageSquare,
+  FiMinimize2,
+  FiSend,
+  FiShield,
+  FiUser,
+  FiXCircle,
+} from 'react-icons/fi';
 import { askRiskAnalyst, cancelQuestionRun, listQuestionRuns, similarQuestions } from '../../api/threatMemory';
 import useRunTrace from '../../hooks/useRunTrace';
 import ReasoningTracePanel from '../ai/ReasoningTracePanel';
@@ -200,6 +212,10 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
   const [runs, setRuns] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [expandedChat, setExpandedChat] = useState(false);
+  const [presetOpen, setPresetOpen] = useState(false);
+  const chatScrollRef = useRef(null);
+  const presetWrapRef = useRef(null);
   // Earlier turns of the current conversation (oldest first); the latest turn is the run ``trace`` follows.
   const [thread, setThread] = useState({ incidentId, turns: [] });
   const turns = thread.incidentId === incidentId ? thread.turns : [];
@@ -208,6 +224,46 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
     'Bằng chứng nào cho thấy đây là tấn công thật?',
     'Còn thiếu dữ liệu gì để kết luận?',
   ];
+  const presetGroups = [
+    {
+      group: 'Đánh giá mức độ & Điểm số',
+      items: [
+        `Vì sao incident này có risk score ${incident?.risk_score ?? ''}?`.replace(' ?', '?'),
+        'Rule phát hiện nào đã khớp và đóng góp điểm ra sao?',
+      ],
+    },
+    {
+      group: 'Xác minh tấn công & Bằng chứng',
+      items: [
+        'Bằng chứng nào cho thấy đây là tấn công thật?',
+        'Có dấu hiệu thực thi lệnh hay chiếm quyền root không?',
+        'Còn thiếu dữ liệu gì để kết luận chắc chắn?',
+      ],
+    },
+    {
+      group: 'Hướng xử lý cho SOC',
+      items: [
+        'Bước kiểm tra tiếp theo cho SOC Analyst là gì?',
+      ],
+    },
+  ];
+
+  useEffect(() => {
+    const closePreset = (e) => {
+      if (presetWrapRef.current && !presetWrapRef.current.contains(e.target)) {
+        setPresetOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', closePreset);
+    return () => document.removeEventListener('mousedown', closePreset);
+  }, []);
+
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [turns.length, trace.runId, trace.run?.result, trace.status]);
 
   // Similar earlier questions on this incident: shown as hints the analyst may click, never used as the answer.
   const [similar, setSimilar] = useState([]);
@@ -292,113 +348,373 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
     }
   };
   return (
-    <div data-testid="risk-analyst-qa" style={card}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <FiMessageSquare size={15} color="#a78bfa" />
-        <strong style={{ fontSize: '0.92rem', color: 'var(--text-primary)' }}>Hỏi AI Risk Analyst</strong>
-        <span style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)' }}>
-          Chỉ đọc: không đổi risk score, không thực thi ứng phó.
-        </span>
+    <div
+      data-testid="risk-analyst-qa"
+      style={{
+        ...card,
+        padding: '1.1rem 1.2rem',
+        border: '1px solid rgba(167, 139, 250, 0.32)',
+        background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.6))',
+        boxShadow: '0 10px 28px rgba(2, 6, 23, 0.35)',
+        gap: '0.85rem',
+      }}
+    >
+      {/* Copilot Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem', borderBottom: '1px solid rgba(148, 163, 184, 0.16)', paddingBottom: '0.65rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(167, 139, 250, 0.18)', border: '1px solid rgba(167, 139, 250, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <FiMessageSquare size={16} color="#c4b5fd" />
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: '0.98rem', color: 'var(--text-primary)' }}>Trợ lý Hỏi đáp AI Risk Analyst</strong>
+              <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.5rem', borderRadius: '999px', background: 'rgba(56, 189, 248, 0.12)', color: '#7dd3fc', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
+                Chỉ đọc · An toàn
+              </span>
+            </div>
+            <div style={{ fontSize: '0.73rem', color: 'var(--text-tertiary)', marginTop: '0.1rem' }}>
+              Giải thích điểm số, đối chiếu bằng chứng và kiểm chứng giả thuyết (không tự thay đổi điểm hoặc thực thi ngăn chặn).
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+          <div ref={presetWrapRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              disabled={busy || running}
+              onClick={() => setPresetOpen((prev) => !prev)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.35rem 0.7rem',
+                borderRadius: '7px',
+                border: '1px solid rgba(167, 139, 250, 0.4)',
+                background: 'rgba(167, 139, 250, 0.1)',
+                color: '#ddd6fe',
+                fontSize: '0.76rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              💡 Câu hỏi mẫu <FiChevronDown size={13} />
+            </button>
+            {presetOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 6px)',
+                  right: 0,
+                  zIndex: 45,
+                  width: '320px',
+                  background: 'var(--bg-elevated, #1e293b)',
+                  border: '1px solid var(--border-strong, #475569)',
+                  borderRadius: '10px',
+                  padding: '0.5rem',
+                  boxShadow: '0 16px 36px rgba(2, 6, 23, 0.7)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.45rem',
+                }}
+              >
+                {presetGroups.map((grp) => (
+                  <div key={grp.group} style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                    <span style={{ fontSize: '0.67rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#94a3b8', padding: '0 0.35rem' }}>
+                      {grp.group}
+                    </span>
+                    {grp.items.map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => {
+                          setPresetOpen(false);
+                          ask(item, { followUp: canFollowUp });
+                        }}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.42rem 0.55rem',
+                          borderRadius: '6px',
+                          border: 'none',
+                          background: 'transparent',
+                          color: 'var(--text-primary)',
+                          fontSize: '0.77rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {item}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setExpandedChat((prev) => !prev)}
+            title={expandedChat ? 'Thu gọn khung chat' : 'Mở rộng khung chat'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+              padding: '0.35rem 0.65rem',
+              borderRadius: '7px',
+              border: '1px solid var(--border-color)',
+              background: 'rgba(15, 23, 42, 0.6)',
+              color: 'var(--text-secondary)',
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+            }}
+          >
+            {expandedChat ? <FiMinimize2 size={13} /> : <FiMaximize2 size={13} />}
+            {expandedChat ? 'Thu gọn' : 'Mở rộng'}
+          </button>
+        </div>
       </div>
-      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+
+      {/* Quick Suggestions */}
+      <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)' }}>Hỏi nhanh:</span>
         {suggestions.map((s) => (
-          <button key={s} type="button" disabled={busy || running} onClick={() => ask(s)}
-                  style={{ fontSize: '0.74rem', padding: '0.2rem 0.6rem', borderRadius: '999px', cursor: 'pointer',
-                           border: '1px solid rgba(167,139,250,0.4)', background: 'rgba(167,139,250,0.08)', color: '#c4b5fd' }}>
+          <button
+            key={s}
+            type="button"
+            disabled={busy || running}
+            onClick={() => ask(s)}
+            style={{
+              fontSize: '0.74rem',
+              padding: '0.26rem 0.7rem',
+              borderRadius: '999px',
+              cursor: 'pointer',
+              border: '1px solid rgba(167,139,250,0.38)',
+              background: 'rgba(167,139,250,0.08)',
+              color: '#ddd6fe',
+            }}
+          >
             {s}
           </button>
         ))}
       </div>
-      <div style={{ display: 'flex', gap: '0.4rem' }}>
-        <input data-testid="risk-question-input" value={question} maxLength={500}
-               onChange={(e) => setQuestion(e.target.value)}
-               onKeyDown={(e) => e.key === 'Enter' && ask(undefined, { followUp: canFollowUp })}
-               placeholder="Ví dụ: Vì sao incident này có risk score 55?"
-               style={{ flex: 1, background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)',
-                        borderRadius: '6px', padding: '0.45rem 0.6rem', fontSize: '0.82rem' }} />
-        <button data-testid="risk-question-send" type="button" onClick={() => ask(undefined, { followUp: canFollowUp })}
-                disabled={busy || running || question.trim().length < 3}
-                title={canFollowUp ? 'Hỏi tiếp trong cùng chuỗi hội thoại' : 'Gửi câu hỏi'}
-                style={{ background: 'rgba(167,139,250,0.15)', border: '1px solid rgba(167,139,250,0.45)', color: '#c4b5fd',
-                         borderRadius: '6px', padding: '0.4rem 0.75rem', cursor: 'pointer',
-                         display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem' }}>
-          <FiSend size={13} /> {canFollowUp ? 'Hỏi tiếp' : 'Gửi'}
-        </button>
-        {(canFollowUp || turns.length > 0) && (
-          <button data-testid="risk-question-new" type="button" disabled={busy || running}
-                  onClick={() => { setThread({ incidentId, turns: [] }); trace.attach(null); }}
-                  style={{ background: 'transparent', border: '1px solid var(--border-color)', color: 'var(--text-secondary)',
-                           borderRadius: '6px', padding: '0.4rem 0.7rem', cursor: 'pointer', fontSize: '0.78rem' }}>
-            Câu hỏi mới
-          </button>
+
+      {/* Conversation Viewport */}
+      <div
+        ref={chatScrollRef}
+        style={{
+          minHeight: turns.length > 0 || trace.run || running ? '260px' : '150px',
+          maxHeight: expandedChat ? '640px' : '440px',
+          overflowY: 'auto',
+          padding: '0.85rem',
+          borderRadius: '10px',
+          background: 'rgba(2, 6, 23, 0.55)',
+          border: '1px solid rgba(51, 65, 85, 0.7)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.85rem',
+        }}
+      >
+        {turns.length === 0 && !trace.run && !running && (
+          <div style={{ margin: 'auto', textAlign: 'center', maxWidth: '460px', color: 'var(--text-tertiary)', fontSize: '0.82rem', lineHeight: 1.6 }}>
+            Nhập câu hỏi bên dưới hoặc chọn từ <strong>💡 Câu hỏi mẫu</strong> để AI Risk Analyst giải thích bằng chứng, phân rã điểm rủi ro và điểm còn thiếu của sự cố này.
+          </div>
+        )}
+
+        {turns.length > 0 && (
+          <div data-testid="risk-question-thread" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            {turns.map((t) => (
+              <div key={t.runId} style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <div style={{ maxWidth: '82%', padding: '0.55rem 0.85rem', borderRadius: '12px 12px 2px 12px', background: 'rgba(139, 92, 246, 0.22)', border: '1px solid rgba(167, 139, 250, 0.45)', color: '#f8fafc', fontSize: '0.84rem', lineHeight: 1.5 }}>
+                    <div style={{ fontSize: '0.67rem', color: '#c4b5fd', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <FiUser size={11} /> SOC Analyst
+                    </div>
+                    {t.question}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                  <div style={{ maxWidth: '90%', padding: '0.65rem 0.9rem', borderRadius: '12px 12px 12px 2px', background: 'rgba(30, 41, 59, 0.85)', border: '1px solid rgba(71, 85, 105, 0.65)', color: 'var(--text-primary)', fontSize: '0.83rem', lineHeight: 1.55 }}>
+                    <div style={{ fontSize: '0.68rem', color: t.result?.conclusion_source === 'AI_INFERENCE' ? '#a78bfa' : '#94a3b8', marginBottom: '0.2rem', fontWeight: 700 }}>
+                      {t.result?.conclusion_source === 'AI_INFERENCE' ? 'Kết luận AI' : 'Tổng hợp từ dữ liệu — không phải AI'}
+                    </div>
+                    {t.result?.conclusion}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {trace.run && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ maxWidth: '82%', padding: '0.55rem 0.85rem', borderRadius: '12px 12px 2px 12px', background: 'rgba(139, 92, 246, 0.22)', border: '1px solid rgba(167, 139, 250, 0.45)', color: '#f8fafc', fontSize: '0.84rem', lineHeight: 1.5 }}>
+              <div style={{ fontSize: '0.67rem', color: '#c4b5fd', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                <FiUser size={11} /> SOC Analyst
+              </div>
+              <em>{trace.run.question}</em>
+            </div>
+          </div>
+        )}
+
+        {running && (
+          <div data-testid="risk-question-waiting" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.8rem', color: '#c4b5fd', padding: '0.4rem 0.65rem', borderRadius: '8px', background: 'rgba(167,139,250,0.08)', border: '1px solid rgba(167,139,250,0.25)' }}>
+            <span data-testid="risk-question-progress">{progressText}</span>
+            <button
+              data-testid="risk-question-cancel"
+              type="button"
+              onClick={cancel}
+              disabled={cancelling}
+              style={{
+                fontSize: '0.72rem',
+                padding: '0.18rem 0.6rem',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                border: '1px solid rgba(239,68,68,0.45)',
+                background: 'rgba(239,68,68,0.12)',
+                color: '#fca5a5',
+              }}
+            >
+              {cancelling ? 'Đang hủy…' : 'Hủy'}
+            </button>
+          </div>
+        )}
+
+        {(trace.runId || runs.length > 0) && (
+          <ReasoningTracePanel
+            runs={runs}
+            activeRun={trace.run}
+            events={trace.events}
+            streaming={trace.streaming}
+            onSelectRun={(id) => trace.attach(id)}
+            onSelectEvidenceRef={onSelectEvidenceRef}
+            onRetry={trace.run?.question ? () => ask(trace.run.question) : undefined}
+            emptyText="Chọn một câu hỏi trước đó hoặc đặt câu hỏi mới."
+          />
+        )}
+
+        {!trace.run?.result && provisional && (
+          <div style={{ padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'rgba(30, 41, 59, 0.78)', border: '1px solid rgba(71, 85, 105, 0.6)' }}>
+            <StructuredAnswer result={provisional} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
+          </div>
+        )}
+        {trace.run?.result && (
+          <div style={{ padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'rgba(30, 41, 59, 0.88)', border: '1px solid rgba(167, 139, 250, 0.32)' }}>
+            <StructuredAnswer result={trace.run.result} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
+          </div>
         )}
       </div>
+
+      {error && <div style={{ fontSize: '0.78rem', color: '#fca5a5' }}>{error}</div>}
+      {trace.error && <div style={{ fontSize: '0.78rem', color: '#fbbf24' }}>{trace.error}</div>}
+
       {similar.length > 0 && (
-        <div data-testid="risk-question-similar" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span>Câu tương tự đã hỏi ở sự cố này:</span>
+        <div data-testid="risk-question-similar" style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <span>Câu tương tự đã hỏi:</span>
           {similar.map((s) => (
-            <button key={s.run_id} type="button" onClick={() => setQuestion(s.question)}
-                    style={{ fontSize: '0.72rem', padding: '0.1rem 0.5rem', borderRadius: '999px', cursor: 'pointer',
-                             border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-secondary)' }}>
+            <button
+              key={s.run_id}
+              type="button"
+              onClick={() => setQuestion(s.question)}
+              style={{
+                fontSize: '0.72rem',
+                padding: '0.15rem 0.55rem',
+                borderRadius: '999px',
+                cursor: 'pointer',
+                border: '1px solid var(--border-color)',
+                background: 'rgba(15, 23, 42, 0.5)',
+                color: 'var(--text-secondary)',
+              }}
+            >
               {s.question}
             </button>
           ))}
         </div>
       )}
-      <div style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)' }}>
-        Câu hỏi về điểm, bằng chứng (đăng nhập, IP, request, tiến trình, kết nối), luật khớp, dữ liệu thiếu được trả lời ngay từ dữ liệu. Trợ lý nhớ tối đa 3 câu gần nhất trong sự cố này.
-      </div>
-      {turns.length > 0 && (
-        <div data-testid="risk-question-thread" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-          {turns.map((t) => (
-            <div key={t.runId} style={{ borderLeft: '2px solid rgba(167,139,250,0.45)', paddingLeft: '0.6rem', fontSize: '0.78rem' }}>
-              <div style={{ color: 'var(--text-secondary)' }}>Hỏi: <em>{t.question}</em></div>
-              <div style={{ color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                <span style={{ fontSize: '0.68rem', color: t.result?.conclusion_source === 'AI_INFERENCE' ? '#a78bfa' : '#94a3b8' }}>
-                  {t.result?.conclusion_source === 'AI_INFERENCE' ? 'Kết luận AI' : 'Tổng hợp từ dữ liệu — không phải AI'}
-                </span>{' '}
-                {t.result?.conclusion}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      {running && (
-        <div data-testid="risk-question-waiting" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.78rem', color: '#c4b5fd' }}>
-          <span data-testid="risk-question-progress">{progressText}</span>
-          <button data-testid="risk-question-cancel" type="button" onClick={cancel} disabled={cancelling}
-                  style={{ fontSize: '0.72rem', padding: '0.15rem 0.55rem', borderRadius: '6px', cursor: 'pointer',
-                           border: '1px solid rgba(239,68,68,0.45)', background: 'rgba(239,68,68,0.1)', color: '#fca5a5' }}>
-            {cancelling ? 'Đang hủy…' : 'Hủy'}
-          </button>
-        </div>
-      )}
-      {error && <div style={{ fontSize: '0.78rem', color: '#fca5a5' }}>{error}</div>}
-      {trace.error && <div style={{ fontSize: '0.78rem', color: '#fbbf24' }}>{trace.error}</div>}
 
-      {trace.run && (
-        <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-          Câu hỏi: <em>{trace.run.question}</em>
-        </div>
-      )}
-      {(trace.runId || runs.length > 0) && (
-        <ReasoningTracePanel
-          runs={runs}
-          activeRun={trace.run}
-          events={trace.events}
-          streaming={trace.streaming}
-          onSelectRun={(id) => trace.attach(id)}
-          onSelectEvidenceRef={onSelectEvidenceRef}
-          onRetry={trace.run?.question ? () => ask(trace.run.question) : undefined}
-          emptyText="Chọn một câu hỏi trước đó hoặc đặt câu hỏi mới."
+      {/* Spacious Multi-line Chat Composer */}
+      <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-end' }}>
+        <textarea
+          data-testid="risk-question-input"
+          rows={2}
+          value={question}
+          maxLength={500}
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              ask(undefined, { followUp: canFollowUp });
+            }
+          }}
+          placeholder="Đặt câu hỏi cho AI Risk Analyst (Enter để gửi, Shift+Enter xuống dòng)… Ví dụ: Vì sao incident này có risk score 75?"
+          style={{
+            flex: 1,
+            minHeight: '58px',
+            maxHeight: '130px',
+            resize: 'vertical',
+            background: 'rgba(2, 6, 23, 0.72)',
+            border: '1px solid rgba(71, 85, 105, 0.85)',
+            color: 'var(--text-primary)',
+            borderRadius: '10px',
+            padding: '0.6rem 0.85rem',
+            fontSize: '0.86rem',
+            lineHeight: 1.5,
+            fontFamily: 'inherit',
+          }}
         />
-      )}
-      {!trace.run?.result && provisional && (
-        <StructuredAnswer result={provisional} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
-      )}
-      {trace.run?.result && (
-        <StructuredAnswer result={trace.run.result} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
-      )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          <button
+            data-testid="risk-question-send"
+            type="button"
+            onClick={() => ask(undefined, { followUp: canFollowUp })}
+            disabled={busy || running || question.trim().length < 3}
+            title={canFollowUp ? 'Hỏi tiếp trong cùng chuỗi hội thoại' : 'Gửi câu hỏi'}
+            style={{
+              background: 'linear-gradient(135deg, #7c3aed, #2563eb)',
+              border: '1px solid rgba(167,139,250,0.55)',
+              color: '#ffffff',
+              borderRadius: '10px',
+              padding: '0.65rem 1rem',
+              cursor: busy || running || question.trim().length < 3 ? 'not-allowed' : 'pointer',
+              opacity: busy || running || question.trim().length < 3 ? 0.5 : 1,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.4rem',
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              minWidth: '104px',
+            }}
+          >
+            <FiSend size={14} /> {canFollowUp ? 'Hỏi tiếp' : 'Hỏi AI'}
+          </button>
+          {(canFollowUp || turns.length > 0) && (
+            <button
+              data-testid="risk-question-new"
+              type="button"
+              disabled={busy || running}
+              onClick={() => {
+                setThread({ incidentId, turns: [] });
+                trace.attach(null);
+              }}
+              style={{
+                background: 'transparent',
+                border: '1px solid var(--border-color)',
+                color: 'var(--text-secondary)',
+                borderRadius: '8px',
+                padding: '0.3rem 0.65rem',
+                cursor: 'pointer',
+                fontSize: '0.73rem',
+              }}
+            >
+              Cuộc trò chuyện mới
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div style={{ fontSize: '0.71rem', color: 'var(--text-tertiary)' }}>
+        Câu hỏi về điểm rủi ro, bằng chứng (HTTP, đăng nhập, IP, tiến trình, kết nối), luật khớp và dữ liệu thiếu được đối chiếu trực tiếp từ Telemetry. Trợ lý nhớ tối đa 3 câu gần nhất.
+      </div>
     </div>
   );
 }

@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 
 from app.services.ai.question_intent import CLASS_MISMATCH_PREFIX, PRIVILEGE_FACT_MARK, SCORE_MISMATCH_PREFIX
+from app.services.incident.score_explanation import explain_score
 
 NA_VALUES = {None, "", "N/A", "unknown"}
 
@@ -277,15 +278,32 @@ class QAContext:
     def rule_parts(self) -> str:
         return ", ".join(f"{r.label or r.rule_id} (+{r.contribution:g})" for r in self.rules if r.contribution is not None)
 
+    def calculation(self) -> str:
+        """Phép tính từng bước làm lại từ số đã lưu (score_explanation), chỉ khi nó khớp điểm của sự cố."""
+        try:
+            result = explain_score(self.incident)
+        except Exception:  # noqa: BLE001 - phần giải thích thêm, không được làm hỏng câu trả lời
+            return ""
+        steps = [st for st in result["steps"] if st["key"] != "final"]
+        if not steps or not result["reconciled"]:
+            return ""
+        lines = " → ".join(f"{st['label']}: {st['formula']}" for st in steps)
+        notes = " ".join(result["notes"])
+        return f"Phép tính: {lines} = {_fmt(result['final_score'])}/100." + (f" {notes}" if notes else "")
+
     def score_explanation(self) -> tuple:
         risk, score = self.risk, _fmt(self.risk["final_score"])
+        calc = self.calculation()
         if not risk.get("breakdown_available"):
             sigma = self.ids("Rule Sigma không có phân rã")
+            if calc:
+                return (f"Detection Engine ghi nhận risk score {score}/100. {calc}", self.score_fact + sigma)
             return (f"Detection Engine ghi nhận risk score {score}/100 nhưng không lưu phân rã điểm cho sự cố này, "
                     "nên không thể chỉ ra từng thành phần tạo nên điểm."
                     + (" " + self.statement(sigma[0]) if sigma else ""), self.score_fact + sigma)
         return (f"Detection Engine chấm {score}/100 ({risk['severity']}). Điểm đến từ: {self.rule_parts() or 'không rõ'}. "
-                f"{self.recon['detail']}", self.score_fact + self.rule_facts + self.ids("Đối chiếu phân rã"))
+                + (calc if calc else self.recon["detail"]),
+                self.score_fact + self.rule_facts + self.ids("Đối chiếu phân rã"))
 
 
 Sentence = Dict[str, Any]
@@ -403,6 +421,9 @@ def h_score_breakdown(ctx, detail):
                 f"×{_fmt(r.get('weight', 1))} = +{_fmt(r.get('weighted_contribution'))}"
                 for r in risk.get("rule_breakdown") or [] if r.get("matched")]
     text = "; ".join(parts) + ". Thành phần: " + ("; ".join(weighted) if weighted else "không có rule nào khớp") + "."
+    calc = ctx.calculation()
+    if calc:
+        text += " " + calc
     return [_say("score.breakdown", text, ctx.score_fact + ctx.rule_facts + ctx.ids("Đối chiếu phân rã"), ctx)]
 
 

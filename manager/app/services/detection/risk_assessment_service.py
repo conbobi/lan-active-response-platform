@@ -580,7 +580,9 @@ class RiskAssessmentService:
                 )
                 if getattr(record, "incident", None) is None:
                     record.incident = incident
-        elif (auth_history_before is None and incident_score >= incident_creation_th
+        # raw_score > 0: a cycle in which no rule matched has nothing to investigate. Its smoothed score is only
+        # what is left of an earlier cycle's score (0.35 × 0 + 0.65 × previous), so it must not open an incident.
+        elif (auth_history_before is None and raw_score > 0 and incident_score >= incident_creation_th
               and (not trusted_web or raw_score >= incident_creation_th)):
             incident_service = IncidentService(self.session)
             incident_factors = {key: value for key, value in factors.items() if key != NETWORK_SHELL_RULE_ID}

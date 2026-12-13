@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import logging
+from app.services.incident.score_explanation import NON_RULE_FACTOR_KEYS
 from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Any, Optional
 from sqlalchemy import or_, select
@@ -239,7 +240,7 @@ class IncidentService(AbstractService[IncidentRepository]):
         evidence = {"rule_id": source, "rule_version": "risk:2" if behavior else "risk:1", "risk_calculated_at": now.isoformat(),
                     "first_seen": now.isoformat(), "last_received_at": now.isoformat(), "observations": 1, "factors": [
             {"rule": key, "score": scores.get(key), "reason": str(value)}
-            for key, value in factors.items() if key not in {"_scores", "total_score", "score"}
+            for key, value in factors.items() if key not in NON_RULE_FACTOR_KEYS
         ]}
         if behavior:
             evidence["behavior"] = behavior
@@ -544,7 +545,7 @@ class IncidentService(AbstractService[IncidentRepository]):
             rrec = risk_res.scalar_one_or_none()
             if rrec and rrec.factors and isinstance(rrec.factors, dict):
                 for k, v in rrec.factors.items():
-                    if k in ("total_score", "score", "_scores"):
+                    if k in NON_RULE_FACTOR_KEYS:
                         continue
                     factors_breakdown.append({
                         "rule": k,

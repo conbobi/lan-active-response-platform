@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
+import { FiChevronDown } from 'react-icons/fi';
 import Modal from '../ui/Modal';
-import FilterTabs from '../ui/FilterTabs';
 import Button from '../ui/Button';
 import HeroBanner from './HeroBanner';
 import StoryTimeline from './StoryTimeline';
@@ -18,16 +18,33 @@ import ContainmentPanel from './ContainmentPanel';
 import AIAnalysisTab from './AIAnalysisTab';
 import RelatedRulesPanel from './RelatedRulesPanel';
 
-const STORYBOARD_TABS = [
-  { value: 'story', label: '📖 Diễn biến sự cố' },
-  { value: 'process', label: '🌳 Cây tiến trình' },
-  { value: 'network', label: '🌐 Kết nối mạng' },
-  { value: 'assist', label: '🛡️ Trợ lý ứng phó AI' },
-  { value: 'actions', label: '⚡ Hành động & Hoàn tác' },
-  { value: 'notes', label: '📝 Ghi chú' },
-  { value: 'ai', label: '🤖 Phân tích AI' },
-  { value: 'rules', label: '🧩 Rule liên quan' },
+const PRIMARY_TABS = [
+  { value: 'story', label: '📖 Diễn biến sự cố', hint: 'Bước 1: Xem tổng quan diễn biến và mốc thời gian sự cố' },
+  { value: 'ai', label: '🤖 Phân tích AI', hint: 'Bước 2: Hỏi đáp với AI Risk Analyst và xem bằng chứng suy luận' },
+  { value: 'assist', label: '🛡️ Trợ lý ứng phó AI', hint: 'Bước 3: Xem đề xuất, phê duyệt và xác minh hành động ngăn chặn' },
 ];
+
+const TECHNICAL_DROPDOWN = [
+  { value: 'process', label: '🌳 Cây tiến trình', desc: 'PID, PPID, tiến trình cha-con và dòng lệnh' },
+  { value: 'network', label: '🌐 Kết nối mạng', desc: 'Luồng mạng inbound/outbound, cổng và IP liên quan' },
+  { value: 'rules', label: '🧩 Rule liên quan', desc: 'Các Sigma / Detection rule đã kích hoạt sự cố' },
+];
+
+const OPS_DROPDOWN = [
+  { value: 'actions', label: '⚡ Hành động & Hoàn tác', desc: 'Lịch sử thực thi lệnh, TTL và nút rollback' },
+  { value: 'notes', label: '📝 Ghi chú', desc: 'Ghi chú điều tra và trao đổi của đội SOC' },
+];
+
+const ALL_TAB_HINTS = {
+  story: 'Bước 1 — Xem toàn cảnh sự cố trước khi đi sâu vào kỹ thuật hoặc gọi AI.',
+  ai: 'Bước 2 — Hỏi đáp trực tiếp với AI Risk Analyst, kiểm tra phân rã điểm và bằng chứng.',
+  assist: 'Bước 3 — Đề xuất, phê duyệt và theo dõi kết quả thực thi ngăn chặn.',
+  process: 'Góc nhìn kỹ thuật — Kiểm tra quan hệ tiến trình cha-con trên máy chủ Agent.',
+  network: 'Góc nhìn kỹ thuật — Kiểm tra socket, cổng kết nối và đích ra ngoài của Agent.',
+  rules: 'Góc nhìn kỹ thuật — Xem điều kiện detection rule nào đã khớp sự cố.',
+  actions: 'Quản trị phản ứng — Theo dõi tiến trình lệnh đã chạy và hoàn tác nếu cần.',
+  notes: 'Cộng tác SOC — Lưu ghi chú điều tra phục vụ bàn giao ca.',
+};
 
 const LABEL_OPTIONS = [
   { value: 'true_positive', label: 'True Positive (tấn công thật)', color: 'var(--error)', desc: 'Sự cố an ninh xác thực cần xử lý' },
@@ -50,8 +67,24 @@ export default function IncidentDetailModal({
   onRefresh,
 }) {
   const [tab, setTab] = useState('story');
+  const [openMenu, setOpenMenu] = useState(null);
+  const menuWrapRef = useRef(null);
   const tabTouched = useRef(false);
-  const selectTab = (value) => { tabTouched.current = true; setTab(value); };
+  const selectTab = (value) => {
+    tabTouched.current = true;
+    setTab(value);
+    setOpenMenu(null);
+  };
+
+  useEffect(() => {
+    const closeOnOutside = (e) => {
+      if (menuWrapRef.current && !menuWrapRef.current.contains(e.target)) {
+        setOpenMenu(null);
+      }
+    };
+    document.addEventListener('mousedown', closeOnOutside);
+    return () => document.removeEventListener('mousedown', closeOnOutside);
+  }, []);
   const [detailedIncident, setDetailedIncident] = useState(incident);
   const [actionLoading, setActionLoading] = useState(false);
   const [actionToast, setActionToast] = useState(null);
@@ -232,13 +265,159 @@ export default function IncidentDetailModal({
           isIsolated={isIsolated}
         />
 
-        {/* 2. FILTER TABS (5 TABS) */}
-        <div style={{ borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>
-          <FilterTabs
-            tabs={STORYBOARD_TABS}
-            active={tab}
-            onChange={selectTab}
-          />
+        {/* 2. NAVIGATION BAR WITH PRIMARY WORKFLOW TABS + DROPDOWNS */}
+        <div
+          ref={menuWrapRef}
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.45rem',
+            borderBottom: '1px solid var(--border)',
+            paddingBottom: '0.65rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+            {PRIMARY_TABS.map((item) => {
+              const active = tab === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  title={item.hint}
+                  className={`filter-tab ${active ? 'active' : ''}`}
+                  onClick={() => selectTab(item.value)}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+
+            {/* Dropdown 1: Bằng chứng kỹ thuật */}
+            {(() => {
+              const activeItem = TECHNICAL_DROPDOWN.find((d) => d.value === tab);
+              const isOpenMenu = openMenu === 'tech';
+              return (
+                <div style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    className={`filter-tab ${activeItem ? 'active' : ''}`}
+                    onClick={() => setOpenMenu(isOpenMenu ? null : 'tech')}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                  >
+                    <span>{activeItem ? activeItem.label : '🔎 Bằng chứng kỹ thuật'}</span>
+                    <FiChevronDown size={13} style={{ transform: isOpenMenu ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                  </button>
+                  {isOpenMenu && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 6px)',
+                        left: 0,
+                        zIndex: 50,
+                        minWidth: '250px',
+                        background: 'var(--bg-elevated, #1e293b)',
+                        border: '1px solid var(--border-strong, #475569)',
+                        borderRadius: '10px',
+                        padding: '0.35rem',
+                        boxShadow: '0 14px 32px rgba(2, 6, 23, 0.65)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.2rem',
+                      }}
+                    >
+                      {TECHNICAL_DROPDOWN.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => selectTab(opt.value)}
+                          style={{
+                            textAlign: 'left',
+                            padding: '0.5rem 0.65rem',
+                            borderRadius: '7px',
+                            border: 'none',
+                            cursor: 'pointer',
+                            background: tab === opt.value ? 'rgba(56, 189, 248, 0.16)' : 'transparent',
+                            color: tab === opt.value ? '#7dd3fc' : 'var(--text-primary)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.15rem',
+                          }}
+                        >
+                          <strong style={{ fontSize: '0.8rem' }}>{opt.label}</strong>
+                          <span style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)' }}>{opt.desc}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Dropdown 2: Hành động & Ghi chú */}
+            {(() => {
+              const activeItem = OPS_DROPDOWN.find((d) => d.value === tab);
+              const isOpenMenu = openMenu === 'ops';
+              return (
+                <div style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    className={`filter-tab ${activeItem ? 'active' : ''}`}
+                    onClick={() => setOpenMenu(isOpenMenu ? null : 'ops')}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                  >
+                    <span>{activeItem ? activeItem.label : '⚙️ Quản lý & Ghi chú'}</span>
+                    <FiChevronDown size={13} style={{ transform: isOpenMenu ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                  </button>
+                  {isOpenMenu && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 6px)',
+                        right: 0,
+                        zIndex: 50,
+                        minWidth: '240px',
+                        background: 'var(--bg-elevated, #1e293b)',
+                        border: '1px solid var(--border-strong, #475569)',
+                        borderRadius: '10px',
+                        padding: '0.35rem',
+                        boxShadow: '0 14px 32px rgba(2, 6, 23, 0.65)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.2rem',
+                      }}
+                    >
+                      {OPS_DROPDOWN.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => selectTab(opt.value)}
+                          style={{
+                            textAlign: 'left',
+                            padding: '0.5rem 0.65rem',
+                            borderRadius: '7px',
+                            border: 'none',
+                            cursor: 'pointer',
+                            background: tab === opt.value ? 'rgba(56, 189, 248, 0.16)' : 'transparent',
+                            color: tab === opt.value ? '#7dd3fc' : 'var(--text-primary)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.15rem',
+                          }}
+                        >
+                          <strong style={{ fontSize: '0.8rem' }}>{opt.label}</strong>
+                          <span style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)' }}>{opt.desc}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', paddingLeft: '0.15rem' }}>
+            {ALL_TAB_HINTS[tab] || 'Chọn tab theo quy trình: Diễn biến → Phân tích AI → Trợ lý ứng phó.'}
+          </div>
         </div>
 
         {/* 3. TAB CONTENT VIEWS */}
@@ -300,6 +479,7 @@ export default function IncidentDetailModal({
               incident={detailedIncident}
               httpIncident={httpIncident}
               onOpenAssist={() => selectTab('assist')}
+              onNavigate={onClose}
             />
           )}
 

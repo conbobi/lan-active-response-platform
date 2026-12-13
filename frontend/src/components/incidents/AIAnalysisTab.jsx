@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import {
   FiCheckCircle,
+  FiChevronDown,
   FiClock,
   FiCopy,
   FiEye,
@@ -16,6 +17,7 @@ import SuggestionPolicyGate, { OpenAssistCard } from './SuggestionPolicyGate';
 import AnalysisSourcePanel from './AnalysisSourcePanel';
 import DecisionTracePanel from './DecisionTracePanel';
 import RiskAnalystQA from './RiskAnalystQA';
+import ScoreExplanationPanel from './ScoreExplanationPanel';
 import { eventType, isTerminalEvent } from '../ai/traceModel';
 import { getRunTrace, listAnalysisRuns, runAnalysis, streamRunTrace } from '../../api/threatMemory';
 import { SafeStructuredParagraphs, parseAnalysisSections } from './SafeAnalysisContent';
@@ -51,7 +53,7 @@ const FALLBACK_STATUS_WARNINGS = {
   evidence_changed: 'Bằng chứng sự cố vừa cập nhật trong lúc phân tích — hệ thống đang xếp hàng đánh giá lại theo bằng chứng mới nhất.',
 };
 
-export default function AIAnalysisTab({ incidentId, incident = null, httpIncident = false, onOpenAssist }) {
+export default function AIAnalysisTab({ incidentId, incident = null, httpIncident = false, onOpenAssist, onNavigate }) {
   const [analysis, setAnalysis] = useState(null);
   const [loading, setLoading] = useState(true);
   const [regenerating, setRegenerating] = useState(false);
@@ -705,6 +707,29 @@ export default function AIAnalysisTab({ incidentId, incident = null, httpInciden
         </div>
       </div>
 
+      <SectionCard
+        title="Risk score được tính thế nào"
+        subtitle="Phép tính từng bước, luật đóng góp và bằng chứng gốc"
+      >
+        <ScoreExplanationPanel
+          incidentId={incidentId}
+          onNavigate={onNavigate}
+          onSelectEvidenceRef={(eid) => {
+            navigator.clipboard?.writeText?.(eid).catch(() => {});
+            toast(`Đã sao chép mã bằng chứng: ${eid}`, { icon: '🔍' });
+          }}
+        />
+      </SectionCard>
+
+      <RiskAnalystQA
+        incident={incident || { id: incidentId }}
+        onOpenAssist={onOpenAssist}
+        onSelectEvidenceRef={(eid) => {
+          navigator.clipboard?.writeText?.(eid).catch(() => {});
+          toast(`Mã bằng chứng: ${eid}`, { icon: '🔍' });
+        }}
+      />
+
       <AnalysisSourcePanel incidentId={incidentId} analysisId={analysis?.id} busy={regenerating} onRun={handleRegenerate} />
 
       <DecisionTracePanel
@@ -727,15 +752,6 @@ export default function AIAnalysisTab({ incidentId, incident = null, httpInciden
             navigator.clipboard?.writeText?.(eid).catch(() => {});
             toast(`Mã bằng chứng: ${eid}`, { icon: '🔍' });
           }
-        }}
-      />
-
-      <RiskAnalystQA
-        incident={incident || { id: incidentId }}
-        onOpenAssist={onOpenAssist}
-        onSelectEvidenceRef={(eid) => {
-          navigator.clipboard?.writeText?.(eid).catch(() => {});
-          toast(`Mã bằng chứng: ${eid}`, { icon: '🔍' });
         }}
       />
 
@@ -911,7 +927,12 @@ export default function AIAnalysisTab({ incidentId, incident = null, httpInciden
       </SectionCard>
 
       {/* D. TIMELINE SỰ CỐ THỰC TẾ */}
-      <SectionCard title="Dòng thời gian sự cố thực tế" subtitle="Chỉ hiển thị các mốc có timestamp thực tế từ hệ thống (Asia/Ho_Chi_Minh)">
+      <SectionCard
+        title="Dòng thời gian sự cố thực tế"
+        subtitle={`${mergedTimeline.length} mốc thời gian (Asia/Ho_Chi_Minh)`}
+        collapsible
+        defaultOpen={false}
+      >
         {mergedTimeline.length === 0 ? (
           <div style={{ fontSize: '0.82rem', color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
             Chưa có sự kiện nào có mốc thời gian được ghi nhận.
@@ -1063,7 +1084,8 @@ export default function AIAnalysisTab({ incidentId, incident = null, httpInciden
   );
 }
 
-function SectionCard({ title, subtitle, children }) {
+function SectionCard({ title, subtitle, collapsible = true, defaultOpen = true, children }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <div
       style={{
@@ -1073,14 +1095,39 @@ function SectionCard({ title, subtitle, children }) {
         border: '1px solid var(--border)',
         display: 'flex',
         flexDirection: 'column',
-        gap: '0.7rem',
+        gap: open ? '0.7rem' : '0',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.4rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.45rem' }}>
-        <strong style={{ fontSize: '0.9rem', color: 'var(--text-primary)' }}>{title}</strong>
+      <div
+        onClick={collapsible ? () => setOpen((prev) => !prev) : undefined}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.4rem',
+          borderBottom: open ? '1px solid var(--border)' : 'none',
+          paddingBottom: open ? '0.45rem' : '0',
+          cursor: collapsible ? 'pointer' : 'default',
+          userSelect: 'none',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+          {collapsible && (
+            <FiChevronDown
+              size={15}
+              style={{
+                color: 'var(--text-tertiary)',
+                transform: open ? 'rotate(0deg)' : 'rotate(-90deg)',
+                transition: 'transform 0.16s ease',
+              }}
+            />
+          )}
+          <strong style={{ fontSize: '0.9rem', color: 'var(--text-primary)' }}>{title}</strong>
+        </div>
         {subtitle && <span style={{ fontSize: '0.74rem', color: 'var(--text-tertiary)' }}>{subtitle}</span>}
       </div>
-      {children}
+      {open && children}
     </div>
   );
 }
