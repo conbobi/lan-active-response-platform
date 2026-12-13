@@ -54,21 +54,48 @@ def _user(proc) -> str:
     return f"euid {euid}" if isinstance(euid, int) else "chưa có UID trong telemetry"
 
 
+RUNNERS = ("sh", "bash", "dash", "zsh", "ksh", "ash", "busybox", "python", "perl", "php", "ruby", "node", "lua")
+
+
+def _runs(path: str, proc: dict) -> bool:
+    """True when the process executes ``path``: it is the program, or the script a shell/interpreter runs.
+    A path that is only an argument (``rm -f /tmp/x``, ``mktemp``, ``chmod +x /tmp/x``) is not an execution."""
+    if str(proc.get("exe") or proc.get("path") or "") == path:
+        return True
+    tokens = [t.strip("'\"") for t in str(proc.get("cmdline") or "").split()]
+    if not tokens:
+        return False
+    if tokens[0] == path:
+        return True
+    if tokens[0].rsplit("/", 1)[-1].rstrip("0123456789.") not in RUNNERS:
+        return False
+    rest = tokens[1:]
+    if "-c" in rest[:2]:  # sh -c "<command>": the command's own program
+        rest = rest[rest.index("-c") + 1:]
+        return bool(rest) and rest[0] == path
+    args = [t for t in rest if not t.startswith("-")]
+    return bool(args) and args[0] == path
+
+
 def suspicious_files(chain: dict) -> list[dict]:
-    """Files the evidence ties to execution: uploads recorded by the app and scripts in temp/upload dirs."""
+    """Files the evidence ties to the chain: uploads recorded by the app and temp/upload-dir paths in commands.
+    ``executed_by`` lists only processes that ran the file; ``mentioned_by`` the ones that merely named it."""
     files: dict[str, dict] = {}
     for cond in chain.get("conditions") or []:
         if cond.get("id") == "suspicious_upload" and cond.get("upload_path"):
             files[cond["upload_path"]] = {"path": cond["upload_path"], "sha256": cond.get("upload_sha256"),
-                                          "uploaded": True, "executed_by": []}
+                                          "uploaded": True, "executed_by": [], "mentioned_by": []}
     anchor = (chain.get("anchor") or {}).get("id")
     for proc in chain.get("process_tree") or []:
         if anchor and proc.get("id") == anchor:
             continue  # the web service itself is the victim, not a suspicious file
         for path in PATH.findall(str(proc.get("cmdline") or "")):
-            entry = files.setdefault(path, {"path": path, "sha256": None, "uploaded": False, "executed_by": []})
-            if proc.get("pid") not in entry["executed_by"]:
-                entry["executed_by"].append(proc.get("pid"))
+            entry = files.setdefault(path, {"path": path, "sha256": None, "uploaded": False, "executed_by": [],
+                                            "mentioned_by": []})
+            entry.setdefault("mentioned_by", [])
+            bucket = entry["executed_by"] if _runs(path, proc) else entry["mentioned_by"]
+            if proc.get("pid") not in bucket:
+                bucket.append(proc.get("pid"))
     return list(files.values())
 
 
@@ -136,8 +163,10 @@ def render(context, verdict, status: str, *, labels: dict) -> str:
     file_rows = []
     for f in suspicious_files(chain):
         runs = ", ".join(f"PID {pid} [{pid_ref.get(pid, '?')}]" for pid in f["executed_by"])
+        named = ", ".join(f"PID {pid} [{pid_ref.get(pid, '?')}]" for pid in f.get("mentioned_by") or [])
         status_text = ("đã quan sát tiến trình chạy file (" + runs + ")") if runs else (
-            "đã upload, chưa quan sát thực thi" if f["uploaded"] else "chưa quan sát thực thi")
+            "đã upload, chưa quan sát thực thi" if f["uploaded"] else
+            f"chỉ được nhắc tới trong dòng lệnh ({named}), chưa quan sát thực thi" if named else "chưa quan sát thực thi")
         file_rows.append(f"- `{f['path']}` — SHA-256: {('`' + f['sha256'] + '`') if f['sha256'] else 'chưa thu thập (dùng “Thu thập bằng chứng”)'}; "
                          f"{status_text}. Tên file không phải căn cứ kết luận độc hại.")
 

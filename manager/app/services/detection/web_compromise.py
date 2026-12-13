@@ -262,7 +262,14 @@ async def load(session, agent_id: str, now: datetime) -> Evidence:
 
 
 def _is_web(inst: ProcessInstance, ev: Evidence) -> bool:
-    return inst.pid in ev.web_pids or bool(WEB_SERVICE.search(f"{inst.exe} {inst.cmdline}"))
+    if inst.pid in ev.web_pids:  # HTTP telemetry names this PID as the process that served a request
+        return True
+    # A shell is never the web server, even when its command line names one: logrotate's postrotate
+    # `sh -c "/etc/init.d/apache2 reload"` and the init script itself (comm "apache2", exe /bin/dash)
+    # only manage the service. Treating them as the server made the daily cron run look like RCE.
+    if _proc_kind(inst) == "shell":
+        return False
+    return bool(WEB_SERVICE.search(f"{inst.exe} {inst.cmdline}"))
 
 
 def _children(inst: ProcessInstance, ev: Evidence) -> List[ProcessInstance]:
