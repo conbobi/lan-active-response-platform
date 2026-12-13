@@ -20,7 +20,7 @@ import httpx
 from pydantic import ValidationError
 
 from app.models.incident import Incident
-from app.services.ai.ai_client import DEFAULT_MODEL, OLLAMA_URL
+from app.services.ai.ai_client import DEFAULT_MODEL, OLLAMA_URL, time_limit
 from app.services.ai.decision_trace import (
     TraceRecorder,
     extract_risk_explanation,
@@ -593,14 +593,11 @@ def _prompt(question: str, facts: List[Claim], alts: List[Alternative], feedback
     return "\n".join(lines)
 
 
-def analyst_timeout_seconds() -> float:
-    """Seconds one Q&A model call may take (AI_ANALYST_TIMEOUT_SECONDS, default 420). Triage has its own limit.
+def analyst_timeout_seconds() -> Optional[float]:
+    """Seconds one Q&A model call may take (AI_ANALYST_TIMEOUT_SECONDS); None (the default) waits for the model.
 
-    At ~2.6 tokens/s on CPU a 400-token answer needs ~150 s of writing plus reading the prompt; 420 s leaves room."""
-    try:
-        return max(1.0, float(os.getenv("AI_ANALYST_TIMEOUT_SECONDS", "420")))
-    except ValueError:
-        return 420.0
+    At ~2.6 tokens/s on CPU a 400-token answer needs minutes; the analyst can cancel from the UI at any time."""
+    return time_limit("AI_ANALYST_TIMEOUT_SECONDS")
 
 
 def analyst_max_revisions() -> int:

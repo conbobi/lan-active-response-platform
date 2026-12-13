@@ -19,6 +19,25 @@ MODEL_KEEP_ALIVE = os.getenv("AI_KEEP_ALIVE") or "30m"
 DEFAULT_NUM_PREDICT = int(os.getenv("AI_NUM_PREDICT") or "1024")
 
 
+def time_limit(env: str, default: float | None = None) -> float | None:
+    """Seconds an AI wait may take, read from ``env``; None means no limit.
+
+    Unset → ``default``; empty, 0, "none" or "unlimited" → no limit. The CPU model can take minutes per answer, so
+    Triage and Q&A wait for it by default (the operator would rather wait than get a rule-based fallback).
+    """
+    raw = os.getenv(env)
+    if raw is None:
+        return default
+    raw = raw.strip().lower()
+    if raw in {"", "0", "none", "unlimited", "off", "false"}:
+        return None
+    try:
+        value = float(raw)
+    except ValueError:
+        return default
+    return value if value > 0 else None
+
+
 def ollama_options(**overrides) -> dict:
     """Generation options every call sends: context size and output budget from configuration, plus overrides."""
     return {"num_ctx": MODEL_NUM_CTX, "num_predict": DEFAULT_NUM_PREDICT, **overrides}
@@ -52,7 +71,8 @@ class AIClient:
     def __init__(self, base_url: str = OLLAMA_URL, model: str = DEFAULT_MODEL):
         self.base_url = base_url
         self.model = model
-        self.timeout = httpx.Timeout(600.0, connect=10.0)
+        # Read/write wait for one model call: AI_TRIAGE_TIMEOUT_SECONDS (default: no limit); connecting stays bounded.
+        self.timeout = httpx.Timeout(time_limit("AI_TRIAGE_TIMEOUT_SECONDS"), connect=10.0)
 
     async def generate(
         self, prompt: str, system: str | None = None, *,

@@ -16,7 +16,7 @@ from app.core.agent_health import as_utc
 from app.core.database import AsyncSessionLocal
 from app.models.ai_analysis import AIAnalysis
 from app.models.incident import Incident
-from app.services.ai.ai_client import TRIAGE_SETTINGS, ai_client
+from app.services.ai.ai_client import TRIAGE_SETTINGS, ai_client, time_limit
 from app.services.ai.analysis_cache import AnalysisKey, analysis_cache
 from app.services.ai.alert_context_projector import (
     AlertContext,
@@ -69,7 +69,23 @@ ASSESSMENT_PROMPT = (
 )
 MAX_INPUT_TOKENS = 2500
 PERSIST_RESERVE_SECONDS = 5
-QUEUE_WAIT_SECONDS = 20
+# Saving the result gets its own bound, counted from when the model is done (the model itself may run unbounded).
+PERSIST_DEADLINE_SECONDS = 60
+
+
+def queue_wait_seconds() -> float | None:
+    """How long a Triage waits for its turn on the model (AI_TRIAGE_QUEUE_WAIT_SECONDS, default: no limit)."""
+    return time_limit("AI_TRIAGE_QUEUE_WAIT_SECONDS")
+
+
+def triage_timeout_seconds() -> float | None:
+    """How long a Triage waits for the model's answer (AI_TRIAGE_TIMEOUT_SECONDS, default: no limit)."""
+    return time_limit("AI_TRIAGE_TIMEOUT_SECONDS")
+
+
+def _at(started: float, seconds: float | None, reserve: float = 0.0) -> float | None:
+    """Loop deadline ``started + seconds - reserve``; None (no deadline) when the limit is off."""
+    return None if seconds is None else started + max(1.0, seconds - reserve)
 
 CLASS_LABELS = {
     "benign_expected": "Hành vi dự kiến được hỗ trợ bởi chứng cứ.",
@@ -237,7 +253,7 @@ class AITriageService:
                 requested_by = ctx_actor
         effective_use_memory = (not manual) if use_memory is None else use_memory
         mode = "reuse" if effective_use_memory and not manual else "fresh"
-        async with asyncio.timeout_at(started + QUEUE_WAIT_SECONDS):
+        async with asyncio.timeout_at(_at(started, queue_wait_seconds())):
             async with AsyncSessionLocal() as session:
                 incident = await session.get(Incident, incident_id)
                 if incident is None:
@@ -312,11 +328,11 @@ class AITriageService:
         incident_ref: Incident | None = None
         verification_result: dict | None = None
         try:
-            async with asyncio.timeout_at(started + QUEUE_WAIT_SECONDS):
+            async with asyncio.timeout_at(_at(started, queue_wait_seconds())):
                 await slot.acquire()
                 acquired = True
                 logger.info("Triage incident=%s manager_queue_wait_ms=%.2f", incident_id, (asyncio.get_running_loop().time() - started) * 1000)
-            async with asyncio.timeout_at(started + 120 - PERSIST_RESERVE_SECONDS):
+            async with asyncio.timeout_at(_at(started, triage_timeout_seconds(), PERSIST_RESERVE_SECONDS)):
                 async with AsyncSessionLocal() as session:
                     incident = await session.get(Incident, incident_id)
                     if incident is None:
@@ -444,7 +460,7 @@ class AITriageService:
                         )
                 else:
                     async with asyncio.timeout_at(
-                        started + decision.deadline_seconds - PERSIST_RESERVE_SECONDS
+                        _at(started, triage_timeout_seconds(), PERSIST_RESERVE_SECONDS)
                     ):
                         flight = threat_memory.single_flight(fp.value) if fp else _NoFlight()
                         async with flight:
@@ -579,7 +595,7 @@ class AITriageService:
                     error_code="OLLAMA_TIMEOUT",
                     source_type="AI_INFERENCE",
                     summary=f"Mô hình {ai_client.model} vượt ngưỡng thời gian chờ; chuyển sang bước fallback xác định.",
-                    safe_result={"timeout_seconds": decision.deadline_seconds if decision else 120},
+                    safe_result={"timeout_seconds": triage_timeout_seconds() or queue_wait_seconds()},
                 )
         except VerdictSchemaError:
             status = "schema_invalid"
@@ -667,7 +683,7 @@ class AITriageService:
         if memory is not None:
             await threat_memory.record_event(AsyncSessionLocal, memory, incident_id=incident_id, final_source=source,
                                              llm_ms=llm_ms, total_ms=total_ms, memory_id=memory_id)
-        deadline = started + (decision.deadline_seconds if decision else 120)
+        deadline = asyncio.get_running_loop().time() + PERSIST_DEADLINE_SECONDS
         try:
             async with asyncio.timeout_at(deadline):
                 if recorder:
