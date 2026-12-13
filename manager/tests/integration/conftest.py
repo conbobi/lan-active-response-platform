@@ -12,15 +12,29 @@ from app.core.deps import get_db
 from app.models.base import Base
 import app.models  # noqa: F401
 
-# Integration tests hit a local throwaway PostgreSQL. Honour DATABASE_URL first; otherwise build the URL
-# from the same POSTGRES_* vars the Compose stack uses, so no DB password is hardcoded here.
-_PG_USER = os.getenv("POSTGRES_USER", "larp")
-_PG_PASS = os.getenv("POSTGRES_PASSWORD", "larp_password")
-_PG_DB = os.getenv("POSTGRES_DB", "larpdb")
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    f"postgresql+asyncpg://{_PG_USER}:{_PG_PASS}@localhost:5432/{_PG_DB}"
-)
+# Integration tests TRUNCATE every table before each test, so they must never reach a database that holds real
+# data. They used to default to localhost:5432/larpdb, which is the Compose stack's own database (port 5432 is
+# published): every full `pytest` run wiped the dashboard's incidents, agents and SOC users.
+# They now run only against an explicitly named throwaway database whose name contains "test", e.g.
+#   LARP_TEST_DATABASE_URL=postgresql+asyncpg://larp:<password>@localhost:5432/larpdb_test pytest tests/integration
+# DATABASE_URL is deliberately ignored here: inside the manager container it points at the real database.
+from sqlalchemy.engine import make_url
+
+DATABASE_URL = os.getenv("LARP_TEST_DATABASE_URL", "")
+
+
+def _is_throwaway(url: str) -> bool:
+    try:
+        name = make_url(url).database or ""
+    except Exception:
+        return False
+    return "test" in name.lower() or name == ":memory:"
+
+
+if not _is_throwaway(DATABASE_URL):
+    # No safe database configured: collect nothing from this folder (no fixture runs, nothing connects).
+    collect_ignore_glob = ["test_*.py", "debug_*.py"]
+    DATABASE_URL = "sqlite+aiosqlite://"  # placeholder; no test in this folder is collected
 
 test_engine = create_async_engine(
     DATABASE_URL,
