@@ -112,6 +112,12 @@ def http_fields(data: dict) -> dict:
     }.items() if v is not None}
 
 
+def stealth_ports(evidence: dict) -> set[int]:
+    """Local ports that received a FIN/NULL/Xmas probe (packet capture); never part of a real connection."""
+    values = evidence.get("stealth_ports")
+    return {p for p in values if type(p) is int and 0 < p <= 65535} if isinstance(values, list) else set()
+
+
 def technique_for(evidence: dict) -> str | None:
     kind = evidence.get("classification")
     if not evidence.get("source_event_ids"):
@@ -122,7 +128,7 @@ def technique_for(evidence: dict) -> str | None:
         return "T1110"
     port_values = evidence.get("destination_ports")
     ports = {port for port in port_values if type(port) is int and 0 < port <= 65535} if isinstance(port_values, list) else set()
-    if kind == SCAN and evidence.get("direction") == "inbound" and len(ports) >= 8:
+    if kind == SCAN and evidence.get("direction") == "inbound" and (len(ports) >= 8 or len(stealth_ports(evidence)) >= 3):
         return "T1046"
     activity = evidence.get("activity_summary")
     if (kind in (AUTOMATED_HTTP, SQLI_TOOL) and isinstance(activity, dict)

@@ -22,7 +22,7 @@ import yaml
 from app.core.agent_health import as_utc
 from app.services.ai.knowledge.contracts import KNOWLEDGE_CATEGORIES, AttackMapping, PatternAssessment
 from app.services.detection.behavior_evidence import (
-    BRUTE_FORCE, REPEATED, SCAN, SQLI_TOOL_UA, valid_indicators,
+    BRUTE_FORCE, REPEATED, SCAN, SQLI_TOOL_UA, stealth_ports, valid_indicators,
 )
 from app.services.detection.network_shell import RULE_ID as SHELL_RULE_ID, SHELLS
 from app.services.response.http_investigation import ASSIST_TYPES, BLOCK
@@ -44,6 +44,7 @@ ACTION_TYPE = re.compile(r"[a-z][a-z0-9_]{2,63}\Z")
 BRUTE_FORCE_CRITERIA = ("password_burst_same_account_source", "distributed_password_burst_same_account")
 TRUSTED_HTTP_SOURCES = ("web_access_logs", "auth_events")
 SCAN_PORT_THRESHOLD = 8
+STEALTH_PORT_THRESHOLD = 3  # FIN/NULL/Xmas probes to distinct ports (network_scan_rule)
 CORRELATED_REQUESTS = 3
 CORRELATION_SECONDS = 120
 GRANT_SKEW_SECONDS = 5
@@ -267,7 +268,8 @@ def inbound_port_contacts(ev: _Evidence) -> Refs:
 
 
 def service_scan_threshold(ev: _Evidence) -> Refs:
-    return inbound_port_contacts(ev) if len(_ports(ev.behavior)) >= SCAN_PORT_THRESHOLD else ()
+    enough = len(_ports(ev.behavior)) >= SCAN_PORT_THRESHOLD or len(stealth_ports(ev.behavior)) >= STEALTH_PORT_THRESHOLD
+    return inbound_port_contacts(ev) if enough else ()
 
 
 def _process_identity(process) -> tuple[int, float] | None:

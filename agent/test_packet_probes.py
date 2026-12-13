@@ -44,7 +44,7 @@ def test_filtered_port_scan_becomes_one_observation_per_port():
     events = [agg.observe(parse_packet(packet(SYN, port)), 100.0) for port in range(1, 101)]
     events += [agg.observe(parse_packet(packet(SYN, port)), 101.0) for port in range(1, 101)]  # nmap retransmits
     kept = [e for e in events if e]
-    assert len(kept) == 64 and agg.suppressed == 36                    # capped per source per window
+    assert len(kept) == 64 and agg.suppressed == 72   # capped per source per window; dropped packets incl. retransmits
     first = kept[0]
     assert (first["src_ip"], first["src_port"], first["dst_ip"]) == (VICTIM, 1, ATTACKER)
     assert first["status"] == "SYN-PROBE" and first["tcp_flags"] == "syn" and first["direction"] == "inbound"
