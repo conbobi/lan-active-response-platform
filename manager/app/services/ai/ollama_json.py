@@ -18,7 +18,8 @@ from typing import Awaitable, Callable, Optional
 
 import httpx
 
-from app.services.ai.ai_client import DEFAULT_MODEL, DEFAULT_NUM_PREDICT, MODEL_KEEP_ALIVE, MODEL_NUM_CTX, OLLAMA_URL
+from app.services.ai.ai_client import (DEFAULT_MODEL, DEFAULT_NUM_PREDICT, MODEL_KEEP_ALIVE, MODEL_NUM_CTX, OLLAMA_URL,
+                                       time_limit)
 
 logger = logging.getLogger("larp.ai.ollama_json")
 
@@ -53,7 +54,7 @@ async def raw_generate(url: str, model: str, system: str, user: str, schema: dic
         "options": {"temperature": temperature, "num_predict": num_predict or DEFAULT_NUM_PREDICT, "top_p": 0.9,
                     "num_ctx": num_ctx},
     }
-    seconds = float(os.getenv(timeout_env, str(default_timeout)))
+    seconds = time_limit(timeout_env, default_timeout)   # None: wait for the model however long it takes
     timeout = httpx.Timeout(seconds, connect=5.0)
     try:
         async with asyncio.timeout(seconds):

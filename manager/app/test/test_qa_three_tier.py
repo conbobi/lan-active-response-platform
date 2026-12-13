@@ -504,7 +504,7 @@ async def test_qa_prompt_is_small_and_uses_the_configured_budget(trace_env, monk
     result = ask_free(client, "inc_p4")
     system, user, schema, kwargs = seen[0]
     assert (len(system) + len(user)) / 3.5 <= 1500, len(system) + len(user)
-    assert kwargs["num_predict"] == 400 and kwargs["default_timeout"] == 420.0 and kwargs["on_token"] is not None
+    assert kwargs["num_predict"] == 400 and kwargs["default_timeout"] is None and kwargs["on_token"] is not None
     assert set(schema["properties"]) == {"conclusion", "fact_ids", "recommendations"}
     assert all(p.get("maxItems", 3) <= 3 for p in schema["properties"].values() if p.get("type") == "array")
     assert len([line for line in user.splitlines() if line[:1] == "F" and line[1:2].isdigit()]) <= 10
