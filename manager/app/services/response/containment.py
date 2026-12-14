@@ -25,6 +25,7 @@ from app.models.flow import Flow
 from app.models.incident import Incident
 from app.models.process_info import ProcessInfo
 from app.models.process_instance import ProcessInstance
+from app.models.web_access_log import WebAccessLog
 from app.schemas.enums import CommandStatus
 from app.services.core.command_dispatcher import command_dispatcher
 
@@ -375,6 +376,172 @@ def action_view(a: ContainmentAction, events: List[ContainmentEvent]) -> Dict[st
     }
 
 
+DONE_ACTION = {"VERIFIED", "SUCCEEDED"}
+LIVE_ACTION = {"PENDING_APPROVAL", "DISPATCHED"}
+ACTIVE_BLOCK = {"BLOCKED", "PARTIALLY_BLOCKED", "BLOCKING"}
+
+
+def _latest(actions, kind, key=None):
+    rows = [a for a in actions if a["kind"] == kind and (key is None or a["target"].get("key") == key)]
+    return rows[-1] if rows else None
+
+
+def stop_roots(processes: List[dict]) -> List[dict]:
+    """Running chain processes whose parent is not itself a running chain process.
+
+    kill_process_tree_verified stops the whole subtree, so one request per root is enough: for
+    `python3 backdoor.py` (3819) → bash (3820) the plan stops 3819 and 3820 goes with it."""
+    running = {p["pid"]: p for p in processes if (p.get("live") or {}).get("state") == "RUNNING"}
+    return [p for p in running.values() if p.get("parent_pid") not in running]
+
+
+def covered_by(processes: List[dict]) -> Dict[int, int]:
+    """pid → root pid whose tree stop also stops it (running descendants only)."""
+    running = {p["pid"]: p for p in processes if (p.get("live") or {}).get("state") == "RUNNING"}
+    out = {}
+    for pid in running:
+        root, seen = pid, set()
+        while running.get(root, {}).get("parent_pid") in running and root not in seen:
+            seen.add(root)
+            root = running[root]["parent_pid"]
+        if root != pid:
+            out[pid] = root
+    return out
+
+
+def plan(view: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Ordered containment plan for a web compromise chain, derived only from stored evidence and action states.
+
+    Each step: status ∈ done | in_progress | available | blocked | not_needed, a reason, and at most one
+    concrete action the dashboard can request. Nothing here executes: approval rules stay in request()."""
+    online, caps, actions = view["agent_online"], view["capabilities"], view["actions"]
+    offline = "Agent offline: lệnh chỉ chạy khi Agent kết nối lại."
+    steps = []
+
+    def step(sid, title, why, status, reason=None, action=None, items=None):
+        steps.append({"id": sid, "order": len(steps) + 1, "title": title, "why": why, "status": status,
+                      "reason": reason, "action": action, "items": items or []})
+
+    # 1. Evidence first: the bundle is built by the Manager from stored records, so it works offline too.
+    bundle = _latest(actions, "collect_process_evidence")
+    step("preserve", "Bảo toàn bằng chứng",
+         "Lưu chuỗi tiến trình, socket và kết quả kiểm tra file (có SHA-256) trước khi thay đổi máy.",
+         "done" if bundle and bundle["status"] in DONE_ACTION else "available",
+         action=None if bundle and bundle["status"] in DONE_ACTION else
+         {"kind": "collect_process_evidence", "target": {}, "label": "Bảo toàn bằng chứng", "approval": False})
+
+    # 2. File hashes: required before quarantine, and to compare with other hosts.
+    pending_hash = [f for f in view["files"] if not f.get("sha256") and f.get("state") != "QUARANTINED"]
+    if not view["files"]:
+        step("hash", "Thu thập SHA-256 file đáng ngờ", "Không có file đáng ngờ trong chuỗi.", "not_needed")
+    elif not pending_hash:
+        step("hash", "Thu thập SHA-256 file đáng ngờ", "Đã có SHA-256 cho mọi file đáng ngờ.", "done")
+    else:
+        f = pending_hash[0]
+        running = _latest(actions, "inspect_file", f"file:{f['path']}")
+        status = ("in_progress" if running and running["status"] in LIVE_ACTION else
+                  "blocked" if not online or not caps.get("inspect_file") else "available")
+        step("hash", "Thu thập SHA-256 file đáng ngờ",
+             f"Đọc metadata và SHA-256 của {f['path']} (chỉ đọc, không cần phê duyệt).", status,
+             reason=offline if not online else None if caps.get("inspect_file") else "Agent chưa báo hỗ trợ inspect_file.",
+             action={"kind": "inspect_file", "target": {"path": f["path"]}, "label": "Thu thập SHA-256",
+                     "approval": False} if status == "available" else None,
+             items=[x["path"] for x in pending_hash])
+
+    # 3. Stop the attacker's processes: one tree stop per root.
+    roots = stop_roots(view["processes"])
+    if not roots:
+        stopped = any(p.get("live", {}).get("state") == "EXITED" for p in view["processes"])
+        step("stop", "Dừng tiến trình của kẻ tấn công",
+             "Không còn tiến trình nào của chuỗi đang chạy trong snapshot gần nhất." if stopped or view["processes"]
+             else "Chuỗi không ghi nhận tiến trình nào.", "done" if view["processes"] else "not_needed")
+    else:
+        root = roots[0]
+        key = f"process:{root['pid']}:{root.get('process_start_time')}"
+        live = _latest(actions, "terminate_process", key)
+        children = [pid for pid, r in covered_by(view["processes"]).items() if r == root["pid"]]
+        status = ("in_progress" if live and live["status"] in LIVE_ACTION else
+                  "blocked" if not caps.get("terminate_process") else "available")
+        why = (f"Dừng cả cây từ PID {root['pid']} ({root.get('cmdline') or root.get('exe')})"
+               + (f"; PID {', '.join(map(str, sorted(children)))} dừng cùng." if children else ".")
+               + " Agent kiểm tra lại PID và thời điểm khởi tạo trước khi dừng.")
+        step("stop", "Dừng tiến trình của kẻ tấn công", why, status,
+             reason=("Đang chờ phê duyệt / thực thi." if status == "in_progress" else
+                     "Agent chưa báo hỗ trợ dừng cây tiến trình." if status == "blocked" else
+                     offline if not online else "Cần SOC Admin phê duyệt."),
+             action={"kind": "terminate_process", "target": {"pid": root["pid"], "process_start_time": root.get("process_start_time")},
+                     "label": f"Đề xuất dừng cây PID {root['pid']}", "approval": True} if status == "available" else None,
+             items=[f"PID {r['pid']}" for r in roots])
+
+    # 4. Cut the attacker off: the C2 peer when observed, otherwise the source of the attack requests.
+    c2 = sorted({n["dst"].rsplit(":", 1)[0] for n in view["network"] if n.get("dst")})
+    targets = c2 or list(view.get("source_ips") or [])
+    blocked = {b["target_ip"] for b in view["ip_blocks"]
+               if b.get("effective_state") in ACTIVE_BLOCK or b.get("status") in LIVE_ACTION | {"APPROVED"}}
+    todo = [ip for ip in targets if ip not in blocked]
+    basis = "kết nối điều khiển ngược đã quan sát" if c2 else "nguồn của request tấn công (chưa quan sát kết nối điều khiển ngược)"
+    if not targets:
+        step("block", "Chặn IP kẻ tấn công", "Chưa có IP nguồn hoặc IP điều khiển trong bằng chứng.", "not_needed")
+    elif not todo:
+        step("block", "Chặn IP kẻ tấn công", f"Đã có yêu cầu/chặn cho {', '.join(targets)}.", "done")
+    else:
+        status = "blocked" if not caps.get("block_ip") else "available"
+        step("block", "Chặn IP kẻ tấn công", f"Chặn {todo[0]} theo {basis}. Agent từ chối nếu là IP của Manager/kênh quản trị.",
+             status, reason="Agent chưa báo hỗ trợ block_ip." if status == "blocked" else
+             offline if not online else "Cần SOC Admin phê duyệt.",
+             action={"type": "block_ip", "ip": todo[0], "label": f"Đề xuất chặn {todo[0]}", "approval": True}
+             if status == "available" else None, items=todo)
+
+    # 5. Quarantine the dropped file (after its hash; ideally after its processes are stopped).
+    candidates = [f for f in view["files"] if f.get("state") != "QUARANTINED"]
+    if not view["files"]:
+        step("quarantine", "Cách ly file đáng ngờ", "Không có file đáng ngờ.", "not_needed")
+    elif not candidates:
+        step("quarantine", "Cách ly file đáng ngờ", "Mọi file đáng ngờ đã được cách ly.", "done")
+    else:
+        f = candidates[0]
+        live = _latest(actions, "quarantine_file", f"file:{f['path']}")
+        still = [p["pid"] for p in view["processes"] if (p.get("live") or {}).get("state") == "RUNNING"
+                 and f["path"] in (p.get("cmdline") or "")]
+        status = ("in_progress" if live and live["status"] in LIVE_ACTION else
+                  "blocked" if not f.get("sha256") or not caps.get("quarantine_file") else "available")
+        step("quarantine", "Cách ly file đáng ngờ",
+             f"Chuyển {f['path']} vào khu cách ly (giữ lại để điều tra, khôi phục được)."
+             + (f" Lưu ý: PID {', '.join(map(str, still))} vẫn đang chạy file này; cách ly không dừng nó." if still else ""),
+             status, reason=("Cần SHA-256 trước (bước 2)." if not f.get("sha256") else
+                             "Agent chưa báo hỗ trợ quarantine_file." if not caps.get("quarantine_file") else
+                             "Đang chờ phê duyệt / thực thi." if status == "in_progress" else
+                             offline if not online else "Cần SOC Admin phê duyệt."),
+             action={"kind": "quarantine_file", "target": {"path": f["path"]}, "label": "Đề xuất cách ly file",
+                     "approval": True} if status == "available" else None,
+             items=[x["path"] for x in candidates])
+
+    # 6. Verification: each check is read from current state, never assumed from a sent command.
+    checks = [
+        {"label": "Không còn tiến trình của chuỗi đang chạy", "ok": not roots},
+        {"label": "Không còn kết nối điều khiển đang mở",
+         "ok": not any((n.get("live") or {}).get("state") == "ESTABLISHED" for n in view["network"])},
+        {"label": "File đáng ngờ đã được cách ly", "ok": not candidates},
+        {"label": "IP kẻ tấn công đã bị chặn (Agent xác nhận)",
+         "ok": bool(targets) and all(any(b["target_ip"] == ip and b.get("effective_state") in {"BLOCKED", "PARTIALLY_BLOCKED"}
+                                         for b in view["ip_blocks"]) for ip in targets)},
+    ]
+    step("verify", "Xác minh hiệu lực", "Mỗi mục đọc từ trạng thái hiện tại do Agent báo, không suy từ việc đã gửi lệnh.",
+         "done" if all(c["ok"] for c in checks) else "blocked", reason="Còn mục chưa đạt.", items=checks)
+
+    # 7. Remediation: what only a person can do.
+    root_seen = any(p.get("euid") == 0 for p in view["processes"])
+    paths = sorted({r.get("path") for r in view.get("requests") or [] if r.get("path")})
+    step("remediate", "Khắc phục (người vận hành thực hiện)",
+         "Ngăn tái diễn sau khi đã ngăn chặn.", "available", items=[
+             f"Vá lỗ hổng thực thi lệnh ở {', '.join(paths)}" if paths else "Vá lỗ hổng cho phép thực thi lệnh trong ứng dụng web",
+             "Kiểm tra cơ chế bám trụ: crontab, /etc/cron.*, systemd/init.d, ~/.ssh/authorized_keys, /etc/rc.local",
+             "Đổi mật khẩu/khóa của tài khoản dịch vụ và ứng dụng",
+             *(["Tiến trình chạy bằng root: cân nhắc cô lập máy và dựng lại từ nguồn sạch"] if root_seen else []),
+         ])
+    return steps
+
+
 async def overview(db, incident: Incident) -> Dict[str, Any]:
     from app.services.response import access_control
     await expire(db, incident.id)
@@ -419,7 +586,21 @@ async def overview(db, incident: Incident) -> Dict[str, Any]:
         select(access_control.IpBlock).where(access_control.IpBlock.incident_id == incident.id))).all()]
     caps = {kind: capable(incident.agent_id, kind) for kind in KINDS}
     caps["block_ip"] = "block_ip" in (CAPABILITIES.get(incident.agent_id) or {}).get("items", set())
+    cover = covered_by(processes)
+    for proc in processes:
+        proc["stopped_with"] = cover.get(proc["pid"])
+    requests = []
+    for cond in chain.get("conditions") or []:
+        for ref in cond.get("evidence_ids") or []:
+            if isinstance(ref, str) and ref.startswith("wlog_"):
+                row = await db.get(WebAccessLog, ref)
+                if row is not None and row.agent_id == incident.agent_id:
+                    requests.append({"id": row.id, "method": row.method, "path": row.path, "src_ip": row.src_ip})
+    view = {"agent_online": online(incident.agent_id), "capabilities": caps, "actions": views, "files": files,
+            "processes": processes, "network": network, "ip_blocks": blocks,
+            "source_ips": chain.get("source_ips") or [], "requests": requests}
     return {
+        "plan": plan(view) if chain else [],
         "incident_id": incident.id, "agent_id": incident.agent_id, "severity": str(getattr(incident.severity, "value", incident.severity)),
         "risk_score": incident.risk_score, "title": incident.title, "is_chain": bool(chain),
         "correlated_chain": link if target_incident is incident else None,

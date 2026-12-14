@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiAlertOctagon, FiFileText, FiCpu, FiGlobe, FiShield, FiLink } from 'react-icons/fi';
+import { FiAlertOctagon, FiFileText, FiCpu, FiGlobe, FiShield, FiLink, FiList, FiCheck, FiX } from 'react-icons/fi';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import { getContainment, requestContainment, decideContainment } from '../../api/containment';
@@ -58,6 +58,59 @@ function ReasonDialog({ dialog, onClose }) {
 function Badge({ color, children }) {
   return <span style={{ fontSize: '0.75rem', fontWeight: 600, color, border: `1px solid ${color}66`, borderRadius: 999,
                          padding: '0.1rem 0.55rem', whiteSpace: 'nowrap' }}>{children}</span>;
+}
+
+const STEP_STATE = {
+  done: ['Đã xong', '#34d399'], in_progress: ['Đang xử lý', '#60a5fa'], available: ['Cần làm', '#fbbf24'],
+  blocked: ['Chưa thể làm', '#9ca3af'], not_needed: ['Không cần', '#6e7681'],
+};
+
+// Ordered plan computed by the Manager from stored evidence and action states (no AI, nothing auto-executed).
+function PlanSteps({ steps, busy, canRequest, onAction }) {
+  const next = steps.find((s) => s.status === 'available' && s.action);
+  return (
+    <div style={box}>
+      <div style={title}><FiList color="#fbbf24" /> Kế hoạch xử lý theo thứ tự</div>
+      <div style={{ fontSize: '0.78rem', color: '#8b949e', marginBottom: '0.5rem' }}>
+        Tính từ bằng chứng và trạng thái hành động hiện tại. Mỗi nút chỉ tạo yêu cầu; hành động thay đổi máy cần SOC Admin phê duyệt.
+      </div>
+      {steps.map((s) => {
+        const [label, color] = STEP_STATE[s.status] || STEP_STATE.blocked;
+        const isNext = next && next.id === s.id;
+        return (
+          <div key={s.id} style={{ display: 'flex', gap: '0.6rem', padding: '0.5rem 0', borderTop: '1px solid #21262d',
+            opacity: s.status === 'not_needed' ? 0.6 : 1 }}>
+            <div style={{ minWidth: 22, height: 22, borderRadius: 11, border: `1px solid ${color}`, color, display: 'flex',
+              alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700 }}>
+              {s.status === 'done' ? <FiCheck size={12} /> : s.order}
+            </div>
+            <div style={{ flex: 1, fontSize: '0.83rem', color: '#e6edf3' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <strong>{s.title}</strong><Badge color={color}>{label}</Badge>
+                {isNext && <Badge color="#f87171">Bước tiếp theo</Badge>}
+              </div>
+              <div style={{ color: '#c9d1d9', marginTop: '0.2rem' }}>{s.why}</div>
+              {s.reason && s.status !== 'done' && <div style={{ color: '#8b949e', fontSize: '0.78rem' }}>{s.reason}</div>}
+              {s.id === 'verify' && (
+                <ul style={{ margin: '0.3rem 0 0', paddingLeft: '1rem', listStyle: 'none' }}>
+                  {s.items.map((c) => (
+                    <li key={c.label} style={{ color: c.ok ? '#34d399' : '#fb7185' }}>
+                      {c.ok ? <FiCheck size={12} /> : <FiX size={12} />} {c.label}</li>))}
+                </ul>)}
+              {s.id === 'remediate' && (
+                <ul style={{ margin: '0.3rem 0 0', paddingLeft: '1.1rem', color: '#c9d1d9' }}>
+                  {s.items.map((item) => <li key={item}>{item}</li>)}
+                </ul>)}
+              {s.action && s.status === 'available' && (
+                <Button size="sm" variant={isNext ? undefined : 'ghost'} style={{ marginTop: '0.35rem' }}
+                  disabled={busy || !canRequest} onClick={() => onAction(s.action)}>
+                  {s.action.label}{s.action.approval ? ' (cần phê duyệt)' : ''}</Button>)}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function ContainmentPanel({ incidentId, onOpenIncident }) {
@@ -122,6 +175,9 @@ export default function ContainmentPanel({ incidentId, onOpenIncident }) {
 
   const caps = data.capabilities || {};
   const canAct = role.canRequest && data.agent_online;
+  // Requests that wait for approval (or are built by the Manager) can be filed while the Agent is offline;
+  // only commands dispatched straight away (file inspection) need it online.
+  const canRequest = role.canRequest;
   const actionsFor = (kind, key) => data.actions.filter((a) => a.kind === kind && key(a.target));
   const ask = (opts) => setDialog(opts);
   const req = (kind, target, label) => ask({
@@ -131,13 +187,20 @@ export default function ContainmentPanel({ incidentId, onOpenIncident }) {
       ['inspect_file', 'collect_process_evidence'].includes(kind) ? 'Đang thu thập bằng chứng…' : 'Đã tạo đề xuất, chờ SOC Admin phê duyệt'),
   });
 
+  const blockIp = (ip) => ask({ title: 'Đề xuất chặn IP', needsReason: true, confirmLabel: 'Gửi yêu cầu chặn',
+    message: `Chặn mọi kết nối tới/từ ${ip} trên Agent ${data.agent_id}. Agent tự từ chối nếu IP thuộc kênh quản trị.`,
+    onConfirm: (reason) => run(() => requestBlock({ agent_id: data.agent_id, target_ip: ip, incident_id: incidentId, reason }),
+      'Đã tạo yêu cầu chặn, chờ SOC Admin phê duyệt') });
+  const planAction = (a) => (a.type === 'block_ip' ? blockIp(a.ip) : req(a.kind, a.target, a.label));
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
       <ReasonDialog dialog={dialog} onClose={() => setDialog(null)} />
+      {data.plan?.length > 0 && <PlanSteps steps={data.plan} busy={busy} canRequest={canRequest} onAction={planAction} />}
       <div style={box}>
         <div style={title}><FiAlertOctagon color="#f87171" /> Phát hiện xâm nhập · {data.agent_id}
           <Badge color={data.severity === 'critical' ? '#f87171' : '#fbbf24'}>{data.severity === 'critical' ? 'Nghiêm trọng' : data.severity}</Badge>
-          {!data.agent_online && <Badge color="#fbbf24">Agent offline — chỉ xem</Badge>}
+          {!data.agent_online && <Badge color="#fbbf24">Agent offline — đề xuất vẫn tạo được, thực thi khi Agent kết nối lại</Badge>}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
           {data.stages.map((s) => {
@@ -152,7 +215,7 @@ export default function ContainmentPanel({ incidentId, onOpenIncident }) {
           </div>
         ))}
         <div style={{ marginTop: '0.6rem' }}>
-          <Button size="sm" variant="ghost" disabled={!canAct || busy} onClick={() => req('collect_process_evidence', {}, 'Bảo toàn bằng chứng')}>
+          <Button size="sm" variant="ghost" disabled={!canRequest || busy} onClick={() => req('collect_process_evidence', {}, 'Bảo toàn bằng chứng')}>
             Bảo toàn bằng chứng (tiến trình, kết nối, file)
           </Button>
         </div>
@@ -176,7 +239,7 @@ export default function ContainmentPanel({ incidentId, onOpenIncident }) {
                   {caps.inspect_file && <Button size="sm" variant="ghost" disabled={!canAct || busy || inspecting}
                     onClick={() => req('inspect_file', { path: f.path }, 'Thu thập bằng chứng file')}>{inspecting ? 'Đang thu thập…' : 'Thu thập bằng chứng'}</Button>}
                   {caps.quarantine_file && f.state !== 'QUARANTINED' && (!quarantine || ['FAILED', 'REJECTED', 'ROLLED_BACK'].includes(quarantine.status)) && (
-                    <Button size="sm" disabled={!canAct || busy || !f.sha256} onClick={() => req('quarantine_file', { path: f.path }, 'Đề xuất cách ly file')}>
+                    <Button size="sm" disabled={!canRequest || busy || !f.sha256} onClick={() => req('quarantine_file', { path: f.path }, 'Đề xuất cách ly file')}>
                       {f.sha256 ? 'Đề xuất cách ly' : 'Cần thu thập SHA-256 trước'}</Button>)}
                 </div>
               </div>
@@ -195,10 +258,13 @@ export default function ContainmentPanel({ incidentId, onOpenIncident }) {
                 <span style={{ fontFamily: 'monospace' }}>PID {p.pid}</span> · {p.exe} · cha PID {p.parent_pid} ·
                 {' '}người dùng: {p.euid === 0 ? 'root' : p.euid ?? 'chưa rõ'} · <Badge color={p.live.state === 'RUNNING' ? '#f87171' : p.live.state === 'EXITED' ? '#34d399' : '#fbbf24'}>{p.live.label}</Badge>
                 <div style={{ color: '#8b949e', fontFamily: 'monospace', fontSize: '0.78rem' }}>{p.cmdline}</div>
-                {caps.terminate_process && p.live.state === 'RUNNING' && (
-                  <Button size="sm" style={{ marginTop: '0.3rem' }} disabled={!canAct || busy || pending}
+                {p.stopped_with && p.live.state === 'RUNNING' && (
+                  <div style={{ color: '#8b949e', fontSize: '0.78rem', marginTop: '0.2rem' }}>
+                    Dừng cùng cây của PID {p.stopped_with} (không cần yêu cầu riêng).</div>)}
+                {caps.terminate_process && p.live.state === 'RUNNING' && !p.stopped_with && (
+                  <Button size="sm" style={{ marginTop: '0.3rem' }} disabled={!canRequest || busy || pending}
                     onClick={() => req('terminate_process', { pid: p.pid, process_start_time: p.process_start_time }, 'Đề xuất dừng tiến trình')}>
-                    {pending ? 'Đã có đề xuất đang xử lý' : 'Đề xuất dừng tiến trình'}</Button>)}
+                    {pending ? 'Đã có đề xuất đang xử lý' : 'Đề xuất dừng cả cây tiến trình'}</Button>)}
               </div>
             );
           })}
@@ -216,11 +282,8 @@ export default function ContainmentPanel({ incidentId, onOpenIncident }) {
                 {n.src} → <strong>{n.dst}</strong> · PID {n.pid}{n.socket_stdio ? ' · stdin/stdout gắn vào socket' : ''} ·
                 {' '}<Badge color={n.live.state === 'ESTABLISHED' ? '#f87171' : '#9ca3af'}>{n.live.label}</Badge>
                 {caps.block_ip && !blocked && (
-                  <Button size="sm" style={{ marginLeft: '0.5rem' }} disabled={!canAct || busy}
-                    onClick={() => ask({ title: 'Đề xuất chặn IP', needsReason: true, confirmLabel: 'Gửi yêu cầu chặn',
-                      message: `Chặn mọi kết nối tới/từ ${ip} trên Agent ${data.agent_id}. Agent tự từ chối nếu IP thuộc kênh quản trị.`,
-                      onConfirm: (reason) => run(() => requestBlock({ agent_id: data.agent_id, target_ip: ip, incident_id: incidentId, reason }),
-                        'Đã tạo yêu cầu chặn, chờ SOC Admin phê duyệt') })}>Đề xuất chặn IP</Button>)}
+                  <Button size="sm" style={{ marginLeft: '0.5rem' }} disabled={!canRequest || busy}
+                    onClick={() => blockIp(ip)}>Đề xuất chặn IP</Button>)}
                 {blocked && <span style={{ marginLeft: 8, color: '#8b949e' }}>Đã có yêu cầu/chặn — xem mục Kiểm soát truy cập</span>}
               </div>
             );
