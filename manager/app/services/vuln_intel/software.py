@@ -453,6 +453,9 @@ async def _osv_maven(db, client, comps, allow_online, errors) -> Dict[str, Tuple
     if allow_online and queries:
         try:
             answers = await c.query_package_vulnerabilities(client, queries)
+            # One advisory often covers several JARs (e.g. a GHSA for two artifacts of one project). Store it once:
+            # a second db.add of the same pending record_id fails the flush with a primary-key violation.
+            stored = set()
             for q, vulns in answers.items():
                 key = _query_key(*q)
                 row = await db.get(PackageQueryCache, key)
@@ -463,6 +466,9 @@ async def _osv_maven(db, client, comps, allow_online, errors) -> Dict[str, Tuple
                     row.record_ids = ids
                 out[q] = (ids, "ONLINE")
                 for v in vulns:
+                    if v["id"] in stored:
+                        continue
+                    stored.add(v["id"])
                     cached = await db.get(IntelRecord, f"OSV:{v['id']}")
                     if cached is not None and v.get("modified") and _aware(cached.modified_at) == c._time(v["modified"]):
                         continue  # unchanged since it was cached

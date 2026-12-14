@@ -25,7 +25,7 @@ import httpx
 import pytest
 from sqlalchemy import func, select
 
-from app.models.vuln_intel import HostWeakness, SoftwareComponent, VulnFinding
+from app.models.vuln_intel import HostWeakness, IntelRecord, SoftwareComponent, VulnFinding
 from app.services.vuln_intel import ai_analyst, assessment, inventory, monitor, software
 from app.services.vuln_intel.report import build_markdown
 from test_decision_trace import OUT_OF_SCOPE_HEADER, trace_env  # noqa: F401
@@ -311,6 +311,21 @@ async def test_full_assessment_on_the_lab_host(env):
 async def status_of(factory):
     async with factory() as db:
         return await assessment.agent_status(db, AGENT, is_admin=True)
+
+
+@pytest.mark.asyncio
+async def test_one_advisory_shared_by_several_jars_is_stored_once(env, monkeypatch):
+    """Lab run 14/12: OSV:GHSA-j288-q9x7-2f5v came back for two JARs in one lookup; the second insert of the
+    same record_id broke the whole assessment with a primary-key violation (ASSESSMENT_ERROR)."""
+    _, factory = env
+    monkeypatch.setitem(factory.kw, "autoflush", False)  # as app.core.database.AsyncSessionLocal
+    shared = MAVEN["org.apache.struts:struts2-core"][0]
+    for name in ("org.eclipse.jetty:jetty-http", "org.eclipse.jetty:jetty-server"):
+        monkeypatch.setitem(MAVEN, name, [*MAVEN.get(name, []), shared])
+    await assessed(factory)
+    assert len(await rows(factory, IntelRecord, record_id=f"OSV:{shared}")) == 1
+    findings = await rows(factory, VulnFinding, agent_id=AGENT)
+    assert any(f.source_package == "org.eclipse.jetty:jetty-server" for f in findings)
 
 
 @pytest.mark.asyncio
