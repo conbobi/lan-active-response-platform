@@ -117,6 +117,11 @@ def http_behavior(incident):
     return {}
 
 
+# A brute-force cohort can hold hundreds of single-attempt failures (162 in the 13/12 Hydra run); every one is
+# still checked against auth_events below.
+MAX_AUTH_REFS = 1024
+
+
 async def investigate(db, incident):
     behavior = http_behavior(incident)
     ids = behavior.get("source_event_ids")
@@ -124,7 +129,7 @@ async def investigate(db, incident):
     auth_source = behavior.get("source") == "auth_events"
     if (behavior.get("source") not in {"auth_events", "web_access_logs"} or behavior.get("agent_id") != incident.agent_id
             or not isinstance(group, str) or not 0 < len(group) <= 64
-            or not isinstance(ids, list) or not 0 < len(ids) <= 64
+            or not isinstance(ids, list) or not 0 < len(ids) <= (MAX_AUTH_REFS if auth_source else 64)
             or not all(isinstance(i, str) and 0 < len(i) <= 64 for i in ids)):
         return None, None
     auth_refs = []
@@ -132,9 +137,12 @@ async def investigate(db, incident):
         # Bind the detector's cohort to persisted failures and one particular Flask request.
         rid = behavior.get("request_id")
         peer = behavior.get("source_ip")
-        if (not isinstance(rid, str) or not rid or behavior.get("request_method") != "POST"
-                or behavior.get("request_path") != "/login"
-                or behavior.get("http_event_id") != stable_id("wlog_", incident.agent_id, rid)):
+        if not isinstance(rid, str) or not rid or behavior.get("request_method") != "POST" or behavior.get("request_path") != "/login":
+            return None, None
+        # The detector can run before the Agent's web-log batch lands, leaving http_event_id unset. The id is
+        # derived from the request id, and the row is required (and checked field by field) below.
+        http_event_id = stable_id("wlog_", incident.agent_id, rid)
+        if behavior.get("http_event_id") not in (None, http_event_id):
             return None, None
         auth_refs = list((await db.scalars(select(AuthEvent.id).where(
             AuthEvent.id.in_(ids), AuthEvent.agent_id == incident.agent_id, AuthEvent.service == "flask_web",
@@ -142,7 +150,7 @@ async def investigate(db, incident):
         ).order_by(AuthEvent.id))).all())
         if len(auth_refs) != len(set(ids)) or stable_id("auth_", incident.agent_id, "flask_web", rid) not in auth_refs:
             return None, None
-        ids = [behavior["http_event_id"]]
+        ids = [http_event_id]
     rows = (await db.scalars(select(WebAccessLog).where(
         WebAccessLog.agent_id == incident.agent_id, WebAccessLog.id.in_(ids),
     ).order_by(WebAccessLog.timestamp, WebAccessLog.id))).all()

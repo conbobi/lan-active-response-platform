@@ -401,6 +401,48 @@ async def test_flask_auth_incident_uses_application_failures(lab, guarded_app):
 
 
 @pytest.mark.asyncio
+async def test_large_brute_force_cohort_without_http_link_still_gets_proposals(lab, guarded_app):
+    """Hydra run 13/12 (inc_7e7e77b60dd5): 162 failures, and the detector ran before the web-log batch landed,
+    so the behavior had no http_event_id. Response Assist showed nothing at all."""
+    from app.models.auth_event import AuthEvent
+    from app.services.detection.behavior_evidence import stable_id
+    from app.services.response.http_investigation import investigate
+    client, factory = lab
+    web, requests, _ = guarded_app
+    assert observed_request(web) == 200
+    rid = requests[-1]
+    key = await seed_probe(factory, rid)
+    async with factory.begin() as db:
+        row = await db.get(WebAccessLog, key)
+        row.raw_message = json.dumps({**json.loads(row.raw_message), "payload_indicators": []})
+        refs = [stable_id("auth_", AGENT, "flask_web", nonce) for nonce in [rid, *map(str, range(161))]]
+        for ref in refs:
+            db.add(AuthEvent(id=ref, agent_id=AGENT, source_ip=row.src_ip, service="flask_web", status="failed"))
+        incident = await db.get(Incident, "inc")
+        incident.detection_evidence = {"behavior": {
+            "source": "auth_events", "service": "flask_web", "agent_id": AGENT, "source_ip": row.src_ip,
+            "classification": "authentication_brute_force", "source_event_ids": refs, "evidence_id": "group",
+            "request_method": "POST", "request_path": "/login", "request_id": rid}}
+    result = client.get(PATH, headers=ADMIN).json()["investigation"]
+    assert result["classification"] == "observed_login_failures"
+    assert "162 failed login attempts" in result["behavioral_interpretation"]
+    kinds = {p["action_type"] for p in result["recommended_responses"]}
+    assert {"collect_additional_evidence", "generate_remediation_guidance", "increase_monitoring"} <= kinds
+
+    async with factory.begin() as db:  # a link to some other request is still refused
+        incident = await db.get(Incident, "inc")
+        incident.detection_evidence = {"behavior": {**incident.detection_evidence["behavior"], "http_event_id": "wlog_other"}}
+    async with factory() as db:
+        assert await investigate(db, await db.get(Incident, "inc")) == (None, None)
+    async with factory.begin() as db:  # and a failure id that is not a stored auth event is refused too
+        incident = await db.get(Incident, "inc")
+        behavior = {k: v for k, v in incident.detection_evidence["behavior"].items() if k != "http_event_id"}
+        incident.detection_evidence = {"behavior": {**behavior, "source_event_ids": [*refs, "auth_missing"]}}
+    async with factory() as db:
+        assert await investigate(db, await db.get(Incident, "inc")) == (None, None)
+
+
+@pytest.mark.asyncio
 async def test_concurrent_review_cache_and_timeout(lab, monkeypatch):
     import asyncio
     from app.services.response.http_investigation import investigate
