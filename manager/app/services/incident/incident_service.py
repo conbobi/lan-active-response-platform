@@ -187,6 +187,41 @@ class IncidentService(AbstractService[IncidentRepository]):
         )
         return {**evidence, "behavior": behavior}
 
+    async def _chain_covering(self, agent_id: str, behavior: dict, now: datetime) -> Optional[Incident]:
+        """An open web compromise chain that already holds every request of this HTTP detection.
+
+        14/12: the `curl /ping?…;python3 /tmp/uploads/backdoor.py` request was the chain's command_injection stage
+        (inc_4defa896a6f2, 85), yet the same request also opened "Automated http activity" (55) ten seconds later,
+        on its own and without the backdoor. The detection is recorded on the chain instead.
+        """
+        ids = behavior.get("source_event_ids")
+        if behavior.get("evidence_type") != "http" or not isinstance(ids, list) or not ids \
+                or not all(isinstance(i, str) and i.startswith("wlog_") for i in ids):
+            return None
+        rows = (await self.session.execute(select(Incident).where(
+            Incident.agent_id == agent_id, Incident.status.in_(
+                [IncidentStatus.OPEN, IncidentStatus.INVESTIGATING, IncidentStatus.CONTAINED]),
+            or_(Incident.label.is_(None), Incident.label != "false_positive"),
+            Incident.updated_at >= now - timedelta(minutes=30),
+        ).order_by(Incident.updated_at.desc()).limit(20))).scalars()
+        for row in rows:
+            evidence = row.detection_evidence or {}
+            if evidence.get("rule_id") != "web_compromise_chain":
+                continue
+            covered = {i for factor in evidence.get("factors") or [] if isinstance(factor, dict)
+                       for i in factor.get("evidence_ids") or []}
+            if not set(ids) <= covered:
+                continue
+            linked = list(evidence.get("linked_detections") or [])
+            key = behavior.get("evidence_id") or ",".join(sorted(ids))
+            if key not in linked:
+                row.detection_evidence = {**evidence, "linked_detections": [*linked, key][-50:]}
+                await self.add_note(row.id, (
+                    f"Detection Engine cũng ghi nhận {behavior.get('classification')} từ {behavior.get('source_ip')} "
+                    f"trên chính request của chuỗi ({', '.join(ids[:3])}); không mở sự cố riêng."), user="system")
+            return row
+        return None
+
     async def create_from_risk(
         self,
         agent_id: str,
@@ -316,6 +351,10 @@ class IncidentService(AbstractService[IncidentRepository]):
             await self.session.flush()
             logger.info(f"Updated existing incident '{existing.id}' for agent '{agent_id}' with score {risk_score}.")
             return existing
+
+        chain = await self._chain_covering(agent_id, behavior, now) if behavior else None
+        if chain is not None:
+            return chain
 
         inc_id = f"inc_{uuid.uuid4().hex[:12]}"
         title = (

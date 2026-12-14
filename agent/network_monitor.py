@@ -37,7 +37,8 @@ def parse_ss(output, family):
         details = extra[0] if extra else ""
         inode = re.search(r"\bino:(\d+)", details)
         cookie = re.search(r"\bsk:([\da-f]+)", details)
-        owners = re.findall(r"\bpid=(\d+),fd=(\d+)", details)
+        # iproute2 >= 4.x: ("sshd",pid=1,fd=3); iproute2 3.x (Ubuntu 14.04): ("sshd",1,3)
+        owners = re.findall(r'\("[^"]*",(?:pid=)?(\d+),(?:fd=)?(\d+)\)', details)
         rows.append({"protocol": protocol.upper(), "status": state, "family": family,
                      "src_ip": local_ip, "src_port": local_port, "dst_ip": remote_ip if remote_port else None,
                      "dst_port": remote_port or None, "owners": owners, "inode": inode[1] if inode else None,
@@ -49,17 +50,27 @@ def parse_ss(output, family):
     return rows
 
 
+def _inode(pid, fd):
+    """Socket inode behind /proc/<pid>/fd/<fd>, so a psutil row can still be tied to its holders."""
+    try:
+        match = re.fullmatch(r"socket:\[(\d+)\]", os.readlink(f"/proc/{pid}/fd/{fd}"))
+    except OSError:
+        return None
+    return match[1] if match else None
+
+
 def _psutil_sockets():
     rows = []
     for conn in psutil.net_connections(kind="inet"):
         if not conn.laddr:
             continue
+        inode = _inode(conn.pid, conn.fd) if conn.pid and conn.fd >= 0 else None
         tcp = conn.type == socket.SOCK_STREAM
         rows.append({"protocol": "TCP" if tcp else "UDP", "status": {"ESTABLISHED": "ESTAB", "SYN_SENT": "SYN-SENT", "SYN_RECV": "SYN-RECV", "TIME_WAIT": "TIME-WAIT", "CLOSE_WAIT": "CLOSE-WAIT"}.get(conn.status, conn.status) if tcp else ("UNCONN" if not conn.raddr else "CONNECTED"),
                      "family": "IPv6" if conn.family == socket.AF_INET6 else "IPv4", "src_ip": conn.laddr.ip,
                      "src_port": conn.laddr.port, "dst_ip": conn.raddr.ip if conn.raddr else None,
                      "dst_port": conn.raddr.port if conn.raddr else None,
-                     "owners": [(conn.pid, conn.fd)] if conn.pid and conn.fd >= 0 else [], "inode": None, "socket_id": None})
+                     "owners": [(conn.pid, conn.fd)] if conn.pid and conn.fd >= 0 else [], "inode": inode, "socket_id": None})
     return rows
 
 
@@ -68,7 +79,14 @@ def socket_rows(errors):
         return [row for flag, family in (("-4", "IPv4"), ("-6", "IPv6"))
                 for row in parse_ss(run("ss", "-H", "-O", flag, "-tunapei"), family)]
     except (CollectionError, OSError) as error:
-        errors["ss"] = str(error)
+        modern_error = str(error)
+    try:
+        # iproute2 3.x (Ubuntu 14.04, Metasploitable3) has neither -H nor -O: a header line and, with -i, a
+        # second line per socket. parse_ss skips both, and owners/inode are still on the socket's own line.
+        return [row for flag, family in (("-4", "IPv4"), ("-6", "IPv6"))
+                for row in parse_ss(run("ss", flag, "-tunapei"), family)]
+    except (CollectionError, OSError) as error:
+        errors["ss"] = f"{modern_error}; legacy: {error}"
         return _psutil_sockets()
 
 
