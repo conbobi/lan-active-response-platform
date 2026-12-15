@@ -17,15 +17,27 @@
 #      The non-systemd services are generated from the systemd units in agent/.
 #   5. Starts tailscaled, vulnerable-web and larp-agent, restarting the two LARP services
 #      so that they run the code just pulled.
-#   6. Checks each service and prints what is wrong, if anything.
+#   6. Sets the clock: the Manager rejects a heartbeat whose timestamp is more than 120 s
+#      off, and an Agent with a drifting clock (common on lab VMs) then reconnects every
+#      30 s without ever being accepted. Tries NTP, then the HTTP Date header of the
+#      Manager; installs a cron job that repeats this every 5 minutes.
+#   7. LAB DEMO: opens the host firewall completely (UFW enabled with allow incoming,
+#      outgoing and routed; iptables INPUT/OUTPUT rules from iptables-persistent removed
+#      and saved as open). The previous rules are backed up once in /etc/larp-agent/.
+#      Skip with LARP_KEEP_FIREWALL=1. Never use this on a host exposed to the Internet.
+#   8. Checks each service and prints what is wrong, if anything.
 #
-# What it never does: change firewall rules or the UFW units' enablement, run
-# `tailscale up` over an already-connected node, print secrets from network.env.
+# What it never does: touch the Agent's own nftables blocklist table, change the LARP
+# firewall units' enablement, run `tailscale up` over an already-connected node, print
+# secrets from network.env.
 #
 # Options (environment variables):
 #   TS_AUTHKEY=tskey-...        log this node into Tailscale if it is logged out
 #   LARP_INSTALL_TAILSCALE=1    install Tailscale from tailscale.com if missing
 #   LARP_SKIP_WEB=1             do not start the vulnerable web app
+#   LARP_KEEP_FIREWALL=1        leave UFW / iptables as they are (no lab "open all")
+#   LARP_SKIP_TIMESYNC=1        do not set the clock or install the clock cron job
+#   LARP_NTP_SERVERS="a b"      NTP servers to try (default: pool.ntp.org time.google.com)
 #   LARP_SKIP_DECOY=1           do not start the decoy listener (see below)
 #   LARP_DECOY_PORT=8181        port for the decoy listener (default 8181)
 #   LARP_PYTHON=/path/python3   use this interpreter (must be >= 3.9)
@@ -39,9 +51,8 @@
 # A lab victim host behind a restrictive firewall allow-list often has fewer than 8
 # ports actually open, so an nmap demo never crosses that threshold. larp-decoy binds
 # one more real TCP port (default 8181, accept-and-close only — not a vulnerable
-# service) so scan demos have a chance to reach it. It does NOT touch firewall rules:
-# if port 8181 (or LARP_DECOY_PORT) must be reachable from another host, open it
-# yourself (iptables/ufw/Security Group) the same way as any other demo port.
+# service) so scan demos have a chance to reach it. With the default "open all" firewall
+# step the port is reachable; with LARP_KEEP_FIREWALL=1 open it yourself.
 # ==============================================================================
 set -euo pipefail
 
@@ -141,7 +152,7 @@ pm_install() {  # best effort: never aborts the script
 }
 
 # ------------------------------------------------------------------------------
-step 1/7 "Hệ thống: $DISTRO · kernel $(uname -r) · $(uname -m) · init=$INIT · pkg=$PM"
+step 1/9 "Hệ thống: $DISTRO · kernel $(uname -r) · $(uname -m) · init=$INIT · pkg=$PM"
 need=()
 have curl || have wget || need+=(curl)
 have tar  || need+=(tar)
@@ -156,7 +167,7 @@ have curl || have wget || warn "không có curl/wget: không tải được Pyth
 ok "công cụ cơ bản đã kiểm tra"
 
 # ------------------------------------------------------------------------------
-step 2/7 "Đồng bộ mã nguồn → $TARGET (commit $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo '?'))"
+step 2/9 "Đồng bộ mã nguồn → $TARGET (commit $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo '?'))"
 mkdir -p "$TARGET" "$TARGET/bin" /var/log/vulnerable_web
 install -d -m 0700 "$STATE_DIR"
 EXCLUDES=(venv/ python/ __pycache__/ '*.pyc' .pytest_cache/ .env .git/ testdata/ 'test_*.py')
@@ -175,7 +186,7 @@ touch /var/log/vulnerable_web/auth.log /var/log/vulnerable_web/access.log
 ok "mã nguồn đã đồng bộ"
 
 # ------------------------------------------------------------------------------
-step 3/7 "Python >= 3.$MIN_PY_MINOR và venv"
+step 3/9 "Python >= 3.$MIN_PY_MINOR và venv"
 
 py_ok() {  # py_ok PYTHON [venv]: version is new enough (and venv + ensurepip work)
     "$1" -c "import sys; sys.exit(0 if sys.version_info >= (3, $MIN_PY_MINOR) else 1)" 2>/dev/null || return 1
@@ -308,7 +319,7 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-step 4/7 "Dịch vụ ($INIT)"
+step 4/9 "Dịch vụ ($INIT)"
 install -d -m 0700 /etc/larp-agent
 [[ -e "$ENV_FILE" ]] || install -m 0600 /dev/null "$ENV_FILE"
 for key in AGENT_ID LARP_NETWORK_AGENT_TOKEN; do
@@ -526,7 +537,7 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-step 5/7 "Tailscale"
+step 5/9 "Tailscale"
 if ! have tailscale; then
     if [[ "${LARP_INSTALL_TAILSCALE:-0}" == "1" ]]; then
         if have curl; then curl -fsSL https://tailscale.com/install.sh | sh || warn "cài Tailscale thất bại"
@@ -557,7 +568,130 @@ if have tailscale; then
 fi
 
 # ------------------------------------------------------------------------------
-step 6/7 "Khởi động dịch vụ LARP"
+step 6/9 "Đồng bộ giờ (Manager chỉ nhận heartbeat lệch tối đa 120 giây)"
+manager_url="$(sed -n 's/^MANAGER_URL=//p' "$ENV_FILE" 2>/dev/null | tail -1)"
+manager_url="${manager_url#\"}"; manager_url="${manager_url%\"}"
+[[ -n "$manager_url" ]] || manager_url="$(sed -n 's/^Environment="\{0,1\}MANAGER_URL=\([^" ]*\).*/\1/p' "$SRC/larp-agent.service" | tail -1)"
+[[ -n "$manager_url" ]] || manager_url="wss://edr.alwayready.id.vn/ws/agent"
+manager_host="$(printf '%s' "$manager_url" | sed -E 's#^[a-z]+://##; s#[/?].*$##; s#:[0-9]+$##')"
+
+# Standalone script so that cron can repeat it: VM clocks drift (this lab lost 26 minutes).
+write_if_changed 0755 "$TARGET/bin/larp-timesync" <<EOF || true
+#!/bin/sh
+# Generated by vps_up.sh. Sets the clock from NTP, else from the HTTP Date header of the Manager.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+NTP_SERVERS="${LARP_NTP_SERVERS:-pool.ntp.org time.google.com}"
+MANAGER_HOST="$manager_host"
+for server in \$NTP_SERVERS; do
+    if command -v ntpdate >/dev/null 2>&1 && timeout 20 ntpdate -u -b "\$server" >/dev/null 2>&1; then
+        echo "ntp \$server"; hwclock --systohc >/dev/null 2>&1; exit 0
+    fi
+    if command -v sntp >/dev/null 2>&1 && timeout 20 sntp -S "\$server" >/dev/null 2>&1; then
+        echo "sntp \$server"; hwclock --systohc >/dev/null 2>&1; exit 0
+    fi
+done
+if command -v chronyd >/dev/null 2>&1 && timeout 30 chronyd -q "server \${NTP_SERVERS%% *} iburst" >/dev/null 2>&1; then
+    echo "chronyd"; hwclock --systohc >/dev/null 2>&1; exit 0
+fi
+for url in "https://\$MANAGER_HOST/" "http://\$MANAGER_HOST/" "https://www.google.com/" "http://www.google.com/"; do
+    stamp=""
+    if command -v curl >/dev/null 2>&1; then
+        stamp=\$(curl -skI --max-time 10 "\$url" 2>/dev/null | tr -d '\r' | sed -n 's/^[Dd]ate: *//p' | head -1)
+    elif command -v wget >/dev/null 2>&1; then
+        stamp=\$(wget -q -S --spider --no-check-certificate -T 10 "\$url" 2>&1 | tr -d '\r' | sed -n 's/^ *[Dd]ate: *//p' | head -1)
+    fi
+    if [ -n "\$stamp" ] && date -u -s "\$stamp" >/dev/null 2>&1; then
+        echo "http-date \$url"; hwclock --systohc >/dev/null 2>&1; exit 0
+    fi
+done
+exit 1
+EOF
+
+if [[ "${LARP_SKIP_TIMESYNC:-0}" == "1" ]]; then
+    echo "  LARP_SKIP_TIMESYNC=1: không chỉnh giờ"
+else
+    have ntpdate || have sntp || have chronyd || pm_install ntpdate
+    before="$(date -u +%s)"
+    if source_used="$("$TARGET/bin/larp-timesync")"; then
+        after="$(date -u +%s)"
+        ok "đã chỉnh giờ qua $source_used (lệch trước đó khoảng $(( after - before )) giây): $(date -u '+%Y-%m-%d %H:%M:%S') UTC"
+    else
+        warn "không chỉnh được giờ (NTP và HTTP đều không tới được). Giờ hiện tại $(date -u '+%Y-%m-%d %H:%M:%S') UTC; lệch quá 120 giây thì Manager từ chối heartbeat"
+    fi
+    if [[ -d /etc/cron.d ]]; then
+        write_if_changed 0644 /etc/cron.d/larp-timesync <<EOF || true
+# Generated by vps_up.sh: keep the clock within the Manager's 120 s heartbeat window.
+*/5 * * * * root $TARGET/bin/larp-timesync >/dev/null 2>&1
+EOF
+        ok "cron chỉnh giờ mỗi 5 phút: /etc/cron.d/larp-timesync"
+    fi
+fi
+
+# ------------------------------------------------------------------------------
+step 7/9 "Tường lửa (lab demo: mở toàn bộ inbound/outbound)"
+open_iptables() {  # open_iptables iptables|ip6tables
+    local t=$1
+    have "$t" || return 0
+    "$t" -P INPUT ACCEPT 2>/dev/null || true
+    "$t" -P OUTPUT ACCEPT 2>/dev/null || true
+    "$t" -P FORWARD ACCEPT 2>/dev/null || true
+    # Only the built-in INPUT/OUTPUT chains: FORWARD keeps Docker's rules, and the Agent's
+    # blocklist lives in its own nftables table, which this never touches.
+    "$t" -F INPUT 2>/dev/null || true
+    "$t" -F OUTPUT 2>/dev/null || true
+}
+if [[ "${LARP_KEEP_FIREWALL:-0}" == "1" ]]; then
+    echo "  LARP_KEEP_FIREWALL=1: giữ nguyên tường lửa"
+else
+    have ufw || pm_install ufw
+    # Back up the rules once, before the first "open all".
+    if have iptables-save && [[ ! -e /etc/larp-agent/iptables.before-open.v4 ]]; then
+        iptables-save > /etc/larp-agent/iptables.before-open.v4 2>/dev/null || true
+        have ip6tables-save && { ip6tables-save > /etc/larp-agent/iptables.before-open.v6 2>/dev/null || true; }
+        echo "  đã sao lưu rule cũ: /etc/larp-agent/iptables.before-open.v4 (.v6)"
+    fi
+    if have ufw; then
+        ufw --force reset >/dev/null 2>&1 || true     # removes the old UFW allow/deny rules (UFW keeps its own backup)
+    fi
+    # Policies first, then flush: an SSH session running this script is never cut.
+    open_iptables iptables
+    open_iptables ip6tables
+    # iptables-persistent / netfilter-persistent reload rules.v4 at boot: save them open.
+    if [[ -d /etc/iptables ]]; then
+        for f in rules.v4 rules.v6; do
+            [[ -e "/etc/iptables/$f" && ! -e "/etc/larp-agent/$f.before-open" ]] && cp -p "/etc/iptables/$f" "/etc/larp-agent/$f.before-open"
+            printf '# Written by vps_up.sh (lab demo: everything open). Old file: /etc/larp-agent/%s.before-open\n*filter\n:INPUT ACCEPT [0:0]\n:FORWARD ACCEPT [0:0]\n:OUTPUT ACCEPT [0:0]\nCOMMIT\n' "$f" > "/etc/iptables/$f"
+        done
+    fi
+    if [[ -f /etc/sysconfig/iptables ]]; then           # RHEL family iptables-services
+        [[ -e /etc/larp-agent/sysconfig-iptables.before-open ]] || cp -p /etc/sysconfig/iptables /etc/larp-agent/sysconfig-iptables.before-open
+        printf '*filter\n:INPUT ACCEPT [0:0]\n:FORWARD ACCEPT [0:0]\n:OUTPUT ACCEPT [0:0]\nCOMMIT\n' > /etc/sysconfig/iptables
+    fi
+    if have firewall-cmd && firewall-cmd --state >/dev/null 2>&1; then
+        firewall-cmd --set-default-zone=trusted >/dev/null 2>&1 || true
+        firewall-cmd --permanent --set-default-zone=trusted >/dev/null 2>&1 || true
+        echo "  firewalld: vùng mặc định = trusted"
+    fi
+    if have ufw; then
+        ufw default allow incoming >/dev/null 2>&1 || true
+        ufw default allow outgoing >/dev/null 2>&1 || true
+        ufw default allow routed   >/dev/null 2>&1 || true
+        if ufw --force enable >/dev/null 2>&1; then
+            ok "UFW đã bật, mặc định cho phép tất cả: $(ufw status verbose 2>/dev/null | sed -n 's/^Default: //p')"
+        else
+            warn "không bật được UFW"
+        fi
+    else
+        warn "không có UFW (không cài được): chỉ mở iptables"
+    fi
+    if have iptables && iptables -S INPUT 2>/dev/null | grep -q '^-P INPUT ACCEPT'; then
+        ok "iptables: INPUT/OUTPUT/FORWARD = ACCEPT"
+    fi
+    echo "  Khôi phục rule cũ: iptables-restore < /etc/larp-agent/iptables.before-open.v4"
+fi
+
+# ------------------------------------------------------------------------------
+step 8/9 "Khởi động dịch vụ LARP"
 for svc in "${services[@]}"; do
     svc_enable "$svc"
     svc_restart "$svc" || fail "không khởi động được $svc"
@@ -565,7 +699,7 @@ done
 sleep 5
 
 # ------------------------------------------------------------------------------
-step 7/7 "Kiểm tra"
+step 9/9 "Kiểm tra"
 checks=("${services[@]}")
 have tailscale && [[ "$INIT" == systemd ]] && checks=(tailscaled "${services[@]}")
 for svc in "${checks[@]}"; do

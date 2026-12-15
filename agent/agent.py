@@ -572,6 +572,12 @@ async def send_stats(websocket):
             if response and isinstance(response, dict):
                 if response.get("status") == "ack":
                     last_heartbeat_ack_time = time.time()
+                elif response.get("error"):
+                    # The Manager rejects a heartbeat whose timestamp is > 120 s off its own clock;
+                    # without this line the only symptom is the watchdog restarting every 30 s.
+                    print(f"[{AGENT_ID}] Manager rejected HEARTBEAT ({response.get('error')}). "
+                          f"Local clock: {datetime.now(timezone.utc).isoformat(timespec='seconds')} UTC; "
+                          "the Manager accepts at most 120 s of skew (run vps_up.sh or ntpdate).", flush=True)
                 if NETWORK and response.get("network_command"):
                     NETWORK.deliver(response["network_command"])
                 if "pending_commands" in response:
