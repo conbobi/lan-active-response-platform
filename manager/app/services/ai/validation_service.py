@@ -56,6 +56,10 @@ WINDOWS_FIXTURE = [
 ]
 
 
+# Labelled scenarios in which a process (web app, network daemon) spawns a shell.
+SHELL_SPAWN_SCENARIO = re.compile(r"^(command_injection_|service_shell_|authorized_attack_emulation$)")
+
+
 def _record(event_id, source, scenario, label, process, parent):
     raw = {**process, "parent_name": (parent or {}).get("name"), "parent_exe": (parent or {}).get("exe"),
            "parent_cmdline": (parent or {}).get("cmdline")}
@@ -94,9 +98,26 @@ def labelled_dataset(rule: dict) -> Tuple[List[dict], Dict[str, Any]]:
         web_parent = any(re.search(r"nginx|apache|httpd|flask|gunicorn|uwsgi|php-fpm|web|app\.py", v, re.I)
                          for v in parent_values)
         web_shell = ("attack.t1059.004" in tags and web_parent) or web_shell_context(str(rule.get("title", "")))
-        records = [r for r in linux if not r["label"] or (web_shell and
-                   (r["scenario"].startswith("command_injection_") or r["scenario"] == "authorized_attack_emulation"))]
+        parent_keys = [key for key in selection if sigma_runtime.FIELD_ALIASES.get(key.lower().split("|")[0])
+                       in {"parent_name", "parent_exe", "parent_cmdline"}]
         meta["datasets"] = [{"name": LINUX_DATASET, "sha256": digest}]
+        if parent_keys and (web_shell or "attack.t1059.004" in tags):
+            # "<parent> spawns a shell": the relevant attacks are the shell-spawn samples whose parent is the one
+            # the rule names. Recall measured on another parent (a Flask app for an ircd rule) would only say
+            # the dataset lacks that kind of attack, not that the rule is wrong.
+            family = [r for r in linux if r["label"] and SHELL_SPAWN_SCENARIO.match(r["scenario"])]
+            criteria = {key: selection[key] for key in parent_keys}
+            same_kind = [r for r in family if sigma_runtime.match_selection(criteria, r["event"])]
+            meta["coverage"] = {"parent_criteria": criteria, "shell_spawn_attacks": len(family),
+                                "same_parent_attacks": len(same_kind)}
+            records = [r for r in linux if not r["label"]] + same_kind
+            if not same_kind:
+                meta["coverage_reason"] = (
+                    f"Bộ dữ liệu có {len(family)} mẫu tấn công 'tiến trình sinh shell' nhưng không mẫu nào có tiến "
+                    f"trình cha khớp {criteria}: không đo được Recall cho loại tấn công này. Đây là thiếu mẫu cùng "
+                    "loại trong bộ dữ liệu, không chứng minh rule sai; xem dry-run 24 giờ trên telemetry thật.")
+        else:
+            records = [r for r in linux if not r["label"] or (web_shell and SHELL_SPAWN_SCENARIO.match(r["scenario"]))]
     elif product == "windows":
         records = []
         for n, (name, cmd, parent, technique) in enumerate(WINDOWS_FIXTURE, start=1):
@@ -222,6 +243,8 @@ class ValidationService:
             except (OSError, ValueError, KeyError) as exc:
                 return _failure("INCONCLUSIVE", f"Dataset unavailable: {exc}")
         dataset = summarize(records, meta)
+        if meta.get("coverage"):
+            dataset["coverage"] = meta["coverage"]
         if meta.get("reason") and not (meta.get("benign_only") and dataset["benign"] >= MIN_BENIGN):
             return _failure("INCONCLUSIVE", meta["reason"], dataset=dataset)
         if not meta.get("benign_only") and (dataset["attack"] < MIN_ATTACK or dataset["benign"] < MIN_BENIGN):
@@ -258,8 +281,11 @@ class ValidationService:
                 verdict, reason = "FAILED", (f"Không đạt: khớp {fp}/{benign} mẫu benign (FPR {fpr:.2%} vượt ngưỡng "
                                              f"{fpr_threshold:.2%}). Không có mẫu tấn công tương ứng để đo Recall.")
             else:
-                verdict, reason = "INCONCLUSIVE", (f"Chưa có mẫu tấn công có nhãn cho mục tiêu này nên không đo được "
-                                                   f"Recall/Precision; FPR đo trên {benign} mẫu benign là {fpr:.2%}.")
+                verdict, reason = "INCONCLUSIVE", (
+                    (meta["coverage_reason"] + f" FPR đo trên {benign} mẫu benign là {fpr:.2%}.")
+                    if meta.get("coverage_reason") else
+                    (f"Chưa có mẫu tấn công có nhãn cho mục tiêu này nên không đo được "
+                     f"Recall/Precision; FPR đo trên {benign} mẫu benign là {fpr:.2%}."))
                 if fp == 0:
                     reason += (" Rule không khớp mẫu nào: kiểm tra điều kiện có xảy ra được trên telemetry thật "
                                "(xem dry-run 24 giờ) trước khi kích hoạt.")

@@ -286,6 +286,32 @@ def _parent_value(value: str) -> str:
     return value
 
 
+SCRIPT_SUFFIX = re.compile(r"\.(py|pyc|js|php|rb|pl|jar|sh|war)$", re.I)
+
+
+def _parent_images(intent: Dict[str, Any]) -> Optional[List[str]]:
+    """Parents named as programs (ircd, apache2, /usr/sbin/smbd) match on the parent's executable.
+
+    ParentCommandLine|contains also matched any process that merely mentions the name, e.g. logrotate's
+    ``sh /etc/init.d/apache2 reload`` (a shell, not apache2). Interpreters and scripts keep the command
+    line: their executable carries a version (python3.12) and the script is only in the arguments.
+    Returns None when any parent is not a plain program name (one selection cannot mix two fields).
+    """
+    if intent["platform"] != "linux":
+        return None
+    out: List[str] = []
+    for parent in intent["parent"]:
+        value = str(parent).strip()
+        if not value or " " in value or ("/" in value and not value.startswith("/")):
+            return None
+        name = posixpath.basename(value)
+        if (not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or SCRIPT_SUFFIX.search(name)
+                or name.rstrip("0123456789.") in INTERPRETERS or name in INTERPRETERS):
+            return None
+        out.append("/" + name)
+    return list(dict.fromkeys(out)) or None
+
+
 def _child_values(intent: Dict[str, Any]) -> List[str]:
     out: List[str] = []
     for child in _children(intent):
@@ -339,7 +365,11 @@ def compile_rule(intent: Dict[str, Any], description: str = "",
         raise ValueError("Intent is incomplete: answer the open questions first")
     selection: Dict[str, Any] = {}
     if intent["parent"]:
-        selection["ParentCommandLine|contains"] = [_parent_value(p) for p in intent["parent"]]
+        images = _parent_images(intent)
+        if images:
+            selection["ParentImage|endswith"] = images
+        else:
+            selection["ParentCommandLine|contains"] = [_parent_value(p) for p in intent["parent"]]
     children = _child_values(intent)
     if children:
         selection["Image|endswith"] = children
@@ -498,29 +528,69 @@ async def observed_options(db, hours: int = 24) -> Dict[str, List[str]]:
     return {"scripts": scripts[:8], "parents": parents[:10], "platforms": sorted(platforms)}
 
 
-async def preview_recent(rule: Dict[str, Any], db, hours: int = 24) -> Dict[str, Any]:
-    """Dry-run the rule on recent real process snapshots (unlabelled): how often would it fire?"""
-    rows = await recent_process_rows(db, hours)
-    snapshots: Dict[Tuple[str, Any], List[dict]] = defaultdict(list)
+async def recent_instance_events(db, hours: int = 24, limit: int = 100000) -> Tuple[List[Dict[str, Any]], int]:
+    """Process creations the Agents reported in the last ``hours`` (exec events and snapshots alike),
+    each with the parent recorded when the process was observed. Returns (events, observation batches).
+
+    ``process_info`` only holds the latest snapshot per Agent (it is replaced on every PROCESS_LIST), so a
+    dry-run over it covered minutes, not hours, and never saw short-lived processes.
+    """
+    from app.models.process_instance import ProcessInstance
+
+    since = datetime.now(timezone.utc) - timedelta(hours=hours)
+    stmt = (select(ProcessInstance).where(ProcessInstance.last_seen >= since, ProcessInstance.partial.is_(False))
+            .order_by(ProcessInstance.first_seen.desc()).limit(limit))
+    rows = list((await db.scalars(stmt)).all())
+    by_pid: Dict[Tuple[str, int], List[Any]] = defaultdict(list)
     for row in rows:
-        snapshots[(row.agent_id, row.created_at)].append({
-            "pid": row.pid, "ppid": row.parent_pid, "name": row.name, "exe": row.exe or row.exe_path,
-            "cmdline": row.cmdline, "process_start_time": row.process_start_time})
+        by_pid[(row.agent_id, row.pid)].append(row)
+    events, batches = [], set()
+    for row in rows:
+        if not (row.exe or row.name):
+            continue
+        batches.add((row.agent_id, row.first_seen))
+        event = {"agent_id": row.agent_id, "pid": row.pid, "parent_pid": row.parent_pid, "name": row.name,
+                 "exe": row.exe, "cmdline": row.cmdline, "process_start_time": row.process_start_time,
+                 "username": row.username}
+        parent = row.parent_snapshot if isinstance(row.parent_snapshot, dict) else None
+        if parent and parent.get("pid") == row.parent_pid:
+            source = "parent_snapshot"
+        else:
+            # Same Agent, same PID, started no later than the child: the latest such instance (PID reuse).
+            started = row.process_start_time or float("inf")
+            older = [p for p in by_pid.get((row.agent_id, row.parent_pid), [])
+                     if p.process_start_time is not None and p.process_start_time <= started]
+            match = max(older, key=lambda p: p.process_start_time, default=None)
+            parent = ({"name": match.name, "exe": match.exe, "cmdline": match.cmdline,
+                       "process_start_time": match.process_start_time} if match else None)
+            source = "process_history"
+        if parent:
+            event.update({"parent_name": parent.get("name"), "parent_exe": parent.get("exe"),
+                          "parent_cmdline": parent.get("cmdline"),
+                          "parent_process_start_time": parent.get("process_start_time"), "parent_source": source})
+        events.append(sigma_runtime.normalize_event(event))
+    return events, len(batches)
+
+
+async def preview_recent(rule: Dict[str, Any], db, hours: int = 24) -> Dict[str, Any]:
+    """Dry-run the rule on the process creations recorded in the last ``hours`` (unlabelled)."""
+    events, batches = await recent_instance_events(db, hours)
     title = str(rule.get("title") or "")
     mitre = [str(t).split(".", 1)[-1].upper() for t in rule.get("tags") or []]
+    category = sigma_runtime.logsource_category(rule)
+    candidates = [] if ("network" in category or "file" in category) else events
     seen, samples = set(), []
-    for (agent_id, _), procs in snapshots.items():
-        events = sigma_runtime.candidates(rule, {"process_list": procs})
-        for event in sigma_runtime.matching_events(rule, events, mitre=mitre, name=title):
-            key = (agent_id, event.get("pid"), event.get("process_start_time"), event.get("cmdline"))
-            if key in seen:
-                continue
-            seen.add(key)
-            if len(samples) < 5:
-                samples.append({"agent_id": agent_id, "pid": event.get("pid"), "name": event.get("name"),
-                                "cmdline": str(event.get("cmdline") or "")[:300],
-                                "parent_cmdline": str(event.get("parent_cmdline") or "")[:300]})
-    return {"hours": hours, "snapshots": len(snapshots), "processes_scanned": len(rows),
+    for event in sigma_runtime.matching_events(rule, candidates, mitre=mitre, name=title):
+        key = (event.get("agent_id"), event.get("pid"), event.get("process_start_time"))
+        if key in seen:
+            continue
+        seen.add(key)
+        if len(samples) < 5:
+            samples.append({"agent_id": event.get("agent_id"), "pid": event.get("pid"), "name": event.get("name"),
+                            "cmdline": str(event.get("cmdline") or "")[:300],
+                            "parent_cmdline": str(event.get("parent_cmdline") or "")[:300],
+                            "parent_exe": str(event.get("parent_exe") or "")[:300]})
+    return {"hours": hours, "snapshots": batches, "processes_scanned": len(events), "source": "process_instances",
             "matches": len(seen), "samples": samples, "labelled": False}
 
 

@@ -121,7 +121,7 @@ async def test_rule_matching_no_positive_sample_is_inconclusive_not_validated(la
     assert result["validation_result"]["verdict"] == "INCONCLUSIVE"
     assert result["status"] == "pending"
     dataset = result["validation_result"]["dataset"]
-    assert (dataset["attack"], dataset["benign"]) == (0, 36)
+    assert (dataset["attack"], dataset["benign"]) == (0, 42)
     assert dataset["datasets"][0]["name"] == "linux_process_v1.jsonl"
     assert client.get(METRICS).json()["accuracy_metrics"]["measured_rules"] == 0
     assert "error" in client.post(f"{RULES}/{rule_id}/activate", headers=ADMIN, json={}).json()

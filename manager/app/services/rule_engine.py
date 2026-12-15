@@ -180,6 +180,8 @@ class RuleEngine:
             return []
 
         rules = await self._get_active_rules(session)
+        if rules and isinstance(telemetry.get("process_list"), list):
+            telemetry = await self._fill_missing_parents(telemetry, agent_id, session)
         matches: List[RuleMatch] = []
         monitored: List[RuleMatch] = []
         for rule in rules:
@@ -334,6 +336,48 @@ class RuleEngine:
             self._cache_loaded_at = now
             logger.debug(f"rule_engine: reloaded {len(parsed_rules)} active rules")
             return parsed_rules
+
+    @staticmethod
+    async def _fill_missing_parents(telemetry: Dict[str, Any], agent_id: str, session: AsyncSession) -> Dict[str, Any]:
+        """Parents absent from the capped snapshot, taken from recorded process history.
+
+        The Agent sends at most 30 processes per cycle, so a long-running daemon (ircd, smbd) is often left
+        out while its shell child is kept; parent criteria could then never match. The parent is the latest
+        recorded instance of that PID on the same Agent that started no later than the child (PID reuse)
+        and had not exited before it. Best effort: on any error the snapshot is used as it is.
+        """
+        procs = telemetry["process_list"]
+        present = {p.get("pid") for p in procs if isinstance(p, dict)}
+        missing = [p for p in procs if isinstance(p, dict) and type(p.get("parent_pid")) is int
+                   and p["parent_pid"] > 0 and p["parent_pid"] not in present
+                   and not (p.get("parent_exe") or p.get("parent_cmdline"))]
+        if not missing:
+            return telemetry
+        try:
+            from app.models.process_instance import ProcessInstance
+            rows = (await session.execute(select(ProcessInstance).where(
+                ProcessInstance.agent_id == agent_id, ProcessInstance.partial.is_(False),
+                ProcessInstance.pid.in_({p["parent_pid"] for p in missing})))).scalars().all()
+        except Exception as exc:
+            logger.debug(f"rule_engine: parent lookup skipped for agent={agent_id}: {exc}")
+            return telemetry
+        filled = {}
+        for child in missing:
+            started = child.get("process_start_time")
+            started = float(started) if type(started) in (int, float) else None
+            born = datetime.fromtimestamp(started, timezone.utc) if started else None
+            options = [r for r in rows if r.pid == child["parent_pid"] and r.process_start_time is not None
+                       and (started is None or r.process_start_time <= started)
+                       and (born is None or r.exited_at is None or as_utc(r.exited_at) >= born)]
+            parent = max(options, key=lambda r: r.process_start_time, default=None)
+            if parent is not None:
+                filled[id(child)] = {"parent_name": parent.name, "parent_exe": parent.exe,
+                                     "parent_cmdline": parent.cmdline,
+                                     "parent_process_start_time": parent.process_start_time,
+                                     "parent_source": "process_history"}
+        if not filled:
+            return telemetry
+        return {**telemetry, "process_list": [{**p, **filled[id(p)]} if id(p) in filled else p for p in procs]}
 
     @classmethod
     def check_sigma_support(cls, rule: Any) -> tuple[bool, str]:
@@ -490,7 +534,7 @@ class RuleEngine:
                     "pid": event.get("parent_pid"), "process_start_time": event.get("parent_process_start_time"),
                     "name": str(event.get("parent_name") or "")[:128], "exe_path": str(event.get("parent_exe") or "")[:1024],
                     "cmdline": str(event.get("parent_cmdline") or "")[:2048],
-                    "source": "same_snapshot_by_pid",
+                    "source": event.get("parent_source") or "same_snapshot_by_pid",
                 }
             saved["matched_fields"] = match.detail[:1024]
         key = socket_key(event)

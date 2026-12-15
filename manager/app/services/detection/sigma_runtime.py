@@ -83,6 +83,31 @@ def normalize_snapshot(events: Iterable[dict]) -> list[dict]:
     return normalized
 
 
+def normalize_exec_events(events: Iterable[dict]) -> list[dict]:
+    """Kernel exec events (Agent proc connector) as process_creation events.
+
+    The Agent reads the parent from /proc when the child starts, so a short-lived shell spawned by a
+    long-running daemon (ircd, smbd ...) carries its parent even though neither appears in the capped
+    periodic snapshot. Partial events (the child exited before it could be read) have no executable
+    and are skipped; a parent whose PID differs from the child's parent_pid is ignored.
+    """
+    out = []
+    for raw in events:
+        if not isinstance(raw, dict) or raw.get("event", "exec") != "exec" or raw.get("partial"):
+            continue
+        if not (raw.get("exe") or raw.get("name")):
+            continue
+        record = {k: v for k, v in raw.items() if k != "parent"}
+        parent = raw.get("parent") if isinstance(raw.get("parent"), dict) else None
+        if parent and parent.get("pid") == raw.get("parent_pid"):
+            record.update({"parent_name": parent.get("name"), "parent_exe": parent.get("exe"),
+                           "parent_cmdline": parent.get("cmdline"),
+                           "parent_process_start_time": parent.get("process_start_time"),
+                           "parent_source": "exec_event"})
+        out.append(normalize_event(record))
+    return out
+
+
 def check_support(rule: Any) -> tuple[bool, str]:
     """Can the engine execute the Sigma rule exactly as written? (one selection, field criteria)."""
     if not isinstance(rule, dict):
@@ -225,6 +250,11 @@ def candidates(rule: dict, telemetry: dict) -> list[dict]:
     category = logsource_category(rule)
     procs = telemetry.get("process_list") or telemetry.get("processes") or []
     conns = telemetry.get("network_connections") or telemetry.get("conns") or []
+    if telemetry.get("exec_events") is not None:
+        # Exec-event batch: only process rules apply; there is no snapshot or socket list in it.
+        if "network" in category or "file" in category:
+            return []
+        return normalize_exec_events(telemetry.get("exec_events") or [])
     if "process" in category or "endpoint" in category:
         return normalize_snapshot(procs)
     if "network" in category:

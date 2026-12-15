@@ -118,7 +118,7 @@ async def test_conversation_create_monitor_then_promote_and_detect(lab, monkeypa
     created = client.post(RULES + "/assistant/create", headers=ADMIN, json={
         "conversation_id": second["conversation_id"], "revision": second["revision"], "intent": {}, "description": "web app sinh shell có chèn lệnh", "model_used": True}).json()
     assert created["status"] == "monitoring", created
-    assert created["validation_result"]["confusion"] == {"tp": 9, "fp": 0, "fn": 0, "tn": 36}
+    assert created["validation_result"]["confusion"] == {"tp": 9, "fp": 0, "fn": 0, "tn": 42}
     assert created["recent_telemetry"]["labelled"] is False
     assert created["promotion"]["allowed"] is True
     rule_id = created["rule_id"]

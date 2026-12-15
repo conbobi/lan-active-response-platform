@@ -314,6 +314,17 @@ async def _handle_process_event(agent_id: str, data: dict, session: AsyncSession
     await _record_process_history(session, agent_id, observations, exits)
     if observations:
         await _correlate_web_chain(session, agent_id)
+        # Sigma process_creation rules also run on exec events: a shell that lives for a fraction of a
+        # second never reaches the periodic snapshot, but its exec event carries the parent read from
+        # /proc. Monitor hits and incidents are deduplicated on (pid, process_start_time), so a process
+        # seen both here and in a later snapshot is counted once.
+        execs = [event for kind, event in observations if kind == "exec_event"]
+        stamps = [str(e["observed_at"]) for e in execs if e.get("observed_at")]
+        try:
+            await _evaluate_incident_rules(agent_id, {"exec_events": execs, "timestamp": max(stamps, default=None)},
+                                           session)
+        except Exception:
+            logger.exception("rule_engine failed on exec events for agent '%s'", agent_id)
     process_history.COLLECTOR_STATUS[agent_id] = {
         "collector": "proc_connector" if payload.get("available") else "polling_only",
         "error": str(payload.get("error"))[:200] if payload.get("error") else None,

@@ -93,8 +93,9 @@ async def test_validator_and_runtime_agree_on_every_labelled_event(rule_text):
     validator_hits = {id(e) for e in sigma_runtime.matching_events(
         rule, [r["event"] for r in records], mitre=mitre, name=rule["title"])}
     by_id = {r["event_id"]: id(r["event"]) in validator_hits for r in records}
-    rows = dataset_rows()
-    assert len(rows) == len(records)
+    # Attacks of another kind (network daemons spawning a shell) are not scored for a Flask web-shell rule.
+    rows = [row for row in dataset_rows() if row["event_id"] in by_id]
+    assert len(rows) == len(records) and any(r["label"] for r in records)
     for row in rows:
         assert runtime_matches(rule_text, row) == by_id[row["event_id"]], row["event_id"]
 
@@ -104,7 +105,7 @@ async def test_labelled_metrics_separate_targeted_and_broad_rules():
     service = validation_module.ValidationService()
     targeted = await service.validate_rule(WEB_SHELL_RULE)
     assert targeted["verdict"] == "PASSED", targeted["reason"]
-    assert targeted["confusion"] == {"tp": 9, "fp": 0, "fn": 0, "tn": 36}
+    assert targeted["confusion"] == {"tp": 9, "fp": 0, "fn": 0, "tn": 42}
     assert targeted["dataset"]["by_source"]["lab_vps_snapshot"] == {"attack": 0, "benign": 24}
     broad = await service.validate_rule(BROAD_RULE)
     assert broad["verdict"] == "FAILED"
@@ -113,14 +114,17 @@ async def test_labelled_metrics_separate_targeted_and_broad_rules():
 
 
 @pytest.mark.asyncio
-async def test_valid_rule_missing_every_relevant_attack_fails_with_recall_zero():
-    # Shape of a real model answer: web servers that the lab does not run, so the 9 lab attacks are missed.
+async def test_rule_for_a_parent_without_labelled_attacks_is_inconclusive_not_recall_zero():
+    # Web servers the dataset has no attack for: the 9 Flask attacks are another kind, so they are not scored
+    # as misses (that would blame the rule for a gap in the dataset).
     rule = WEB_SHELL_RULE.replace("ParentCommandLine|contains: vulnerable_web/app.py",
-                                  "ParentImage|endswith: [/nginx, /apache2, /httpd]")
+                                  "ParentImage|endswith: [/nginx, /httpd]")
     result = await validation_module.ValidationService().validate_rule(rule, cti_text="Web Server Spawning Shell (T1059.004)")
-    assert result["verdict"] == "FAILED" and "Recall 0%" in result["reason"]
-    assert result["confusion"] == {"tp": 0, "fp": 0, "fn": 9, "tn": 36}
-    assert result["recall"] == 0.0 and result["precision"] is None and result["dataset"]["datasets"][0]["name"] == LINUX_DATASET
+    assert result["verdict"] == "INCONCLUSIVE" and "thiếu mẫu cùng loại" in result["reason"]
+    assert result["confusion"] == {"tp": 0, "fp": 0, "fn": 0, "tn": 42}
+    assert result["dataset"]["coverage"]["same_parent_attacks"] == 0
+    assert result["dataset"]["coverage"]["shell_spawn_attacks"] == 15
+    assert result["recall"] is None and result["precision"] is None and result["dataset"]["datasets"][0]["name"] == LINUX_DATASET
 
 
 @pytest.mark.asyncio
@@ -156,8 +160,12 @@ async def test_without_relevant_attacks_benign_fpr_is_still_measured_and_can_onl
                                                    title="agent child"))
     assert noisy["verdict"] == "FAILED" and noisy["confusion"]["fp"] >= 4 and noisy["confusion"]["tp"] == 0
     assert noisy["precision"] is None and noisy["recall"] is None and noisy["fpr"] > 0.05
-    # A parent-less shell is dropped by the runtime safe-process policy: validator says it never matched.
-    silent = await service.validate_rule(linux_rule({"Image|endswith": ["/sh", "/dash", "/bash"]}))
+    # A parent-less shell named sh/bash is dropped by the runtime safe-process policy, but service scripts
+    # run by dash (apache2ctl, which) are not: the lab captures make this rule fail on false positives.
+    noisy_shell = await service.validate_rule(linux_rule({"Image|endswith": ["/sh", "/dash", "/bash"]}))
+    assert noisy_shell["verdict"] == "FAILED" and noisy_shell["confusion"]["tp"] == 0
+    assert {s["event_id"] for s in noisy_shell["fp_samples"]} >= {"lab-svc-benign-01", "lab-svc-benign-04"}
+    silent = await service.validate_rule(linux_rule({"Image|endswith": ["/sh", "/bash"]}))
     assert silent["verdict"] == "INCONCLUSIVE" and silent["confusion"]["fp"] == 0
     assert "không khớp mẫu nào" in silent["reason"] and silent["fpr"] == 0.0
 
@@ -188,7 +196,7 @@ async def test_generate_save_validate_activate_detect(lab, monkeypatch):
 
     validated = client.post(f"{RULES}/{rule_id}/validate", headers=ADMIN, json={}).json()
     assert validated["status"] == "validated", validated
-    assert validated["validation_result"]["confusion"] == {"tp": 9, "fp": 0, "fn": 0, "tn": 36}
+    assert validated["validation_result"]["confusion"] == {"tp": 9, "fp": 0, "fn": 0, "tn": 42}
     activated = client.post(f"{RULES}/{rule_id}/activate", headers=ADMIN, json={"analyst_id": "soc_lead"}).json()
     assert activated["status"] == "active" and activated["engine_supported"] is True
     metrics = client.get("/api/v1/dashboard/ai-metrics").json()
