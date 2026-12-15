@@ -10,6 +10,7 @@ import psutil
 import websockets
 from datetime import datetime, timezone
 from functools import partial
+from typing import Optional
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from commands import COMMAND_HANDLERS
 import time
@@ -303,24 +304,61 @@ def collect_suspicious_commands(all_processes=None):
                 suspicious_cmds.append(cmd)
     return suspicious_cmds
 
-def _is_priority_process(proc: dict) -> bool:
-    """Keep suspicious, temp-dir script, and web service processes ahead of the telemetry cap."""
+# Network daemons whose children are a common remote-code-execution path (backdoored ircd, Samba usermap,
+# ProFTPD mod_copy, sshd). Only the master process is prioritised: per-connection children share the name
+# and would otherwise fill the snapshot during a brute force.
+NETWORK_DAEMONS = ("ircd", "unrealircd", "proftpd", "vsftpd", "pure-ftpd", "smbd", "nmbd", "sshd", "inetd",
+                   "xinetd", "telnetd", "in.telnetd", "distccd", "cupsd")
+
+
+def _is_daemon_master(proc: dict, by_pid: Optional[dict] = None) -> bool:
+    name = str(proc.get("name") or "").lower()
+    if name not in NETWORK_DAEMONS:
+        return False
+    parent = (by_pid or {}).get(proc.get("parent_pid"))
+    return proc.get("parent_pid") in (0, 1) or not parent or str(parent.get("name") or "").lower() != name
+
+
+def _is_priority_process(proc: dict, by_pid: Optional[dict] = None) -> bool:
+    """Keep suspicious, temp-dir script, web service and network daemon processes ahead of the telemetry cap."""
     if proc.get("is_suspicious"):
         return True
     text = f"{proc.get('name', '')} {proc.get('exe', '')} {proc.get('cmdline', '')}".lower()
     if any(prefix in text for prefix in ("/tmp/", "/var/tmp/", "/dev/shm/")):
         return True
+    if _is_daemon_master(proc, by_pid):
+        return True
     return any(web in text for web in ("vulnerable_web", "flask", "gunicorn", "uvicorn", "nginx", "apache2", "httpd"))
 
 
-def get_process_list(all_processes=None):
-    """Lấy danh sách process đang chạy, ưu tiên process suspicious, web service và script tạm."""
+def get_process_list(all_processes=None, limit=30):
+    """Lấy danh sách process đang chạy (tối đa ``limit``), theo thứ tự ưu tiên:
+    tiến trình đáng ngờ, tiến trình cha của chúng, tiến trình ưu tiên (web, script tạm, dịch vụ mạng), còn lại.
+
+    The parent of a kept suspicious process is kept with it: without it the Manager cannot tell which
+    service spawned the shell (ParentImage / ParentCommandLine would be empty).
+    """
     if all_processes is None:
         all_processes = collect_process_info()
-    suspicious_procs = [p for p in all_processes if p["is_suspicious"]]
-    priority_procs = [p for p in all_processes if not p["is_suspicious"] and _is_priority_process(p)]
-    normal_procs = [p for p in all_processes if not p["is_suspicious"] and not _is_priority_process(p)]
-    return (suspicious_procs + priority_procs + normal_procs)[:30]
+    by_pid = {p.get("pid"): p for p in all_processes}
+    ordered, seen = [], set()
+
+    def add(proc):
+        if proc is not None and id(proc) not in seen:
+            seen.add(id(proc))
+            ordered.append(proc)
+
+    suspicious = [p for p in all_processes if p.get("is_suspicious")]
+    for proc in suspicious:
+        add(proc)
+    for proc in suspicious:
+        add(by_pid.get(proc.get("parent_pid")))
+    for proc in all_processes:
+        if _is_priority_process(proc, by_pid):
+            add(proc)
+    for proc in all_processes:
+        add(proc)
+    return ordered[:limit]
 
 def get_network_connections(activity=None):
     return collect_connections(global_connection_tracker, activity)
