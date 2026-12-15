@@ -14,6 +14,7 @@ RESULT_EXPLANATION      what the validator concluded; a rule is "passed" only wh
 """
 from __future__ import annotations
 
+import logging
 import re
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
@@ -22,10 +23,13 @@ import yaml
 from sqlalchemy import select, update
 
 from app.models.rule_conversation import RuleConversation
-from app.services.ai import rule_assistant
+from app.services.ai import rule_assistant, rule_grounding, rule_ir
 from app.services.detection import sigma_runtime
 
-AGENT_FIELDS = ("Image", "ParentImage", "CommandLine", "ParentCommandLine", "ProcessName", "ParentProcessName")
+from app.services.ai.rule_ir import AGENT_FIELDS  # noqa: E402  (single source of the field list)
+
+
+logger = logging.getLogger(__name__)
 
 
 class TurnError(Exception):
@@ -88,6 +92,14 @@ def rule_checks(sigma_yaml: str, intent: Dict[str, Any]) -> List[Dict[str, Any]]
         f"Thiếu trường: {', '.join(missing)}" if missing else "Có title, logsource, detection.")
     if missing:
         return checks
+    from app.services.ai import rule_ir, sigma_schema
+    schema_problems = sigma_schema.validate(rule)
+    add("sigmahq_schema", "Đúng đặc tả Sigma (SigmaHQ JSON schema)", not schema_problems,
+        "; ".join(schema_problems[:5]) or "Khớp sigma-detection-rule-schema.json.")
+    unknown = rule_ir.field_problems(rule)
+    add("agent_fields", "Chỉ dùng trường Agent gửi lên", not unknown,
+        f"Trường không có trong telemetry Agent: {', '.join(unknown)}" if unknown else
+        f"Mọi trường đều thuộc {', '.join(rule_ir.AGENT_FIELDS)}.")
     supported, reason = sigma_runtime.check_support(rule)
     add("engine_support", "Detection Engine hỗ trợ", supported, reason)
     problems = quality_problems(rule)
@@ -134,6 +146,8 @@ async def run_turn(db, actor: str, body, rec=None, *, validate: bool = False) ->
     message = (body.message or "").strip()
     context = state.get("context", body.context or "")
     error, error_code, model_used = None, None, False
+    grounding = state.get("grounding")
+    suggestions: Dict[str, List[str]] = dict(state.get("suggestions") or {})
 
     calls_model = False
     restriction, notices = rule_assistant.request_constraints(message)
@@ -150,7 +164,9 @@ async def run_turn(db, actor: str, body, rec=None, *, validate: bool = False) ->
                 intent, restriction, extra = rule_assistant.apply_scenario(intent, str(body.answer.value))
                 notices.extend(extra)
             else:
-                intent = rule_assistant.apply_answer(intent, body.answer.slot, body.answer.value, body.answer.replace)
+                value, suggestions = rule_grounding.resolve_answer(body.answer.slot, body.answer.value, suggestions)
+                if value is not None:
+                    intent = rule_assistant.apply_answer(intent, body.answer.slot, value, body.answer.replace)
         except ValueError as exc:
             await trace.fail_stage("REQUEST_UNDERSTANDING", error_code="INVALID_ANSWER", summary=str(exc))
             raise TurnError(422, str(exc)) from exc
@@ -160,7 +176,13 @@ async def run_turn(db, actor: str, body, rec=None, *, validate: bool = False) ->
         try:
             if row:  # release the read transaction before waiting for inference
                 await db.commit()
-            intent, extracted = await rule_assistant.extract(message, intent, context=context)
+            match = rule_grounding.find_reference(message, intent.get("platform"))
+            if match:
+                grounding = {k: v for k, v in match.items() if k != "intent"}
+                logger.info("Rule Assistant grounding: SigmaHQ %s (%s), keywords %s",
+                            match["id"], match["file"], match["hits"])
+            intent, extracted, suggestions = await rule_assistant.extract_grounded(
+                message, intent, context=context, reference=match)
             notices.extend(extracted)
             model_used = True
             understood = (f"Mô hình {rule_assistant.DEFAULT_MODEL} trích ý định; "
@@ -181,6 +203,7 @@ async def run_turn(db, actor: str, body, rec=None, *, validate: bool = False) ->
         await trace.complete_stage("REQUEST_UNDERSTANDING", source_type="AI_INFERENCE" if model_used else "DETERMINISTIC",
                                    summary=understood, safe_result={
                                        "classification": restriction, "model_used": model_used,
+                                       "grounding": grounding, "suggestions": suggestions,
                                        "intent": {k: intent.get(k) for k in ("platform", "parent", "parent_hint",
                                                                               "child", "command", "chaining")},
                                        "notices": notices[:6]})
@@ -206,6 +229,8 @@ async def run_turn(db, actor: str, body, rec=None, *, validate: bool = False) ->
                  f"{', '.join(observed.get('platforms') or ['(chưa có)'])}."))
 
     asks = rule_assistant.questions(intent, observed)
+    # Every value proposed only by a reference rule is confirmed by the analyst before it is used.
+    asks = rule_grounding.suggestion_questions(asks, suggestions, grounding)
     scenario = rule_assistant.scenario_question(message, intent) if message and not restriction else None
     if scenario:
         asks.insert(0, scenario)
@@ -217,12 +242,20 @@ async def run_turn(db, actor: str, body, rec=None, *, validate: bool = False) ->
         notices.append("Sigma process_creation chỉ thấy tiến trình, không thấy request HTTP. Việc nối request với "
                        "tiến trình do Web Compromise Chain làm (theo request ID và thời gian).")
     sigma_yaml, checks, validation, preview = None, [], None, None
+    ir_problems = rule_ir.validate_ir(intent)
+    if ir_problems and not restriction:
+        asks.append({"slot": "child", "allow_text": True, "options": [],
+                     "text": "Ý định chưa hợp lệ: " + "; ".join(ir_problems[:3]) + ". Hãy sửa giá trị tương ứng."})
     if not asks and not restriction and not error:
         await trace.start_stage("SIGMA_GENERATION", summary="Đang tạo Sigma bằng bộ biên dịch cố định.")
         try:
-            sigma_yaml, _ = rule_assistant.compile_rule(intent, context)
+            sigma_yaml, _ = rule_assistant.compile_rule(intent, context, grounding)
             await trace.complete_stage("SIGMA_GENERATION", summary="Đã biên dịch Sigma từ ý định đã xác nhận.",
                                        safe_result={"logsource": logsource, "lines": sigma_yaml.count("\n") + 1})
+        except rule_ir.UnknownFieldError as exc:
+            # Hard field validator: code (not the model) decides the rule cannot run on Agent telemetry.
+            asks = [rule_ir.field_question(exc.fields)]
+            await trace.fail_stage("SIGMA_GENERATION", error_code="UNKNOWN_FIELD", summary=str(exc))
         except ValueError as exc:
             asks = [{"slot": "child", "text": f"Chưa tạo được rule: {exc}", "options": [], "allow_text": True}]
             await trace.fail_stage("SIGMA_GENERATION", error_code="COMPILE_REJECTED", summary=str(exc))
@@ -260,6 +293,7 @@ async def run_turn(db, actor: str, body, rec=None, *, validate: bool = False) ->
     result = {"conversation_id": key, "revision": revision, "context": context, "intent": intent,
               "classification": restriction or ("READY_TO_GENERATE" if sigma_yaml else "NEEDS_CLARIFICATION"),
               "questions": asks, "ready": bool(sigma_yaml), "sigma_yaml": sigma_yaml, "notices": notices,
+              "grounding": grounding, "suggestions": suggestions,
               "model_used": model_used, "has_model_input": model_used or state.get("has_model_input", False),
               "model": rule_assistant.DEFAULT_MODEL, "error": error}
     if rec is not None:

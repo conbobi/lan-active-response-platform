@@ -231,6 +231,8 @@ pháp hoặc quá rộng, gây báo động giả.
 
 ### 6a. Rule Assistant (hội thoại, khuyến nghị)
 
+> Pipeline chi tiết 4 lớp (IR, grounding bằng rule SigmaHQ, validator cứng, compiler + schema SigmaHQ) và script đo chất lượng: xem [AI_RULE_GENERATOR_PIPELINE.md](AI_RULE_GENERATOR_PIPELINE.md).
+
 **Luồng** (`manager/app/services/ai/rule_generator.py`, `rule_assistant.py`):
 1. API là `POST /api/v1/rules/assistant` hoặc `/assistant/runs` (bản có Decision Trace, `app/api/routes/rules.py`).
 2. `rule_generator.run_turn()` chạy các bước:

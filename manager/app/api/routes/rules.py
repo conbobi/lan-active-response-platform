@@ -208,11 +208,13 @@ async def rule_assistant_create(request: Request, body: AssistantCreateRequest, 
         body.intent = conversation.state["intent"]
         body.description = conversation.state["context"]
         body.model_used = conversation.state["has_model_input"]
+        grounding = conversation.state.get("grounding")
     else:
         body.model_used = False
+        grounding = None
     intent, _ = rule_assistant.sanitize(body.intent)
     try:
-        rule_yaml, rule = rule_assistant.compile_rule(intent, body.description or "")
+        rule_yaml, rule = rule_assistant.compile_rule(intent, body.description or "", grounding)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     operator = request.state.operator or "soc_analyst"
@@ -223,7 +225,9 @@ async def rule_assistant_create(request: Request, body: AssistantCreateRequest, 
         mitre_techniques=[t.split(".", 1)[1].upper() for t in rule.get("tags", [])],
         created_by=operator, model_generated=rule_assistant.DEFAULT_MODEL if body.model_used else None,
         harvest_prompt=body.description or None,
-        notes="Tạo từ Rule Assistant: AI trích ý định, rule do bộ biên dịch cố định sinh ra.")
+        notes="Tạo từ Rule Assistant: AI trích ý định, rule do bộ biên dịch cố định sinh ra."
+              + (f" Grounding: SigmaHQ {grounding['id']} ('{grounding['title']}', {grounding['url']}, DRL 1.1)."
+                 if grounding else " Không có rule tham chiếu (sinh mới, neo theo trường Agent)."))
     db.add(candidate)
     db.add(RuleVersion(rule_candidate_id=candidate.id, version_number=1, yaml_content=rule_yaml,
                        change_reason="Rule Assistant", created_at=now, created_by=operator))

@@ -8,8 +8,10 @@ the stored rule is always runnable and always says exactly what the analyst conf
 """
 from __future__ import annotations
 
+import json
 import posixpath
 import re
+import uuid
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -298,14 +300,41 @@ def _child_values(intent: Dict[str, Any]) -> List[str]:
 
 
 def _command_regex(intent: Dict[str, Any]) -> Optional[str]:
-    parts = [rf"(?<![\w-]){re.escape(c)}(?![\w-])" for c in intent["command"]]
+    # Word boundaries only where the value itself starts/ends with a word character: "/tmp/" must match
+    # "/tmp/x.sh" (a trailing boundary after "/" rejected every path under it).
+    parts = [(r"(?<![\w-])" if re.match(r"[\w-]", c) else "") + re.escape(c)
+             + (r"(?![\w-])" if re.search(r"[\w-]$", c) else "") for c in intent["command"]]
     if intent["chaining"]:
         parts.insert(0, CHAINING_REGEX)
     return "|".join(parts) if parts else None
 
 
-def compile_rule(intent: Dict[str, Any], description: str = "") -> Tuple[str, Dict[str, Any]]:
-    """Intent → runnable Sigma (single selection). Raises ValueError when the intent is incomplete."""
+# Fixed namespace: the same intent always gets the same Sigma id (uuid5), so recompiling never forks a rule.
+RULE_ID_NAMESPACE = uuid.UUID("6f9c2a0e-4c1b-5d8e-9a37-1b2c3d4e5f60")
+AUTHOR = "LARP AI Rule Generator"
+
+
+def rule_id(intent: Dict[str, Any], description: str = "", reference: Optional[Dict[str, Any]] = None) -> str:
+    """Deterministic Sigma id from everything that goes into the compiled rule."""
+    basis = {k: intent.get(k) for k in sorted(EMPTY_INTENT) if k != "parent_hint"}
+    basis["description"] = (description or "")[:500]
+    basis["reference"] = (reference or {}).get("id")
+    return str(uuid.uuid5(RULE_ID_NAMESPACE, json.dumps(basis, sort_keys=True, ensure_ascii=False)))
+
+
+def compile_rule(intent: Dict[str, Any], description: str = "",
+                 reference: Optional[Dict[str, Any]] = None) -> Tuple[str, Dict[str, Any]]:
+    """Intent → runnable Sigma (single selection). Pure function: no model, no clock, no randomness.
+
+    ``reference`` is the SigmaHQ rule the intent was grounded on (id, author, url); the compiled rule then
+    records it as ``related: derived`` with the original author and licence (DRL 1.1).
+    Raises ValueError when the intent is incomplete or the result fails the Sigma schema / field checks.
+    """
+    from app.services.ai import rule_ir, sigma_schema
+
+    ir_problems = rule_ir.validate_ir(intent)
+    if ir_problems:
+        raise ValueError("Ý định không hợp lệ: " + "; ".join(ir_problems))
     if questions(intent):
         raise ValueError("Intent is incomplete: answer the open questions first")
     selection: Dict[str, Any] = {}
@@ -322,8 +351,10 @@ def compile_rule(intent: Dict[str, Any], description: str = "") -> Tuple[str, Di
     title = intent["title"] or _auto_title(intent)
     rule = {
         "title": title,
+        "id": rule_id(intent, description, reference),
         "status": "experimental",
         "description": (description or title)[:500],
+        "author": AUTHOR,
         "logsource": {"category": "process_creation", "product": intent["platform"]},
         "detection": {"selection": selection, "condition": "selection"},
         "level": intent["severity"],
@@ -331,9 +362,22 @@ def compile_rule(intent: Dict[str, Any], description: str = "") -> Tuple[str, Di
     }
     if not rule["tags"]:
         del rule["tags"]
+    if reference and reference.get("id"):
+        rule["related"] = [{"id": reference["id"], "type": "derived"}]
+        if reference.get("author"):
+            rule["author"] = f"{AUTHOR}; dựa trên rule SigmaHQ của {reference['author']}"[:250]
+        if reference.get("url"):
+            rule["references"] = [reference["url"]]
+        rule["license"] = "DRL-1.1"
     supported, reason = sigma_runtime.check_support(rule)
     if not supported:
         raise ValueError(reason)
+    unknown_fields = rule_ir.field_problems(rule)
+    if unknown_fields:
+        raise rule_ir.UnknownFieldError(unknown_fields)
+    schema_problems = sigma_schema.validate(rule)
+    if schema_problems:
+        raise ValueError("Rule không đúng đặc tả Sigma (SigmaHQ schema): " + "; ".join(schema_problems[:5]))
     for pattern in [regex] if regex else []:
         re.compile(pattern)
     return yaml.safe_dump(rule, sort_keys=False, allow_unicode=True), rule
@@ -381,20 +425,47 @@ def _auto_title(intent: Dict[str, Any]) -> str:
 async def extract(text: str, intent: Dict[str, Any], *, context: str = "", url: str = OLLAMA_URL,
                   model: str = DEFAULT_MODEL) -> Tuple[Dict[str, Any], List[str]]:
     """One model call: analyst message → grounded intent merged into the current one."""
+    merged, notices, _ = await extract_grounded(text, intent, context=context, url=url, model=model)
+    return merged, notices
+
+
+async def extract_grounded(text: str, intent: Dict[str, Any], *, context: str = "", reference=None,
+                           url: str = OLLAMA_URL, model: str = DEFAULT_MODEL
+                           ) -> Tuple[Dict[str, Any], List[str], Dict[str, List[str]]]:
+    """Like ``extract``; with a reference rule (rule_grounding.find_reference) the model edits that rule's intent.
+
+    Returns (intent, notices, suggestions): suggestions are reference values the analyst did not write; they
+    are not in the intent and must be confirmed by the analyst before they are used.
+    """
+    from app.services.ai import rule_grounding
+
     known = {k: v for k, v in intent.items() if v not in (None, [], False, "medium")}
     user = f"Request:\n{text.strip()[:2000]}"
     if known:
         user += f"\n\nAlready known (keep unless the request changes it): {known}"
+    if reference:
+        user += "\n\n" + rule_grounding.prompt_block(reference)
     data = await generate_json(url, model, SYSTEM, user, INTENT_SCHEMA, num_predict=320,
                                timeout_env="ASSISTANT_TIMEOUT_SECONDS", default_timeout=120.0)
     fresh, notices = sanitize(data)
+    proposed = {k: list(fresh[k]) for k in rule_grounding.SLOTS}
     notices += ground(fresh, f"{context}\n{text}")
+    suggestions = rule_grounding.split_suggestions(proposed, fresh, reference)
+    if suggestions:
+        suggested = {v for values in suggestions.values() for v in values}
+        notices = [n for n in notices if not (n.startswith("AI đoán") and any(f"'{v}'" in n for v in suggested))]
+        if "parent" in suggestions and not fresh["parent"] and fresh.get("parent_hint") == "process you described":
+            fresh["parent_hint"] = None  # the parent question comes from the reference suggestion instead
+        notices.append(f"Dùng rule tham chiếu SigmaHQ '{reference['title']}' ({reference['id']}); "
+                       f"{sum(len(v) for v in suggestions.values())} giá trị gợi ý từ rule đó cần bạn xác nhận.")
+    elif reference:
+        notices.append(f"Dùng rule tham chiếu SigmaHQ '{reference['title']}' ({reference['id']}) làm điểm xuất phát.")
     if fresh["platform"] is None and intent.get("platform"):
         fresh["platform"] = intent["platform"]
     merged = merge(intent, fresh)
     if intent.get("parent") and fresh["parent_hint"] and not fresh["parent"]:
         merged["parent_hint"] = None
-    return sanitize(merged)[0], notices
+    return sanitize(merged)[0], notices, suggestions
 
 
 async def recent_process_rows(db, hours: int = 24, limit: int = 20000) -> List[ProcessInfo]:
@@ -565,5 +636,5 @@ def apply_scenario(intent: Dict[str, Any], value: str) -> Tuple[Dict[str, Any], 
     return {**intent, **fields}, None, []
 
 
-__all__ = ["apply_scenario", "request_constraints", "scenario_question", "GenerationError", "apply_answer", "blank_intent", "compile_rule", "extract", "ground", "merge",
+__all__ = ["apply_scenario", "request_constraints", "scenario_question", "GenerationError", "apply_answer", "blank_intent", "compile_rule", "extract", "extract_grounded", "ground", "rule_id", "merge",
            "observed_options", "preview_recent", "questions", "sanitize"]

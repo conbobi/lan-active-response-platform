@@ -1,0 +1,36 @@
+# Keywords per reference rule (LARP-authored; the rules themselves are SigmaHQ, DRL 1.1 — see NOTICE.md).
+# A rule is used as a reference when at least `min_hits` distinct keywords occur in the analyst's request.
+min_hits: 2
+rules:
+  - file: proc_creation_lnx_webshell_detection.yml
+    keywords: [web shell, webshell, web server, máy chủ web, nginx, apache2, apache, httpd, lighttpd, caddy, whoami, ifconfig, uname, hostname, netstat, iptables]
+  - file: proc_creation_lnx_susp_java_children.yml
+    keywords: [java, tomcat, log4j, log4shell, jboss, websphere, spring]
+  - file: proc_creation_lnx_netcat_reverse_shell.yml
+    keywords: [netcat, nc, ncat, reverse shell, shell ngược, kết nối ngược]
+  - file: proc_creation_lnx_python_pty_spawn.yml
+    keywords: [pty, pty.spawn, tty, python, python3]
+  - file: proc_creation_lnx_susp_interactive_bash.yml
+    keywords: [bash -i, interactive, tương tác, reverse shell, shell ngược]
+  - file: proc_creation_lnx_curl_wget_exec_tmp.yml
+    keywords: [curl, wget, /tmp, tải về, download, payload, sh -c]
+  - file: proc_creation_lnx_wget_download_suspicious_directory.yml
+    keywords: [wget, /tmp, tải về, download, output-document]
+  - file: proc_creation_lnx_cp_passwd_or_shadow_tmp.yml
+    keywords: [passwd, shadow, /etc/shadow, /etc/passwd, sao chép, copy, cp]
+  - file: proc_creation_lnx_susp_history_delete.yml
+    keywords: [history, bash_history, lịch sử lệnh, xóa lịch sử, xóa dấu vết, shred, unlink]
+  - file: proc_creation_lnx_schedule_task_job_cron.yml
+    keywords: [cron, crontab, bám trụ, persistence, scheduled task, tác vụ định kỳ]
+  - file: proc_creation_lnx_usermod_susp_group.yml
+    keywords: [usermod, sudoers, nhóm sudo, nhóm root, thêm vào nhóm, add to group]
+  - file: proc_creation_lnx_cap_setuid.yml
+    keywords: [setcap, cap_setuid, capability, capabilities, leo thang, privilege escalation]
+  - file: proc_creation_lnx_crypto_mining.yml
+    keywords: [mining, miner, đào coin, đào tiền ảo, xmrig, stratum, monero, nicehash]
+  - file: proc_creation_lnx_chattr_immutable_removal.yml
+    keywords: [chattr, immutable, bất biến]
+  - file: proc_creation_lnx_susp_recon_indicators.yml
+    keywords: [suid, perm -4000, htpasswd, trinh sát, recon, leo thang, privilege escalation]
+  - file: proc_creation_lnx_susp_process_reading_sudoers.yml
+    keywords: [sudoers, /etc/sudoers, đọc sudoers, quyền sudo]

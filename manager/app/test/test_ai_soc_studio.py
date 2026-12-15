@@ -178,8 +178,10 @@ async def test_editing_active_rule_returns_it_to_pending_and_out_of_the_engine(l
 def test_engine_support_check():
     import yaml
     assert RuleEngine.check_sigma_support(yaml.safe_load(SUPPORTED))[0] is True
+    assert RuleEngine.check_sigma_support(yaml.safe_load("detection: {selection: {User: root}, condition: selection}"))[0]
     for text, fragment in [(FILTERED, "filter"),
-                           ("detection: {selection: {User: root}, condition: selection}", "User".lower()),
+                           # User is backed by the Agent's username since 15/12/2026; OriginalFileName is not sent.
+                           ("detection: {selection: {OriginalFileName: x}, condition: selection}", "originalfilename"),
                            ("detection: {selection: {CommandLine|base64: x}, condition: selection}", "base64"),
                            ("logsource: {category: dns}\ndetection: {selection: {CommandLine: x}, condition: selection}", "dns"),
                            ("detection: {keywords: [mimikatz], condition: keywords}", "keywords")]:

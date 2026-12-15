@@ -25,6 +25,8 @@ FIELD_ALIASES = {
     "sourceport": "src_port", "src_port": "src_port",
     "sourceip": "src_ip", "src_ip": "src_ip",
     "targetfilename": "file_path", "file_path": "file_path",
+    # The Agent reports the process owner as "username" (psutil); Sigma names it User.
+    "user": "username", "username": "username",
 }
 PARENT_KEYS = {"parent_pid", "parent_exe", "parent_name", "parent_cmdline"}
 SUPPORTED_MODIFIERS = {"contains", "endswith", "startswith", "re", "regex", "in"}
