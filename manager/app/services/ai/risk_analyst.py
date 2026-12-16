@@ -451,10 +451,15 @@ def deterministic_conclusion(risk: Dict[str, Any], rules: List[MatchedRule], rec
                     classes=list(classes) if classes is not None else
                     evidenced_classes(incident, None) if incident is not None else [])
     sentences: List[Dict[str, Any]] = []
+    seen_text: set = set()
     for node in nodes:
         handler = HANDLERS.get(NODE_HANDLERS.get(node) or "general")
         detail = classification.detail(node) if classification is not None else {}
-        sentences += [{**s, "source": "DETERMINISTIC"} for s in handler(ctx, detail)]
+        for s in handler(ctx, detail):
+            if s["text"] in seen_text:   # two matched nodes can resolve to the same answer (e.g. scan)
+                continue
+            seen_text.add(s["text"])
+            sentences.append({**s, "source": "DETERMINISTIC"})
     if not sentences:
         sentences = [{**s, "source": "DETERMINISTIC"} for s in HANDLERS["general"](ctx, {})]
     conclusion = " ".join(s["text"] for s in sentences)

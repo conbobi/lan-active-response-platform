@@ -663,3 +663,75 @@ async def test_analyst_cannot_read_statistics(trace_env):
     assert client.get("/api/v1/ai/qa/stats", headers=ANALYST).status_code == 403
     assert client.get("/api/v1/ai/qa/stats.csv", headers=ANALYST).status_code == 403
     assert client.get("/api/v1/ai/qa/stats").status_code == 401
+
+
+# ── scan fingerprint: "what tool did the hacker scan with" ───────────────────────────────────────────────────────
+SCAN_INC = "inc_scan_fp"
+
+
+async def seed_scan_incident(factory, inc_id=SCAN_INC, *, probe_types=("SYN-RECV", "fin", "syn"),
+                             ports=tuple(range(21, 60)), source_ip="192.168.0.1"):
+    start = datetime(2026, 12, 16, 12, 54, 35, tzinfo=timezone.utc)
+    snapshot = {**SNAPSHOT, "rule_breakdown": [{"rule_id": "network_service_scanning", "label": "Service scanning",
+                                                 "matched": True, "raw_score": 65.0, "debounced_score": 65.0,
+                                                 "weight": 1.0, "weighted_contribution": 65.0, "evidence_ids": [],
+                                                 "reason": "network_service_scanning"}]}
+    evidence = {
+        "rule_id": "network_service_scanning",
+        "behavior": {
+            "evidence_id": f"scan_{inc_id}", "evidence_type": "network", "source": "flows",
+            "classification": "network_service_scanning", "protocol": "TCP", "direction": "inbound",
+            "source_ip": source_ip, "destination_ip": AGENT, "destination_ports": list(ports),
+            "stealth_ports": [], "probe_types": list(probe_types), "connection_count": 231,
+            "scan_criteria": "port_count", "first_attempt_at": start.isoformat(),
+            "last_attempt_at": (start + timedelta(seconds=2)).isoformat(),
+            "source_event_ids": [f"flow_{inc_id}_{i}" for i in range(4)],
+        },
+        "risk_snapshot": snapshot,
+    }
+    async with factory.begin() as db:
+        db.add(Incident(id=inc_id, agent_id=AGENT, title="Network service scanning", description="test",
+                        severity=IncidentSeverity.MEDIUM, status=IncidentStatus.OPEN, risk_score=65.0,
+                        detection_evidence=evidence, created_at=start))
+    return inc_id
+
+
+@pytest.mark.asyncio
+async def test_scan_tool_question_is_answered_from_the_probe_fingerprint_without_the_model(trace_env, monkeypatch):
+    client, factory = trace_env
+    calls = no_model(monkeypatch)
+    await seed_scan_incident(factory)
+    started = time.perf_counter()
+    result, _ = ask(client, SCAN_INC, "Công cụ mà hacker dùng quét là gì?")
+    elapsed = time.perf_counter() - started
+    assert calls == [] and elapsed < 1.0, elapsed
+    assert result["tier"] == "1" and result["conclusion_source"] == "DETERMINISTIC"
+    assert result["intent_nodes"] == ["evidence.scan"]
+    text = result["conclusion"]
+    # the captured technique (SYN + FIN stealth) and the tool family it fits, with an explicit honesty limit
+    assert "SYN" in text and "FIN" in text and "nmap" in text
+    assert "192.168.0.1" in text
+    assert "không chứng minh được tên phần mềm cụ thể" in text
+    # grounded on the scan behaviour evidence of this incident (its evidence id + the flow events)
+    assert f"scan_{SCAN_INC}" in result["evidence_ids"]
+    assert any(fid.startswith("flow_") for fid in result["evidence_ids"])
+
+
+@pytest.mark.asyncio
+async def test_a_firewalled_syn_only_scan_does_not_claim_stealth_probes(trace_env, monkeypatch):
+    client, factory = trace_env
+    no_model(monkeypatch)
+    await seed_scan_incident(factory, inc_id="inc_scan_syn", probe_types=("syn", "SYN-RECV"))
+    result, _ = ask(client, "inc_scan_syn", "Kẻ tấn công quét bằng kỹ thuật gì?")
+    text = result["conclusion"]
+    assert "SYN" in text and "FIN" not in text and "tàng hình" not in text
+    assert "masscan" in text  # SYN-only fingerprint fits nmap -sS or masscan
+
+
+@pytest.mark.asyncio
+async def test_scan_branch_is_unavailable_on_a_non_scan_incident(trace_env, monkeypatch):
+    client, factory = trace_env
+    await seed_auth_incident(factory, inc_id="inc_auth_for_scan")
+    # the same question on an auth incident must not classify as a scan question (no scan data to ground it)
+    cls = classify("Công cụ mà hacker dùng quét là gì?", available={"risk_score", "evidence"})
+    assert "evidence.scan" not in cls.nodes

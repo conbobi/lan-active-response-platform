@@ -24,6 +24,7 @@ AUTH_SUCCESS_FACT = "Đăng nhập thành công"
 HTTP_FACT = "Request HTTP"
 PROCESS_FACT = "Tiến trình trong cửa sổ sự cố"
 NETWORK_FACT = "Kết nối mạng trong cửa sổ sự cố"
+SCAN_FACT = "Quét cổng mạng"
 TIME_FACT = "Thời gian hoạt động"
 SOURCE_FACT = "Địa chỉ IP nguồn"
 
@@ -76,6 +77,7 @@ class EvidenceView:
     http: List[Dict[str, Any]] = field(default_factory=list)
     processes: List[Dict[str, Any]] = field(default_factory=list)
     flows: List[Dict[str, Any]] = field(default_factory=list)
+    scan: Optional[Dict[str, Any]] = None   # port-scan fingerprint (technique, ports, timing) if this is a scan
     first: Any = None
     last: Any = None
 
@@ -120,6 +122,17 @@ def build_view(incident: Any, context: Any) -> EvidenceView:
             "indicators": [str(i) for i in behavior.get("payload_indicators") or []][:5],
             "count": count if isinstance(count, int) else len(behavior.get("source_event_ids") or []) or None,
             "first": behavior.get("first_attempt_at"), "last": behavior.get("last_attempt_at"), "evidence_ids": ids})
+    elif behavior.get("evidence_type") == "network" and behavior.get("classification") == "network_service_scanning":
+        view.scan = {
+            "source_ip": behavior.get("source_ip"), "destination_ip": behavior.get("destination_ip"),
+            "protocol": behavior.get("protocol") or "TCP",
+            "ports": [p for p in behavior.get("destination_ports") or [] if isinstance(p, int)],
+            "stealth_ports": [p for p in behavior.get("stealth_ports") or [] if isinstance(p, int)],
+            "probe_types": [str(p) for p in behavior.get("probe_types") or []],
+            "connection_count": (behavior.get("connection_count")
+                                 if isinstance(behavior.get("connection_count"), int) else None),
+            "criteria": behavior.get("scan_criteria"),
+            "first": behavior.get("first_attempt_at"), "last": behavior.get("last_attempt_at"), "evidence_ids": ids}
     if not view.auth:
         for fact in getattr(context, "facts", None) or []:
             if isinstance(fact, dict) and fact.get("kind") == "authentication":
@@ -139,7 +152,9 @@ def build_view(incident: Any, context: Any) -> EvidenceView:
             view.flows.append({"id": flow.get("id"), "protocol": tup.get("protocol"), "src_ip": tup.get("src_ip"),
                                "dst_ip": tup.get("dst_ip"), "dst_port": tup.get("dst_port"),
                                "state": flow.get("state"), "direction": flow.get("direction")})
-    times = [t for item in (*view.auth, *view.http) for t in (item.get("first"), item.get("last")) if _time(t)]
+    scan_items = [view.scan] if view.scan else []
+    times = [t for item in (*view.auth, *view.http, *scan_items)
+             for t in (item.get("first"), item.get("last")) if _time(t)]
     if not times:
         times = [t for t in (evidence.get("first_seen"), evidence.get("last_received_at")) if _time(t)]
     if times:
@@ -151,6 +166,8 @@ def build_view(incident: Any, context: Any) -> EvidenceView:
 def available_data(view: EvidenceView, risk: Dict[str, Any], actions: Optional[list], alts: list) -> set:
     """Data kinds this incident has (``requires_facts`` of the intent tree)."""
     kinds = {"risk_score", "evidence"}
+    if view.scan and (view.scan.get("ports") or view.scan.get("stealth_ports")):
+        kinds.add("scan")
     if risk.get("breakdown_available"):
         kinds.add("risk_breakdown")
     if view.first or view.last:
@@ -218,6 +235,8 @@ def evidence_facts(view: EvidenceView) -> List[tuple]:
         listed = "; ".join(_flow_label(f) for f in view.flows[:5])
         facts.append((f"{NETWORK_FACT}: {len(view.flows)} — {listed}.",
                        [str(f["id"]) for f in view.flows[:10] if f.get("id")]))
+    if view.scan and (view.scan.get("ports") or view.scan.get("stealth_ports")):
+        facts.append((f"{SCAN_FACT}: {scan_summary(view.scan)}.", view.scan["evidence_ids"][:10]))
     span = time_span(view.first, view.last)
     if span:
         facts.append((f"{TIME_FACT}: {span}.", [e for item in (*view.auth, *view.http) for e in item["evidence_ids"][:2]]))
@@ -233,6 +252,56 @@ def _process_label(proc: Dict[str, Any]) -> str:
 def _flow_label(flow: Dict[str, Any]) -> str:
     dst = f"{flow.get('dst_ip')}:{flow.get('dst_port')}" if _known(flow.get("dst_ip")) else "đích không rõ"
     return f"{flow.get('protocol') or 'TCP'} {flow.get('src_ip') or '?'} → {dst}"
+
+
+_SYN_PROBES = {"syn", "syn-recv", "syn_recv", "syn-probe", "established"}
+_STEALTH_PROBES = ("fin", "null", "xmas")
+
+
+def _scan_techniques(probe_types: List[str]) -> List[str]:
+    """Human-readable scan techniques inferred from the TCP probe flags the Agent captured."""
+    probes = {str(p).lower() for p in probe_types}
+    techniques: List[str] = []
+    if probes & _SYN_PROBES:
+        techniques.append("quét SYN (half-open)")
+    for stealth in _STEALTH_PROBES:
+        if stealth in probes:
+            techniques.append({"fin": "quét FIN tàng hình", "null": "quét NULL tàng hình",
+                               "xmas": "quét Xmas tàng hình"}[stealth])
+    return techniques
+
+
+def scan_summary(scan: Dict[str, Any]) -> str:
+    """One clause describing the scan fingerprint (technique + reach + source)."""
+    techniques = _scan_techniques(scan.get("probe_types") or [])
+    nports = len(scan.get("ports") or []) or len(scan.get("stealth_ports") or [])
+    technique_text = " và ".join(techniques) if techniques else "dò nhiều cổng"
+    bits = [f"{technique_text} tới {nports} cổng {scan.get('protocol') or 'TCP'}"]
+    if scan.get("connection_count"):
+        bits.append(f"{scan['connection_count']} lần dò")
+    span = time_span(scan.get("first"), scan.get("last"))
+    if span:
+        bits.append(span)
+    if _known(scan.get("source_ip")):
+        bits.append(f"từ {scan['source_ip']}")
+    return ", ".join(bits)
+
+
+def scan_answer(scan: Dict[str, Any]) -> str:
+    """Honest answer to 'what tool scanned us': the captured technique, the tool family it fits, and the limit."""
+    techniques = _scan_techniques(scan.get("probe_types") or [])
+    src = scan["source_ip"] if _known(scan.get("source_ip")) else "máy nguồn"
+    parts = [f"Telemetry không ghi tên công cụ quét (máy quét {src} không cài Agent nên không thấy tiến trình), "
+             f"nhưng ghi lại kỹ thuật quét từ cờ gói TCP: {scan_summary(scan)}."]
+    stealth = any("tàng hình" in t for t in techniques)
+    if stealth:
+        parts.append("Gói FIN/NULL/Xmas không bao giờ xuất hiện trong một kết nối hợp lệ, nên đây là dò tàng hình — "
+                     "đặc trưng của công cụ quét cổng họ nmap (ví dụ nmap -sF/-sN/-sX). masscan và zmap chỉ gửi SYN "
+                     "nên không tạo ra dấu hiệu này.")
+    else:
+        parts.append("Kiểu dò và tốc độ này đặc trưng cho công cụ quét cổng như nmap (nmap -sS) hoặc masscan.")
+    parts.append("Dữ liệu mạng chỉ chứng minh kỹ thuật và nguồn quét, không chứng minh được tên phần mềm cụ thể.")
+    return " ".join(parts)
 
 
 # ── handlers ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -611,11 +680,23 @@ def h_processes(ctx, detail):
 def h_network(ctx, detail):
     flows = ctx.view.flows
     if not flows:
+        scan = ctx.view.scan
+        if scan and (scan.get("ports") or scan.get("stealth_ports")):   # a scan has no sockets, only probes
+            return h_scan_fingerprint(ctx, detail)
         return [_say("evidence.network", "Không ghi nhận kết nối mạng nào gắn với sự cố trong dữ liệu đã thu.",
                      ctx.count_fact, ctx)]
     listed = "; ".join(_flow_label(f) for f in flows[:5])
     return [_say("evidence.network", f"Ghi nhận {len(flows)} kết nối mạng trong cửa sổ sự cố: {listed}.",
                  ctx.ids(NETWORK_FACT), ctx, ip=[f.get("dst_ip") for f in flows[:5] if _known(f.get("dst_ip"))])]
+
+
+def h_scan_fingerprint(ctx, detail):
+    scan = ctx.view.scan
+    if not scan or not (scan.get("ports") or scan.get("stealth_ports")):
+        return [_say("evidence.scan", "Sự cố này không có dữ liệu quét cổng trong telemetry đã thu.",
+                     ctx.score_fact, ctx)]
+    return [_say("evidence.scan", scan_answer(scan), (scan.get("evidence_ids") or [])[:10] or ctx.score_fact, ctx,
+                 ip=[scan["source_ip"]] if _known(scan.get("source_ip")) else [])]
 
 
 def h_class_confirm(ctx, detail):
@@ -666,6 +747,7 @@ HANDLERS: Dict[str, Handler] = {
     "rules_matched": h_rules_matched, "missing_data": h_missing_data, "action_request": h_action_request,
     "auth_failures": h_auth_failures, "auth_success": h_auth_success, "auth_success_count": h_auth_success_count, "auth_accounts": h_auth_accounts,
     "source_ips": h_source_ips, "attempts": h_attempts, "time_range": h_time_range, "http": h_http,
-    "processes": h_processes, "network": h_network, "class_confirm": h_class_confirm,
+    "processes": h_processes, "network": h_network, "scan_fingerprint": h_scan_fingerprint,
+    "class_confirm": h_class_confirm,
     "alternatives": h_alternatives, "clarify": h_clarify, "general": h_general,
 }
