@@ -7,7 +7,7 @@ import cytoscape from 'cytoscape';
 import dagre from 'cytoscape-dagre';
 import {
   FiXCircle, FiLayers, FiZoomIn, FiZoomOut, FiMaximize2, FiCrosshair,
-  FiX, FiChevronDown, FiChevronRight, FiAlertTriangle, FiLock,
+  FiX, FiChevronDown, FiChevronRight, FiAlertTriangle, FiLock, FiShieldOff,
 } from 'react-icons/fi';
 
 // Register the dagre layout exactly once (module-level guard).
@@ -44,12 +44,21 @@ const WARN_BADGE =
     '</svg>'
   );
 
+const isAnchorNode = (node, focusPid) =>
+  !!node && (node.is_suspicious || node._role === 'culprit' ||
+    (focusPid != null && String(node.pid) === String(focusPid)));
+
 // --------------------------------------------------------------------------
 // Build cytoscape elements from either a nested tree (`roots`) or a flat list
-// (`flatNodes`, linked by parent_pid). Honors expand/collapse via expandedPids
-// (a Set of expanded pids); pass null to show the whole tree.
+// (`flatNodes`, linked by parent_pid).
+// - Full mode: honors expand/collapse via expandedPids (null = show all).
+// - focusMode (threat view): shows ONLY the subtrees relevant to an analyst —
+//   every flagged/suspicious process (and the focused PID) plus its ancestor
+//   chain to the root and its descendants. Unrelated daemons are hidden, so a
+//   64-process host collapses to just the attack lineage. threatEmpty=true when
+//   there is nothing flagged to show.
 // --------------------------------------------------------------------------
-function buildGraphModel({ roots, flatNodes, expandedPids, focusPid }) {
+function buildGraphModel({ roots, flatNodes, expandedPids, focusPid, focusMode }) {
   const nodeEntries = [];
   const edgeEntries = [];
   const nodeByElId = new Map(); // elementId -> original process node
@@ -65,16 +74,69 @@ function buildGraphModel({ roots, flatNodes, expandedPids, focusPid }) {
     return id;
   };
 
+  // 1) Index pids -> node, parent, children (structural).
+  const nodeByPid = new Map();
+  const parentOf = new Map();
+  const childrenOf = new Map();
+  const addIndex = (node, parentPid) => {
+    nodeByPid.set(node.pid, node);
+    if (parentPid != null) {
+      parentOf.set(node.pid, parentPid);
+      if (!childrenOf.has(parentPid)) childrenOf.set(parentPid, []);
+      childrenOf.get(parentPid).push(node.pid);
+    }
+  };
+  if (Array.isArray(roots)) {
+    const idx = (node, pp) => { if (!node) return; addIndex(node, pp); (node.children || []).forEach((c) => idx(c, node.pid)); };
+    roots.forEach((r) => idx(r, null));
+  } else if (Array.isArray(flatNodes)) {
+    const present = new Set(flatNodes.map((n) => Number(n.pid)));
+    flatNodes.forEach((n) => {
+      const pp = (n.parent_pid != null && Number(n.parent_pid) !== Number(n.pid) && present.has(Number(n.parent_pid)))
+        ? Number(n.parent_pid) : null;
+      addIndex(n, pp);
+    });
+  }
+
+  // 2) Threat-focus: compute the set of pids to keep (anchors + ancestors + descendants).
+  let keep = null;
+  if (focusMode) {
+    const anchors = [];
+    nodeByPid.forEach((node, pid) => { if (isAnchorNode(node, focusPid)) anchors.push(pid); });
+    if (anchors.length === 0) {
+      return { elements: [], nodeByElId: new Map(), nodeCount: 0, threatEmpty: true };
+    }
+    keep = new Set();
+    const seen = new Set();
+    anchors.forEach((a) => {
+      // ancestors (chain up)
+      let p = a, guard = 0;
+      while (p != null && guard++ < 4000) { keep.add(p); p = parentOf.has(p) ? parentOf.get(p) : null; }
+      // descendants (full subtree)
+      const stack = [a];
+      while (stack.length) {
+        const x = stack.pop();
+        if (seen.has(x)) continue;
+        seen.add(x); keep.add(x);
+        (childrenOf.get(x) || []).forEach((c) => stack.push(c));
+      }
+    });
+  }
+
+  // 3) Emit nodes/edges. Focus mode shows kept nodes fully expanded; full mode
+  //    honors expand/collapse.
   if (Array.isArray(roots)) {
     const showAll = !expandedPids;
     const visit = (node, parentId) => {
       if (!node) return;
+      if (focusMode && !keep.has(node.pid)) return;
       const id = uniqueId(node.pid);
       nodeByElId.set(id, node);
-      const children = Array.isArray(node.children) ? node.children : [];
+      const allChildren = Array.isArray(node.children) ? node.children : [];
+      const children = focusMode ? allChildren.filter((c) => keep.has(c.pid)) : allChildren;
       const hasChildren = children.length > 0;
-      const expanded = showAll || expandedPids.has(node.pid);
-      nodeEntries.push({ node, id, hasChildren, collapsed: hasChildren && !expanded, childCount: children.length });
+      const expanded = focusMode || showAll || expandedPids.has(node.pid);
+      nodeEntries.push({ node, id, hasChildren, collapsed: !focusMode && hasChildren && !expanded, childCount: children.length });
       if (parentId != null) edgeEntries.push({ source: parentId, target: id, toNode: node });
       if (hasChildren && expanded) children.forEach((c) => visit(c, id));
     };
@@ -82,6 +144,7 @@ function buildGraphModel({ roots, flatNodes, expandedPids, focusPid }) {
   } else if (Array.isArray(flatNodes)) {
     const idByPid = new Map();
     flatNodes.forEach((n) => {
+      if (focusMode && keep && !keep.has(n.pid)) return;
       const id = uniqueId(n.pid);
       idByPid.set(Number(n.pid), id);
       nodeByElId.set(id, n);
@@ -91,7 +154,7 @@ function buildGraphModel({ roots, flatNodes, expandedPids, focusPid }) {
       const ppid = n.parent_pid;
       if (ppid == null) return;
       if (Number(ppid) === Number(n.pid)) return;
-      if (!idByPid.has(Number(ppid))) return;
+      if (!idByPid.has(Number(ppid)) || !idByPid.has(Number(n.pid))) return;
       edgeEntries.push({ source: idByPid.get(Number(ppid)), target: idByPid.get(Number(n.pid)), toNode: n });
     });
   }
@@ -127,7 +190,7 @@ function buildGraphModel({ roots, flatNodes, expandedPids, focusPid }) {
       },
     });
   }
-  return { elements, nodeByElId, nodeCount: nodeEntries.length };
+  return { elements, nodeByElId, nodeCount: nodeEntries.length, threatEmpty: false };
 }
 
 // --- cytoscape stylesheet (canvas: colors are hardcoded, not CSS vars) --------
@@ -214,9 +277,11 @@ export default function ProcessGraph({
   flatNodes,
   expandedPids = null,
   focusPid = null,
+  focusMode = false,
   onToggle,
   onKillPid,
   onKillTree,
+  onShowAll,
   killing = false,
   allowKillAll = false,
   compact = false,
@@ -229,10 +294,11 @@ export default function ProcessGraph({
   const [selected, setSelected] = useState(null); // { node, id, hasChildren }
 
   const model = useMemo(
-    () => buildGraphModel({ roots, flatNodes, expandedPids, focusPid }),
-    [roots, flatNodes, expandedPids, focusPid]
+    () => buildGraphModel({ roots, flatNodes, expandedPids, focusPid, focusMode }),
+    [roots, flatNodes, expandedPids, focusPid, focusMode]
   );
   nodeMapRef.current = model.nodeByElId;
+  const threatEmpty = !!model.threatEmpty;
 
   // Signature: only re-layout when the visible node/edge set or focus actually changes.
   const sig = useMemo(() => {
@@ -241,8 +307,8 @@ export default function ProcessGraph({
       .map((e) => `${e.data.id}${e.data.collapsed ? 'c' : ''}${e.data.focus ? 'f' : ''}${e.data.suspicious ? 's' : ''}`)
       .join('|');
     const es = model.elements.filter((e) => e.data.source).length;
-    return `${ns}#${es}`;
-  }, [model]);
+    return `${ns}#${es}#${threatEmpty ? 'E' : ''}`;
+  }, [model, threatEmpty]);
 
   const runLayout = useCallback((fit) => {
     const cy = cyRef.current;
@@ -355,8 +421,28 @@ export default function ProcessGraph({
     <div style={{ position: 'relative', width: '100%', height, border: '1px solid #243049', borderRadius: 10, background: '#0b1220', overflow: 'hidden' }}>
       <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
 
+      {/* Threat-focus mode with nothing flagged: clean "no threats" state. */}
+      {threatEmpty && (
+        <div style={{
+          position: 'absolute', inset: 0, zIndex: 7, display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'center', gap: 12, textAlign: 'center',
+          background: '#0b1220', color: '#94a3b8', padding: 20,
+        }}>
+          <FiShieldOff size={30} color="#22c55e" />
+          <div style={{ fontSize: 15, fontWeight: 600, color: '#e2e8f0' }}>Không có tiến trình bị gắn cờ</div>
+          <div style={{ fontSize: 12.5, maxWidth: 420 }}>
+            Chế độ mối đe dọa chỉ hiện tiến trình đáng ngờ và chuỗi cha–con của nó. Máy này hiện sạch.
+          </div>
+          {onShowAll && (
+            <button type="button" onClick={onShowAll} style={{ ...btnTool, width: 'auto', height: 'auto', padding: '7px 14px', color: '#e5e7eb', fontSize: 13 }}>
+              Xem toàn bộ cây tiến trình
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Zoom / fit toolbar */}
-      <div style={{ position: 'absolute', top: 10, right: 10, display: 'flex', flexDirection: 'column', gap: 6, zIndex: 5 }}>
+      <div style={{ position: 'absolute', top: 10, right: 10, display: threatEmpty ? 'none' : 'flex', flexDirection: 'column', gap: 6, zIndex: 5 }}>
         <button type="button" title="Phóng to" style={btnTool} onClick={() => zoomBy(1.25)}><FiZoomIn size={15} /></button>
         <button type="button" title="Thu nhỏ" style={btnTool} onClick={() => zoomBy(0.8)}><FiZoomOut size={15} /></button>
         <button type="button" title="Vừa khung" style={btnTool} onClick={fitAll}><FiMaximize2 size={14} /></button>

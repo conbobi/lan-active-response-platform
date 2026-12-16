@@ -129,6 +129,9 @@ export default function ProcessTree({ embedded = false }) {
 
   const [expandedPids, setExpandedPids] = useState(new Set());
   const [killTarget, setKillTarget] = useState(null);
+  const [threatMode, setThreatMode] = useState(true); // SOC default: show only the threat lineage
+  const [pinnedFocus, setPinnedFocus] = useState(null); // pid clicked from the flagged list
+  const effectiveFocus = pinnedFocus != null ? pinnedFocus : queryPid;
 
   // Auto-dismiss success after 4.5s
   useEffect(() => {
@@ -193,7 +196,9 @@ export default function ProcessTree({ embedded = false }) {
     }
   }, [dedupedAgents, selectedAgent, queryAgent]);
 
-  // Auto-expand important nodes & ancestors of queryPid when tree loads
+  // Auto-expand only the threat lineage (focused PID + flagged processes and
+  // their ancestors). We no longer blanket-expand every top-level daemon, so the
+  // full tree stays tidy — unrelated roots show collapsed instead of a wide wall.
   useEffect(() => {
     if (!processTree || !selectedAgent) return;
     const roots = processTree.tree || (Array.isArray(processTree) ? processTree : [processTree]);
@@ -203,45 +208,49 @@ export default function ProcessTree({ embedded = false }) {
       const next = new Set(prev);
       let changed = false;
 
-      // Expand ancestors of focused PID
-      if (queryPid) {
-        const target = Number(queryPid);
-        const expandPath = (nodes) => {
+      const expandAncestors = (targetPid) => {
+        const target = Number(targetPid);
+        const rec = (nodes) => {
           for (const n of nodes || []) {
-            if (n.pid === target) return true;
-            if (Array.isArray(n.children) && n.children.length > 0) {
-              if (expandPath(n.children)) {
-                next.add(n.pid);
-                changed = true;
-                return true;
-              }
+            if (Number(n.pid) === target) return true;
+            if (Array.isArray(n.children) && n.children.length > 0 && rec(n.children)) {
+              if (!next.has(n.pid)) { next.add(n.pid); changed = true; }
+              return true;
             }
           }
           return false;
         };
-        expandPath(roots);
-        next.add(target);
-        changed = true;
+        rec(roots);
+      };
+
+      if (effectiveFocus) {
+        expandAncestors(effectiveFocus);
+        if (!next.has(Number(effectiveFocus))) { next.add(Number(effectiveFocus)); changed = true; }
       }
 
-      const walk = (nodes, depth) => {
+      // Flagged processes: expand them and their ancestor chain.
+      const walk = (nodes) => {
         for (const n of nodes || []) {
-          const isImportant = /explorer\.exe|notepad\.exe|msedge\.exe|chrome\.exe|Code\.exe/i.test(n.name || '');
-          if ((depth < 2 || isImportant || n.is_suspicious) && !next.has(n.pid)) {
-            next.add(n.pid);
-            changed = true;
+          if (n.is_suspicious) {
+            if (!next.has(n.pid)) { next.add(n.pid); changed = true; }
+            expandAncestors(n.pid);
           }
-          if (Array.isArray(n.children)) walk(n.children, depth + 1);
+          if (Array.isArray(n.children)) walk(n.children);
         }
       };
-      walk(roots, 0);
+      walk(roots);
       return changed ? next : prev;
     });
 
-    if (queryPid) {
-      setActiveTab('all');
-    }
-  }, [processTree, selectedAgent, queryPid]);
+    if (effectiveFocus) setActiveTab('all');
+  }, [processTree, selectedAgent, effectiveFocus]);
+
+  // Focus the graph on one process's lineage (from the flagged list / alert).
+  const focusProcess = useCallback((pid) => {
+    setPinnedFocus(pid);
+    setThreatMode(true);
+    setActiveTab('all');
+  }, []);
 
   const agentOptions = useMemo(
     () =>
@@ -327,15 +336,19 @@ export default function ProcessTree({ embedded = false }) {
     return (
       <div className="process-tree-container">
         <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', marginBottom: '0.6rem' }}>
-          Chạm vào một node để xem chi tiết và dừng tiến trình; node viền đứt là nhánh đang thu gọn (chạm để mở). Cuộn để phóng to/thu nhỏ, kéo nền để di chuyển.
+          {threatMode
+            ? 'Chế độ mối đe dọa: chỉ hiện tiến trình đáng ngờ và chuỗi cha–con của nó. Chạm node để xem chi tiết/dừng tiến trình; cuộn để zoom, kéo nền để di chuyển.'
+            : 'Toàn bộ cây: node viền đứt là nhánh đang thu gọn (chạm để mở). Chạm node để xem chi tiết/dừng tiến trình; cuộn để zoom, kéo nền để di chuyển.'}
         </div>
         <ProcessGraph
           roots={treeData}
           expandedPids={expandedPids}
-          focusPid={queryPid}
+          focusPid={effectiveFocus}
+          focusMode={threatMode}
           onToggle={handleToggle}
           onKillPid={handleKillPidAction}
           onKillTree={handleKillTreeAction}
+          onShowAll={() => { setThreatMode(false); setPinnedFocus(null); }}
           killing={killing}
           allowKillAll={allowKillAll}
           height={560}
@@ -500,6 +513,31 @@ export default function ProcessTree({ embedded = false }) {
         </div>
       )}
 
+      {/* ===== Red threat alert (flagged processes present) ===== */}
+      {suspiciousProcesses.length > 0 && (
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem',
+          padding: '0.75rem 1rem', background: 'var(--critical-dim, rgba(239,68,68,0.10))',
+          border: '1px solid var(--critical, #ef4444)', borderRadius: 'var(--radius-md)',
+          marginBottom: '1rem', color: 'var(--critical, #ef4444)',
+          boxShadow: 'inset 4px 0 12px -4px var(--critical-glow, rgba(239,68,68,0.4))',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.9rem', fontWeight: 700 }}>
+            <FiAlertOctagon size={18} />
+            <span>
+              Phát hiện {suspiciousProcesses.length} tiến trình nghi ngờ trên agent {selectedAgent}.
+              {' '}Bấm để xem sơ đồ liên kết cha–con của tiến trình độc hại.
+            </span>
+          </div>
+          <Button
+            variant="danger" size="sm" iconLeft={<FiAlertOctagon size={14} />}
+            onClick={() => focusProcess(suspiciousProcesses[0].pid)}
+          >
+            Xem cây liên kết
+          </Button>
+        </div>
+      )}
+
       {/* ===== Tab bar ===== */}
       <div style={{ display: 'flex', gap: '0.25rem', borderBottom: '1px solid var(--border-primary)', marginBottom: '1.25rem' }}>
         <TabButton
@@ -574,6 +612,13 @@ export default function ProcessTree({ embedded = false }) {
                   </div>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     <Button
+                      variant="outline" size="sm" iconLeft={<FiCpu size={14} />}
+                      onClick={() => focusProcess(proc.pid)}
+                      title="Xem sơ đồ liên kết cha–con của tiến trình này"
+                    >
+                      Xem cây liên kết
+                    </Button>
+                    <Button
                       variant="ghost" size="sm" iconLeft={<FiXCircle size={14} />}
                       onClick={() => openKillModal(proc, false)} disabled={killing}
                       title="Dừng tiến trình này"
@@ -607,18 +652,52 @@ export default function ProcessTree({ embedded = false }) {
                 </span>
               ) : null}
             </h3>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <Button variant="ghost" size="sm" iconLeft={<FiMaximize2 size={13} />} onClick={expandAll} disabled={killing}>
-                Expand All
-              </Button>
-              <Button variant="ghost" size="sm" iconLeft={<FiMinimize2 size={13} />} onClick={collapseAll} disabled={killing}>
-                Collapse All
-              </Button>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              {/* View mode: threat lineage (default) vs full tree */}
+              <div style={{ display: 'inline-flex', border: '1px solid var(--border-primary)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+                <button
+                  type="button"
+                  onClick={() => setThreatMode(true)}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 0.7rem',
+                    fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', border: 'none',
+                    background: threatMode ? 'var(--critical-dim, rgba(239,68,68,0.15))' : 'transparent',
+                    color: threatMode ? 'var(--critical, #ef4444)' : 'var(--text-secondary)',
+                  }}
+                >
+                  <FiShield size={13} /> Chỉ mối đe dọa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setThreatMode(false); setPinnedFocus(null); }}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 0.7rem',
+                    fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', border: 'none',
+                    borderLeft: '1px solid var(--border-primary)',
+                    background: !threatMode ? 'var(--bg-elevated)' : 'transparent',
+                    color: !threatMode ? 'var(--primary)' : 'var(--text-secondary)',
+                  }}
+                >
+                  <FiList size={13} /> Toàn bộ cây
+                </button>
+              </div>
+              {!threatMode && (
+                <>
+                  <Button variant="ghost" size="sm" iconLeft={<FiMaximize2 size={13} />} onClick={expandAll} disabled={killing}>
+                    Expand All
+                  </Button>
+                  <Button variant="ghost" size="sm" iconLeft={<FiMinimize2 size={13} />} onClick={collapseAll} disabled={killing}>
+                    Collapse All
+                  </Button>
+                </>
+              )}
             </div>
           </div>
 
           <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', marginBottom: '0.75rem', fontStyle: 'italic' }}>
-            💡 Kill buttons available for all non-PPL processes. PPL processes (lsass, csrss, wininit, ...) are protected by Windows and cannot be terminated.
+            {threatMode
+              ? '💡 Đang lọc theo mối đe dọa: chỉ hiện tiến trình đáng ngờ và chuỗi cha–con liên quan. Chuyển "Toàn bộ cây" để duyệt mọi tiến trình.'
+              : '💡 Kill buttons available for all non-PPL processes. PPL processes (lsass, csrss, wininit, ...) are protected by Windows and cannot be terminated.'}
           </div>
 
           {loading ? (
