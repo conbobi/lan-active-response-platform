@@ -11,7 +11,7 @@ import EmptyState from '../components/ui/EmptyState';
 import InfoTooltip from '../components/ui/InfoTooltip';
 import { TOOLTIPS } from '../constants/tooltips';
 import KillProcessModal from '../components/process/KillProcessModal';
-import TreeNode from '../components/process/TreeNode';
+import ProcessGraph from '../components/process/ProcessGraph';
 import {
   FiCpu,
   FiAlertOctagon,
@@ -326,19 +326,20 @@ export default function ProcessTree({ embedded = false }) {
     }
     return (
       <div className="process-tree-container">
-        {treeData.map((rootNode) => (
-          <TreeNode
-            key={rootNode.pid}
-            node={rootNode}
-            level={0}
-            expandedPids={expandedPids}
-            onToggle={handleToggle}
-            onKillPid={handleKillPidAction}
-            onKillTree={handleKillTreeAction}
-            killing={killing}
-            allowKillAll={allowKillAll}
-          />
-        ))}
+        <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', marginBottom: '0.6rem' }}>
+          Chạm vào một node để xem chi tiết và dừng tiến trình; node viền đứt là nhánh đang thu gọn (chạm để mở). Cuộn để phóng to/thu nhỏ, kéo nền để di chuyển.
+        </div>
+        <ProcessGraph
+          roots={treeData}
+          expandedPids={expandedPids}
+          focusPid={queryPid}
+          onToggle={handleToggle}
+          onKillPid={handleKillPidAction}
+          onKillTree={handleKillTreeAction}
+          killing={killing}
+          allowKillAll={allowKillAll}
+          height={560}
+        />
       </div>
     );
   };

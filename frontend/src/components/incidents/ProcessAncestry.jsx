@@ -4,16 +4,12 @@ import { useNavigate } from 'react-router-dom';
 import Button from '../ui/Button';
 import Badge from '../ui/Badge';
 import api from '../../api/api';
+import ProcessGraph from '../process/ProcessGraph';
 import { isKernelOrSystem } from '../../constants/processExclusions';
 import {
-  FiTerminal,
-  FiCornerDownRight,
   FiLayers,
   FiCpu,
-  FiHash,
-  FiFolder,
   FiAlertTriangle,
-  FiRefreshCw
 } from 'react-icons/fi';
 
 export default function ProcessAncestry({
@@ -89,6 +85,23 @@ export default function ProcessAncestry({
   const culpritName = culprit?.name || culprit?.process_name || 'process';
   const targetAgentId = incData?.agent_id || incData?.agentId || '';
 
+  // Flatten the lineage into graph nodes. Ancestors + culprit form a linear chain
+  // (each node's parent is the previous chain entry); descendants keep their real parent_pid.
+  const graphNodes = ancestryChain.map((n, i) => {
+    const role = n.role === 'culprit' ? 'culprit' : n.role === 'parent' ? 'parent' : 'child';
+    const parent_pid = role === 'child' ? n.parent_pid : (i > 0 ? ancestryChain[i - 1].pid : null);
+    return {
+      pid: n.pid,
+      parent_pid,
+      name: n.name || n.process_name || 'process',
+      exe: n.exe_path || n.exe || n.path,
+      cmdline: n.cmdline,
+      process_start_time: n.process_start_time,
+      is_suspicious: role === 'culprit' || !!n.is_suspicious,
+      _role: role,
+    };
+  });
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* Top Controls & Status */}
@@ -127,118 +140,21 @@ export default function ProcessAncestry({
         </div>
       </div>
 
-      {/* Mini Visual Process Tree */}
+      {/* Mini Visual Process Tree — real graph with edges; culprit node stands out */}
       <div
         style={{
           background: 'var(--bg-secondary)',
           border: '1px solid var(--border)',
           borderRadius: 'var(--radius-md)',
-          padding: '1.25rem',
+          padding: '0.75rem',
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {ancestryChain.map((node, index) => {
-            const isCulprit = node.role === 'culprit';
-            const isParent = node.role === 'parent';
-
-            return (
-              <div
-                key={node.pid || index}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  marginLeft: `${Math.min(node.depth, 5) * 1.25}rem`,
-                  position: 'relative',
-                }}
-              >
-                {/* Connector line for child levels */}
-                {index > 0 && (
-                  <FiCornerDownRight
-                    size={16}
-                    style={{
-                      color: isCulprit ? 'var(--error)' : 'var(--text-tertiary)',
-                      flexShrink: 0,
-                    }}
-                  />
-                )}
-
-                {/* Node Box */}
-                <div
-                  style={{
-                    flex: 1,
-                    maxWidth: '560px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '0.65rem 1rem',
-                    background: isCulprit
-                      ? 'rgba(239, 68, 68, 0.12)'
-                      : isParent
-                      ? 'rgba(245, 158, 11, 0.08)'
-                      : 'var(--bg-tertiary)',
-                    border: `1.5px solid ${
-                      isCulprit ? 'var(--error)' : isParent ? 'var(--warning)' : 'var(--border)'
-                    }`,
-                    borderRadius: 'var(--radius-sm)',
-                    boxShadow: isCulprit ? '0 0 12px rgba(239, 68, 68, 0.2)' : 'none',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <FiTerminal
-                      size={15}
-                      style={{
-                        color: isCulprit ? 'var(--error)' : isParent ? 'var(--warning)' : 'var(--text-secondary)',
-                      }}
-                    />
-                    <div>
-                      <span style={{ fontWeight: 700, fontSize: '0.9rem', color: isCulprit ? 'var(--error)' : 'var(--text-primary)' }}>
-                        {node.name}
-                      </span>
-                      {node.pid && node.pid !== 'N/A' && (
-                        <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', marginLeft: '0.5rem' }}>
-                          PID: <strong>{node.pid}</strong>{node.parent_pid ? ` · PPID ${node.parent_pid}` : ''}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    {isCulprit ? (
-                      <span
-                        style={{
-                          background: 'var(--error)',
-                          color: '#fff',
-                          fontSize: '0.68rem',
-                          fontWeight: 800,
-                          padding: '0.15rem 0.45rem',
-                          borderRadius: 'var(--radius-xs)',
-                          letterSpacing: '0.05em',
-                        }}
-                      >
-                        {evidence ? 'SOCKET HOLDER' : 'RELATED PROCESS'}
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          background: 'rgba(245, 158, 11, 0.2)',
-                          color: 'var(--warning)',
-                          border: '1px solid var(--warning)',
-                          fontSize: '0.68rem',
-                          fontWeight: 700,
-                          padding: '0.1rem 0.4rem',
-                          borderRadius: 'var(--radius-xs)',
-                        }}
-                      >
-                        {node.level}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <ProcessGraph
+          flatNodes={graphNodes}
+          focusPid={culpritPid}
+          compact
+          height={320}
+        />
       </div>
 
       {/* Culprit Forensic Details Card */}

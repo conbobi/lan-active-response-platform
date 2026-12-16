@@ -1,0 +1,453 @@
+// src/components/process/ProcessGraph.jsx
+// Reusable process-tree graph: real edges (lines) parent -> child, auto hierarchical
+// layout (dagre), zoom/pan, and a culprit/suspicious node that stands out at a glance.
+// Used by the full Process page (ProcessTree.jsx) and the incident mini-tree (ProcessAncestry.jsx).
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import cytoscape from 'cytoscape';
+import dagre from 'cytoscape-dagre';
+import {
+  FiXCircle, FiLayers, FiZoomIn, FiZoomOut, FiMaximize2, FiCrosshair,
+  FiX, FiChevronDown, FiChevronRight, FiAlertTriangle, FiLock,
+} from 'react-icons/fi';
+
+// Register the dagre layout exactly once (module-level guard).
+if (!cytoscape.__larpDagreRegistered) {
+  try { cytoscape.use(dagre); } catch { /* already registered */ }
+  cytoscape.__larpDagreRegistered = true;
+}
+
+// --- process categories (mirrors TreeNode.jsx so the two views agree) ---------
+const PPL_REGEX = /csrss\.exe|wininit\.exe|winlogon\.exe|services\.exe|smss\.exe|lsass\.exe|^System$|^\[?System/i;
+const SYSTEM_REGEX = /svchost\.exe|dwm\.exe|taskhostw\.exe|RuntimeBroker\.exe|spoolsv\.exe|audiodg\.exe|ctfmon\.exe|fontdrvhost\.exe|^System$|^\[System/i;
+const USER_REGEX = /notepad\.exe|msedge\.exe|chrome\.exe|firefox\.exe|Code\.exe|code\.exe|electron\.exe|powershell\.exe|cmd\.exe/i;
+
+export function categoryOf(node) {
+  if (!node) return 'normal';
+  if (node.is_suspicious || node._role === 'culprit') return 'suspicious';
+  if (node._role === 'parent' || node._role === 'ancestor') return 'parent';
+  const name = node.name || '';
+  if (USER_REGEX.test(name)) return 'user';
+  if (PPL_REGEX.test(name)) return 'ppl';
+  if (SYSTEM_REGEX.test(name)) return 'system';
+  return 'normal';
+}
+export const isProtectedName = (name) => PPL_REGEX.test(name || '');
+
+// Red warning triangle drawn at the top-right corner of a suspicious node.
+const WARN_BADGE =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>" +
+      "<path d='M12 2 L23 21 L1 21 Z' fill='%23ef4444' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/>" +
+      "<rect x='11' y='8' width='2' height='7' rx='1' fill='%23ffffff'/>" +
+      "<circle cx='12' cy='18' r='1.4' fill='%23ffffff'/>" +
+    '</svg>'
+  );
+
+// --------------------------------------------------------------------------
+// Build cytoscape elements from either a nested tree (`roots`) or a flat list
+// (`flatNodes`, linked by parent_pid). Honors expand/collapse via expandedPids
+// (a Set of expanded pids); pass null to show the whole tree.
+// --------------------------------------------------------------------------
+function buildGraphModel({ roots, flatNodes, expandedPids, focusPid }) {
+  const nodeEntries = [];
+  const edgeEntries = [];
+  const nodeByElId = new Map(); // elementId -> original process node
+  const usedIds = new Set();
+
+  const uniqueId = (pid) => {
+    let id = String(pid);
+    if (!usedIds.has(id)) { usedIds.add(id); return id; }
+    let k = 2;
+    while (usedIds.has(`${id}#${k}`)) k += 1;
+    id = `${id}#${k}`;
+    usedIds.add(id);
+    return id;
+  };
+
+  if (Array.isArray(roots)) {
+    const showAll = !expandedPids;
+    const visit = (node, parentId) => {
+      if (!node) return;
+      const id = uniqueId(node.pid);
+      nodeByElId.set(id, node);
+      const children = Array.isArray(node.children) ? node.children : [];
+      const hasChildren = children.length > 0;
+      const expanded = showAll || expandedPids.has(node.pid);
+      nodeEntries.push({ node, id, hasChildren, collapsed: hasChildren && !expanded, childCount: children.length });
+      if (parentId != null) edgeEntries.push({ source: parentId, target: id, toNode: node });
+      if (hasChildren && expanded) children.forEach((c) => visit(c, id));
+    };
+    roots.forEach((r) => visit(r, null));
+  } else if (Array.isArray(flatNodes)) {
+    const idByPid = new Map();
+    flatNodes.forEach((n) => {
+      const id = uniqueId(n.pid);
+      idByPid.set(Number(n.pid), id);
+      nodeByElId.set(id, n);
+      nodeEntries.push({ node: n, id, hasChildren: false, collapsed: false, childCount: 0 });
+    });
+    flatNodes.forEach((n) => {
+      const ppid = n.parent_pid;
+      if (ppid == null) return;
+      if (Number(ppid) === Number(n.pid)) return;
+      if (!idByPid.has(Number(ppid))) return;
+      edgeEntries.push({ source: idByPid.get(Number(ppid)), target: idByPid.get(Number(n.pid)), toNode: n });
+    });
+  }
+
+  const focus = focusPid != null ? String(focusPid) : null;
+  const elements = [];
+  for (const e of nodeEntries) {
+    const cat = categoryOf(e.node);
+    const name = e.node.name || 'unknown';
+    let label = `${name}\nPID ${e.node.pid}`;
+    if (e.collapsed) label += `\n▸ ${e.childCount} con`;
+    elements.push({
+      data: {
+        id: e.id,
+        label,
+        pid: e.node.pid,
+        cat,
+        suspicious: cat === 'suspicious',
+        collapsed: e.collapsed,
+        hasChildren: e.hasChildren,
+        focus: focus != null && String(e.node.pid) === focus,
+      },
+    });
+  }
+  for (let i = 0; i < edgeEntries.length; i += 1) {
+    const ed = edgeEntries[i];
+    elements.push({
+      data: {
+        id: `e${i}_${ed.source}_${ed.target}`,
+        source: ed.source,
+        target: ed.target,
+        toSuspicious: categoryOf(ed.toNode) === 'suspicious',
+      },
+    });
+  }
+  return { elements, nodeByElId, nodeCount: nodeEntries.length };
+}
+
+// --- cytoscape stylesheet (canvas: colors are hardcoded, not CSS vars) --------
+function buildStylesheet(compact) {
+  const base = compact ? { font: 10, pad: 7, maxw: 120 } : { font: 12, pad: 11, maxw: 160 };
+  return [
+    {
+      selector: 'node',
+      style: {
+        shape: 'round-rectangle',
+        width: 'label',
+        height: 'label',
+        padding: base.pad,
+        label: 'data(label)',
+        'text-wrap': 'wrap',
+        'text-max-width': base.maxw,
+        'text-valign': 'center',
+        'text-halign': 'center',
+        'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        'font-size': base.font,
+        'line-height': 1.25,
+        color: '#e5e7eb',
+        'background-color': '#1e293b',
+        'border-width': 1.5,
+        'border-color': '#334155',
+        'text-outline-width': 0,
+      },
+    },
+    { selector: 'node[cat = "normal"]',  style: { 'border-color': '#334155', color: '#e2e8f0' } },
+    { selector: 'node[cat = "system"]',  style: { 'border-color': '#475569', color: '#cbd5e1' } },
+    { selector: 'node[cat = "user"]',    style: { 'border-color': '#60a5fa', color: '#bfdbfe', 'background-color': '#17233b' } },
+    { selector: 'node[cat = "ppl"]',     style: { 'border-color': '#a78bfa', color: '#ddd6fe', 'background-color': '#241d3b' } },
+    { selector: 'node[cat = "parent"]',  style: { 'border-color': '#f59e0b', color: '#fde68a', 'background-color': '#2a2213' } },
+    // Suspicious / culprit — dominant: thick red border, red halo, larger, warning badge.
+    {
+      selector: 'node[cat = "suspicious"]',
+      style: {
+        'border-width': 4,
+        'border-color': '#ef4444',
+        color: '#fecaca',
+        'background-color': '#3b1d1d',
+        'font-size': base.font + 1,
+        'font-weight': 'bold',
+        'overlay-color': '#ef4444',
+        'overlay-opacity': 0.22,
+        'overlay-padding': compact ? 7 : 10,
+        'background-image': WARN_BADGE,
+        'background-width': compact ? 14 : 18,
+        'background-height': compact ? 14 : 18,
+        'background-position-x': '100%',
+        'background-position-y': '0%',
+        'background-clip': 'none',
+        'background-image-opacity': 1,
+        'z-index': 20,
+      },
+    },
+    // Collapsed node: dashed border + hint it can be expanded.
+    { selector: 'node[?collapsed]', style: { 'border-style': 'dashed' } },
+    // Focused node (jumped-to PID): blue ring halo (unless already suspicious).
+    {
+      selector: 'node[?focus][cat != "suspicious"]',
+      style: { 'border-color': '#3b82f6', 'border-width': 4, 'overlay-color': '#3b82f6', 'overlay-opacity': 0.2, 'overlay-padding': compact ? 7 : 10 },
+    },
+    { selector: 'node:selected', style: { 'overlay-color': '#38bdf8', 'overlay-opacity': 0.25, 'overlay-padding': compact ? 8 : 12 } },
+    {
+      selector: 'edge',
+      style: {
+        width: 2,
+        'line-color': '#475569',
+        'target-arrow-color': '#475569',
+        'target-arrow-shape': 'triangle',
+        'arrow-scale': compact ? 0.9 : 1.1,
+        'curve-style': 'taxi',
+        'taxi-direction': 'downward',
+        'taxi-turn': '50%',
+      },
+    },
+    { selector: 'edge[?toSuspicious]', style: { 'line-color': '#ef4444', 'target-arrow-color': '#ef4444', width: 2.5, 'z-index': 15 } },
+  ];
+}
+
+export default function ProcessGraph({
+  roots,
+  flatNodes,
+  expandedPids = null,
+  focusPid = null,
+  onToggle,
+  onKillPid,
+  onKillTree,
+  killing = false,
+  allowKillAll = false,
+  compact = false,
+  height = compact ? 340 : 540,
+}) {
+  const containerRef = useRef(null);
+  const cyRef = useRef(null);
+  const nodeMapRef = useRef(new Map());
+  const firstFitRef = useRef(true);
+  const [selected, setSelected] = useState(null); // { node, id, hasChildren }
+
+  const model = useMemo(
+    () => buildGraphModel({ roots, flatNodes, expandedPids, focusPid }),
+    [roots, flatNodes, expandedPids, focusPid]
+  );
+  nodeMapRef.current = model.nodeByElId;
+
+  // Signature: only re-layout when the visible node/edge set or focus actually changes.
+  const sig = useMemo(() => {
+    const ns = model.elements
+      .filter((e) => !e.data.source)
+      .map((e) => `${e.data.id}${e.data.collapsed ? 'c' : ''}${e.data.focus ? 'f' : ''}${e.data.suspicious ? 's' : ''}`)
+      .join('|');
+    const es = model.elements.filter((e) => e.data.source).length;
+    return `${ns}#${es}`;
+  }, [model]);
+
+  const runLayout = useCallback((fit) => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    const layout = cy.layout({
+      name: 'dagre',
+      rankDir: 'TB',
+      nodeSep: compact ? 16 : 24,
+      rankSep: compact ? 40 : 62,
+      edgeSep: 10,
+      animate: false,
+      fit,
+      padding: compact ? 18 : 28,
+    });
+    layout.run();
+  }, [compact]);
+
+  // Init cytoscape once.
+  useEffect(() => {
+    if (!containerRef.current) return undefined;
+    const cy = cytoscape({
+      container: containerRef.current,
+      elements: [],
+      style: buildStylesheet(compact),
+      layout: { name: 'preset' },
+      minZoom: 0.2,
+      maxZoom: 2.5,
+      wheelSensitivity: 0.2,
+      boxSelectionEnabled: false,
+      autoungrabify: true, // nodes follow layout, user can't drag them off
+    });
+    cyRef.current = cy;
+
+    const onTap = (evt) => {
+      const n = evt.target;
+      const id = n.id();
+      const node = nodeMapRef.current.get(id);
+      if (!node) return;
+      setSelected({ node, id, hasChildren: n.data('hasChildren'), collapsed: n.data('collapsed') });
+      // Tapping a collapsed node expands it (common graph UX).
+      if (n.data('collapsed') && onToggle) onToggle(node.pid);
+    };
+    const onBgTap = (evt) => { if (evt.target === cy) setSelected(null); };
+    cy.on('tap', 'node', onTap);
+    cy.on('tap', onBgTap);
+
+    return () => { cy.destroy(); cyRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact]);
+
+  // Update elements + layout when the visible set changes.
+  useEffect(() => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    const prevPan = cy.pan();
+    const prevZoom = cy.zoom();
+    cy.batch(() => {
+      cy.elements().remove();
+      cy.add(model.elements);
+    });
+    const firstFit = firstFitRef.current;
+    runLayout(firstFit);
+    if (!firstFit) {
+      // Keep the user's viewport steady on incremental expand/collapse.
+      cy.viewport({ zoom: prevZoom, pan: prevPan });
+    }
+    firstFitRef.current = false;
+    // Drop selection if the selected node is gone (e.g. collapsed away).
+    setSelected((s) => (s && cy.getElementById(s.id).nonempty() ? s : null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
+
+  // When the focused PID changes, center on it.
+  useEffect(() => {
+    const cy = cyRef.current;
+    if (!cy || focusPid == null) return;
+    const el = cy.getElementById(String(focusPid));
+    if (el && el.nonempty()) {
+      cy.animate({ center: { eles: el }, zoom: Math.min(1.1, cy.maxZoom()) }, { duration: 350 });
+    }
+  }, [focusPid, sig]);
+
+  const zoomBy = (factor) => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    cy.animate({ zoom: Math.min(cy.maxZoom(), Math.max(cy.minZoom(), cy.zoom() * factor)), center: { eles: cy.elements() } }, { duration: 150 });
+  };
+  const fitAll = () => { const cy = cyRef.current; if (cy) cy.animate({ fit: { eles: cy.elements(), padding: compact ? 18 : 28 } }, { duration: 200 }); };
+  const centerFocus = () => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    const el = focusPid != null ? cy.getElementById(String(focusPid)) : cy.$('node[?suspicious]').first();
+    if (el && el.nonempty()) cy.animate({ center: { eles: el }, zoom: Math.min(1.1, cy.maxZoom()) }, { duration: 250 });
+  };
+
+  // Action panel for the selected node.
+  const sel = selected?.node || null;
+  const selCat = sel ? categoryOf(sel) : 'normal';
+  const selProtected = sel ? isProtectedName(sel.name) : false;
+  const selFlagged = selCat === 'suspicious' || selCat === 'user';
+  const showActions = !compact && sel && !selProtected && (selFlagged || allowKillAll);
+
+  const btnTool = {
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+    width: 30, height: 30, background: '#1e293b', color: '#cbd5e1',
+    border: '1px solid #334155', borderRadius: 6, cursor: 'pointer',
+  };
+
+  return (
+    <div style={{ position: 'relative', width: '100%', height, border: '1px solid #243049', borderRadius: 10, background: '#0b1220', overflow: 'hidden' }}>
+      <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
+
+      {/* Zoom / fit toolbar */}
+      <div style={{ position: 'absolute', top: 10, right: 10, display: 'flex', flexDirection: 'column', gap: 6, zIndex: 5 }}>
+        <button type="button" title="Phóng to" style={btnTool} onClick={() => zoomBy(1.25)}><FiZoomIn size={15} /></button>
+        <button type="button" title="Thu nhỏ" style={btnTool} onClick={() => zoomBy(0.8)}><FiZoomOut size={15} /></button>
+        <button type="button" title="Vừa khung" style={btnTool} onClick={fitAll}><FiMaximize2 size={14} /></button>
+        <button type="button" title={focusPid != null ? 'Về tiến trình đang điều tra' : 'Về tiến trình đáng ngờ'} style={btnTool} onClick={centerFocus}><FiCrosshair size={14} /></button>
+      </div>
+
+      {/* Legend */}
+      <div style={{ position: 'absolute', bottom: 10, left: 10, display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 11, color: '#94a3b8', background: 'rgba(11,18,32,0.78)', padding: '5px 9px', borderRadius: 8, border: '1px solid #243049', zIndex: 5 }}>
+        <LegendDot color="#ef4444" label="Đáng ngờ" />
+        {!compact && <LegendDot color="#60a5fa" label="Người dùng" />}
+        {!compact && <LegendDot color="#a78bfa" label="Bảo vệ (PPL)" />}
+        {compact && <LegendDot color="#f59e0b" label="Tiến trình cha" />}
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <span style={{ width: 16, height: 0, borderTop: '2px solid #475569' }} /> cha → con
+        </span>
+      </div>
+
+      {/* Selected-node detail / action panel */}
+      {sel && (
+        <div style={{
+          position: 'absolute', top: 10, left: 10, maxWidth: compact ? 300 : 360, zIndex: 6,
+          background: 'rgba(15,23,42,0.96)', border: `1px solid ${selCat === 'suspicious' ? '#ef4444' : '#334155'}`,
+          borderRadius: 10, padding: '0.7rem 0.8rem', boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+              {selCat === 'suspicious' && <FiAlertTriangle size={14} color="#ef4444" style={{ flexShrink: 0 }} />}
+              {selProtected && <FiLock size={13} color="#a78bfa" style={{ flexShrink: 0 }} />}
+              <strong style={{ color: selCat === 'suspicious' ? '#fecaca' : '#e2e8f0', fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {sel.name || 'unknown'}
+              </strong>
+            </div>
+            <button type="button" onClick={() => { setSelected(null); const cy = cyRef.current; if (cy) cy.$(':selected').unselect(); }} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', flexShrink: 0 }}>
+              <FiX size={15} />
+            </button>
+          </div>
+          <div style={{ fontFamily: 'monospace', fontSize: '0.72rem', color: '#94a3b8', display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+            <span>PID <strong style={{ color: '#e2e8f0' }}>{sel.pid}</strong></span>
+            {sel.parent_pid != null && <span>PPID {sel.parent_pid}</span>}
+            {sel.process_start_time != null && <span>start {sel.process_start_time}</span>}
+          </div>
+          {(sel.exe || sel.path) && (
+            <div style={{ fontFamily: 'monospace', fontSize: '0.7rem', color: '#cbd5e1', wordBreak: 'break-all', marginBottom: 4 }}>{sel.exe || sel.path}</div>
+          )}
+          {sel.cmdline && (
+            <div style={{ fontFamily: 'monospace', fontSize: '0.7rem', color: '#fcd34d', wordBreak: 'break-all', marginBottom: 4, maxHeight: 60, overflow: 'auto' }}>{sel.cmdline}</div>
+          )}
+          {sel.is_suspicious && sel.reason && (
+            <div style={{ fontSize: '0.72rem', color: '#fca5a5', marginBottom: 4 }}>Lý do: {sel.reason}</div>
+          )}
+          {selProtected && (
+            <div style={{ fontSize: '0.7rem', color: '#c4b5fd', marginBottom: 4 }}>Protected Process Light — Windows không cho dừng.</div>
+          )}
+
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+            {!compact && selected.hasChildren && onToggle && (
+              <button type="button" onClick={() => onToggle(sel.pid)} style={panelBtn('#334155', '#cbd5e1')}>
+                {selected.collapsed ? <FiChevronRight size={12} /> : <FiChevronDown size={12} />}
+                {selected.collapsed ? 'Mở rộng' : 'Thu gọn'}
+              </button>
+            )}
+            {showActions && (
+              <>
+                <button type="button" disabled={killing} onClick={() => onKillPid && onKillPid(sel)} style={panelBtn('#334155', '#fbbf24')}>
+                  <FiXCircle size={12} /> Kill PID
+                </button>
+                <button type="button" disabled={killing} onClick={() => onKillTree && onKillTree(sel)} style={panelBtn('#ef4444', '#fecaca', 'rgba(239,68,68,0.15)')}>
+                  <FiLayers size={12} /> Kill Tree
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function panelBtn(border, color, bg = '#1e293b') {
+  return {
+    display: 'inline-flex', alignItems: 'center', gap: 4, padding: '0.3rem 0.6rem',
+    background: bg, color, border: `1px solid ${border}`, borderRadius: 6,
+    cursor: 'pointer', fontSize: '0.72rem', fontWeight: 600,
+  };
+}
+
+function LegendDot({ color, label }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+      <span style={{ width: 9, height: 9, borderRadius: 3, background: color, display: 'inline-block' }} />
+      {label}
+    </span>
+  );
+}
