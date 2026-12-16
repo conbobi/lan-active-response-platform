@@ -12,6 +12,7 @@ import InfoTooltip from '../components/ui/InfoTooltip';
 import { TOOLTIPS } from '../constants/tooltips';
 import KillProcessModal from '../components/process/KillProcessModal';
 import ProcessGraph from '../components/process/ProcessGraph';
+import IncidentProcessGraph from '../components/process/IncidentProcessGraph';
 import {
   FiCpu,
   FiAlertOctagon,
@@ -83,19 +84,7 @@ export default function ProcessTree({ embedded = false }) {
   const queryAgent = searchParams.get('agent') || searchParams.get('agent_id');
   const requestedPid = searchParams.get('pid');
   const requestedStart = searchParams.get('started');
-  const historicalIncidentId = searchParams.get('incident');
-  const [historicalIncident, setHistoricalIncident] = useState(null);
-  useEffect(() => {
-    let current = true;
-    setHistoricalIncident(null);
-    if (historicalIncidentId) {
-      getIncident(historicalIncidentId).then((incident) => {
-        if (current) setHistoricalIncident(incident);
-      }).catch((error) => console.warn('Could not load historical process evidence', error));
-    }
-    return () => { current = false; };
-  }, [historicalIncidentId]);
-
+  const requestedIncidentId = searchParams.get('incident');
   const { agents } = useAgents();
   const [selectedAgent, setSelectedAgent] = useState('');
   const [activeTab, setActiveTab] = useState('all'); // 'priority' | 'all'
@@ -132,6 +121,26 @@ export default function ProcessTree({ embedded = false }) {
   const [threatMode, setThreatMode] = useState(true); // SOC default: show only the threat lineage
   const [pinnedFocus, setPinnedFocus] = useState(null); // pid clicked from the flagged list
   const effectiveFocus = pinnedFocus != null ? pinnedFocus : queryPid;
+
+  const relatedProcess = suspiciousProcesses.find((p) => p.chain_incident_id &&
+    (!requestedIncidentId || p.chain_incident_id === requestedIncidentId) &&
+    (effectiveFocus == null || Number(p.pid) === Number(effectiveFocus)));
+  const historicalIncidentId = requestedIncidentId || relatedProcess?.chain_incident_id;
+  const [historicalIncident, setHistoricalIncident] = useState(null);
+  useEffect(() => {
+    let current = true;
+    if (!historicalIncidentId) setHistoricalIncident(null);
+    if (historicalIncidentId) {
+      getIncident(historicalIncidentId).then((incident) => {
+        if (current) setHistoricalIncident(incident);
+      }).catch((error) => console.warn('Could not load historical process evidence', error));
+    }
+    return () => { current = false; };
+  }, [historicalIncidentId, relatedProcess?.chain_digest]);
+
+  const matchingIncident = historicalIncident?.agent_id === selectedAgent &&
+    historicalIncident.id === historicalIncidentId;
+  const chain = matchingIncident ? historicalIncident.detection_evidence?.chain : null;
 
   // Auto-dismiss success after 4.5s
   useEffect(() => {
@@ -351,6 +360,7 @@ export default function ProcessTree({ embedded = false }) {
           onShowAll={() => { setThreatMode(false); setPinnedFocus(null); }}
           killing={killing}
           allowKillAll={allowKillAll}
+          openIncidentCount={processTree?.open_incident_count ?? 0}
           height={560}
         />
       </div>
@@ -446,7 +456,12 @@ export default function ProcessTree({ embedded = false }) {
       {processTree && !processLive && <p role="status">Process snapshot chưa được xác minh hiện tại.
         {processTree.observation?.last_seen && ` Last Seen ${new Date(processTree.observation.last_seen).toLocaleString()}`}
       </p>}
-      {historicalIncident && !queryPid && (() => {
+      {Array.isArray(chain?.process_tree) && chain.process_tree.length > 0 ? (
+        <section className="card" style={{ marginBottom: '1rem' }}>
+          <IncidentProcessGraph chain={chain} />
+          <a href={`/incidents?id=${encodeURIComponent(historicalIncident.id)}`}>Xem sự cố</a>
+        </section>
+      ) : matchingIncident && !queryPid && (() => {
         const process = historicalIncident.culprit_process;
         return <section className="card" style={{ marginBottom: '1rem' }}>
           <h3>{process ? 'Historical Process Evidence' : 'Network-only Detection'}</h3>
@@ -573,10 +588,18 @@ export default function ProcessTree({ embedded = false }) {
             <FiAlertOctagon size={18} /> Flagged Suspicious Processes ({suspiciousProcesses.length})
           </h3>
 
-          {suspiciousProcesses.length === 0 ? (
-            <div style={{ fontSize: '0.85rem', color: 'var(--success)' }}>
-              ✓ No active suspicious processes detected on agent <strong>{selectedAgent}</strong>.
-            </div>
+          {!processLive ? (
+            <p role="status">Chưa có mẫu đủ mới để xác minh tiến trình đang chạy.</p>
+          ) : suspiciousProcesses.length === 0 ? (
+            (processTree?.open_incident_count ?? 0) > 0 ? (
+              <div style={{ fontSize: '0.85rem', color: 'var(--warning)' }}>
+                ⚠ Không có tiến trình đang chạy bị gắn cờ trong snapshot hiện tại, nhưng agent <strong>{selectedAgent}</strong> đang có {processTree.open_incident_count} sự cố mở (tiến trình tấn công có thể đã thoát). Kiểm tra chi tiết trong trang Incidents.
+              </div>
+            ) : (
+              <div style={{ fontSize: '0.85rem', color: 'var(--success)' }}>
+                ✓ No active suspicious processes detected on agent <strong>{selectedAgent}</strong>.
+              </div>
+            )
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               {suspiciousProcesses.map((proc) => (

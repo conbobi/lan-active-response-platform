@@ -122,14 +122,16 @@ export default function IncidentDetailModal({
   const targetAgent = agents.find((a) => a.id === detailedIncident?.agentId);
   const isIsolated = targetAgent ? (targetAgent.is_isolated || targetAgent.status === 'ISOLATED' || targetAgent.status === 'isolated') : (detailedIncident?.status === 'contained');
 
-  // Fetch full enriched incident details when modal opens
+  // Additional process and socket evidence may arrive while the modal is open.
+  const incidentId = incident?.id;
   useEffect(() => {
-    if (incident?.id) {
-      getIncident(incident.id)
-        .then((data) => setDetailedIncident(data))
-        .catch(() => setDetailedIncident(incident));
-    }
-  }, [incident?.id]);
+    if (!incidentId) return;
+    let current = true;
+    getIncident(incidentId)
+      .then((data) => { if (current) setDetailedIncident(data); })
+      .catch((error) => console.warn('Could not refresh incident evidence', error));
+    return () => { current = false; };
+  }, [incidentId, incident?.detection_evidence?.chain_digest]);
 
   const showToast = (message, type = 'success') => {
     setActionToast({ message, type });

@@ -142,11 +142,15 @@ function buildGraphModel({ roots, flatNodes, expandedPids, focusPid, focusMode }
     };
     roots.forEach((r) => visit(r, null));
   } else if (Array.isArray(flatNodes)) {
-    const idByPid = new Map();
+    const byPid = new Map();
+    const idByNode = new Map();
     flatNodes.forEach((n) => {
       if (focusMode && keep && !keep.has(n.pid)) return;
       const id = uniqueId(n.pid);
-      idByPid.set(Number(n.pid), id);
+      idByNode.set(n, id);
+      const pid = Number(n.pid);
+      if (!byPid.has(pid)) byPid.set(pid, []);
+      byPid.get(pid).push(n);
       nodeByElId.set(id, n);
       nodeEntries.push({ node: n, id, hasChildren: false, collapsed: false, childCount: 0 });
     });
@@ -154,8 +158,15 @@ function buildGraphModel({ roots, flatNodes, expandedPids, focusPid, focusMode }
       const ppid = n.parent_pid;
       if (ppid == null) return;
       if (Number(ppid) === Number(n.pid)) return;
-      if (!idByPid.has(Number(ppid)) || !idByPid.has(Number(n.pid))) return;
-      edgeEntries.push({ source: idByPid.get(Number(ppid)), target: idByPid.get(Number(n.pid)), toNode: n });
+      if (!idByNode.has(n)) return;
+      // Historical chains can include different instances of the same PID.
+      const parents = (byPid.get(Number(ppid)) || []).filter((p) => {
+        if (n.process_start_time == null || p.process_start_time == null) return true;
+        if (p.process_start_time > n.process_start_time) return false;
+        return !p.exited_at || Date.parse(p.exited_at) >= n.process_start_time * 1000;
+      });
+      if (parents.length !== 1) return;
+      edgeEntries.push({ source: idByNode.get(parents[0]), target: idByNode.get(n), toNode: n });
     });
   }
 
@@ -286,6 +297,7 @@ export default function ProcessGraph({
   allowKillAll = false,
   compact = false,
   height = compact ? 340 : 540,
+  openIncidentCount = 0,
 }) {
   const containerRef = useRef(null);
   const cyRef = useRef(null);
@@ -302,13 +314,8 @@ export default function ProcessGraph({
 
   // Signature: only re-layout when the visible node/edge set or focus actually changes.
   const sig = useMemo(() => {
-    const ns = model.elements
-      .filter((e) => !e.data.source)
-      .map((e) => `${e.data.id}${e.data.collapsed ? 'c' : ''}${e.data.focus ? 'f' : ''}${e.data.suspicious ? 's' : ''}`)
-      .join('|');
-    const es = model.elements.filter((e) => e.data.source).length;
-    return `${ns}#${es}#${threatEmpty ? 'E' : ''}`;
-  }, [model, threatEmpty]);
+    return JSON.stringify(model.elements.map((e) => e.data));
+  }, [model]);
 
   const runLayout = useCallback((fit) => {
     const cy = cyRef.current;
@@ -369,13 +376,13 @@ export default function ProcessGraph({
       cy.elements().remove();
       cy.add(model.elements);
     });
-    const firstFit = firstFitRef.current;
+    const firstFit = firstFitRef.current || compact;
     runLayout(firstFit);
     if (!firstFit) {
       // Keep the user's viewport steady on incremental expand/collapse.
       cy.viewport({ zoom: prevZoom, pan: prevPan });
     }
-    firstFitRef.current = false;
+    firstFitRef.current = model.nodeCount === 0;
     // Drop selection if the selected node is gone (e.g. collapsed away).
     setSelected((s) => (s && cy.getElementById(s.id).nonempty() ? s : null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -421,17 +428,23 @@ export default function ProcessGraph({
     <div style={{ position: 'relative', width: '100%', height, border: '1px solid #243049', borderRadius: 10, background: '#0b1220', overflow: 'hidden' }}>
       <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
 
-      {/* Threat-focus mode with nothing flagged: clean "no threats" state. */}
+      {/* Threat-focus mode with nothing flagged */}
       {threatEmpty && (
         <div style={{
           position: 'absolute', inset: 0, zIndex: 7, display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center', gap: 12, textAlign: 'center',
           background: '#0b1220', color: '#94a3b8', padding: 20,
         }}>
-          <FiShieldOff size={30} color="#22c55e" />
-          <div style={{ fontSize: 15, fontWeight: 600, color: '#e2e8f0' }}>Không có tiến trình bị gắn cờ</div>
-          <div style={{ fontSize: 12.5, maxWidth: 420 }}>
-            Chế độ mối đe dọa chỉ hiện tiến trình đáng ngờ và chuỗi cha–con của nó. Máy này hiện sạch.
+          <FiShieldOff size={30} color={openIncidentCount > 0 ? '#f59e0b' : '#22c55e'} />
+          <div style={{ fontSize: 15, fontWeight: 600, color: '#e2e8f0' }}>
+            {openIncidentCount > 0
+              ? `Không còn tiến trình đang chạy bị gắn cờ (${openIncidentCount} sự cố đang mở)`
+              : 'Không có tiến trình bị gắn cờ'}
+          </div>
+          <div style={{ fontSize: 12.5, maxWidth: 460 }}>
+            {openIncidentCount > 0
+              ? 'Agent đang có sự cố mở nhưng tiến trình độc hại (như shell sống <1 giây) có thể đã thoát trước chu kỳ chụp snapshot live. Hãy xem cây tiến trình lịch sử trong Hồ sơ sự cố hoặc xem toàn bộ cây hiện tại.'
+              : 'Mẫu tiến trình này chưa có nút bị gắn cờ. Xem cây trong hồ sơ sự cố để kiểm tra lịch sử.'}
           </div>
           {onShowAll && (
             <button type="button" onClick={onShowAll} style={{ ...btnTool, width: 'auto', height: 'auto', padding: '7px 14px', color: '#e5e7eb', fontSize: 13 }}>

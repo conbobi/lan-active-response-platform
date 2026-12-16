@@ -27,7 +27,7 @@ class ProcessInfo(Base):
     )
 
     def is_suspicious_process(self) -> bool:
-        """Determine if process is suspicious based on name, path, or flag."""
+        """Determine if process is suspicious based on name, path, cmdline reverse-shell indicators, or flag."""
         suspicious_names = ["nc", "netcat", "nmap", "mimikatz", "chisel", "metasploit", "meterpreter", "powershell_hidden"]
         if self.is_suspicious:
             return True
@@ -36,5 +36,11 @@ class ProcessInfo(Base):
         if self.exe and ("/tmp/" in self.exe or "/dev/shm" in self.exe):
             return True
         if self.exe_path and ("/tmp/" in self.exe_path or "/dev/shm" in self.exe_path):
+            return True
+        cmd = (self.cmdline or "").lower()
+        if cmd and any(
+            pat in cmd
+            for pat in ("/dev/tcp/", "-e /bin/sh", "-e /bin/bash", "pty.spawn", "socket.socket", "io::socket", "0>&1")
+        ):
             return True
         return False

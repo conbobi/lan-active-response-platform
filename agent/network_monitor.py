@@ -75,19 +75,21 @@ def _psutil_sockets():
 
 
 def socket_rows(errors):
-    try:
-        return [row for flag, family in (("-4", "IPv4"), ("-6", "IPv6"))
-                for row in parse_ss(run("ss", "-H", "-O", flag, "-tunapei"), family)]
-    except (CollectionError, OSError) as error:
-        modern_error = str(error)
-    try:
-        # iproute2 3.x (Ubuntu 14.04, Metasploitable3) has neither -H nor -O: a header line and, with -i, a
-        # second line per socket. parse_ss skips both, and owners/inode are still on the socket's own line.
-        return [row for flag, family in (("-4", "IPv4"), ("-6", "IPv6"))
-                for row in parse_ss(run("ss", flag, "-tunapei"), family)]
-    except (CollectionError, OSError) as error:
-        errors["ss"] = f"{modern_error}; legacy: {error}"
-        return _psutil_sockets()
+    # Some old ss builds exit successfully after printing usage or only a header.
+    # A successful exit alone cannot establish that the socket table was read.
+    failures = []
+    for options in (("-H", "-O"), ()):
+        try:
+            rows = [row for flag, family in (("-4", "IPv4"), ("-6", "IPv6"))
+                    for row in parse_ss(run("ss", *options, flag, "-tunapei"), family)]
+        except (CollectionError, OSError) as error:
+            failures.append(str(error))
+            continue
+        if rows:
+            return rows
+        failures.append("ss returned no parseable sockets")
+    errors["ss"] = "; ".join(failures)
+    return _psutil_sockets()
 
 
 def _process(row, sample_started):

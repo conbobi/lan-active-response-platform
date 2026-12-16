@@ -12,6 +12,7 @@ from sqlalchemy import select
 from app.models.incident import Incident
 from app.schemas.enums import IncidentSeverity
 from app.services.detection import web_compromise
+from app.services.process.process_tree_service import ProcessTreeService
 from app.websocket import agent_ws
 from test_http_response_assist import lab  # noqa: F401  (fixture re-export)
 from test_network_module import AGENT
@@ -165,6 +166,38 @@ async def test_full_chain_builds_one_explained_incident_that_escalates(lab):
 
     detail = client.get(f"/api/v1/incidents/{incident.id}")
     assert detail.status_code == 200
+    assert detail.json()["culprit_process"]["pid"] == PAYLOAD["pid"]
+    assert detail.json()["parent_process"]["pid"] == SH["pid"]
+
+
+@pytest.mark.asyncio
+async def test_shell_chain_survives_reparenting_and_ignores_last_leaf(lab):
+    client, factory = lab
+    shell = dict(SH, cmdline="sh -c 'date; hostname'")
+    child = dict(shell, pid=154108, parent_pid=shell["pid"], name="bash", exe="/bin/bash",
+                 cmdline="bash", process_start_time=T0 + 67)
+    leaf = dict(child, pid=154109, parent_pid=child["pid"], name="whoami", exe="/usr/bin/whoami",
+                cmdline="whoami", process_start_time=T0 + 71)
+    await send(factory, agent_ws._handle_process_event, {"available": True, "events": [
+        {"event": "exec", "observed_at": proc["process_start_time"], **proc, "parent": parent}
+        for proc, parent in [(shell, WEB), (child, shell), (leaf, child)]
+    ]})
+    incident, = await chain_incidents(factory)
+    data = client.get(f"/api/v1/incidents/{incident.id}").json()
+    assert [p["pid"] for p in data["detection_evidence"]["chain"]["process_tree"]] == [
+        WEB["pid"], shell["pid"], child["pid"], leaf["pid"]]
+    assert data["culprit_process"]["pid"] == shell["pid"]
+    assert data["parent_process"]["pid"] == WEB["pid"]
+    assert not data["network_indicators"]
+    orphan = dict(child, parent_pid=1)
+    reused = dict(orphan, process_start_time=T0 + 300)
+    async with factory() as db:
+        service = ProcessTreeService(db)
+        await service._link_web_chains("another-agent", [orphan])
+        assert "chain_incident_id" not in orphan
+        await service._link_web_chains(AGENT, [orphan, reused])
+    assert orphan["chain_incident_id"] == incident.id and orphan["parent_pid"] == 1
+    assert "chain_incident_id" not in reused
 
 
 @pytest.mark.asyncio

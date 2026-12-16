@@ -11,6 +11,7 @@ import time
 
 import network_monitor
 import socket_telemetry as telemetry
+from connection_tracker import ConnectionTracker
 from network_sources import CollectionError
 
 # Verbatim from the victim (`ss -4 -tunapei`), plus the reverse shell line in the same format.
@@ -54,6 +55,34 @@ def test_old_ss_falls_back_to_the_legacy_command(monkeypatch):
     rows = network_monitor.socket_rows(errors)
     assert errors == {} and rows[-1]["inode"] == "56749"
     assert ("-4", "-tunapei") in calls
+
+
+def test_successful_header_only_ss_retries_legacy(monkeypatch):
+    def run(name, *args):
+        return LEGACY if "-H" not in args and "-4" in args else LEGACY.splitlines()[0]
+
+    monkeypatch.setattr(network_monitor, "run", run)
+    errors = {}
+    rows = network_monitor.socket_rows(errors)
+    assert not errors and rows[-1]["inode"] == "56749"
+
+
+def test_unparseable_ss_uses_psutil_and_reports_partial(monkeypatch):
+    monkeypatch.setattr(network_monitor, "run", lambda *args: "usage: ss")
+    monkeypatch.setattr(network_monitor, "_psutil_sockets", lambda: [])
+    activity = {}
+    assert telemetry.collect_connections(ConnectionTracker(), activity) == []
+    assert activity["complete"] is False
+
+
+def test_partial_table_recovers_peer_without_inventing_owner(monkeypatch):
+    local, _, peer = network_monitor.parse_ss(LEGACY, "IPv4")
+    monkeypatch.setattr(telemetry, "socket_rows", lambda errors: [local])
+    monkeypatch.setattr(telemetry, "_psutil_sockets", lambda: [dict(peer, owners=[], inode=None)])
+    activity = {}
+    event, = telemetry.collect_connections(ConnectionTracker(), activity)
+    assert event["dst_ip"] == peer["dst_ip"] and event["pid"] is None
+    assert not event["is_suspicious"] and not activity["complete"]
 
 
 def test_psutil_fallback_ties_a_reverse_shell_socket_to_its_process(monkeypatch):

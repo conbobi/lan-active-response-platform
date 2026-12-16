@@ -8,7 +8,7 @@ import time
 
 import psutil
 
-from network_monitor import socket_rows
+from network_monitor import _psutil_sockets, socket_rows
 
 logger = logging.getLogger(__name__)
 SHELLS = {"bash", "dash", "sh", "ash", "ksh", "zsh", "fish"}
@@ -174,6 +174,36 @@ def socket_holders(row, sample_started, cache=None):
     return [], "access_denied" if denied else "owner_changed_or_exited"
 
 
+def _peer(row):
+    if not row["dst_ip"] or row["status"] == "LISTEN":
+        return False
+    if row["owners"] and all(int(pid) == os.getpid() for pid, _ in row["owners"]):
+        return False
+    try:
+        remote = ipaddress.ip_address(row["dst_ip"])
+    except ValueError:
+        return False
+    remote = getattr(remote, "ipv4_mapped", None) or remote
+    return not (remote.is_loopback or remote.is_unspecified or remote.is_multicast)
+
+
+def _check_tcp_coverage(rows, errors):
+    # A partially parsed table may contain only listeners or the Agent's own
+    # WebSocket. Check for missing peers before reporting a complete sample.
+    if "ss" in errors or any(r["protocol"] == "TCP" and r["status"] == "ESTAB" and _peer(r)
+                             for r in rows):
+        return
+    try:
+        fallback = _psutil_sockets()
+    except (psutil.Error, OSError) as exc:
+        errors["ss"] = f"Could not cross-check TCP peers: {exc}"
+        return
+    extra = [r for r in fallback if r["protocol"] == "TCP" and r["status"] == "ESTAB" and _peer(r)]
+    if extra:
+        rows.extend(extra)
+        errors["ss"] = f"Recovered {len(extra)} established TCP peers via psutil"
+
+
 def collect_connections(tracker, activity=None):
     started = time.time()
     observed_at = datetime.fromtimestamp(started, timezone.utc)
@@ -182,6 +212,7 @@ def collect_connections(tracker, activity=None):
     errors = {}
     try:
         rows = socket_rows(errors)
+        _check_tcp_coverage(rows, errors)
     except (psutil.Error, OSError) as error:
         logger.warning("Socket telemetry unavailable: %s", error)
         return []
@@ -201,19 +232,9 @@ def collect_connections(tracker, activity=None):
     ancestry_cache = {}
     connections = []
     for row in rows:
-        if not row["dst_ip"] or row["status"] == "LISTEN":
-            continue
-        try:
-            remote = ipaddress.ip_address(row["dst_ip"])
-        except ValueError:
-            continue
-        if getattr(remote, "ipv4_mapped", None):
-            remote = remote.ipv4_mapped
-        if remote.is_loopback or remote.is_unspecified or remote.is_multicast:
+        if not _peer(row):
             continue
         holders, attribution = socket_holders(row, started, ancestry_cache)
-        if row["owners"] and all(int(pid) == os.getpid() for pid, _ in row["owners"]):
-            continue
         direction = {"SYN-SENT": "outbound", "SYN-RECV": "inbound"}.get(row["status"], "unknown")
         direction_basis = "handshake_state" if direction != "unknown" else None
         if direction == "unknown" and row["protocol"] == "TCP":

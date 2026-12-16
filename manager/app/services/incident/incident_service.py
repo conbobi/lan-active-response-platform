@@ -68,6 +68,23 @@ SYSTEM_AND_KERNEL_EXCLUSIONS = {
 }
 
 
+def _chain_primary(chain, tree, networks):
+    """Select a cited process instance, never an arbitrary last child such as whoami."""
+    by_id = {p["id"]: p for p in tree if p.get("id")}
+    for net in sorted(networks, key=lambda n: bool(n.get("socket_stdio")), reverse=True):
+        holder = by_id.get(net.get("process_id"))
+        if holder and holder.get("pid") == net.get("pid"):
+            return holder
+    for stage in ("uploaded_file_execution", "web_spawned_shell"):
+        for condition in chain.get("conditions") or []:
+            if condition.get("id") != stage or condition.get("status") not in {"OBSERVED", "CORRELATED"}:
+                continue
+            for ref in reversed(condition.get("evidence_ids") or []):
+                if ref in by_id:
+                    return by_id[ref]
+    return None
+
+
 def is_eligible_culprit(proc: Optional[ProcessInfo]) -> bool:
     """Xác thực process có đủ điều kiện làm culprit không — loại trừ tuyệt đối kernel threads và system desktop daemons."""
     if not proc or proc.pid is None:
@@ -501,37 +518,33 @@ class IncidentService(AbstractService[IncidentRepository]):
             inc.network_indicators = [evidence["network"]] if "network" in evidence else []
             chain = evidence.get("chain") if isinstance(evidence.get("chain"), dict) else None
             if chain:
-                anchor = chain.get("anchor") if isinstance(chain.get("anchor"), dict) else None
-                anchor_id = anchor.get("id") if anchor else None
                 tree = [p for p in (chain.get("process_tree") or []) if isinstance(p, dict)]
-                non_anchor = [p for p in tree if p.get("id") != anchor_id]
                 nets = [n for n in (chain.get("network") or []) if isinstance(n, dict)]
-                holder_pids = {n.get("pid") for n in nets if n.get("pid") is not None}
-                primary = next((p for p in reversed(non_anchor) if p.get("pid") in holder_pids), None)
-                if primary is None and non_anchor:
-                    primary = non_anchor[-1]
-                if not inc.culprit_process and (primary or anchor):
-                    target_proc = primary or anchor
+                target_proc = _chain_primary(chain, tree, nets)
+                if not inc.culprit_process and target_proc:
                     inc.culprit_process = {
                         **target_proc,
                         "exe_path": target_proc.get("exe_path") or target_proc.get("exe") or "",
                         "is_suspicious": True,
                     }
-                    parent_match = next(
-                        (p for p in tree if p.get("pid") == target_proc.get("parent_pid")),
-                        anchor if anchor and primary and primary.get("id") != anchor_id else None,
-                    )
-                    if not inc.parent_process and parent_match:
+                    parents = [p for p in tree if p.get("pid") == target_proc.get("parent_pid")
+                               and p.get("pid") and p.get("pid") != target_proc.get("pid")
+                               and p.get("process_start_time") and target_proc.get("process_start_time")
+                               and p["process_start_time"] <= target_proc["process_start_time"]]
+                    if not inc.parent_process and len(parents) == 1:
+                        parent_match = parents[0]
                         inc.parent_process = {
                             **parent_match,
                             "exe_path": parent_match.get("exe_path") or parent_match.get("exe") or "",
                         }
                 if not inc.network_indicators and nets:
-                    by_pid = {p.get("pid"): p for p in tree if p.get("pid") is not None}
+                    by_id = {p["id"]: p for p in tree if p.get("id")}
                     for net in nets:
                         src_ip, _, src_port = str(net.get("src", "")).rpartition(":")
                         dst_ip, _, dst_port = str(net.get("dst", "")).rpartition(":")
-                        holder_proc = by_pid.get(net.get("pid"), {})
+                        holder_proc = by_id.get(net.get("process_id"), {})
+                        if holder_proc.get("pid") != net.get("pid"):
+                            holder_proc = {}
                         inc.network_indicators.append({
                             "src_ip": src_ip or "0.0.0.0",
                             "src_port": int(src_port) if src_port.isdigit() else 0,

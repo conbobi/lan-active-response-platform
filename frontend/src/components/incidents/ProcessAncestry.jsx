@@ -5,6 +5,7 @@ import Button from '../ui/Button';
 import Badge from '../ui/Badge';
 import api from '../../api/api';
 import ProcessGraph from '../process/ProcessGraph';
+import IncidentProcessGraph from '../process/IncidentProcessGraph';
 import { isKernelOrSystem } from '../../constants/processExclusions';
 import {
   FiLayers,
@@ -45,7 +46,9 @@ export default function ProcessAncestry({
   const parent = incData?.parentProcess || incData?.parent_process || null;
   const evidence = incData?.detection_evidence;
 
-  if (!culprit && !parent) {
+  const chain = evidence?.chain;
+  const hasChainTree = Array.isArray(chain?.process_tree) && chain.process_tree.length > 0;
+  if (!culprit && !parent && !hasChainTree) {
     return (
       <div
         className="empty-state"
@@ -149,12 +152,12 @@ export default function ProcessAncestry({
           padding: '0.75rem',
         }}
       >
-        <ProcessGraph
+        {hasChainTree ? <IncidentProcessGraph chain={chain} /> : <ProcessGraph
           flatNodes={graphNodes}
           focusPid={culpritPid}
           compact
           height={320}
-        />
+        />}
       </div>
 
       {/* Culprit Forensic Details Card */}
@@ -194,9 +197,9 @@ export default function ProcessAncestry({
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              <span style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem' }}>Digital Signature & Status</span>
+              <span style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem' }}>Tiến trình liên quan</span>
               <span style={{ color: culprit.is_suspicious ? 'var(--error)' : 'var(--text-secondary)', fontWeight: 600 }}>
-                {culprit.is_suspicious ? 'Unsigned / Untrusted' : 'Standard Process'}
+                {culpritName} · PID {culpritPid} · PPID {culprit.parent_pid ?? '—'}
               </span>
             </div>
           </div>

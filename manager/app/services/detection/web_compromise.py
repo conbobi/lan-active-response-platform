@@ -748,10 +748,13 @@ async def _upsert(session, agent_id, chain: Chain, result, ev: Evidence, now: da
             existing.risk_score = result["score"]
             existing.severity = result["severity"]
             existing.title = title
-        if escalated or set(result["matched"]) != previous_stages:
-            # New stages change the threat fingerprint: re-run AI triage so cached analysis is re-evaluated.
-            context = getattr(session, "info", {})
-            if context.get("defer_incident_events") is True:
+        context = getattr(session, "info", {})
+        if context.get("defer_incident_events") is True:
+            context.setdefault("dashboard_events", []).append({
+                "type": "INCIDENT_UPDATED", "agent_id": agent_id, "data": {"id": existing.id},
+            })
+            if escalated or set(result["matched"]) != previous_stages:
+                # Only a new stage or severity requires AI re-triage.
                 context.setdefault("new_incident_ids", []).append(existing.id)
         existing.updated_at = now
         session.add(IncidentNote(id=f"note_{uuid.uuid4().hex[:12]}", incident_id=existing.id, user="detection_engine",
