@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
+from urllib.parse import quote
 
 from app.services.ai.question_intent import CLASS_MISMATCH_PREFIX, PRIVILEGE_FACT_MARK, SCORE_MISMATCH_PREFIX
 from app.services.incident.score_explanation import explain_score
@@ -145,13 +146,16 @@ def build_view(incident: Any, context: Any) -> EvidenceView:
                     "evidence_ids": [str(fact["id"])] if fact.get("id") else []})
     for proc in getattr(context, "processes", None) or []:
         if isinstance(proc, dict):
-            view.processes.append({k: proc.get(k) for k in ("id", "pid", "name", "cmdline", "euid", "path")})
+            view.processes.append({k: proc.get(k) for k in
+                                   ("id", "pid", "name", "cmdline", "euid", "path", "process_start_time")})
     for flow in getattr(context, "flows", None) or []:
         if isinstance(flow, dict):
             tup = flow.get("tuple") if isinstance(flow.get("tuple"), dict) else {}
             view.flows.append({"id": flow.get("id"), "protocol": tup.get("protocol"), "src_ip": tup.get("src_ip"),
                                "dst_ip": tup.get("dst_ip"), "dst_port": tup.get("dst_port"),
-                               "state": flow.get("state"), "direction": flow.get("direction")})
+                               "state": flow.get("state"), "direction": flow.get("direction"),
+                               "observed_at": flow.get("observed_at"),
+                               "holders": [h for h in flow.get("holders") or [] if isinstance(h, dict)]})
     scan_items = [view.scan] if view.scan else []
     times = [t for item in (*view.auth, *view.http, *scan_items)
              for t in (item.get("first"), item.get("last")) if _time(t)]
@@ -251,7 +255,54 @@ def _process_label(proc: Dict[str, Any]) -> str:
 
 def _flow_label(flow: Dict[str, Any]) -> str:
     dst = f"{flow.get('dst_ip')}:{flow.get('dst_port')}" if _known(flow.get("dst_ip")) else "đích không rõ"
-    return f"{flow.get('protocol') or 'TCP'} {flow.get('src_ip') or '?'} → {dst}"
+    when = time_span(flow.get("observed_at"), flow.get("observed_at"))
+    return f"{flow.get('protocol') or 'TCP'} {flow.get('src_ip') or '?'} → {dst}" + (f" ({when})" if when else "")
+
+
+def _process_flow_links(view: EvidenceView) -> List[tuple]:
+    """(process, flow, holder) triples: the process that holds the socket of a flow (matched by process id / PID)."""
+    by_id = {p.get("id"): p for p in view.processes if p.get("id")}
+    by_pid = {p.get("pid"): p for p in view.processes if p.get("pid") is not None}
+    out: List[tuple] = []
+    for flow in view.flows:
+        for holder in flow.get("holders") or []:
+            proc = by_id.get(holder.get("process")) or by_pid.get(holder.get("pid"))
+            if proc is not None and (proc, flow) not in [(o[0], o[1]) for o in out]:
+                out.append((proc, flow, holder))
+    return out
+
+
+def _process_link(ctx: "QAContext", proc: Dict[str, Any]) -> Optional[Dict[str, str]]:
+    """Deep link to the process tree (same route as ProcessAncestry.jsx 'View in Process Tree')."""
+    if proc.get("pid") is None:
+        return None
+    inc = ctx.incident
+    agent, inc_id = getattr(inc, "agent_id", None), getattr(inc, "id", None)
+    parts = ["tab=process"]
+    if agent:
+        parts.append(f"agent={quote(str(agent), safe='')}")
+    if inc_id:
+        parts.append(f"incident={quote(str(inc_id), safe='')}")
+    parts.append(f"pid={proc['pid']}")
+    if proc.get("process_start_time") not in (None, "", "N/A"):
+        parts.append(f"started={quote(str(proc['process_start_time']), safe='')}")
+    return {"label": f"Xem PID {proc['pid']} trên Process Tree", "href": "/investigate?" + "&".join(parts)}
+
+
+def _link_sentences(ctx: "QAContext", node: str, limit: int = 3) -> List[Dict[str, Any]]:
+    """'Process X is the one that opened the connection to Y' — only where the evidence ties them together."""
+    out = []
+    for proc, flow, holder in _process_flow_links(ctx.view)[:limit]:
+        dst = f"{flow.get('dst_ip')}:{flow.get('dst_port')}" if _known(flow.get("dst_ip")) else "đích không rõ"
+        when = time_span(flow.get("observed_at"), flow.get("observed_at"))
+        shell = (" Tiến trình này gắn stdin/stdout vào socket đó — dấu hiệu shell bị điều khiển từ xa (reverse shell)."
+                 if holder.get("stdio_fds") else "")
+        text = (f"Tiến trình {_process_label(proc)} chính là tiến trình giữ kết nối {flow.get('protocol') or 'TCP'} "
+                f"{flow.get('src_ip') or '?'} → {dst}{f' ({when})' if when else ''}.{shell}")
+        link = _process_link(ctx, proc)
+        out.append(_say(node, text, ctx.ids(PROCESS_FACT, NETWORK_FACT), ctx, links=[link] if link else None,
+                        pid=[proc.get("pid")], ip=[flow.get("dst_ip")] if _known(flow.get("dst_ip")) else []))
+    return out
 
 
 _SYN_PROBES = {"syn", "syn-recv", "syn_recv", "syn-probe", "established"}
@@ -379,12 +430,16 @@ Sentence = Dict[str, Any]
 Handler = Callable[[QAContext, Dict[str, Any]], List[Sentence]]
 
 
-def _say(node: str, text: str, fact_ids: List[str], ctx: QAContext, **entities: List[str]) -> Sentence:
+def _say(node: str, text: str, fact_ids: List[str], ctx: QAContext, links: Optional[list] = None,
+         **entities: List[str]) -> Sentence:
     cited = list(dict.fromkeys(fact_ids or ctx.score_fact))
     evidence = [e for f in ctx.facts if f.fact_id in cited for e in f.evidence_ids]
-    return {"intent": node, "text": text.strip(), "fact_ids": cited,
-            "evidence_ids": list(dict.fromkeys(evidence))[:20],
-            "entities": {k: list(dict.fromkeys(str(x) for x in v if x is not None)) for k, v in entities.items() if v}}
+    out = {"intent": node, "text": text.strip(), "fact_ids": cited,
+           "evidence_ids": list(dict.fromkeys(evidence))[:20],
+           "entities": {k: list(dict.fromkeys(str(x) for x in v if x is not None)) for k, v in entities.items() if v}}
+    if links:
+        out["links"] = links
+    return out
 
 
 def rule_label(rule: Any) -> str:
@@ -674,7 +729,8 @@ def h_processes(ctx, detail):
     listed = "; ".join(_process_label(p) for p in procs[:5])
     more = f"; và {len(procs) - 5} tiến trình khác" if len(procs) > 5 else ""
     return [_say("evidence.process", f"Ghi nhận {len(procs)} tiến trình trong cửa sổ sự cố: {listed}{more}.",
-                 ctx.ids(PROCESS_FACT), ctx, pid=[p.get("pid") for p in procs[:5]])]
+                 ctx.ids(PROCESS_FACT), ctx, pid=[p.get("pid") for p in procs[:5]]),
+            *_link_sentences(ctx, "evidence.process")]
 
 
 def h_network(ctx, detail):
@@ -687,7 +743,8 @@ def h_network(ctx, detail):
                      ctx.count_fact, ctx)]
     listed = "; ".join(_flow_label(f) for f in flows[:5])
     return [_say("evidence.network", f"Ghi nhận {len(flows)} kết nối mạng trong cửa sổ sự cố: {listed}.",
-                 ctx.ids(NETWORK_FACT), ctx, ip=[f.get("dst_ip") for f in flows[:5] if _known(f.get("dst_ip"))])]
+                 ctx.ids(NETWORK_FACT), ctx, ip=[f.get("dst_ip") for f in flows[:5] if _known(f.get("dst_ip"))]),
+            *_link_sentences(ctx, "evidence.network")]
 
 
 def h_scan_fingerprint(ctx, detail):
