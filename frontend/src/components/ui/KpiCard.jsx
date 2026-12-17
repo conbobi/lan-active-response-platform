@@ -18,6 +18,7 @@ export default function KpiCard({
   value,
   trend,
   trendValue,
+  emphasis = false,
 }) {
   const cfg = (type && configs[type]) || {
     icon: icon || null,
@@ -35,13 +36,22 @@ export default function KpiCard({
 
   const isUp = trendValue > 0;
 
+  // Emphasis: this KPI is one of the first things the analyst must see — give it weight.
+  const emphasisStyle = emphasis
+    ? {
+        border: `1px solid ${cardColor}`,
+        background: `linear-gradient(135deg, ${cardColor}14 0%, var(--bg-secondary, rgba(22,32,50,0.9)) 70%)`,
+        boxShadow: `0 0 0 1px ${cardColor}22, 0 6px 18px ${cardColor}1f`,
+      }
+    : undefined;
+
   return (
-    <div className="kpi-card">
+    <div className="kpi-card" style={emphasisStyle}>
       <div className="kpi-icon-wrap" style={{ background: `${cardColor}18`, color: cardColor }}>
         {cardIcon}
       </div>
-      <div className="kpi-label">{cardLabel}</div>
-      <div className="kpi-value">{value}</div>
+      <div className="kpi-label" style={emphasis ? { fontWeight: 700, color: 'var(--text-secondary)' } : undefined}>{cardLabel}</div>
+      <div className="kpi-value" style={emphasis ? { fontSize: '2.6rem', fontWeight: 800, color: cardColor, lineHeight: 1.05 } : undefined}>{value}</div>
       {subtitle && (
         <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', marginTop: '0.2rem' }}>
           {subtitle}

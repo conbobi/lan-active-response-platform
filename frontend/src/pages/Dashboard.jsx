@@ -414,7 +414,13 @@ export default function Dashboard() {
                 <KpiCard type="agents" label="Online Endpoints" value={`${online}/${summary.total_agents}`} />
                 <KpiCard type="alerts" label="Telemetry Alerts Today (UTC)" value={summary.alerts_today} />
                 <KpiCard type="blocked" label="Block Events Today (UTC)" value={summary.block_events_today} />
-                <KpiCard icon={<FiShield size={20} />} label="Open Incident Queue" value={summary.incident_queue} />
+                <KpiCard
+                    icon={<FiShield size={20} />}
+                    label="Sự cố đang mở (Open Incidents)"
+                    value={summary.incident_queue}
+                    color={summary.incident_queue > 0 ? 'error' : 'success'}
+                    emphasis
+                />
             </div>
 
             {/* 5. Threat Detections & Network Findings (Balanced 2-Columns Grid) */}

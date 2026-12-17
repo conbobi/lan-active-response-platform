@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { FiTrash2 } from 'react-icons/fi';
 
 function getScore(i) {
@@ -119,19 +120,22 @@ export default function RecentThreats({ incidents = [], onSelectIncident, onDele
       </div>
       
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        {threats.map(incident => {
+        {threats.map((incident, idx) => {
           const score = getScore(incident);
           const severity = score >= 85 ? 'critical' : score >= 50 ? 'high' : 'medium';
           const attackType = extractAttackType(incident);
-          
+
           const bgColor = severity === 'critical' ? 'var(--critical-dim)' :
                          severity === 'high' ? 'var(--error-dim)' : 'rgba(244, 63, 94, 0.15)';
           const borderColor = severity === 'critical' ? 'var(--critical)' :
                              severity === 'high' ? 'var(--error)' : '#f43f5e';
-          
+
           return (
-            <div
+            <motion.div
               key={incident.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: 'easeOut', delay: Math.min(idx * 0.04, 0.2) }}
               onClick={() => {
                 if (onSelectIncident) {
                   onSelectIncident(incident);
@@ -225,7 +229,7 @@ export default function RecentThreats({ incidents = [], onSelectIncident, onDele
                   )}
                 </div>
               </div>
-            </div>
+            </motion.div>
           );
         })}
       </div>

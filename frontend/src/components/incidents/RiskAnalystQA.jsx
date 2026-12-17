@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   FiCheckCircle,
   FiChevronDown,
@@ -81,10 +83,25 @@ function MixedConclusion({ sentences }) {
               {fromAi ? 'Kết luận AI' : 'Tổng hợp từ dữ liệu — không phải AI'}
             </span>
             {s.text}
+            <SentenceLinks links={s.links} />
           </div>
         );
       })}
     </div>
+  );
+}
+
+// Deep links (e.g. to the Process Tree) attached to a data sentence by the intent-tree handlers.
+function SentenceLinks({ links }) {
+  if (!links?.length) return null;
+  return (
+    <span style={{ display: 'inline-flex', gap: '0.5rem', marginLeft: '0.5rem', flexWrap: 'wrap' }}>
+      {links.map((l) => (
+        <Link key={l.href} to={l.href} data-testid="answer-deeplink" style={{ fontSize: '0.78rem', color: '#60a5fa' }}>
+          🌳 {l.label}
+        </Link>
+      ))}
+    </span>
   );
 }
 
@@ -95,10 +112,18 @@ function formatCachedAt(iso) {
 }
 
 export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) {
+  const [showDetails, setShowDetails] = useState(false);
   if (!result) return null;
   const mixed = result.conclusion_source === 'MIXED';
   const ai = result.conclusion_source === 'AI_INFERENCE' || mixed;
   const text = { fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 };
+  // Point: answer must read in 2 seconds — show the bold conclusion + top evidence; collapse the rest.
+  const topFacts = (result.observed_facts || []).slice(0, 3);
+  const restFacts = (result.observed_facts || []).slice(3);
+  const hasDetails = restFacts.length > 0
+    || result.matched_rules?.length > 0 || result.alternative_explanations?.length > 0
+    || result.missing_evidence?.length > 0 || result.validation_results?.length > 0
+    || result.recommendations?.length > 0 || (result.limitations?.length || 0) > 0;
   return (
     <div data-testid="structured-answer" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -126,8 +151,16 @@ export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) 
         </div>
       )}
       {mixed && result.conclusion_sentences?.length ? <MixedConclusion sentences={result.conclusion_sentences} /> : (
-        <div data-testid="answer-conclusion" style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.55 }}>
+        <div data-testid="answer-conclusion" style={{
+          fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.5,
+          padding: '0.1rem 0 0.1rem 0.7rem', borderLeft: `3px solid ${ai ? '#a78bfa' : '#64748b'}`,
+        }}>
           {result.conclusion}
+          {result.conclusion_sentences?.some((s) => s.links?.length) && (
+            <div style={{ marginTop: '0.3rem' }}>
+              {result.conclusion_sentences.map((s, i) => <SentenceLinks key={i} links={s.links} />)}
+            </div>
+          )}
         </div>
       )}
       {result.intents?.includes('action_request') && onOpenAssist && (
@@ -142,7 +175,7 @@ export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) 
       )}
 
       <Section title="Dữ kiện quan sát" testId="answer-facts">
-        {result.observed_facts.map((f) => (
+        {topFacts.map((f) => (
           <div key={f.fact_id} style={{ display: 'flex', gap: '0.45rem', alignItems: 'flex-start', ...text }}>
             <code style={{ fontSize: '0.68rem', color: 'var(--text-tertiary)' }}>{f.fact_id}</code>
             <CertaintyBadge certainty={f.certainty} />
@@ -151,56 +184,104 @@ export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) 
         ))}
       </Section>
 
-      {result.matched_rules?.length > 0 && (
-        <Section title="Rule đã khớp">
-          {result.matched_rules.map((r) => (
-            <div key={r.rule_id} style={text}>
-              <code>{r.rule_id}</code>{r.label ? ` — ${r.label}` : ''}
-              {r.contribution != null ? <strong style={{ color: '#60a5fa' }}> +{r.contribution}</strong> : ''}
-              {r.reason ? ` · ${r.reason}` : ''}
+      {hasDetails && (
+        <button
+          data-testid="answer-toggle-details"
+          type="button"
+          onClick={() => setShowDetails((v) => !v)}
+          style={{
+            alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
+            fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer', color: '#93c5fd',
+            background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)',
+            borderRadius: '6px', padding: '0.28rem 0.65rem',
+          }}
+        >
+          <motion.span animate={{ rotate: showDetails ? 180 : 0 }} transition={{ duration: 0.2 }} style={{ display: 'inline-flex' }}>
+            <FiChevronDown size={13} />
+          </motion.span>
+          {showDetails ? 'Thu gọn' : 'Xem chi tiết (rule, kiểm chứng, khuyến nghị)'}
+        </button>
+      )}
+
+      <AnimatePresence initial={false}>
+        {showDetails && hasDetails && (
+          <motion.div
+            data-testid="answer-details"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            style={{ overflow: 'hidden' }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', paddingTop: '0.2rem' }}>
+              {restFacts.length > 0 && (
+                <Section title="Dữ kiện quan sát khác">
+                  {restFacts.map((f) => (
+                    <div key={f.fact_id} style={{ display: 'flex', gap: '0.45rem', alignItems: 'flex-start', ...text }}>
+                      <code style={{ fontSize: '0.68rem', color: 'var(--text-tertiary)' }}>{f.fact_id}</code>
+                      <CertaintyBadge certainty={f.certainty} />
+                      <span>{f.statement}<EvidenceChips ids={f.evidence_ids} onSelect={onSelectEvidenceRef} /></span>
+                    </div>
+                  ))}
+                </Section>
+              )}
+
+              {result.matched_rules?.length > 0 && (
+                <Section title="Rule đã khớp">
+                  {result.matched_rules.map((r) => (
+                    <div key={r.rule_id} style={text}>
+                      <code>{r.rule_id}</code>{r.label ? ` — ${r.label}` : ''}
+                      {r.contribution != null ? <strong style={{ color: '#60a5fa' }}> +{r.contribution}</strong> : ''}
+                      {r.reason ? ` · ${r.reason}` : ''}
+                    </div>
+                  ))}
+                </Section>
+              )}
+
+              {result.alternative_explanations?.length > 0 && (
+                <Section title="Giải thích khác cần cân nhắc">
+                  {result.alternative_explanations.map((a) => (
+                    <div key={a.alt_id} style={{ display: 'flex', gap: '0.45rem', alignItems: 'flex-start', ...text }}>
+                      <CertaintyBadge certainty={a.certainty} />
+                      <span>{a.explanation} <span style={{ color: 'var(--text-tertiary)' }}>({a.basis})</span></span>
+                    </div>
+                  ))}
+                </Section>
+              )}
+
+              {result.missing_evidence?.length > 0 && (
+                <Section title="Dữ liệu còn thiếu" testId="answer-missing">
+                  {result.missing_evidence.map((m) => <div key={m} style={text}>• {m}</div>)}
+                </Section>
+              )}
+
+              {result.validation_results?.length > 0 && (
+                <Section title="Kết quả kiểm chứng" testId="answer-validation">
+                  {result.validation_results.map((c) => (
+                    <div key={c.check_id} style={{ display: 'flex', gap: '0.4rem', alignItems: 'flex-start', ...text }}>
+                      {c.passed ? <FiCheckCircle size={13} color="#10b981" style={{ marginTop: '0.15rem' }} />
+                        : <FiXCircle size={13} color="#ef4444" style={{ marginTop: '0.15rem' }} />}
+                      <span><strong>{c.label}</strong> — {c.detail}</span>
+                    </div>
+                  ))}
+                </Section>
+              )}
+
+              {result.recommendations?.length > 0 && (
+                <Section title="Khuyến nghị (cần phân tích viên phê duyệt, hệ thống không tự thực thi)">
+                  {result.recommendations.map((r) => <div key={r.text} style={text}>• {r.text}</div>)}
+                </Section>
+              )}
+
+              {result.limitations?.length > 0 && (
+                <Section title="Giới hạn">
+                  {result.limitations.map((l) => <div key={l} style={{ ...text, color: 'var(--text-tertiary)' }}>• {l}</div>)}
+                </Section>
+              )}
             </div>
-          ))}
-        </Section>
-      )}
-
-      {result.alternative_explanations?.length > 0 && (
-        <Section title="Giải thích khác cần cân nhắc">
-          {result.alternative_explanations.map((a) => (
-            <div key={a.alt_id} style={{ display: 'flex', gap: '0.45rem', alignItems: 'flex-start', ...text }}>
-              <CertaintyBadge certainty={a.certainty} />
-              <span>{a.explanation} <span style={{ color: 'var(--text-tertiary)' }}>({a.basis})</span></span>
-            </div>
-          ))}
-        </Section>
-      )}
-
-      {result.missing_evidence?.length > 0 && (
-        <Section title="Dữ liệu còn thiếu" testId="answer-missing">
-          {result.missing_evidence.map((m) => <div key={m} style={text}>• {m}</div>)}
-        </Section>
-      )}
-
-      {result.validation_results?.length > 0 && (
-        <Section title="Kết quả kiểm chứng" testId="answer-validation">
-          {result.validation_results.map((c) => (
-            <div key={c.check_id} style={{ display: 'flex', gap: '0.4rem', alignItems: 'flex-start', ...text }}>
-              {c.passed ? <FiCheckCircle size={13} color="#10b981" style={{ marginTop: '0.15rem' }} />
-                : <FiXCircle size={13} color="#ef4444" style={{ marginTop: '0.15rem' }} />}
-              <span><strong>{c.label}</strong> — {c.detail}</span>
-            </div>
-          ))}
-        </Section>
-      )}
-
-      {result.recommendations?.length > 0 && (
-        <Section title="Khuyến nghị (cần phân tích viên phê duyệt, hệ thống không tự thực thi)">
-          {result.recommendations.map((r) => <div key={r.text} style={text}>• {r.text}</div>)}
-        </Section>
-      )}
-
-      <Section title="Giới hạn">
-        {result.limitations.map((l) => <div key={l} style={{ ...text, color: 'var(--text-tertiary)' }}>• {l}</div>)}
-      </Section>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -400,14 +481,20 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
             >
               💡 Câu hỏi mẫu <FiChevronDown size={13} />
             </button>
+            <AnimatePresence>
             {presetOpen && (
-              <div
+              <motion.div
+                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
                 style={{
                   position: 'absolute',
                   top: 'calc(100% + 6px)',
                   right: 0,
                   zIndex: 45,
                   width: '320px',
+                  transformOrigin: 'top right',
                   background: 'var(--bg-elevated, #1e293b)',
                   border: '1px solid var(--border-strong, #475569)',
                   borderRadius: '10px',
@@ -447,8 +534,9 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
                     ))}
                   </div>
                 ))}
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
           </div>
 
           <button
