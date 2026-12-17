@@ -190,4 +190,18 @@ async def start_background_tasks(scheduler: Optional[Scheduler] = None) -> Sched
             logger.error(f"Error in AI Q&A retention sweep: {e}")
 
     scheduler.schedule_task(6 * 3600, periodic_qa_purge)
+
+    # 7. Auto-block TTL sweep: IP blocks created by Full Auto past their expires_at are auto-unblocked.
+    async def periodic_block_expiry():
+        try:
+            from app.services.response import access_control
+            async with AsyncSessionLocal() as session:
+                removed = await access_control.expire_due_blocks(session, actor="system")
+                await session.commit()
+                if removed:
+                    logger.info(f"Auto-block TTL: {removed} IP block(s) auto-unblock requested on expiry.")
+        except Exception as e:
+            logger.error(f"Error in periodic auto-block expiry sweep: {e}")
+
+    scheduler.schedule_task(60, periodic_block_expiry)
     return scheduler

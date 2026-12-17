@@ -379,6 +379,39 @@ async def expire(db, agent_id: Optional[str] = None) -> None:
                         note="Chưa nhận receipt; rule có thể đã được gỡ")
 
 
+async def expire_due_blocks(db, actor: str = "system") -> int:
+    """Chặn tự động (Full Auto) có ``expires_at`` đã hết hạn → tự động bỏ chặn (auto-rollback TTL).
+
+    Chỉ gỡ khi chặn đang hiệu lực (BLOCKED / PARTIALLY_BLOCKED / UNKNOWN) và Agent online để gửi
+    lệnh gỡ. Nếu gỡ xong, xoá ``expires_at`` để không quét lại. Trả về số chặn đã yêu cầu gỡ.
+    """
+    due = (await db.scalars(select(IpBlock).where(
+        IpBlock.expires_at.is_not(None),
+        IpBlock.expires_at < now(),
+        IpBlock.effective_state.in_(("BLOCKED", "PARTIALLY_BLOCKED", "UNKNOWN")),
+    ))).all()
+    count = 0
+    for block in due:
+        try:
+            unblock = await request_unblock(
+                db, block.id,
+                reason="Hết hạn TTL: tự động bỏ chặn theo auto-rollback của Full Auto.",
+                actor=actor,
+            )
+            if online(block.agent_id) and unblock.status == "PENDING_APPROVAL":
+                await approve_unblock(db, unblock.id, actor=actor)
+                # Đã gửi lệnh gỡ: xoá hạn để không quét lại chặn này.
+                await db.execute(update(IpBlock).where(IpBlock.id == block.id).values(expires_at=None))
+                count += 1
+        except HTTPException:
+            # Agent offline hoặc trạng thái không gỡ được lúc này → để lần quét sau thử lại.
+            continue
+        except Exception:  # noqa: BLE001
+            logger.exception("auto-unblock theo TTL thất bại cho block %s", block.id)
+            continue
+    return count
+
+
 # ── views ───────────────────────────────────────────────────────────────────────────────────
 STATUS_LABEL = {
     "PENDING_APPROVAL": "Chờ phê duyệt", "APPROVED": "Đã phê duyệt", "DISPATCHED": "Đang thực thi",

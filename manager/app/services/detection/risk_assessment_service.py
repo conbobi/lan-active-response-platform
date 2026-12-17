@@ -616,6 +616,16 @@ class RiskAssessmentService:
             except Exception:
                 logger.exception("Could not evaluate response policy for agent %s", agent_id)
 
+        # Full Auto: tự chặn IP nguồn của kẻ tấn công (dò quét / dò mật khẩu / chuỗi web).
+        # Chỉ chạy khi có sự cố, Full Auto bật và có policy block_ip khớp (kiểm tra bên trong).
+        incident = getattr(record, "incident", None)
+        if incident is not None:
+            try:
+                from app.services.response.auto_containment import auto_block_source
+                await auto_block_source(self.session, incident, float(incident.risk_score or incident_score))
+            except Exception:
+                logger.exception("Auto-containment (block source IP) failed for agent %s", agent_id)
+
         if action == "alert" and (prev_smoothed is None or prev_smoothed < thresholds.get("alert", 30.0)):
             await self.notification_service.send_alert(f"Risk alert for Agent {agent_id}: {smoothed}/100")
 
