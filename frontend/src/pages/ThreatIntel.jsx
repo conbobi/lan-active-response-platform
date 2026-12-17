@@ -138,8 +138,8 @@ export default function ThreatIntel() {
     <div>
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 className="page-title">Threat Intelligence Center</h1>
-          <p className="page-subtitle">Automated IoC Feed ingestion, reputation lookup, and real-time C2 blacklist database</p>
+          <h1 className="page-title">Threat Intelligence</h1>
+          <p className="page-subtitle">Tra cứu IoC &amp; đồng bộ nguồn blacklist C2</p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <Button
@@ -289,8 +289,8 @@ export default function ThreatIntel() {
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
             <div>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Open-Source Threat Feeds</h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Automated background subscriptions syncing malicious IoCs into local cache</p>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Nguồn Threat Feed mã nguồn mở</h3>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Tự động đồng bộ IoC độc hại vào cache nội bộ</p>
             </div>
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               <Button

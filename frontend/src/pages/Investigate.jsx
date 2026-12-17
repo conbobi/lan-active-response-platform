@@ -1,6 +1,7 @@
 // src/pages/Investigate.jsx
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import ProcessTree from './ProcessTree';
 import NetworkOverview from './NetworkOverview';
 import ThreatIntel from './ThreatIntel';
@@ -75,9 +76,19 @@ export default function Investigate({ initialTab }) {
 
       {/* Tab Panels */}
       <div>
-        {activeTab === 'process' && <ProcessTree embedded={true} />}
-        {activeTab === 'network' && <NetworkOverview />}
-        {activeTab === 'threat-intel' && <ThreatIntel />}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+          >
+            {activeTab === 'process' && <ProcessTree embedded={true} />}
+            {activeTab === 'network' && <NetworkOverview />}
+            {activeTab === 'threat-intel' && <ThreatIntel />}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   );

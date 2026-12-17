@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
   FiCpu,
@@ -669,15 +670,21 @@ export default function AIDashboard() {
                   {isOpen && (
                     <tr className="bg-gray-900/40">
                       <td colSpan={7} className="px-4 py-3">
-                        {(validation?.reason || rule.notes) && (
-                          <div className="text-[11px] mb-2" style={{ color: rule.status === 'rejected' ? '#fb7185' : '#cbd5e1' }}>
-                            <strong>{rule.status === 'rejected' ? 'Lý do bị từ chối: ' : 'Ghi chú: '}</strong>
-                            {validation?.reason || rule.notes}
-                          </div>
-                        )}
-                        <pre className="text-[11px] font-mono" style={{ whiteSpace: 'pre-wrap', margin: 0, maxHeight: 320, overflow: 'auto' }}>
-                          {rule.rule_yaml}
-                        </pre>
+                        <motion.div
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.2, ease: 'easeOut' }}
+                        >
+                          {(validation?.reason || rule.notes) && (
+                            <div className="text-[11px] mb-2" style={{ color: rule.status === 'rejected' ? '#fb7185' : '#cbd5e1' }}>
+                              <strong>{rule.status === 'rejected' ? 'Lý do bị từ chối: ' : 'Ghi chú: '}</strong>
+                              {validation?.reason || rule.notes}
+                            </div>
+                          )}
+                          <pre className="text-[11px] font-mono" style={{ whiteSpace: 'pre-wrap', margin: 0, maxHeight: 320, overflow: 'auto' }}>
+                            {rule.rule_yaml}
+                          </pre>
+                        </motion.div>
                       </td>
                     </tr>
                   )}

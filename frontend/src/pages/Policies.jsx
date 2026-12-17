@@ -182,7 +182,7 @@ export default function Policies() {
             <FiShield className="text-primary" /> Response Policies
           </h1>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-            Cấu hình tự động hóa phản ứng an ninh (Alert, Block IP, Isolate) theo dải điểm rủi ro và phạm vi (Agent / Group).
+            Tự động phản ứng (Alert · Block IP · Isolate) theo dải điểm rủi ro &amp; phạm vi.
           </p>
         </div>
 
