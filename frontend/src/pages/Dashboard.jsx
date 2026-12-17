@@ -15,7 +15,6 @@ import {
 } from 'react-icons/fi';
 import KpiCard from '../components/ui/KpiCard';
 import AgentTable from '../components/ui/AgentTable';
-import RecentAlerts from '../components/ui/RecentAlerts';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import AgentDetailModal from '../components/ui/AgentDetailModal';
@@ -27,7 +26,6 @@ import ConfirmDeleteModal from '../components/ui/ConfirmDeleteModal';
 import { SkeletonCard } from '../components/ui/Skeleton';
 import { cleanupOfflineAgents, deleteAgent, mapAgent } from '../api/agents';
 import { mapIncident, deleteIncident, bulkDeleteIncidents } from '../api/incidents';
-import { mapEvent, clearEvents } from '../api/events';
 import IncidentDetailModal from '../components/incidents/IncidentDetailModal';
 import { useDashboardSummary } from '../hooks/useDashboardSummary';
 
@@ -146,19 +144,6 @@ export default function Dashboard() {
         });
     };
 
-    const promptClearAlerts = () => {
-        const count = summary.events.length;
-        setDeleteModal({
-            isOpen: true,
-            type: 'events',
-            ids: [],
-            title: 'Xóa toàn bộ lịch sử Telemetry Alerts',
-            message: `Bạn đang yêu cầu xóa vĩnh viễn toàn bộ ${count} telemetry alert events khỏi cơ sở dữ liệu PostgreSQL.`,
-            itemDescription: `${count} telemetry events`,
-            itemCount: count,
-        });
-    };
-
     const handleConfirmDelete = async () => {
         setIsDeleting(true);
         try {
@@ -168,9 +153,6 @@ export default function Dashboard() {
             } else if (deleteModal.type === 'bulk_threats' || deleteModal.type === 'bulk_findings') {
                 await bulkDeleteIncidents(deleteModal.ids);
                 toast.success(`Đã xóa ${deleteModal.ids.length} sự cố khỏi cơ sở dữ liệu`);
-            } else if (deleteModal.type === 'events') {
-                await clearEvents();
-                toast.success('Đã xóa toàn bộ lịch sử alerts');
             }
             setDeleteModal(prev => ({ ...prev, isOpen: false }));
             await refresh();
@@ -444,12 +426,6 @@ export default function Dashboard() {
                 <AgentTable agents={agents} onDeleteAgent={archiveAgent} onCleanupOffline={archiveOffline}
                     onViewAgent={(agent, tab = 'Overview') => { setSelectedAgent(agent); setSelectedAgentTab(tab); }} />
             </div>
-
-            {/* 7. Recent Telemetry Alerts Feed */}
-            <RecentAlerts
-                events={summary.events.map(mapEvent)}
-                onClearAlerts={promptClearAlerts}
-            />
 
             {/* Modals */}
             {selectedAgent && <AgentDetailModal agent={selectedAgent} initialTab={selectedAgentTab}
