@@ -780,8 +780,8 @@ export default function ReasoningTracePanel({
                 data-testid={card.attempt > 1 ? `trace-stage-${card.stage}-${card.attempt}` : `trace-stage-${card.stage}`}
                 data-status={item.status}
                 style={{
-                  border: '1px solid rgba(148,163,184,0.2)', borderLeft: `3px solid ${meta.color}`, borderRadius: '6px',
-                  padding: '0.55rem 0.75rem', background: 'rgba(15, 23, 42, 0.35)',
+                  border: '1px solid var(--border-subtle)', borderLeft: `3px solid ${meta.color}`, borderRadius: '6px',
+                  padding: '0.55rem 0.75rem', background: 'var(--bg-subtle)',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>

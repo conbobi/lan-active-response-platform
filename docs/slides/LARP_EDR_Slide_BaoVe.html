@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>LARP EDR — Slide Bảo vệ Đồ án Tốt nghiệp</title>
+  <style>
+    @page {
+      size: 1280px 720px;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    :root {
+      --navy: #0F2A5F;
+      --navy-dark: #0A1D42;
+      --blue: #1D4ED8;
+      --blue-mid: #2563EB;
+      --blue-soft: #EFF6FF;
+      --blue-border: #BFDBFE;
+      --emerald: #047857;
+      --emerald-soft: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --amber: #B45309;
+      --amber-soft: #FFFBEB;
+      --amber-border: #FDE68A;
+      --crimson: #B91C1C;
+      --crimson-soft: #FEF2F2;
+      --crimson-border: #FECACA;
+      --violet: #6D28D9;
+      --violet-soft: #F5F3FF;
+      --violet-border: #DDD6FE;
+      --slate-900: #0F172A;
+      --slate-700: #334155;
+      --slate-500: #64748B;
+      --slate-300: #CBD5E1;
+      --slate-200: #E2E8F0;
+      --slate-100: #F1F5F9;
+      --slate-50: #F8FAFC;
+      --white: #FFFFFF;
+    }
+    body {
+      font-family: "Inter", "DejaVu Sans", "Liberation Sans", "Segoe UI", Arial, sans-serif;
+      background: #E2E8F0;
+      color: var(--slate-900);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: var(--white);
+      position: relative;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+    }
+    .slide:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    /* Top accent bar & header for content slides */
+    .top-bar {
+      height: 5px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--navy) 0%, var(--blue-mid) 65%, #0EA5E9 100%);
+      flex-shrink: 0;
+    }
+    .slide-header {
+      padding: 20px 44px 12px 44px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      border-bottom: 1.5px solid var(--slate-200);
+      flex-shrink: 0;
+    }
+    .slide-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+    }
+    .section-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--blue);
+    }
+    .slide-title {
+      font-size: 23.5px;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.18;
+      letter-spacing: -0.01em;
+    }
+    .slide-subtitle {
+      font-size: 12px;
+      color: var(--slate-500);
+      font-weight: 500;
+      max-width: 410px;
+      text-align: right;
+      line-height: 1.35;
+    }
+    .slide-body {
+      flex: 1;
+      padding: 18px 44px 14px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: hidden;
+    }
+    .slide-footer {
+      height: 34px;
+      padding: 0 44px;
+      border-top: 1px solid var(--slate-200);
+      background: var(--slate-50);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--slate-500);
+      flex-shrink: 0;
+    }
+    .slide-footer strong {
+      color: var(--navy);
+      font-weight: 700;
+    }
+    .page-num {
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    /* Common layout utilities */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .flex-row { display: flex; gap: 16px; align-items: stretch; }
+    .flex-col { display: flex; flex-direction: column; gap: 12px; }
+    .flex-1 { flex: 1; }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 15px 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card-subtle {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .card-navy {
+      background: linear-gradient(135deg, var(--navy) 0%, #163B80 100%);
+      color: var(--white);
+      border-radius: 10px;
+      padding: 14px 18px;
+    }
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue-border); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+    .badge-crimson { background: var(--crimson-soft); color: var(--crimson); border: 1px solid var(--crimson-border); }
+    .badge-violet { background: var(--violet-soft); color: var(--violet); border: 1px solid var(--violet-border); }
+    .badge-slate { background: var(--slate-100); color: var(--slate-700); border: 1px solid var(--slate-300); }
+
+    ul.clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    ul.clean-list li {
+      position: relative;
+      padding-left: 16px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--slate-700);
+    }
+    ul.clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--blue-mid);
+    }
+    ul.clean-list.emerald li::before { background: var(--emerald); }
+    ul.clean-list.crimson li::before { background: var(--crimson); }
+    ul.clean-list.violet li::before { background: var(--violet); }
+    ul.clean-list.amber li::before { background: var(--amber); }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12.5px;
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table.data-table th {
+      background: var(--navy);
+      color: var(--white);
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 12px;
+      font-size: 12px;
+    }
+    table.data-table th.hl {
+      background: var(--blue);
+    }
+    table.data-table td {
+      padding: 8.5px 12px;
+      border-top: 1px solid var(--slate-200);
+      color: var(--slate-700);
+      line-height: 1.38;
+      vertical-align: top;
+    }
+    table.data-table tr:nth-child(even) td {
+      background: var(--slate-50);
+    }
+    table.data-table td.hl {
+      background: #EFF6FF !important;
+      color: var(--slate-900);
+      font-weight: 600;
+    }
+    table.data-table td.row-label {
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+
+    code.mono {
+      font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+      font-size: 11.5px;
+      background: var(--slate-100);
+      color: var(--navy);
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--slate-200);
+    }
+
+    /* Slide 1 Cover specific */
+    .cover-slide {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 58%, #EFF6FF 100%);
+    }
+    .cover-accent-right {
+      position: absolute;
+      right: -110px;
+      top: -90px;
+      width: 460px;
+      height: 460px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.11) 0%, rgba(15, 42, 95, 0.03) 65%, transparent 72%);
+      pointer-events: none;
+    }
+    .cover-accent-bottom {
+      position: absolute;
+      right: 40px;
+      bottom: -120px;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.10) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .cover-left-stripe {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 14px;
+      background: linear-gradient(180deg, var(--navy) 0%, var(--blue-mid) 60%, #0EA5E9 100%);
+    }
+
+    /* Icon circle */
+    .icon-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .icon-blue { background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue-border); }
+    .icon-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .icon-crimson { background: var(--crimson-soft); color: var(--crimson); border: 1px solid var(--crimson-border); }
+    .icon-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+    .icon-violet { background: var(--violet-soft); color: var(--violet); border: 1px solid var(--violet-border); }
+    .icon-navy { background: var(--navy); color: var(--white); }
+
+    /* Screenshot frames */
+    .screen-frame {
+      border: 1px solid var(--slate-300);
+      border-radius: 9px;
+      overflow: hidden;
+      background: var(--white);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+    }
+    .screen-frame img {
+      width: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: top left;
+    }
+    .screen-caption {
+      padding: 7px 11px;
+      background: var(--slate-50);
+      border-top: 1px solid var(--slate-200);
+      font-size: 11.5px;
+      color: var(--slate-700);
+      line-height: 1.35;
+    }
+    .screen-caption strong {
+      color: var(--navy);
+    }
+
+    /* Formula box */
+    .formula-box {
+      background: #0F172A;
+      color: #F8FAFC;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      border-left: 4px solid #38BDF8;
+    }
+    .formula-box .hl-cyan { color: #38BDF8; font-weight: 700; }
+    .formula-box .hl-amber { color: #FBBF24; font-weight: 700; }
+    .formula-box .hl-green { color: #34D399; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<!-- ========================================================= -->
+<!-- SLIDE 1: TRANG BÌA (COVER)                                -->
+<!-- ========================================================= -->
+<section class="slide cover-slide">
+  <div class="cover-left-stripe"></div>
+  <div class="cover-accent-right"></div>
+  <div class="cover-accent-bottom"></div>
+
+  <div style="padding: 36px 56px 28px 66px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; position: relative; z-index: 2;">
+    <!-- Top university row -->
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <img src="assets/tdmu_logo.png" alt="TDMU Logo" style="height: 68px; object-fit: contain;" />
+      <div style="text-align: right;">
+        <div style="font-size: 12px; font-weight: 800; color: var(--blue); letter-spacing: 0.08em; text-transform: uppercase;">Viện Công nghệ số • Ngành Công nghệ Thông tin</div>
+        <div style="font-size: 13px; font-weight: 700; color: var(--navy); margin-top: 3px;">BÁO CÁO ĐỒ ÁN TỐT NGHIỆP ĐẠI HỌC</div>
+      </div>
+    </div>
+
+    <!-- Center title block -->
+    <div style="max-width: 1060px; margin-top: 8px;">
+      <div style="display: inline-flex; align-items: center; gap: 8px; background: var(--navy); color: #fff; padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 16px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        LARP EDR — LAN ACTIVE RESPONSE PLATFORM
+      </div>
+      <h1 style="font-size: 36px; font-weight: 800; color: var(--navy); line-height: 1.24; letter-spacing: -0.015em; margin-bottom: 14px;">
+        XÂY DỰNG HỆ THỐNG PHẢN ỨNG CHỦ ĐỘNG CHO MẠNG LAN DỰA TRÊN KIẾN TRÚC AGENT–MANAGER
+      </h1>
+      <p style="font-size: 15.5px; color: var(--slate-700); line-height: 1.5; max-width: 920px; margin-bottom: 20px;">
+        Giải pháp phát hiện mối đe dọa đa lớp, phân tích sự cố bằng AI cục bộ có kiểm chứng bằng chứng và cơ chế phản ứng chủ động có kiểm soát (Human-in-the-loop &amp; Rollback) cho mạng nội bộ.
+      </p>
+
+      <!-- 3 highlight pills -->
+      <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <span class="badge badge-blue" style="padding: 6px 13px; font-size: 12.5px;">Phát hiện đa lớp + Chấm điểm EMA</span>
+        <span class="badge badge-violet" style="padding: 6px 13px; font-size: 12.5px;">AI Cục bộ (Ollama) + Kiểm định Agent A/B</span>
+        <span class="badge badge-emerald" style="padding: 6px 13px; font-size: 12.5px;">Phản ứng tự xác minh &amp; Hoàn tác an toàn</span>
+      </div>
+    </div>
+
+    <!-- Bottom metadata & publication highlight -->
+    <div style="display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; align-items: stretch; margin-top: 12px;">
+      <div class="card" style="padding: 16px 20px; border-left: 4px solid var(--navy); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px;">
+        <div>
+          <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate-500); font-weight: 700;">Sinh viên thực hiện</div>
+          <div style="font-size: 16px; font-weight: 800; color: var(--navy); margin-top: 2px;">Nguyễn Văn Tiến</div>
+          <div style="font-size: 12.5px; color: var(--slate-700); margin-top: 2px;">MSSV: <strong>2224802010897</strong> • Lớp: <strong>D22CNTT05</strong></div>
+        </div>
+        <div>
+          <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate-500); font-weight: 700;">Giảng viên hướng dẫn</div>
+          <div style="font-size: 16px; font-weight: 800; color: var(--navy); margin-top: 2px;">ThS. Trần Bá Minh Sơn</div>
+          <div style="font-size: 12.5px; color: var(--slate-700); margin-top: 2px;">Khóa: <strong>2022 – 2027</strong> • TP. Hồ Chí Minh / Bình Dương, 2026</div>
+        </div>
+      </div>
+
+      <div class="card-navy" style="display: flex; flex-direction: column; justify-content: center; gap: 6px;">
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: #93C5FD;">Kết quả nổi bật &amp; Hệ thống triển khai</div>
+        <div style="font-size: 12.5px; line-height: 1.45; color: #F8FAFC;">
+          • <strong>15/15</strong> kịch bản kiểm thử chức năng ĐẠT • Giao diện SOC Light/Dark Mode<br/>
+          • Đồng tác giả bài báo <strong>Kỷ yếu KHCN ĐH Thủ Dầu Một 2026</strong> (Tập 2, tr. 481–492)<br/>
+          • Live Demo: <strong style="color: #7DD3FC;">https://edr.alwayready.id.vn</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 2: NỘI DUNG TRÌNH BÀY (AGENDA)                      -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Tổng quan báo cáo</div>
+      <div class="slide-title">Nội dung trình bày</div>
+    </div>
+    <div class="slide-subtitle">6 phần trọng tâm — từ bài toán thực tế đến kiểm chứng &amp; demo trực tiếp</div>
+  </div>
+
+  <div class="slide-body" style="justify-content: center;">
+    <div class="grid-3" style="gap: 20px;">
+      <div class="card" style="padding: 20px; border-top: 4px solid var(--navy);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+          <span style="font-size: 26px; font-weight: 800; color: var(--blue);">01</span>
+          <span class="badge badge-blue">Đặt vấn đề</span>
+        </div>
+        <div style="font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">Bài toán, Mục tiêu &amp; So sánh</div>
+        <p style="font-size: 13px; color: var(--slate-700); line-height: 1.5;">
+          Thách thức tấn công mạng LAN hiện đại, khoảng trống của AV/EDR thương mại và so sánh định vị giải pháp LARP EDR.
+        </p>
+      </div>
+
+      <div class="card" style="padding: 20px; border-top: 4px solid var(--blue-mid);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+          <span style="font-size: 26px; font-weight: 800; color: var(--blue);">02</span>
+          <span class="badge badge-blue">Thiết kế</span>
+        </div>
+        <div style="font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">Kiến trúc, Use Case &amp; Công nghệ</div>
+        <p style="font-size: 13px; color: var(--slate-700); line-height: 1.5;">
+          Mô hình Agent–Manager 3 tầng, sơ đồ Use Case tách bạch quyền hạn AI, và ngăn xếp công nghệ triển khai thực tế.
+        </p>
+      </div>
+
+      <div class="card" style="padding: 20px; border-top: 4px solid var(--amber);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+          <span style="font-size: 26px; font-weight: 800; color: var(--amber);">03</span>
+          <span class="badge badge-amber">Cốt lõi phát hiện</span>
+        </div>
+        <div style="font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">Phát hiện đa lớp &amp; Điểm rủi ro EMA</div>
+        <p style="font-size: 13px; color: var(--slate-700); line-height: 1.5;">
+          Kết hợp 7 lớp phát hiện (Sigma, Process Chain, IsolationForest, DNS/C2, FIM+YARA, Web Chain) và công thức EMA + Critical Bypass.
+        </p>
+      </div>
+
+      <div class="card" style="padding: 20px; border-top: 4px solid var(--violet);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+          <span style="font-size: 26px; font-weight: 800; color: var(--violet);">04</span>
+          <span class="badge badge-violet">AI Explainable</span>
+        </div>
+        <div style="font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">AI Risk Analyst &amp; AI SOC Studio</div>
+        <p style="font-size: 13px; color: var(--slate-700); line-height: 1.5;">
+          Phân tích sự cố bằng Ollama cục bộ kèm Decision Trace, Claim Verification và luồng sinh–kiểm định luật Sigma Agent A/B.
+        </p>
+      </div>
+
+      <div class="card" style="padding: 20px; border-top: 4px solid var(--emerald);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+          <span style="font-size: 26px; font-weight: 800; color: var(--emerald);">05</span>
+          <span class="badge badge-emerald">Thực thi &amp; UI</span>
+        </div>
+        <div style="font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">Phản ứng chủ động &amp; Giao diện SOC</div>
+        <p style="font-size: 13px; color: var(--slate-700); line-height: 1.5;">
+          Quy trình 5 bước có phê duyệt, tự xác minh hiệu lực, hoàn tác an toàn, bảo mật JWT/RBAC và giao diện Light/Dark Mode.
+        </p>
+      </div>
+
+      <div class="card" style="padding: 20px; border-top: 4px solid var(--crimson);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+          <span style="font-size: 26px; font-weight: 800; color: var(--crimson);">06</span>
+          <span class="badge badge-crimson">Nghiệm thu</span>
+        </div>
+        <div style="font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 8px;">Kết quả kiểm thử, Kết luận &amp; Demo</div>
+        <p style="font-size: 13px; color: var(--slate-700); line-height: 1.5;">
+          Bằng chứng 15/15 ca kiểm thử, bài báo khoa học 2026, đánh giá thẳng thắn hạn chế — hướng phát triển và Demo trực tiếp.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">2 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 3: BÀI TOÁN ĐẶT RA (PROBLEM STATEMENT)              -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Phần 01 • Đặt vấn đề</div>
+      <div class="slide-title">Bài toán đặt ra trong bảo vệ mạng LAN hiện đại</div>
+    </div>
+    <div class="slide-subtitle">Vì sao cần một hệ thống EDR nhẹ, tự chủ và có AI kiểm chứng?</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-3" style="flex: 1;">
+      <!-- Card 1 -->
+      <div class="card" style="border-top: 4px solid var(--crimson); display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="icon-box icon-crimson">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div style="font-size: 15px; font-weight: 800; color: var(--navy); line-height: 1.25;">1. Tấn công chuỗi đa bước vượt qua chữ ký tĩnh</div>
+        </div>
+        <ul class="clean-list crimson">
+          <li>Kẻ tấn công khai thác ứng dụng web (SQLi, Command Injection) rồi sinh <strong>reverse shell</strong> trực tiếp từ tiến trình hợp lệ (<code class="mono">python3 → sh → bash</code>).</li>
+          <li>Các backdoor như <strong>UnrealIRCd</strong> sinh shell sống dưới <strong>1 giây</strong>, dễ lọt qua cơ chế quét định kỳ.</li>
+          <li>Kênh điều khiển ẩn qua <strong>DNS tunneling</strong> hoặc <strong>C2 beaconing</strong> không để lại file thực thi độc hại rõ ràng.</li>
+        </ul>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="card" style="border-top: 4px solid var(--amber); display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="icon-box icon-amber">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <div style="font-size: 15px; font-weight: 800; color: var(--navy); line-height: 1.25;">2. Khoảng trống giữa AV miễn phí &amp; EDR thương mại</div>
+        </div>
+        <ul class="clean-list amber">
+          <li><strong>Antivirus truyền thống:</strong> chỉ phát hiện file theo chữ ký, thiếu ngữ cảnh cây tiến trình cha–con và không có phản ứng cô lập mạng.</li>
+          <li><strong>EDR thương mại (CrowdStrike, SentinelOne):</strong> chi phí bản quyền cao, mã nguồn đóng, phụ thuộc Cloud — khó tiếp cận với doanh nghiệp vừa/nhỏ và phòng lab.</li>
+          <li><strong>Phản ứng thủ công chậm:</strong> quản trị viên mất nhiều phút truy vết rời rạc trước khi chặn IP hoặc dừng tiến trình.</li>
+        </ul>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="card" style="border-top: 4px solid var(--violet); display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="icon-box icon-violet">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div style="font-size: 15px; font-weight: 800; color: var(--navy); line-height: 1.25;">3. Rủi ro khi đưa AI/LLM vào vận hành SOC</div>
+        </div>
+        <ul class="clean-list violet">
+          <li><strong>Ảo giác (Hallucination):</strong> LLM có thể suy diễn quá mức hoặc gán sai kỹ thuật MITRE khi không ràng buộc bằng chứng.</li>
+          <li><strong>Rò rỉ dữ liệu nhạy cảm:</strong> gửi log tiến trình, IP nội bộ lên API bên thứ ba vi phạm nguyên tắc bảo mật mạng LAN.</li>
+          <li><strong>Nguy cơ tự động hóa mù quáng:</strong> cho AI tự thực thi chặn/kill mà không có kiểm chứng dễ gây gián đoạn dịch vụ (DoS tự gây ra).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Bottom synthesis bar -->
+    <div class="card-navy" style="display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 22px;">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <div style="width: 38px; height: 38px; border-radius: 9px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7DD3FC" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        </div>
+        <div>
+          <div style="font-size: 12px; font-weight: 700; color: #93C5FD; text-transform: uppercase; letter-spacing: 0.06em;">Hướng tiếp cận của đề tài LARP EDR</div>
+          <div style="font-size: 14px; font-weight: 600; color: #FFFFFF; margin-top: 2px;">
+            Xây dựng nền tảng EDR nội bộ, mã nguồn mở theo kiến trúc <strong>Agent–Manager</strong>: phát hiện đa lớp theo chuỗi hành vi, tích hợp <strong>AI cục bộ có kiểm chứng bằng chứng</strong> và cơ chế <strong>phản ứng có kiểm soát – tự xác minh – hoàn tác an toàn</strong>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">3 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 4: MỤC TIÊU, PHẠM VI & SO SÁNH GIẢI PHÁP            -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Phần 01 • Định vị giải pháp</div>
+      <div class="slide-title">Mục tiêu, Phạm vi &amp; So sánh với giải pháp hiện có</div>
+    </div>
+    <div class="slide-subtitle">Đối chiếu theo 6 tiêu chí kỹ thuật (Bảng 1.1 trong báo cáo)</div>
+  </div>
+
+  <div class="slide-body">
+    <!-- Comparison Table (Table 1.1) -->
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 17%;">Tiêu chí</th>
+          <th style="width: 24%;">Diệt virus truyền thống (AV)</th>
+          <th style="width: 26%;">EDR thương mại</th>
+          <th class="hl" style="width: 33%;">LARP EDR (Hệ thống đề xuất)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="row-label">Cơ sở phát hiện</td>
+          <td>Chữ ký tệp (signature) cố định</td>
+          <td>Hành vi + telemetry chuyên sâu + Cloud AI</td>
+          <td class="hl">Đa lớp: Sigma, Process Chain, IsolationForest, DNS/C2, FIM+YARA, Web Chain &amp; điểm EMA</td>
+        </tr>
+        <tr>
+          <td class="row-label">Triển khai</td>
+          <td>Cài đặt rời rạc trên từng máy</td>
+          <td>Agent + máy chủ quản lý Cloud</td>
+          <td class="hl">Agent–Manager nội bộ (Docker Compose), vận hành trong mạng LAN không lệ thuộc Cloud</td>
+        </tr>
+        <tr>
+          <td class="row-label">Điều tra sự cố</td>
+          <td>Hạn chế, chủ yếu log quét file</td>
+          <td>Cây tiến trình &amp; dòng thời gian đầy đủ</td>
+          <td class="hl">Cây tiến trình cha–con, chuỗi bằng chứng + AI Risk Analyst cục bộ (Ollama) có Decision Trace</td>
+        </tr>
+        <tr>
+          <td class="row-label">Phản ứng chủ động</td>
+          <td>Xóa hoặc cách ly tệp đơn lẻ</td>
+          <td>Cô lập máy, dừng tiến trình, chặn kết nối</td>
+          <td class="hl">Chặn IP (nftables), dừng cây tiến trình, cách ly file/host có phê duyệt, tự xác minh &amp; rollback</td>
+        </tr>
+        <tr>
+          <td class="row-label">Khả năng tùy biến</td>
+          <td>Thấp, phụ thuộc hãng cung cấp</td>
+          <td>Hạn chế bởi nền tảng đóng</td>
+          <td class="hl">Cao: mở rộng rule Sigma bằng AI SOC Studio (Agent A/B kiểm định thống kê) &amp; ngưỡng 50/70/85</td>
+        </tr>
+        <tr>
+          <td class="row-label">Chi phí &amp; Học thuật</td>
+          <td>Thấp / miễn phí cơ bản</td>
+          <td>Rất cao (thuê bao theo endpoint)</td>
+          <td class="hl">Mã nguồn mở, tối ưu cho SMB &amp; phòng lab nghiên cứu an toàn thông tin</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Bottom 2 boxes: Objectives & Scope -->
+    <div class="grid-2" style="gap: 16px;">
+      <div class="card-subtle" style="border-left: 4px solid var(--blue);">
+        <div class="card-title" style="margin-bottom: 5px;">Mục tiêu cốt lõi của đồ án</div>
+        <ul class="clean-list">
+          <li>Thu thập telemetry thời gian thực (tiến trình, mạng, FIM, web) từ Endpoint Linux &amp; Windows.</li>
+          <li>Phát hiện sớm chuỗi tấn công (Brute-force, Web RCE → Reverse Shell, Backdoor) với tỷ lệ báo động giả thấp.</li>
+          <li>Chuẩn hóa phản ứng an toàn: <strong>không chặn nhầm kênh quản trị</strong>, mọi thao tác đều có bằng chứng xác minh &amp; nhật ký kiểm toán.</li>
+        </ul>
+      </div>
+      <div class="card-subtle" style="border-left: 4px solid var(--emerald);">
+        <div class="card-title" style="margin-bottom: 5px;">Phạm vi triển khai &amp; Thực nghiệm</div>
+        <ul class="clean-list emerald">
+          <li><strong>Môi trường lab thực tế:</strong> Máy chủ Manager chạy Docker Compose (FastAPI, PostgreSQL 16, Ollama, Nginx) kết nối Cloudflare Tunnel.</li>
+          <li><strong>Endpoint mục tiêu:</strong> Linux Ubuntu 22.04 (AWS/Tailscale), Ubuntu 14.04 (Metasploitable3/Flask/UnrealIRCd), Windows 11 (Agent tối thiểu).</li>
+          <li><strong>Giới hạn rõ ràng:</strong> Tập trung giám sát không gian người dùng (userspace); chưa xây dựng kernel driver/eBPF ở giai đoạn này.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">4 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 5: KIẾN TRÚC HỆ THỐNG & TRIỂN KHAI                  -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Phần 02 • Kiến trúc hệ thống</div>
+      <div class="slide-title">Kiến trúc tổng thể Agent–Manager &amp; Mô hình triển khai</div>
+    </div>
+    <div class="slide-subtitle">Thiết kế 3 tầng tách biệt luồng dữ liệu, phân tích AI cục bộ và điều khiển phản ứng (Hình 3.7 &amp; 3.9)</div>
+  </div>
+
+  <div class="slide-body" style="gap: 12px;">
+    <!-- Clean Native SVG 3-Tier Architecture Diagram -->
+    <div class="card" style="padding: 12px 14px; flex: 1; display: flex; align-items: center; justify-content: center; background: #FAFCFF;">
+      <svg viewBox="0 0 1160 445" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: Inter, DejaVu Sans, Arial, sans-serif;">
+        <defs>
+          <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+          </marker>
+          <marker id="arr-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F2A5F"/>
+          </marker>
+          <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#047857"/>
+          </marker>
+          <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#6D28D9"/>
+          </marker>
+        </defs>
+
+        <!-- TIER 1: ENDPOINT AGENTS -->
+        <rect x="10" y="14" width="275" height="418" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="2"/>
+        <rect x="10" y="14" width="275" height="36" rx="12" fill="#0F2A5F"/>
+        <rect x="10" y="34" width="275" height="16" fill="#0F2A5F"/>
+        <text x="147" y="37" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">TẦNG 1: ENDPOINT AGENTS (LAN)</text>
+
+        <!-- Linux Agent Box -->
+        <rect x="26" y="64" width="243" height="190" rx="9" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/>
+        <text x="40" y="86" fill="#0F2A5F" font-size="13" font-weight="800">Linux Agent (Python 3.12)</text>
+        <text x="40" y="103" fill="#1D4ED8" font-size="11" font-weight="600">Ubuntu 22.04 / 14.04 • AWS / LAN</text>
+        <text x="40" y="125" fill="#334155" font-size="11.5">• Process &amp; Exec Monitor (psutil, /proc)</text>
+        <text x="40" y="144" fill="#334155" font-size="11.5">• Socket-to-PID Inode Mapping</text>
+        <text x="40" y="163" fill="#334155" font-size="11.5">• FIM (SHA-256) + YARA + Web Logs</text>
+        <text x="40" y="182" fill="#334155" font-size="11.5">• Response Executor (nftables, kill tree,</text>
+        <text x="48" y="198" fill="#334155" font-size="11.5">quarantine, host isolation + rollback)</text>
+        <rect x="40" y="212" width="215" height="28" rx="6" fill="#FFFFFF" stroke="#93C5FD"/>
+        <text x="147" y="230" text-anchor="middle" fill="#047857" font-size="11" font-weight="700">Self-Verify &amp; Heartbeat (2–4–8s)</text>
+
+        <!-- Windows Agent Box -->
+        <rect x="26" y="270" width="243" height="82" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+        <text x="40" y="292" fill="#0F2A5F" font-size="13" font-weight="800">Windows Agent (Minimal)</text>
+        <text x="40" y="311" fill="#334155" font-size="11.5">• Telemetry tiến trình, mạng cơ bản</text>
+        <text x="40" y="329" fill="#334155" font-size="11.5">• Kết nối WebSocket &amp; gửi Heartbeat</text>
+
+        <!-- Protected Services Note -->
+        <rect x="26" y="366" width="243" height="50" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+        <text x="147" y="387" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="700">Bảo vệ kênh quản trị mặc định</text>
+        <text x="147" y="404" text-anchor="middle" fill="#334155" font-size="11">Giữ SSH, Tailscale &amp; kênh Manager</text>
+
+        <!-- TIER 2: LARP MANAGER (DOCKER COMPOSE) -->
+        <rect x="355" y="14" width="465" height="418" rx="12" fill="#FFFFFF" stroke="#2563EB" stroke-width="2"/>
+        <rect x="355" y="14" width="465" height="36" rx="12" fill="#1D4ED8"/>
+        <rect x="355" y="34" width="465" height="16" fill="#1D4ED8"/>
+        <text x="587" y="37" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">TẦNG 2: LARP MANAGER SERVER (DOCKER COMPOSE)</text>
+
+        <!-- FastAPI Gateway -->
+        <rect x="373" y="64" width="429" height="58" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+        <text x="587" y="85" text-anchor="middle" fill="#0F2A5F" font-size="13" font-weight="800">FastAPI Backend Gateway (REST /api/v1 &amp; WebSocket)</text>
+        <text x="587" y="105" text-anchor="middle" fill="#334155" font-size="10.5">JWT + HttpOnly Refresh Rotation • RBAC Agent Scope • SSE Decision Trace</text>
+
+        <!-- Detection Engine -->
+        <rect x="373" y="136" width="208" height="128" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+        <text x="477" y="157" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="800">Detection &amp; Risk Engine</text>
+        <text x="383" y="177" fill="#334155" font-size="10.3">• Sigma Engine &amp; Process Chain</text>
+        <text x="383" y="195" fill="#334155" font-size="10.3">• Web Compromise Correlator</text>
+        <text x="383" y="213" fill="#334155" font-size="10.3">• IsolationForest + 3-Sigma + C2</text>
+        <text x="383" y="231" fill="#334155" font-size="10.3">• Risk Score EMA + Bypass</text>
+        <text x="383" y="249" fill="#334155" font-size="10.3">• Threat Intel (Feodo/URLhaus)</text>
+
+        <!-- Response Orchestrator -->
+        <rect x="594" y="136" width="208" height="128" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5"/>
+        <text x="698" y="157" text-anchor="middle" fill="#047857" font-size="12.5" font-weight="800">Response &amp; Policy Engine</text>
+        <text x="606" y="177" fill="#334155" font-size="11">• Monitor / Semi-Auto / Full-Auto</text>
+        <text x="606" y="195" fill="#334155" font-size="11">• Approval Workflow (Admin/Op)</text>
+        <text x="606" y="213" fill="#334155" font-size="11">• Command Queue &amp; ACK Tracking</text>
+        <text x="606" y="231" fill="#334155" font-size="11">• Verification Receipt &amp; Rollback</text>
+        <text x="606" y="249" fill="#334155" font-size="11">• Immutable Audit Trail</text>
+
+        <!-- PostgreSQL -->
+        <rect x="373" y="282" width="208" height="134" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+        <text x="477" y="304" text-anchor="middle" fill="#0F2A5F" font-size="12.5" font-weight="800">PostgreSQL 16 (Database)</text>
+        <text x="385" y="324" fill="#334155" font-size="11">• Incidents, Events &amp; Evidence</text>
+        <text x="385" y="342" fill="#334155" font-size="11">• Sigma Rules &amp; Validation Metrics</text>
+        <text x="385" y="360" fill="#334155" font-size="11">• SOC Users, Scopes &amp; Sessions</text>
+        <text x="385" y="378" fill="#334155" font-size="11">• Decision Trace &amp; Threat Memory</text>
+        <text x="385" y="396" fill="#334155" font-size="11">• Response Actions &amp; Audit Logs</text>
+
+        <!-- Local Ollama AI -->
+        <rect x="594" y="282" width="208" height="134" rx="8" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.5"/>
+        <text x="698" y="304" text-anchor="middle" fill="#6D28D9" font-size="12.5" font-weight="800">AI Engine Cục bộ (Ollama)</text>
+        <text x="698" y="321" text-anchor="middle" fill="#6D28D9" font-size="10.5" font-weight="700">Foundation-Sec-8B-Reasoning</text>
+        <text x="606" y="342" fill="#334155" font-size="11">• AI Risk Analyst (Evidence-bound)</text>
+        <text x="606" y="360" fill="#334155" font-size="11">• Agent A: CTI → Sigma YAML</text>
+        <text x="606" y="378" fill="#334155" font-size="11">• Agent B: Statistical Validation</text>
+        <text x="606" y="396" fill="#6D28D9" font-size="11" font-weight="700">• 100% nội bộ • Không gửi Cloud</text>
+
+        <!-- TIER 3: SOC DASHBOARD & ACCESS -->
+        <rect x="890" y="14" width="260" height="418" rx="12" fill="#FFFFFF" stroke="#0EA5E9" stroke-width="2"/>
+        <rect x="890" y="14" width="260" height="36" rx="12" fill="#0369A1"/>
+        <rect x="890" y="34" width="260" height="16" fill="#0369A1"/>
+        <text x="1020" y="37" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">TẦNG 3: SOC DASHBOARD</text>
+
+        <!-- Nginx + React -->
+        <rect x="906" y="64" width="228" height="156" rx="9" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="1.5"/>
+        <text x="1020" y="86" text-anchor="middle" fill="#0F2A5F" font-size="13" font-weight="800">React 19 + Vite + Nginx</text>
+        <text x="918" y="108" fill="#334155" font-size="11.5">• Giám sát Endpoint &amp; KPI realtime</text>
+        <text x="918" y="127" fill="#334155" font-size="11.5">• Cây tiến trình gốc (Process Tree)</text>
+        <text x="918" y="146" fill="#334155" font-size="11.5">• Phân tích AI + Decision Trace</text>
+        <text x="918" y="165" fill="#334155" font-size="11.5">• Trợ lý ứng phó &amp; Phê duyệt lệnh</text>
+        <text x="918" y="184" fill="#334155" font-size="11.5">• AI SOC Studio (Agent A/B)</text>
+        <text x="918" y="203" fill="#0369A1" font-size="11" font-weight="700">• Light / Dark Mode (WCAG AA)</text>
+
+        <!-- Cloudflare Tunnel -->
+        <rect x="906" y="236" width="228" height="78" rx="9" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+        <text x="1020" y="258" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="800">Cloudflare Tunnel (HTTPS)</text>
+        <text x="1020" y="278" text-anchor="middle" fill="#334155" font-size="11.5">edr.alwayready.id.vn</text>
+        <text x="1020" y="297" text-anchor="middle" fill="#64748B" font-size="11">Không mở cổng trực tiếp trên Router</text>
+
+        <!-- SOC Analyst -->
+        <rect x="906" y="330" width="228" height="86" rx="9" fill="#0F2A5F"/>
+        <text x="1020" y="356" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">Quản trị viên SOC</text>
+        <text x="1020" y="376" text-anchor="middle" fill="#BFDBFE" font-size="11.5">Đăng nhập Username/Password</text>
+        <text x="1020" y="396" text-anchor="middle" fill="#7DD3FC" font-size="11">Điều tra • Phê duyệt • Kiểm toán</text>
+
+        <!-- ARROWS between Tiers (Zero Crossing!) -->
+        <!-- Agent -> Manager Telemetry -->
+        <line x1="285" y1="95" x2="353" y2="95" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-blue)"/>
+        <text x="319" y="84" text-anchor="middle" fill="#1D4ED8" font-size="10.5" font-weight="700">WS Telemetry</text>
+        <text x="319" y="111" text-anchor="middle" fill="#64748B" font-size="9.5">/ws/agent</text>
+
+        <!-- Manager -> Agent Command -->
+        <line x1="355" y1="185" x2="287" y2="185" stroke="#047857" stroke-width="2.4" marker-end="url(#arr-emerald)"/>
+        <text x="321" y="174" text-anchor="middle" fill="#047857" font-size="10.5" font-weight="700">Lệnh phản ứng</text>
+        <text x="321" y="201" text-anchor="middle" fill="#64748B" font-size="9.5">ACK + Verify</text>
+
+        <!-- Manager <-> Dashboard -->
+        <line x1="820" y1="95" x2="888" y2="95" stroke="#0F2A5F" stroke-width="2.4" marker-end="url(#arr-navy)" marker-start="url(#arr-navy)"/>
+        <text x="855" y="83" text-anchor="middle" fill="#0F2A5F" font-size="10.5" font-weight="700">REST / WS</text>
+        <text x="855" y="111" text-anchor="middle" fill="#64748B" font-size="9.5">SSE Trace</text>
+
+        <!-- Internal vertical arrows in Manager -->
+        <line x1="477" y1="122" x2="477" y2="134" stroke="#0F2A5F" stroke-width="1.8" marker-end="url(#arr-navy)"/>
+        <line x1="698" y1="122" x2="698" y2="134" stroke="#0F2A5F" stroke-width="1.8" marker-end="url(#arr-navy)"/>
+        <line x1="477" y1="264" x2="477" y2="280" stroke="#0F2A5F" stroke-width="1.8" marker-end="url(#arr-navy)"/>
+        <line x1="698" y1="264" x2="698" y2="280" stroke="#6D28D9" stroke-width="1.8" marker-end="url(#arr-violet)"/>
+
+        <!-- Dashboard -> Cloudflare -> Analyst -->
+        <line x1="1020" y1="220" x2="1020" y2="234" stroke="#0F2A5F" stroke-width="1.8" marker-end="url(#arr-navy)"/>
+        <line x1="1020" y1="314" x2="1020" y2="328" stroke="#0F2A5F" stroke-width="1.8" marker-end="url(#arr-navy)"/>
+      </svg>
+    </div>
+
+    <!-- Bottom 3 architectural highlights -->
+    <div class="grid-3" style="gap: 14px;">
+      <div class="card-subtle" style="padding: 10px 14px; border-left: 3px solid var(--blue);">
+        <div style="font-size: 12.5px; font-weight: 800; color: var(--navy);">Kết nối hai chiều bền bỉ</div>
+        <div style="font-size: 11.8px; color: var(--slate-700); margin-top: 2px;">WebSocket duy trì Heartbeat liên tục, tự động kết nối lại theo backoff 2s → 4s → 8s khi đứt mạng.</div>
+      </div>
+      <div class="card-subtle" style="padding: 10px 14px; border-left: 3px solid var(--violet);">
+        <div style="font-size: 12.5px; font-weight: 800; color: var(--navy);">Bảo mật dữ liệu bằng AI cục bộ</div>
+        <div style="font-size: 11.8px; color: var(--slate-700); margin-top: 2px;">Mô hình Ollama chạy hoàn toàn trong container nội bộ (<code class="mono">127.0.0.1:11434</code>), không đẩy telemetry ra Cloud.</div>
+      </div>
+      <div class="card-subtle" style="padding: 10px 14px; border-left: 3px solid var(--emerald);">
+        <div style="font-size: 12.5px; font-weight: 800; color: var(--navy);">Tách biệt 2 miền tin cậy</div>
+        <div style="font-size: 11.8px; color: var(--slate-700); margin-top: 2px;">Xác thực SOC User (JWT + Refresh Cookie) tách hoàn toàn khỏi xác thực máy trạm Agent.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">5 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 6: SƠ ĐỒ USE CASE & PHÂN QUYỀN                      -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Phần 02 • Phân tích chức năng</div>
+      <div class="slide-title">Sơ đồ Use Case &amp; Phân quyền vai trò (RBAC)</div>
+    </div>
+    <div class="slide-subtitle">Đồng nhất hoàn toàn với Hình 3.1 báo cáo — tách bạch vai trò con người, Agent và AI</div>
+  </div>
+
+  <div class="slide-body" style="gap: 12px;">
+    <!-- Clean Native SVG Use Case Diagram — ZERO crossing lines -->
+    <div class="card" style="padding: 12px 14px; flex: 1; display: flex; align-items: center; justify-content: center; background: #FAFCFF;">
+      <svg viewBox="0 0 1160 410" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: Inter, DejaVu Sans, Arial, sans-serif;">
+        <!-- System Boundary -->
+        <rect x="260" y="12" width="640" height="386" rx="14" fill="#FFFFFF" stroke="#0F2A5F" stroke-width="2" stroke-dasharray="6,4"/>
+        <text x="580" y="38" text-anchor="middle" fill="#0F2A5F" font-size="14" font-weight="800">HỆ THỐNG PHẢN ỨNG CHỦ ĐỘNG LARP EDR</text>
+
+        <!-- LEFT ACTOR: Quản trị viên SOC -->
+        <g transform="translate(80, 145)">
+          <circle cx="45" cy="22" r="16" fill="#EFF6FF" stroke="#0F2A5F" stroke-width="2.4"/>
+          <line x1="45" y1="38" x2="45" y2="82" stroke="#0F2A5F" stroke-width="2.4"/>
+          <line x1="18" y1="54" x2="72" y2="54" stroke="#0F2A5F" stroke-width="2.4"/>
+          <line x1="45" y1="82" x2="22" y2="112" stroke="#0F2A5F" stroke-width="2.4"/>
+          <line x1="45" y1="82" x2="68" y2="112" stroke="#0F2A5F" stroke-width="2.4"/>
+          <text x="45" y="135" text-anchor="middle" fill="#0F2A5F" font-size="13.5" font-weight="800">Quản trị viên SOC</text>
+          <text x="45" y="152" text-anchor="middle" fill="#64748B" font-size="11">(Admin / Operator)</text>
+        </g>
+
+        <!-- RIGHT ACTOR 1 (TOP): Endpoint Agent -->
+        <g transform="translate(955, 68)">
+          <rect x="0" y="0" width="185" height="92" rx="10" fill="#ECFDF5" stroke="#047857" stroke-width="2"/>
+          <text x="92" y="32" text-anchor="middle" fill="#047857" font-size="13" font-weight="800">«System Actor»</text>
+          <text x="92" y="54" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="800">Endpoint Agent</text>
+          <text x="92" y="74" text-anchor="middle" fill="#334155" font-size="11">Linux / Windows Host</text>
+        </g>
+
+        <!-- RIGHT ACTOR 2 (BOTTOM): Mô hình AI (Ollama) -->
+        <g transform="translate(955, 254)">
+          <rect x="0" y="0" width="185" height="106" rx="10" fill="#F5F3FF" stroke="#6D28D9" stroke-width="2"/>
+          <text x="92" y="28" text-anchor="middle" fill="#6D28D9" font-size="12.5" font-weight="800">«System Actor»</text>
+          <text x="92" y="50" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="800">Mô hình AI (Ollama)</text>
+          <text x="92" y="70" text-anchor="middle" fill="#334155" font-size="11">Foundation-Sec-8B</text>
+          <text x="92" y="90" text-anchor="middle" fill="#B91C1C" font-size="10.5" font-weight="700">Chỉ đề xuất — Không thực thi</text>
+        </g>
+
+        <!-- USE CASE OVALS (Single clean centered column — ZERO overlap, ZERO crossings!) -->
+        <!-- UC1: Thu thập & gửi Telemetry -->
+        <ellipse cx="580" cy="76" rx="225" ry="20" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+        <text x="580" y="80" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC1. Thu thập &amp; gửi Telemetry / Heartbeat</text>
+
+        <!-- UC2: Thực thi & Xác minh phản ứng -->
+        <ellipse cx="580" cy="124" rx="225" ry="20" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+        <text x="580" y="128" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC2. Thực thi, Tự xác minh &amp; Hoàn tác lệnh</text>
+
+        <!-- UC3: Đăng nhập & Quản trị phiên -->
+        <ellipse cx="580" cy="172" rx="225" ry="20" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+        <text x="580" y="176" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC3. Đăng nhập JWT &amp; Cấu hình ngưỡng 50/70/85</text>
+
+        <!-- UC4: Giám sát & Điều tra sự cố -->
+        <ellipse cx="580" cy="220" rx="225" ry="20" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+        <text x="580" y="224" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC4. Giám sát Endpoint &amp; Điều tra Cây tiến trình</text>
+
+        <!-- UC5: Phê duyệt phản ứng chủ động -->
+        <ellipse cx="580" cy="268" rx="225" ry="20" fill="#FFFBEB" stroke="#B45309" stroke-width="1.8"/>
+        <text x="580" y="272" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC5. Phê duyệt / Từ chối hành động phản ứng</text>
+
+        <!-- UC6: Phân tích AI Risk Analyst -->
+        <ellipse cx="580" cy="316" rx="225" ry="20" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.8"/>
+        <text x="580" y="320" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC6. Phân tích sự cố AI (Decision Trace)</text>
+
+        <!-- UC7: AI SOC Studio (Agent A/B) -->
+        <ellipse cx="580" cy="364" rx="225" ry="20" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.8"/>
+        <text x="580" y="368" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC7. Sinh &amp; Kiểm định luật Sigma (Agent A/B)</text>
+
+        <!-- CLEAN CONNECTIONS (Zero crossings!) -->
+        <!-- Left Actor -> UC3, UC4, UC5, UC6, UC7 -->
+        <line x1="158" y1="190" x2="355" y2="172" stroke="#0F2A5F" stroke-width="1.8"/>
+        <line x1="158" y1="202" x2="355" y2="220" stroke="#0F2A5F" stroke-width="1.8"/>
+        <line x1="158" y1="214" x2="355" y2="268" stroke="#0F2A5F" stroke-width="1.8"/>
+        <line x1="158" y1="226" x2="355" y2="316" stroke="#0F2A5F" stroke-width="1.8"/>
+        <line x1="158" y1="238" x2="355" y2="364" stroke="#0F2A5F" stroke-width="1.8"/>
+
+        <!-- Right Actor 1 (Endpoint Agent) -> UC1, UC2 -->
+        <line x1="955" y1="98" x2="805" y2="76" stroke="#047857" stroke-width="2"/>
+        <line x1="955" y1="128" x2="805" y2="124" stroke="#047857" stroke-width="2"/>
+
+        <!-- Right Actor 2 (Ollama AI) -> UC6, UC7 ONLY -->
+        <line x1="955" y1="302" x2="805" y2="316" stroke="#6D28D9" stroke-width="2"/>
+        <line x1="955" y1="332" x2="805" y2="364" stroke="#6D28D9" stroke-width="2"/>
+      </svg>
+    </div>
+
+    <!-- Bottom RBAC Matrix Strip -->
+    <div class="grid-3" style="gap: 14px;">
+      <div class="card-subtle" style="padding: 10px 14px; border-left: 4px solid var(--navy);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong style="font-size: 13px; color: var(--navy);">Admin (Quản trị toàn hệ thống)</strong>
+          <span class="badge badge-blue">Full Scope</span>
+        </div>
+        <div style="font-size: 11.8px; color: var(--slate-700); margin-top: 4px;">Quản lý tài khoản (CLI Argon2id), chính sách ngưỡng 50/70/85, duyệt kích hoạt Rule Sigma và phê duyệt mọi hành động phản ứng.</div>
+      </div>
+      <div class="card-subtle" style="padding: 10px 14px; border-left: 4px solid var(--emerald);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong style="font-size: 13px; color: var(--navy);">Operator (Vận hành theo phạm vi)</strong>
+          <span class="badge badge-emerald">Agent Scoped</span>
+        </div>
+        <div style="font-size: 11.8px; color: var(--slate-700); margin-top: 4px;">Chỉ được phê duyệt/thực thi phản ứng trên danh sách <code class="mono">agent_id</code> được cấp quyền (<code class="mono">soc_user_agent_scopes</code>).</div>
+      </div>
+      <div class="card-subtle" style="padding: 10px 14px; border-left: 4px solid var(--violet);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong style="font-size: 13px; color: var(--navy);">Nguyên tắc bất biến về AI</strong>
+          <span class="badge badge-crimson">Zero Auto-Exec</span>
+        </div>
+        <div style="font-size: 11.8px; color: var(--slate-700); margin-top: 4px;">AI không có quyền tự thực thi lệnh hoặc tự thay đổi điểm rủi ro; mọi tác vụ nguy hiểm đều bắt buộc xác thực JWT &amp; Audit Actor từ server.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">6 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 7: CÔNG NGHỆ ÁP DỤNG (TECH STACK)                   -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Phần 02 • Ngăn xếp kỹ thuật</div>
+      <div class="slide-title">Công nghệ áp dụng trong LARP EDR</div>
+    </div>
+    <div class="slide-subtitle">Lựa chọn công nghệ tối ưu hiệu năng bất đồng bộ, dễ đóng gói và vận hành nội bộ (Bảng 2.1)</div>
+  </div>
+
+  <div class="slide-body" style="justify-content: space-between;">
+    <div class="grid-5" style="flex: 1; align-items: stretch;">
+      <!-- 1. Agent -->
+      <div class="card" style="border-top: 4px solid var(--emerald); display: flex; flex-direction: column; gap: 10px;">
+        <div class="icon-box icon-emerald">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+        </div>
+        <div style="font-size: 15px; font-weight: 800; color: var(--navy);">1. Endpoint Agent</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+          <span class="badge badge-emerald">Python 3.12</span>
+          <span class="badge badge-slate">psutil</span>
+          <span class="badge badge-slate">asyncio</span>
+          <span class="badge badge-slate">websockets</span>
+          <span class="badge badge-slate">yara-python</span>
+          <span class="badge badge-slate">nftables</span>
+        </div>
+        <p style="font-size: 12.2px; color: var(--slate-700); line-height: 1.5; margin-top: auto;">
+          Giám sát tiến trình, đọc trực tiếp <code class="mono">/proc/&lt;pid&gt;/fd</code> để liên kết socket–PID, kiểm tra toàn vẹn tệp SHA-256 và thực thi phản ứng an toàn trên Linux/Windows.
+        </p>
+      </div>
+
+      <!-- 2. Backend -->
+      <div class="card" style="border-top: 4px solid var(--blue); display: flex; flex-direction: column; gap: 10px;">
+        <div class="icon-box icon-blue">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+        </div>
+        <div style="font-size: 15px; font-weight: 800; color: var(--navy);">2. Manager Backend</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+          <span class="badge badge-blue">FastAPI</span>
+          <span class="badge badge-slate">Pydantic v2</span>
+          <span class="badge badge-slate">SQLAlchemy 2</span>
+          <span class="badge badge-slate">asyncpg</span>
+          <span class="badge badge-slate">Argon2id + JWT</span>
+        </div>
+        <p style="font-size: 12.2px; color: var(--slate-700); line-height: 1.5; margin-top: auto;">
+          Xử lý bất đồng bộ hàng trăm kết nối WebSocket &amp; REST đồng thời, xác thực dữ liệu nghiêm ngặt bằng Pydantic và phát sự kiện Decision Trace qua SSE.
+        </p>
+      </div>
+
+      <!-- 3. DB & ML -->
+      <div class="card" style="border-top: 4px solid var(--amber); display: flex; flex-direction: column; gap: 10px;">
+        <div class="icon-box icon-amber">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </div>
+        <div style="font-size: 15px; font-weight: 800; color: var(--navy);">3. Dữ liệu &amp; ML</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+          <span class="badge badge-amber">PostgreSQL 16</span>
+          <span class="badge badge-slate">Alembic</span>
+          <span class="badge badge-slate">scikit-learn</span>
+          <span class="badge badge-slate">IsolationForest</span>
+          <span class="badge badge-slate">3-Sigma</span>
+        </div>
+        <p style="font-size: 12.2px; color: var(--slate-700); line-height: 1.5; margin-top: auto;">
+          Lưu trữ bền vững sự cố, bằng chứng JSONB, nhật ký kiểm toán, Threat Memory và huấn luyện mô hình phát hiện bất thường hành vi 6 chiều.
+        </p>
+      </div>
+
+      <!-- 4. Local AI -->
+      <div class="card" style="border-top: 4px solid var(--violet); display: flex; flex-direction: column; gap: 10px;">
+        <div class="icon-box icon-violet">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/><path d="M6 10v2a6 6 0 0 0 12 0v-2"/><line x1="12" y1="18" x2="12" y2="22"/></svg>
+        </div>
+        <div style="font-size: 15px; font-weight: 800; color: var(--navy);">4. AI Cục bộ</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+          <span class="badge badge-violet">Ollama</span>
+          <span class="badge badge-slate">Foundation-Sec-8B</span>
+          <span class="badge badge-slate">Sigma YAML</span>
+          <span class="badge badge-slate">Schema Guard</span>
+        </div>
+        <p style="font-size: 12.2px; color: var(--slate-700); line-height: 1.5; margin-top: auto;">
+          Mô hình chuyên biệt an ninh mạng chạy hoàn toàn nội bộ; kết hợp biên dịch Sigma xác định và kiểm chứng bằng chứng trước khi hiển thị.
+        </p>
+      </div>
+
+      <!-- 5. Frontend & Ops -->
+      <div class="card" style="border-top: 4px solid var(--navy); display: flex; flex-direction: column; gap: 10px;">
+        <div class="icon-box icon-navy">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </div>
+        <div style="font-size: 15px; font-weight: 800; color: var(--navy);">5. Frontend &amp; Deploy</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+          <span class="badge badge-blue">React 19</span>
+          <span class="badge badge-slate">Vite</span>
+          <span class="badge badge-slate">Chart.js</span>
+          <span class="badge badge-slate">Docker Compose</span>
+          <span class="badge badge-slate">Nginx</span>
+          <span class="badge badge-slate">Cloudflare</span>
+        </div>
+        <p style="font-size: 12.2px; color: var(--slate-700); line-height: 1.5; margin-top: auto;">
+          Giao diện SOC tiếng Việt hỗ trợ Dark/Light Mode (WCAG AA), biểu đồ cây tiến trình trực quan và triển khai chuẩn hóa bằng Docker.
+        </p>
+      </div>
+    </div>
+
+    <!-- Bottom summary bar -->
+    <div class="card-subtle" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 18px;">
+      <div style="font-size: 13px; color: var(--slate-700);">
+        <strong style="color: var(--navy);">Đóng gói triển khai:</strong> Toàn bộ hệ thống vận hành qua 5 container chuẩn (<code class="mono">larp-frontend</code>, <code class="mono">larp-manager</code>, <code class="mono">larp-db</code>, <code class="mono">larp-ollama</code>, <code class="mono">larp-cloudflared</code>).
+      </div>
+      <span class="badge badge-emerald">100% Open-Source Stack</span>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">7 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 8: PHÁT HIỆN ĐA LỚP & CHẤM ĐIỂM RỦI RO EMA          -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Phần 03 • Cơ chế phát hiện cốt lõi</div>
+      <div class="slide-title">Phát hiện mối đe dọa đa lớp &amp; Chấm điểm rủi ro EMA</div>
+    </div>
+    <div class="slide-subtitle">Kết hợp luật xác định, học máy bất thường và làm mượt điểm có Critical Bypass (Mục 2.6 &amp; Hình 3.11)</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-2" style="flex: 1; gap: 20px;">
+      <!-- Left: 7 Detection Layers -->
+      <div class="card" style="display: flex; flex-direction: column; gap: 9px;">
+        <div class="card-title">
+          <span class="icon-box icon-blue" style="width: 28px; height: 28px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </span>
+          5 nhóm lớp phát hiện đa tầng trên Detection Engine
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 7px; font-size: 12.5px;">
+          <div style="padding: 7px 10px; background: var(--slate-50); border-radius: 7px; border-left: 3px solid var(--crimson);">
+            <strong style="color: var(--navy);">1. Web Compromise Chain &amp; Socket-Inode:</strong> tương quan HTTP bypass → upload → command injection → web sinh shell → socket ra ngoài (<code class="mono">/proc/&lt;pid&gt;/fd</code>).
+          </div>
+          <div style="padding: 7px 10px; background: var(--slate-50); border-radius: 7px; border-left: 3px solid var(--blue);">
+            <strong style="color: var(--navy);">2. Sigma RuleEngine &amp; Process Chain:</strong> thực thi luật Sigma chuẩn trên sự kiện <code class="mono">exec_event</code> (bắt cả tiến trình sống &lt;1s như UnrealIRCd).
+          </div>
+          <div style="padding: 7px 10px; background: var(--slate-50); border-radius: 7px; border-left: 3px solid var(--violet);">
+            <strong style="color: var(--navy);">3. Học máy bất thường (IsolationForest 6D + 3-Sigma):</strong> phát hiện sai lệch tài nguyên &amp; hành vi tiến trình không cần chữ ký.
+          </div>
+          <div style="padding: 7px 10px; background: var(--slate-50); border-radius: 7px; border-left: 3px solid var(--amber);">
+            <strong style="color: var(--navy);">4. Phân tích mạng ẩn (DNS &amp; C2):</strong> DNS tunneling qua Shannon Entropy (<code class="mono">H ≥ 3.8</code>) và C2 beaconing qua hệ số biến thiên chu kỳ (<code class="mono">CV ≤ 0.25</code>).
+          </div>
+          <div style="padding: 7px 10px; background: var(--slate-50); border-radius: 7px; border-left: 3px solid var(--emerald);">
+            <strong style="color: var(--navy);">5. Toàn vẹn tệp (FIM SHA-256), YARA &amp; Threat Intel:</strong> đối chiếu Feodo Tracker, URLhaus, ThreatFox, AbuseIPDB.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: EMA Formula & Threshold Scale -->
+      <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+        <div>
+          <div class="card-title">
+            <span class="icon-box icon-amber" style="width: 28px; height: 28px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </span>
+            Mô hình chấm điểm rủi ro &amp; Làm mượt EMA
+          </div>
+
+          <div class="formula-box" style="margin-top: 8px; font-size: 11.4px;">
+            <div><span class="hl-cyan">c_i</span> = max(0, s_i × d_i × w_i) &nbsp;<span style="color:#94A3B8;">// d_i=0.3 lần đầu → 1.0</span></div>
+            <div><span class="hl-cyan">R_t</span> = min(100, Σ c_i) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#94A3B8;">// Trần anomaly không IOC ≤ 35đ</span></div>
+            <div style="margin-top: 4px;"><span class="hl-green">S_t</span> = 0.35 · R_t + 0.65 · S_{t-1} <span style="color:#94A3B8;">// EMA thông thường</span></div>
+            <div><span class="hl-amber">Critical Bypass:</span> S_t = R_t khi R_t ≥ 85 hoặc tấn công ≥ 50</div>
+          </div>
+
+          <ul class="clean-list" style="margin-top: 10px;">
+            <li><strong>Chống báo động giả:</strong> giảm trọng số tín hiệu bất thường đơn lẻ (<code class="mono">d_i = 0.3</code>) và giới hạn điểm anomaly không có IOC tối đa 35 điểm.</li>
+            <li><strong>Không bỏ lỡ tấn công tức thời:</strong> khi xuất hiện reverse shell hoặc khớp luật tấn công rõ ràng, cơ chế <strong>Bypass</strong> bỏ qua độ trễ EMA để cảnh báo ngay.</li>
+            <li><strong>Điểm rủi ro do Detection Engine tính hoàn toàn:</strong> LLM không được phép tự sửa điểm số.</li>
+          </ul>
+        </div>
+
+        <!-- 5-zone Risk Bar -->
+        <div>
+          <div style="font-size: 12px; font-weight: 800; color: var(--navy); margin-bottom: 6px;">5 phân vùng ngưỡng hành động (có thể cấu hình trên Dashboard)</div>
+          <div style="display: grid; grid-template-columns: 30fr 20fr 20fr 15fr 15fr; border-radius: 8px; overflow: hidden; font-size: 11px; font-weight: 700; text-align: center; color: #fff;">
+            <div style="background: #64748B; padding: 8px 4px;">0–29<br/><span style="font-weight:500; font-size:10px;">Ghi log</span></div>
+            <div style="background: #2563EB; padding: 8px 4px;">30–49<br/><span style="font-weight:500; font-size:10px;">Cảnh báo</span></div>
+            <div style="background: #D97706; padding: 8px 4px;">50–69<br/><span style="font-weight:500; font-size:10px;">Alert+Gợi ý</span></div>
+            <div style="background: #EA580C; padding: 8px 4px;">70–84<br/><span style="font-weight:500; font-size:10px;">Kill Tree</span></div>
+            <div style="background: #B91C1C; padding: 8px 4px;">85–100<br/><span style="font-weight:500; font-size:10px;">Isolate</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">8 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 9: AI CÓ KIỂM CHỨNG — RISK ANALYST & AI SOC STUDIO  -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Phần 04 • Trí tuệ nhân tạo có kiểm chứng</div>
+      <div class="slide-title">AI Risk Analyst &amp; AI SOC Studio (Luồng Agent A → Agent B)</div>
+    </div>
+    <div class="slide-subtitle">Khắc phục ảo giác LLM bằng ràng buộc bằng chứng, Decision Trace và kiểm định thống kê (Hình 3.15 &amp; 3.22)</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-2" style="flex: 1; gap: 18px;">
+      <!-- LEFT: AI Risk Analyst -->
+      <div class="card" style="border-top: 4px solid var(--violet); display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div class="card-title" style="margin: 0;">1. AI Risk Analyst (Điều tra sự cố)</div>
+            <span class="badge badge-violet">Ollama Local</span>
+          </div>
+
+          <!-- Mini pipeline -->
+          <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 7px; font-size: 12px;">
+              <span class="badge badge-blue">Bước 1</span>
+              <span><strong>Bounded Evidence Projection:</strong> chỉ trích xuất tiến trình, file, mạng, rule khớp có <code class="mono">evidence_id</code> thật.</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 7px; font-size: 12px;">
+              <span class="badge badge-violet">Bước 2</span>
+              <span><strong>Threat Memory &amp; Ollama:</strong> tra cứu cache mẫu chính xác; gọi <code class="mono">Foundation-Sec-8B</code> khi cache miss.</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 7px; font-size: 12px;">
+              <span class="badge badge-emerald">Bước 3</span>
+              <span><strong>Claim Verification &amp; Decision Trace (SSE):</strong> đối chiếu từng nhận định với ID bằng chứng; phát trực tiếp tiến trình backend.</span>
+            </div>
+          </div>
+
+          <ul class="clean-list violet">
+            <li>Không để lộ raw <code class="mono">&lt;think&gt;</code>; phân tách rạch ròi <em>Sự thật quan sát</em>, <em>Suy luận</em> và <em>Bằng chứng còn thiếu</em>.</li>
+            <li>Khi Ollama quá thời gian (timeout), tự động chuyển sang <strong>Deterministic Fallback</strong> minh bạch — không giả lập thành công AI.</li>
+            <li>Diễn giải hoàn toàn bằng <strong>tiếng Việt có cấu trúc</strong>, không hiển thị Markdown/JSON thô.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- RIGHT: AI SOC Studio (Agent A -> Agent B) -->
+      <div class="card" style="border-top: 4px solid var(--blue); display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div class="card-title" style="margin: 0;">2. AI SOC Studio (Agent A → Agent B)</div>
+            <span class="badge badge-blue">Auto Sigma Pipeline</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <div style="padding: 9px 11px; background: var(--blue-soft); border: 1px solid var(--blue-border); border-radius: 8px;">
+              <div style="font-size: 12px; font-weight: 800; color: var(--blue);">Agent A — Sinh luật Sigma</div>
+              <div style="font-size: 11.5px; color: var(--slate-700); margin-top: 3px; line-height: 1.4;">
+                Nhận bản tin CTI hoặc mô tả tiếng Việt → trích xuất hành vi → biên dịch <strong>deterministic</strong> ra YAML đúng OS (Linux/Windows).
+              </div>
+            </div>
+            <div style="padding: 9px 11px; background: var(--emerald-soft); border: 1px solid var(--emerald-border); border-radius: 8px;">
+              <div style="font-size: 12px; font-weight: 800; color: var(--emerald);">Agent B — Kiểm định thống kê</div>
+              <div style="font-size: 11.5px; color: var(--slate-700); margin-top: 3px; line-height: 1.4;">
+                Đánh giá trên tập mẫu có nhãn; chỉ chấp nhận khi <code class="mono">TP &gt; 0</code>, <code class="mono">Precision ≥ 95%</code> và <code class="mono">FPR ≤ 5%</code>.
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size: 12px; font-weight: 800; color: var(--navy); margin-bottom: 5px;">Kết quả kiểm định thực tế của Agent B (Bảng 4.3 báo cáo):</div>
+          <table class="data-table" style="font-size: 11.5px;">
+            <thead>
+              <tr>
+                <th>Ứng viên Rule</th>
+                <th>TP / FP / TN</th>
+                <th>Precision</th>
+                <th>FPR</th>
+                <th>Kết luận</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>C1</strong> (luật quá rộng)</td>
+                <td>9 / 3 / 33</td>
+                <td>75.0%</td>
+                <td>8.33%</td>
+                <td><span class="badge badge-crimson">Từ chối</span></td>
+              </tr>
+              <tr>
+                <td><strong>C2</strong> (siết điều kiện)</td>
+                <td>9 / 0 / 36</td>
+                <td><strong>100%</strong></td>
+                <td><strong>0.0%</strong></td>
+                <td><span class="badge badge-emerald">Đạt chuẩn</span></td>
+              </tr>
+              <tr>
+                <td><strong>Webshell Linux</strong> (UnrealIRCd)</td>
+                <td>6 / 0 / 42</td>
+                <td><strong>100%</strong></td>
+                <td><strong>0.0%</strong></td>
+                <td><span class="badge badge-emerald">Kích hoạt</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">9 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 10: PHẢN ỨNG CHỦ ĐỘNG & BẢO MẬT HỆ THỐNG            -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Phần 05 • Thực thi &amp; Kiểm soát an toàn</div>
+      <div class="slide-title">Phản ứng chủ động có kiểm soát &amp; Bảo mật vận hành</div>
+    </div>
+    <div class="slide-subtitle">Vòng đời 5 bước khép kín, tự xác minh hiệu lực và phòng vệ chống tác dụng phụ (Bảng 3.15)</div>
+  </div>
+
+  <div class="slide-body" style="gap: 14px;">
+    <!-- 5-step horizontal lifecycle flow -->
+    <div class="card" style="padding: 14px 16px; background: #FAFCFF;">
+      <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch;">
+        <div style="background: var(--blue-soft); border: 1.5px solid var(--blue-border); border-radius: 9px; padding: 10px 12px;">
+          <div style="font-size: 11px; font-weight: 800; color: var(--blue);">BƯỚC 1 • ĐỀ XUẤT</div>
+          <div style="font-size: 13px; font-weight: 800; color: var(--navy); margin-top: 2px;">Policy / AI Proposal</div>
+          <div style="font-size: 11.5px; color: var(--slate-700); margin-top: 3px;">Gắn rõ nguồn đề xuất, mục tiêu &amp; bằng chứng.</div>
+        </div>
+        <div style="background: var(--amber-soft); border: 1.5px solid var(--amber-border); border-radius: 9px; padding: 10px 12px;">
+          <div style="font-size: 11px; font-weight: 800; color: var(--amber);">BƯỚC 2 • PHÊ DUYỆT</div>
+          <div style="font-size: 13px; font-weight: 800; color: var(--navy); margin-top: 2px;">Human-in-the-loop</div>
+          <div style="font-size: 11.5px; color: var(--slate-700); margin-top: 3px;">Kiểm tra JWT, Role &amp; Agent Scope của người duyệt.</div>
+        </div>
+        <div style="background: #F0F9FF; border: 1.5px solid #BAE6FD; border-radius: 9px; padding: 10px 12px;">
+          <div style="font-size: 11px; font-weight: 800; color: #0369A1;">BƯỚC 3 • GỬI LỆNH</div>
+          <div style="font-size: 13px; font-weight: 800; color: var(--navy); margin-top: 2px;">Scoped Dispatch</div>
+          <div style="font-size: 11.5px; color: var(--slate-700); margin-top: 3px;">Chỉ gửi lệnh thuộc allowlist kèm <code class="mono">command_id</code>.</div>
+        </div>
+        <div style="background: var(--violet-soft); border: 1.5px solid var(--violet-border); border-radius: 9px; padding: 10px 12px;">
+          <div style="font-size: 11px; font-weight: 800; color: var(--violet);">BƯỚC 4 • THỰC THI</div>
+          <div style="font-size: 13px; font-weight: 800; color: var(--navy); margin-top: 2px;">Safe Executor</div>
+          <div style="font-size: 11.5px; color: var(--slate-700); margin-top: 3px;">Không mở shell tùy ý; kiểm tra đường dẫn bảo vệ.</div>
+        </div>
+        <div style="background: var(--emerald-soft); border: 1.5px solid var(--emerald-border); border-radius: 9px; padding: 10px 12px;">
+          <div style="font-size: 11px; font-weight: 800; color: var(--emerald);">BƯỚC 5 • XÁC MINH</div>
+          <div style="font-size: 13px; font-weight: 800; color: var(--navy); margin-top: 2px;">Verify &amp; Rollback</div>
+          <div style="font-size: 11.5px; color: var(--slate-700); margin-top: 3px;">Đọc lại trạng thái thật (không coi ACK = thành công).</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom 2 columns: Actions vs Security Controls -->
+    <div class="grid-2" style="flex: 1; gap: 18px;">
+      <!-- Left: 4 Actions Table -->
+      <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+        <div class="card-title">Nhóm hành động phản ứng chủ động (Bảng 3.15)</div>
+        <table class="data-table" style="font-size: 11.8px;">
+          <thead>
+            <tr>
+              <th>Hành động</th>
+              <th>Cơ chế an toàn &amp; Xác minh</th>
+              <th>Hoàn tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="mono">block_ip</code></td>
+              <td>Bảng <code class="mono">nftables</code> riêng (idempotent), đọc lại rule &amp; đếm gói tin bị chặn.</td>
+              <td><span class="badge badge-emerald">Unblock</span></td>
+            </tr>
+            <tr>
+              <td><code class="mono">kill_process_tree</code></td>
+              <td>Kiểm tra cặp <code class="mono">PID + start_time</code> chống tái sử dụng PID; danh sách cấm tiến trình hệ thống.</td>
+              <td><span class="badge badge-slate">Audit</span></td>
+            </tr>
+            <tr>
+              <td><code class="mono">quarantine_file</code></td>
+              <td>Chống symlink/path traversal, lưu SHA-256, chuyển vùng cách ly (không xóa ngay).</td>
+              <td><span class="badge badge-emerald">Restore</span></td>
+            </tr>
+            <tr>
+              <td><code class="mono">isolate_host</code></td>
+              <td>Giữ kết nối Manager/SSH/Tailscale; cooldown 600s &amp; tự hoàn tác sau 300s nếu mất liên lạc.</td>
+              <td><span class="badge badge-emerald">Auto-300s</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Right: Security & Fail-safe -->
+      <div class="card" style="display: flex; flex-direction: column; gap: 10px; border-left: 4px solid var(--navy);">
+        <div class="card-title">Bảo mật hệ thống &amp; Xử lý lỗi an toàn (Fail-Safe)</div>
+        <ul class="clean-list">
+          <li><strong>Xác thực SOC chuẩn hiện đại:</strong> mật khẩu băm <strong>Argon2id</strong>, <strong>JWT ngắn hạn (15 phút)</strong> lưu trong bộ nhớ kết hợp <strong>HttpOnly Refresh Token Rotation</strong> chống tái sử dụng.</li>
+          <li><strong>Phân biệt rõ Điều tra vs Ngăn chặn:</strong> hành động thu thập bằng chứng thành công không bao giờ hiển thị sai thành "Đã chặn tấn công".</li>
+          <li><strong>Fail-Safe minh bạch khi xung đột tường lửa:</strong> khi phát hiện UFW có chuỗi lọc độc lập trên <code class="mono">ip-172-31-32-238</code>, hệ thống từ chối ghi đè và báo trạng thái <code class="mono">Failed</code> rõ ràng thay vì báo thành công giả.</li>
+          <li><strong>Nhật ký kiểm toán bất biến:</strong> lưu đầy đủ <code class="mono">actor</code> từ phiên xác thực server, <code class="mono">command_id</code>, mốc thời gian và <code class="mono">evidence_receipt</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">10 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 11: GIAO DIỆN SẢN PHẨM THỰC TẾ (LIGHT MODE)         -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Phần 05 • Sản phẩm thực tế</div>
+      <div class="slide-title">Giao diện SOC Dashboard (Light Mode &amp; Cây tiến trình)</div>
+    </div>
+    <div class="slide-subtitle">Thiết kế trực quan hoàn toàn bằng tiếng Việt, hỗ trợ Light/Dark Mode đạt chuẩn tương phản WCAG AA</div>
+  </div>
+
+  <div class="slide-body">
+    <div style="display: grid; grid-template-columns: 1.28fr 1fr; gap: 16px; flex: 1; min-height: 0;">
+      <!-- Left: Main Dashboard Light Mode -->
+      <div class="screen-frame" style="height: 100%;">
+        <div style="flex: 1; overflow: hidden; background: #F1F5F9; display: flex; align-items: center; justify-content: center;">
+          <img src="assets/screen_dashboard_light.png" alt="Dashboard Light Mode" style="height: 100%; width: 100%; object-fit: contain; object-position: center;" />
+        </div>
+        <div class="screen-caption">
+          <strong>1. Bảng điều khiển trung tâm (Light Mode):</strong> Hiển thị KPI thời gian thực (3/3 Endpoint Online, 338 gói tin đã chặn), cảnh báo sự cố CRITICAL 100/100 và danh sách phát hiện gần nhất.
+        </div>
+      </div>
+
+      <!-- Right: Stacked Process Tree + Settings -->
+      <div style="display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0;">
+        <div class="screen-frame" style="flex: 1.05; min-height: 0;">
+          <div style="flex: 1; overflow: hidden; background: #0B1220;">
+            <img src="assets/process_tree_demo.png" alt="Process Tree" style="height: 100%; width: 100%; object-fit: cover; object-position: center top;" />
+          </div>
+          <div class="screen-caption">
+            <strong>2. Cây tiến trình gốc:</strong> Truy vết chuỗi <code class="mono">apache2 → sh → python3 backdoor.py → bash</code> và <code class="mono">ircd → dash → perl</code>.
+          </div>
+        </div>
+
+        <div class="screen-frame" style="flex: 0.95; min-height: 0;">
+          <div style="flex: 1; overflow: hidden; background: #F1F5F9;">
+            <img src="assets/screen_settings_light.png" alt="Settings Light Mode" style="height: 100%; width: 100%; object-fit: cover; object-position: 18% 12%;" />
+          </div>
+          <div class="screen-caption">
+            <strong>3. Quản trị chế độ phản ứng:</strong> Tùy chọn <code class="mono">Monitor / Semi-Auto / Full Auto</code>, thanh ngưỡng 50–70–85 &amp; đổi giao diện Light/Dark.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">11 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 12: KẾT QUẢ THỬ NGHIỆM & KIỂM THỬ                   -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Phần 06 • Đánh giá thực nghiệm</div>
+      <div class="slide-title">Kết quả thử nghiệm, Kiểm thử &amp; Công bố khoa học</div>
+    </div>
+    <div class="slide-subtitle">Dữ liệu đo đạc thực tế trên môi trường lab đa máy trạm (Mục 4.3 – 4.4 &amp; Bảng 4.4)</div>
+  </div>
+
+  <div class="slide-body" style="gap: 14px;">
+    <!-- Top 4 KPI Metric Cards -->
+    <div class="grid-4">
+      <div class="card" style="border-top: 4px solid var(--emerald); text-align: center; padding: 14px 12px;">
+        <div style="font-size: 30px; font-weight: 800; color: var(--emerald); line-height: 1.1;">15 / 15</div>
+        <div style="font-size: 12.5px; font-weight: 700; color: var(--navy); margin-top: 5px;">Ca kiểm thử ĐẠT (100%)</div>
+        <div style="font-size: 11px; color: var(--slate-500); margin-top: 2px;">Heartbeat, FIM, Process Tree, AI, Response</div>
+      </div>
+      <div class="card" style="border-top: 4px solid var(--blue); text-align: center; padding: 14px 12px;">
+        <div style="font-size: 30px; font-weight: 800; color: var(--blue); line-height: 1.1;">338 gói</div>
+        <div style="font-size: 12.5px; font-weight: 700; color: var(--navy); margin-top: 5px;">Chặn IP &amp; tự xác minh</div>
+        <div style="font-size: 11px; color: var(--slate-500); margin-top: 2px;">nftables chặn 100.67.222.3 trong 54 giây</div>
+      </div>
+      <div class="card" style="border-top: 4px solid var(--crimson); text-align: center; padding: 14px 12px;">
+        <div style="font-size: 30px; font-weight: 800; color: var(--crimson); line-height: 1.1;">100 / 100</div>
+        <div style="font-size: 12.5px; font-weight: 700; color: var(--navy); margin-top: 5px;">Web Reverse Shell (CRITICAL)</div>
+        <div style="font-size: 11px; color: var(--slate-500); margin-top: 2px;">Process-linked + kích hoạt EMA Bypass</div>
+      </div>
+      <div class="card" style="border-top: 4px solid var(--violet); text-align: center; padding: 14px 12px;">
+        <div style="font-size: 30px; font-weight: 800; color: var(--violet); line-height: 1.1;">100% / 0%</div>
+        <div style="font-size: 12.5px; font-weight: 700; color: var(--navy); margin-top: 5px;">Precision / FPR (Agent B)</div>
+        <div style="font-size: 11px; color: var(--slate-500); margin-top: 2px;">Loại C1 (75%) • Duyệt C2 &amp; UnrealIRCd</div>
+      </div>
+    </div>
+
+    <!-- Bottom 2 Columns: Real Scenarios Table + Publication Card -->
+    <div style="display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; flex: 1;">
+      <div class="card" style="display: flex; flex-direction: column; gap: 8px;">
+        <div class="card-title">Bằng chứng thực nghiệm trên 4 kịch bản tấn công chính</div>
+        <table class="data-table" style="font-size: 11.8px;">
+          <thead>
+            <tr>
+              <th style="width: 26%;">Kịch bản thử nghiệm</th>
+              <th style="width: 54%;">Kết quả ghi nhận thực tế</th>
+              <th style="width: 20%;">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Brute-force Hydra</strong></td>
+              <td>Tạo sự cố <code class="mono">inc_d7c9ff484aa4</code>; duyệt chặn IP bằng <code class="mono">nftables</code> xác minh chặn <strong>338 gói tin</strong>.</td>
+              <td><span class="badge badge-emerald">ĐẠT • Verified</span></td>
+            </tr>
+            <tr>
+              <td><strong>2. Web RCE → Shell</strong></td>
+              <td>Tương quan chuỗi <code class="mono">app.py → sh → bash</code> + socket cổng 4444; nâng <strong>CRITICAL 100</strong>.</td>
+              <td><span class="badge badge-emerald">ĐẠT • Linked</span></td>
+            </tr>
+            <tr>
+              <td><strong>3. UnrealIRCd Backdoor</strong></td>
+              <td>Rule Sigma bắt tiến trình <code class="mono">perl</code> (PID 5155, sống &lt;1s) qua sự kiện <code class="mono">exec_event</code> (<code class="mono">inc_f6cd34555b11</code>).</td>
+              <td><span class="badge badge-emerald">ĐẠT • Exec</span></td>
+            </tr>
+            <tr>
+              <td><strong>4. Xung đột tường lửa</strong></td>
+              <td>Ghi nhận UFW có chuỗi độc lập trên <code class="mono">ip-172-31-32-238</code>, báo <code class="mono">Failed</code> an toàn, không ghi đè.</td>
+              <td><span class="badge badge-blue">ĐẠT • Fail-safe</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Publication & Research Contribution -->
+      <div class="card-navy" style="display: flex; flex-direction: column; justify-content: space-between; padding: 18px 20px;">
+        <div>
+          <span style="display: inline-block; background: rgba(125, 211, 252, 0.2); color: #7DD3FC; border: 1px solid rgba(125, 211, 252, 0.4); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em;">CÔNG BỐ KHOA HỌC LIÊN QUAN</span>
+          <div style="font-size: 15.5px; font-weight: 800; color: #FFFFFF; line-height: 1.38; margin-top: 10px;">
+            “Nghiên cứu mô hình học máy phát hiện tấn công DDoS nhằm hỗ trợ ngăn chặn trong mạng máy tính”
+          </div>
+          <div style="font-size: 12.2px; color: #CBD5E1; line-height: 1.5; margin-top: 10px;">
+            • <strong>Hội nghị:</strong> Kỷ yếu Ngày hội Khoa học công nghệ, Đổi mới sáng tạo và Chuyển đổi số năm 2026 — Tập 2.<br/>
+            • <strong>Đơn vị xuất bản:</strong> Trường Đại học Thủ Dầu Một (tr. 481–492).<br/>
+            • <strong>Đóng góp cho đồ án:</strong> Làm cơ sở thực nghiệm cho hướng kết hợp học máy phát hiện bất thường với phản ứng ngăn chặn chủ động trong mạng LAN.
+          </div>
+        </div>
+        <div style="border-top: 1px solid rgba(255,255,255,0.16); padding-top: 10px; font-size: 11.5px; color: #93C5FD; font-weight: 600;">
+          Tài liệu tham khảo [11] • Chương 1 (Mục 1.7) &amp; Chương 5 (Mục 5.1.1)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">12 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 13: KẾT LUẬN, HẠN CHẾ & HƯỚNG PHÁT TRIỂN            -->
+<!-- ========================================================= -->
+<section class="slide">
+  <div class="top-bar"></div>
+  <div class="slide-header">
+    <div class="slide-header-left">
+      <div class="section-tag">Phần 06 • Tổng kết đề tài</div>
+      <div class="slide-title">Kết luận, Hạn chế hiện tại &amp; Hướng phát triển</div>
+    </div>
+    <div class="slide-subtitle">Đánh giá khách quan mức độ hoàn thành và lộ trình mở rộng hệ thống (Mục 5.1 – 5.3)</div>
+  </div>
+
+  <div class="slide-body">
+    <div style="display: grid; grid-template-columns: 0.95fr 1.35fr; gap: 18px; flex: 1;">
+      <!-- Left: Achievements -->
+      <div class="card" style="border-top: 4px solid var(--emerald); display: flex; flex-direction: column; gap: 10px;">
+        <div class="card-title">
+          <span class="icon-box icon-emerald" style="width: 28px; height: 28px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          Kết quả đã đạt được
+        </div>
+        <ul class="clean-list emerald" style="gap: 10px;">
+          <li><strong>Hoàn thiện kiến trúc Agent–Manager thực tế:</strong> vận hành ổn định bằng Docker Compose, hỗ trợ Linux đầy đủ &amp; Windows tối thiểu, kết nối WebSocket bền bỉ.</li>
+          <li><strong>Phát hiện đa lớp hiệu quả:</strong> bắt được chuỗi tấn công web → reverse shell, backdoor sống &lt;1s, brute-force, FIM/YARA và làm mượt điểm EMA chống nhiễu.</li>
+          <li><strong>AI cục bộ an toàn &amp; minh bạch:</strong> giải thích bằng tiếng Việt có Decision Trace, Claim Verification và luồng Agent A/B kiểm định luật Sigma.</li>
+          <li><strong>Phản ứng chủ động đáng tin cậy:</strong> có phê duyệt RBAC, tự xác minh hiệu lực, bảo vệ kênh quản trị, hoàn tác an toàn và giao diện SOC Light/Dark Mode.</li>
+        </ul>
+      </div>
+
+      <!-- Right: Honest Limitations <-> Future Roadmap Table -->
+      <div class="card" style="border-top: 4px solid var(--blue); display: flex; flex-direction: column; gap: 8px;">
+        <div class="card-title">
+          <span class="icon-box icon-blue" style="width: 28px; height: 28px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+          Hạn chế hiện tại &amp; Hướng phát triển tương lai
+        </div>
+        <table class="data-table" style="font-size: 12px;">
+          <thead>
+            <tr>
+              <th style="width: 46%;">Hạn chế hiện tại</th>
+              <th class="hl" style="width: 54%;">Hướng phát triển tiếp theo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Xác thực kênh Agent–Manager mới ở mức cơ bản trong phạm vi mạng lab.</td>
+              <td class="hl">Nâng cấp <strong>mTLS hai chiều</strong>, cấp khóa riêng &amp; xoay vòng chứng chỉ theo từng Agent (per-agent credential).</td>
+            </tr>
+            <tr>
+              <td>Windows Agent mới dừng ở mức thu thập tối thiểu; Linux chạy ở userspace.</td>
+              <td class="hl">Tích hợp <strong>Sysmon / Windows Event Log / ETW</strong> cho Windows và <strong>eBPF</strong> ở tầng nhân cho Linux.</td>
+            </tr>
+            <tr>
+              <td>Tập dữ liệu kiểm định Agent B còn nhỏ (~45–48 bản ghi mẫu có nhãn).</td>
+              <td class="hl">Mở rộng tập benchmark đa dạng tách theo thời gian để đánh giá độ ổn định FPR dài hạn.</td>
+            </tr>
+            <tr>
+              <td>Chưa tối ưu gom nhóm cảnh báo quy mô lớn và phân tách nhiều tổ chức.</td>
+              <td class="hl">Bổ sung <strong>Alert Deduplication</strong> giảm nhiễu SOC, hỗ trợ <strong>Multi-tenant</strong> và đóng gói Agent có chữ ký số.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span><strong>LARP EDR</strong> — Nguyễn Văn Tiến (2224802010897) • Trường Đại học Thủ Dầu Một</span>
+    <span class="page-num">13 / 14</span>
+  </div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 14: CẢM ƠN & KỊCH BẢN DEMO TRỰC TIẾP                -->
+<!-- ========================================================= -->
+<section class="slide cover-slide">
+  <div class="cover-left-stripe"></div>
+  <div class="cover-accent-right"></div>
+
+  <div style="padding: 36px 56px 32px 66px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; position: relative; z-index: 2;">
+    <!-- Top logo -->
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <img src="assets/tdmu_logo.png" alt="TDMU Logo" style="height: 60px; object-fit: contain;" />
+      <span class="badge badge-blue" style="padding: 6px 14px; font-size: 12px;">Slide 14 / 14 • Phiên Demo &amp; Hỏi đáp</span>
+    </div>
+
+    <!-- Center Thank You -->
+    <div style="text-align: center; margin: 4px 0;">
+      <div style="font-size: 13px; font-weight: 800; color: var(--blue); letter-spacing: 0.1em; text-transform: uppercase;">Đồ án Tốt nghiệp • Ngành Công nghệ Thông tin</div>
+      <h1 style="font-size: 38px; font-weight: 800; color: var(--navy); margin-top: 8px; letter-spacing: -0.015em;">
+        TRÂN TRỌNG CẢM ƠN QUÝ THẦY CÔ HỘI ĐỒNG!
+      </h1>
+      <p style="font-size: 15.5px; color: var(--slate-700); margin-top: 8px;">
+        Em xin chân thành cảm ơn Quý Thầy/Cô đã lắng nghe và rất mong nhận được ý kiến đóng góp để hoàn thiện đề tài.
+      </p>
+    </div>
+
+    <!-- Live Demo 4-step Roadmap -->
+    <div class="card" style="padding: 16px 20px; border-top: 4px solid var(--navy);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div style="font-size: 14px; font-weight: 800; color: var(--navy);">LỘ TRÌNH DEMO TRỰC TIẾP HỆ THỐNG LARP EDR</div>
+        <span class="badge badge-emerald">Live URL: https://edr.alwayready.id.vn</span>
+      </div>
+      <div class="grid-4" style="gap: 12px;">
+        <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 10px 12px;">
+          <div style="font-size: 11px; font-weight: 800; color: var(--blue);">MÀN 1 • TỔNG QUAN</div>
+          <div style="font-size: 12.5px; font-weight: 700; color: var(--navy); margin-top: 3px;">Đăng nhập JWT &amp; Fleet</div>
+          <div style="font-size: 11.5px; color: var(--slate-700); margin-top: 3px;">Xác thực <code class="mono">soc-admin</code>, chuyển Light/Dark Mode, xem Endpoint trực tuyến.</div>
+        </div>
+        <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 10px 12px;">
+          <div style="font-size: 11px; font-weight: 800; color: var(--amber);">MÀN 2 • PHẢN ỨNG</div>
+          <div style="font-size: 12.5px; font-weight: 700; color: var(--navy); margin-top: 3px;">Brute-force &amp; Chặn IP</div>
+          <div style="font-size: 11.5px; color: var(--slate-700); margin-top: 3px;">Phát hiện dò mật khẩu → Phê duyệt chặn IP → Xác minh gói tin bị chặn.</div>
+        </div>
+        <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 10px 12px;">
+          <div style="font-size: 11px; font-weight: 800; color: var(--crimson);">MÀN 3 • ĐIỀU TRA</div>
+          <div style="font-size: 12.5px; font-weight: 700; color: var(--navy); margin-top: 3px;">Web RCE → Reverse Shell</div>
+          <div style="font-size: 11.5px; color: var(--slate-700); margin-top: 3px;">Xem cây tiến trình <code class="mono">app.py → sh → bash</code> &amp; AI Risk Analyst Decision Trace.</div>
+        </div>
+        <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 10px 12px;">
+          <div style="font-size: 11px; font-weight: 800; color: var(--violet);">MÀN 4 • AI SOC STUDIO</div>
+          <div style="font-size: 12.5px; font-weight: 700; color: var(--navy); margin-top: 3px;">UnrealIRCd &amp; Agent A/B</div>
+          <div style="font-size: 11.5px; color: var(--slate-700); margin-top: 3px;">Bắt shell sống &lt;1s &amp; sinh – kiểm định luật Sigma tự động từ tiếng Việt.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer contact -->
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--slate-700); padding-top: 4px;">
+      <span><strong>SVTH:</strong> Nguyễn Văn Tiến — MSSV: 2224802010897 — Lớp: D22CNTT05</span>
+      <span><strong>GVHD:</strong> ThS. Trần Bá Minh Sơn — Viện Công nghệ số, ĐH Thủ Dầu Một</span>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

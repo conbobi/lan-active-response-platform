@@ -434,9 +434,9 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
       style={{
         ...card,
         padding: '1.1rem 1.2rem',
-        border: '1px solid rgba(167, 139, 250, 0.32)',
-        background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.6))',
-        boxShadow: '0 10px 28px rgba(2, 6, 23, 0.35)',
+        border: '1px solid var(--sev-ai-border)',
+        background: 'var(--bg-surface)',
+        boxShadow: 'var(--shadow-md)',
         gap: '0.85rem',
       }}
     >
@@ -471,9 +471,9 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
                 gap: '0.35rem',
                 padding: '0.35rem 0.7rem',
                 borderRadius: '7px',
-                border: '1px solid rgba(167, 139, 250, 0.4)',
-                background: 'rgba(167, 139, 250, 0.1)',
-                color: '#ddd6fe',
+                border: '1px solid var(--sev-ai-border)',
+                background: 'var(--sev-ai-bg)',
+                color: 'var(--sev-ai-fg)',
                 fontSize: '0.76rem',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -549,8 +549,8 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
               gap: '0.3rem',
               padding: '0.35rem 0.65rem',
               borderRadius: '7px',
-              border: '1px solid var(--border-color)',
-              background: 'rgba(15, 23, 42, 0.6)',
+              border: '1px solid var(--border-strong)',
+              background: 'var(--bg-subtle)',
               color: 'var(--text-secondary)',
               fontSize: '0.75rem',
               cursor: 'pointer',
@@ -576,9 +576,9 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
               padding: '0.26rem 0.7rem',
               borderRadius: '999px',
               cursor: 'pointer',
-              border: '1px solid rgba(167,139,250,0.38)',
-              background: 'rgba(167,139,250,0.08)',
-              color: '#ddd6fe',
+              border: '1px solid var(--sev-ai-border)',
+              background: 'var(--sev-ai-bg)',
+              color: 'var(--sev-ai-fg)',
             }}
           >
             {s}
@@ -595,8 +595,8 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
           overflowY: 'auto',
           padding: '0.85rem',
           borderRadius: '10px',
-          background: 'rgba(2, 6, 23, 0.55)',
-          border: '1px solid rgba(51, 65, 85, 0.7)',
+          background: 'var(--bg-subtle)',
+          border: '1px solid var(--border-strong)',
           display: 'flex',
           flexDirection: 'column',
           gap: '0.85rem',
@@ -613,16 +613,16 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
             {turns.map((t) => (
               <div key={t.runId} style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <div style={{ maxWidth: '82%', padding: '0.55rem 0.85rem', borderRadius: '12px 12px 2px 12px', background: 'rgba(139, 92, 246, 0.22)', border: '1px solid rgba(167, 139, 250, 0.45)', color: '#f8fafc', fontSize: '0.84rem', lineHeight: 1.5 }}>
-                    <div style={{ fontSize: '0.67rem', color: '#c4b5fd', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <div style={{ maxWidth: '82%', padding: '0.55rem 0.85rem', borderRadius: '12px 12px 2px 12px', background: 'var(--sev-ai-bg)', border: '1px solid var(--sev-ai-border)', color: 'var(--text-primary)', fontSize: '0.84rem', lineHeight: 1.5 }}>
+                    <div style={{ fontSize: '0.67rem', color: 'var(--sev-ai-fg)', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '0.3rem', fontWeight: 700 }}>
                       <FiUser size={11} /> SOC Analyst
                     </div>
                     {t.question}
                   </div>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
-                  <div style={{ maxWidth: '90%', padding: '0.65rem 0.9rem', borderRadius: '12px 12px 12px 2px', background: 'rgba(30, 41, 59, 0.85)', border: '1px solid rgba(71, 85, 105, 0.65)', color: 'var(--text-primary)', fontSize: '0.83rem', lineHeight: 1.55 }}>
-                    <div style={{ fontSize: '0.68rem', color: t.result?.conclusion_source === 'AI_INFERENCE' ? '#a78bfa' : '#94a3b8', marginBottom: '0.2rem', fontWeight: 700 }}>
+                  <div style={{ maxWidth: '90%', padding: '0.65rem 0.9rem', borderRadius: '12px 12px 12px 2px', background: 'var(--bg-surface)', border: '1px solid var(--border-strong)', color: 'var(--text-primary)', fontSize: '0.83rem', lineHeight: 1.55 }}>
+                    <div style={{ fontSize: '0.68rem', color: t.result?.conclusion_source === 'AI_INFERENCE' ? 'var(--sev-ai-fg)' : 'var(--text-muted)', marginBottom: '0.2rem', fontWeight: 700 }}>
                       {t.result?.conclusion_source === 'AI_INFERENCE' ? 'Kết luận AI' : 'Tổng hợp từ dữ liệu — không phải AI'}
                     </div>
                     {t.result?.conclusion}
@@ -635,8 +635,8 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
 
         {trace.run && (
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <div style={{ maxWidth: '82%', padding: '0.55rem 0.85rem', borderRadius: '12px 12px 2px 12px', background: 'rgba(139, 92, 246, 0.22)', border: '1px solid rgba(167, 139, 250, 0.45)', color: '#f8fafc', fontSize: '0.84rem', lineHeight: 1.5 }}>
-              <div style={{ fontSize: '0.67rem', color: '#c4b5fd', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+            <div style={{ maxWidth: '82%', padding: '0.55rem 0.85rem', borderRadius: '12px 12px 2px 12px', background: 'var(--sev-ai-bg)', border: '1px solid var(--sev-ai-border)', color: 'var(--text-primary)', fontSize: '0.84rem', lineHeight: 1.5 }}>
+              <div style={{ fontSize: '0.67rem', color: 'var(--sev-ai-fg)', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '0.3rem', fontWeight: 700 }}>
                 <FiUser size={11} /> SOC Analyst
               </div>
               <em>{trace.run.question}</em>
@@ -681,12 +681,12 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
         )}
 
         {!trace.run?.result && provisional && (
-          <div style={{ padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'rgba(30, 41, 59, 0.78)', border: '1px solid rgba(71, 85, 105, 0.6)' }}>
+          <div style={{ padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}>
             <StructuredAnswer result={provisional} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
           </div>
         )}
         {trace.run?.result && (
-          <div style={{ padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'rgba(30, 41, 59, 0.88)', border: '1px solid rgba(167, 139, 250, 0.32)' }}>
+          <div style={{ padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--sev-ai-border)' }}>
             <StructuredAnswer result={trace.run.result} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
           </div>
         )}
@@ -739,8 +739,8 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
             minHeight: '58px',
             maxHeight: '130px',
             resize: 'vertical',
-            background: 'rgba(2, 6, 23, 0.72)',
-            border: '1px solid rgba(71, 85, 105, 0.85)',
+            background: 'var(--bg-input)',
+            border: '1px solid var(--border-strong)',
             color: 'var(--text-primary)',
             borderRadius: '10px',
             padding: '0.6rem 0.85rem',

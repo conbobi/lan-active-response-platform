@@ -138,13 +138,14 @@ export default function HeroBanner({
   return (
     <div
       style={{
-        background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.9) 100%)',
-        border: '1px solid var(--border)',
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--border-strong)',
         borderRadius: 'var(--radius-md)',
         padding: '1.25rem 1.5rem',
         marginBottom: '1.25rem',
         position: 'relative',
         overflow: 'hidden',
+        boxShadow: 'var(--shadow-sm)',
       }}
     >
       {/* Top Bar: Title & Severity */}
@@ -328,7 +329,7 @@ export default function HeroBanner({
                 alignSelf: 'center',
                 fontStyle: 'italic',
                 padding: '0.25rem 0.5rem',
-                background: 'rgba(255, 255, 255, 0.04)',
+                background: 'var(--bg-subtle)',
                 borderRadius: 'var(--radius-sm)',
                 border: '1px dashed var(--border)'
               }}

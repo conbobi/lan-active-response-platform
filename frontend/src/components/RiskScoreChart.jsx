@@ -1,5 +1,5 @@
 // src/components/RiskScoreChart.jsx
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   LineChart,
   Line,
@@ -10,8 +10,12 @@ import {
   ResponsiveContainer,
   CartesianGrid
 } from 'recharts';
+import { useTheme } from '../hooks/useTheme';
+import { getChartThemeTokens } from '../utils/chartTheme';
 
 export function RiskScoreChart({ data }) {
+  const { resolvedTheme } = useTheme();
+  const tokens = useMemo(() => getChartThemeTokens(), [resolvedTheme]);
   const chartData = (data || [])
     .slice()
     .reverse()
@@ -29,23 +33,23 @@ export function RiskScoreChart({ data }) {
     <div style={{ width: '100%', height: 320, marginTop: '16px' }}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-          <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} />
-          <YAxis domain={[0, 100]} stroke="#94a3b8" fontSize={11} />
+          <CartesianGrid strokeDasharray="3 3" stroke={tokens.grid} />
+          <XAxis dataKey="time" stroke={tokens.textMuted} fontSize={11} />
+          <YAxis domain={[0, 100]} stroke={tokens.textMuted} fontSize={11} />
           <Tooltip
             contentStyle={{
-              backgroundColor: '#1e293b',
-              borderColor: '#334155',
-              color: '#f8fafc',
+              backgroundColor: tokens.tooltipBg,
+              borderColor: tokens.tooltipBorder,
+              color: tokens.tooltipTitle,
               borderRadius: '6px',
               fontSize: '12px'
             }}
           />
-          <Legend wrapperStyle={{ paddingTop: '10px' }} />
+          <Legend wrapperStyle={{ paddingTop: '10px', color: tokens.textSecondary }} />
           <Line
             type="monotone"
             dataKey="raw"
-            stroke="#818cf8"
+            stroke={tokens.primary}
             name="Raw Score"
             dot={false}
             strokeWidth={1.5}
@@ -53,7 +57,7 @@ export function RiskScoreChart({ data }) {
           <Line
             type="monotone"
             dataKey="smoothed"
-            stroke="#10b981"
+            stroke={tokens.success}
             name="Smoothed (EMA)"
             strokeWidth={2.5}
             dot={false}

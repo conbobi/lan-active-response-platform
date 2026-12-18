@@ -1,6 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Line } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler } from 'chart.js';
+import { useTheme } from '../hooks/useTheme';
+import { buildChartTooltipOptions, getChartThemeTokens } from '../utils/chartTheme';
 import Button from '../components/ui/Button';
 import { FiZap, FiSquare, FiTerminal } from 'react-icons/fi';
 import api from '../api/api';
@@ -94,15 +96,17 @@ export default function Attack() {
       },
     ],
   };
-  const chartOpts = {
+  const { resolvedTheme } = useTheme();
+  const chartTokens = useMemo(() => getChartThemeTokens(), [resolvedTheme]);
+  const chartOpts = useMemo(() => ({
     responsive: true,
     maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
+    plugins: { legend: { display: false }, tooltip: buildChartTooltipOptions(chartTokens) },
     scales: {
-      y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
-      x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10 }, maxTicksLimit: 8 } },
+      y: { beginAtZero: true, grid: { color: chartTokens.grid }, ticks: { color: chartTokens.textMuted, font: { size: 10 } } },
+      x: { grid: { display: false }, ticks: { color: chartTokens.textMuted, font: { size: 10 }, maxTicksLimit: 8 } },
     },
-  };
+  }), [chartTokens]);
 
   return (
     <div>

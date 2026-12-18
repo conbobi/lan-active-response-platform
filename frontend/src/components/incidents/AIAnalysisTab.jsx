@@ -1137,8 +1137,8 @@ function SummaryCell({ label, value, mono = false, accent, title }) {
     <div
       title={title}
       style={{
-        background: 'rgba(15, 23, 42, 0.45)',
-        border: '1px solid var(--border)',
+        background: 'var(--bg-subtle)',
+        border: '1px solid var(--border-strong)',
         borderRadius: '6px',
         padding: '0.5rem 0.7rem',
       }}

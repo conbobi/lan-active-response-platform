@@ -11,6 +11,7 @@ import Notifications from './Notifications';
 import Reports from './Reports';
 import DockerMonitorTable from '../components/ui/DockerMonitorTable';
 import { getDockerStatus } from '../api/docker';
+import { useTheme } from '../hooks/useTheme';
 import {
   FiSave,
   FiShield,
@@ -25,6 +26,9 @@ import {
   FiAlertTriangle,
   FiZap,
   FiMessageSquare,
+  FiSun,
+  FiMoon,
+  FiMonitor,
 } from 'react-icons/fi';
 
 const SETTINGS_TABS = [
@@ -43,6 +47,7 @@ export default function Settings({ initialTab }) {
   const [activeTab, setActiveTab] = useState(queryTab);
   const user = useSyncExternalStore(subscribeSession, readUser);
   const isAdmin = user?.role === 'admin';
+  const { theme, setTheme } = useTheme();
 
   useEffect(() => {
     if (queryTab && queryTab !== activeTab) {
@@ -312,6 +317,52 @@ export default function Settings({ initialTab }) {
       {/* Tab Contents */}
       {activeTab === 'thresholds' && (
         <div style={{ maxWidth: 900 }}>
+          {/* 0. Appearance / Theme Mode */}
+          <div
+            className="card"
+            style={{
+              marginBottom: '1.25rem',
+              padding: '1.1rem 1.25rem',
+              borderRadius: 'var(--radius-md, 8px)',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-strong)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                Giao diện hiển thị (Theme)
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                Chọn Dark Mode, Light Mode hoặc tự động đồng bộ theo hệ điều hành.
+              </div>
+            </div>
+            <div className="filter-tabs" role="group" aria-label="Chế độ giao diện">
+              {[
+                { id: 'dark', label: 'Dark', icon: FiMoon },
+                { id: 'light', label: 'Light', icon: FiSun },
+                { id: 'system', label: 'System', icon: FiMonitor },
+              ].map((opt) => {
+                const Icon = opt.icon;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`filter-tab ${theme === opt.id ? 'active' : ''}`}
+                    onClick={() => setTheme(opt.id)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+                  >
+                    <Icon size={14} /> {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {settingsLoading ? (
             <div className="card skeleton" style={{ height: '350px' }} />
           ) : (

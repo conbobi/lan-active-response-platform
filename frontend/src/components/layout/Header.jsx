@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiBell, FiSearch, FiSettings, FiX, FiCpu, FiAlertOctagon, FiShield, FiArrowRight } from 'react-icons/fi';
+import { FiBell, FiSearch, FiSettings, FiX, FiCpu, FiAlertOctagon, FiShield, FiArrowRight, FiSun, FiMoon, FiMonitor } from 'react-icons/fi';
 import { FaShieldAlt } from 'react-icons/fa';
 import { getAgents } from '../../api/agents';
 import { getIncidents } from '../../api/incidents';
+import { useTheme } from '../../hooks/useTheme';
 
 export default function Header({ sessionControl }) {
   const navigate = useNavigate();
+  const { theme, resolvedTheme, cycleTheme } = useTheme();
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [agents, setAgents] = useState([]);
@@ -83,10 +85,29 @@ export default function Header({ sessionControl }) {
             className="header-icon-btn"
             title="Global Search (Ctrl+K)"
             onClick={() => setSearchOpen(true)}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.35rem 0.6rem' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.35rem 0.6rem', width: 'auto' }}
           >
             <FiSearch size={16} />
-            <span style={{ fontSize: '0.7rem', opacity: 0.6, border: '1px solid var(--border-primary)', borderRadius: '4px', padding: '1px 5px' }}>Ctrl+K</span>
+            <span style={{ fontSize: '0.7rem', opacity: 0.75, border: '1px solid var(--border-primary)', borderRadius: '4px', padding: '1px 5px' }}>Ctrl+K</span>
+          </button>
+          <button
+            type="button"
+            className="header-icon-btn"
+            onClick={cycleTheme}
+            aria-label={`Chuyển giao diện (hiện tại: ${theme === 'system' ? `System (${resolvedTheme})` : theme})`}
+            title={`Giao diện: ${theme === 'dark' ? 'Dark Mode' : theme === 'light' ? 'Light Mode' : `System (${resolvedTheme})`} — Nhấn để đổi`}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', width: 'auto', padding: '0 0.6rem' }}
+          >
+            {theme === 'light' ? (
+              <FiSun size={16} color="var(--warning)" />
+            ) : theme === 'system' ? (
+              <FiMonitor size={16} color="var(--primary)" />
+            ) : (
+              <FiMoon size={16} color="var(--primary)" />
+            )}
+            <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              {theme === 'light' ? 'Light' : theme === 'system' ? 'Auto' : 'Dark'}
+            </span>
           </button>
           <button
             className="header-icon-btn"

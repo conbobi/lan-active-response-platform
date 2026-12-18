@@ -1,6 +1,8 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Line } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler } from 'chart.js';
+import { useTheme } from '../../hooks/useTheme';
+import { buildChartTooltipOptions, getChartThemeTokens } from '../../utils/chartTheme';
 import { useAgentHistory } from '../../hooks/useAgentHistory';
 import useActions from '../../hooks/useActions';
 import ActionTimeline from '../actions/ActionTimeline';
@@ -58,7 +60,17 @@ export default function AgentDetailModal({ agent, onClose, onDeleteAgent, initia
         borderColor: color, backgroundColor: color.replace(')', ', 0.1)').replace('rgb', 'rgba'),
         tension: 0.4, fill: true, pointRadius: 3,
     });
-    const chartOpts = { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100, grid: { color: 'var(--border)' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } };
+    const { resolvedTheme } = useTheme();
+    const chartTokens = useMemo(() => getChartThemeTokens(), [resolvedTheme]);
+    const chartOpts = useMemo(() => ({
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: { beginAtZero: true, max: 100, grid: { color: chartTokens.grid }, ticks: { color: chartTokens.textMuted } },
+            x: { grid: { display: false }, ticks: { color: chartTokens.textMuted } },
+        },
+        plugins: { legend: { display: false }, tooltip: buildChartTooltipOptions(chartTokens) },
+    }), [chartTokens]);
 
     return (
         <div className="modal-overlay" onClick={(e) => { if (e.target.classList.contains('modal-overlay')) onClose(); }}>

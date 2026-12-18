@@ -61,6 +61,8 @@ import {
   Filler,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
+import { useTheme } from '../hooks/useTheme';
+import { buildChartTooltipOptions, getChartThemeTokens } from '../utils/chartTheme';
 
 ChartJS.register(
   CategoryScale,
@@ -121,6 +123,8 @@ export default function Incidents() {
   // Alerts queue states
   const [activeQueue, setActiveQueue] = useState(searchParams.get('tab') === 'alerts' ? 'alerts' : 'incidents');
   const [showChart, setShowChart] = useState(false);
+  const { resolvedTheme } = useTheme();
+  const chartTokens = useMemo(() => getChartThemeTokens(), [resolvedTheme]);
   const [alertSearch, setAlertSearch] = useState('');
   const [alertSeverity, setAlertSeverity] = useState('all');
   const [alertPage, setAlertPage] = useState(1);
@@ -263,14 +267,14 @@ export default function Incidents() {
     return { labels, datasets };
   }, [incidents, statusFilter]);
 
-  const chartOptions = {
+  const chartOptions = useMemo(() => ({
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
       legend: {
         position: 'top',
         labels: {
-          color: 'var(--text-secondary)',
+          color: chartTokens.textSecondary,
           font: { size: 12, weight: '500' },
           usePointStyle: true,
           padding: 15,
@@ -279,25 +283,21 @@ export default function Incidents() {
       tooltip: {
         mode: 'index',
         intersect: false,
-        backgroundColor: 'var(--bg-secondary)',
-        titleColor: 'var(--text-primary)',
-        bodyColor: 'var(--text-secondary)',
-        borderColor: 'var(--border)',
-        borderWidth: 1,
+        ...buildChartTooltipOptions(chartTokens),
       },
     },
     scales: {
       x: {
-        grid: { color: 'rgba(255, 255, 255, 0.05)' },
-        ticks: { color: 'var(--text-tertiary)' },
+        grid: { color: chartTokens.grid },
+        ticks: { color: chartTokens.textMuted },
       },
       y: {
-        grid: { color: 'rgba(255, 255, 255, 0.05)' },
-        ticks: { color: 'var(--text-tertiary)', precision: 0 },
+        grid: { color: chartTokens.grid },
+        ticks: { color: chartTokens.textMuted, precision: 0 },
         beginAtZero: true,
       },
     },
-  };
+  }), [chartTokens]);
 
   // Filter Tab Definitions
   const statusTabs = [

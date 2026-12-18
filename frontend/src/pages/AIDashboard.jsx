@@ -33,6 +33,8 @@ import {
 } from 'recharts';
 
 import api from '../api/api';
+import { useTheme } from '../hooks/useTheme';
+import { getChartThemeTokens } from '../utils/chartTheme';
 import MetricsCard from '../components/ai/MetricsCard';
 import StatusBadge from '../components/ai/StatusBadge';
 import SourceBadge from '../components/ai/SourceBadge';
@@ -48,6 +50,8 @@ const SOURCE_TEXT = { all: 'Tất cả', ai_harvest: 'AI', template_fallback: 'M
 
 export default function AIDashboard() {
   const navigate = useNavigate();
+  const { resolvedTheme } = useTheme();
+  const chartTokens = useMemo(() => getChartThemeTokens(), [resolvedTheme]);
 
   // Metrics & Rules State
   const [metrics, setMetrics] = useState(null);
@@ -321,23 +325,24 @@ export default function AIDashboard() {
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={metrics?.trend_last_7_days || []} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-                <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
-                <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartTokens.grid} />
+                <XAxis dataKey="date" stroke={chartTokens.textMuted} fontSize={11} />
+                <YAxis stroke={chartTokens.textMuted} fontSize={11} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: '#334155',
+                    backgroundColor: chartTokens.tooltipBg,
+                    borderColor: chartTokens.tooltipBorder,
+                    color: chartTokens.tooltipTitle,
                     borderRadius: '8px',
                     fontSize: '12px'
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
+                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px', color: chartTokens.textSecondary }} />
                 <Line
                   type="monotone"
                   dataKey="rules_generated"
                   name="Generated"
-                  stroke="#a855f7"
+                  stroke={chartTokens.ai}
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
                 />
@@ -345,7 +350,7 @@ export default function AIDashboard() {
                   type="monotone"
                   dataKey="validated"
                   name="Validated (Pass)"
-                  stroke="#10b981"
+                  stroke={chartTokens.success}
                   strokeWidth={2.5}
                   dot={{ r: 3 }}
                 />
@@ -353,7 +358,7 @@ export default function AIDashboard() {
                   type="monotone"
                   dataKey="rejected"
                   name="Rejected (Agent B)"
-                  stroke="#f43f5e"
+                  stroke={chartTokens.danger}
                   strokeWidth={2}
                   strokeDasharray="4 4"
                   dot={{ r: 3 }}
@@ -401,14 +406,15 @@ export default function AIDashboard() {
                   }
                 }}
               >
-                <CartesianGrid strokeDasharray="3 3" opacity={0.15} horizontal={false} />
-                <XAxis type="number" stroke="#64748b" fontSize={10} allowDecimals={false} />
-                <YAxis dataKey="id" type="category" stroke="#94a3b8" fontSize={11} width={65} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartTokens.grid} horizontal={false} />
+                <XAxis type="number" stroke={chartTokens.textMuted} fontSize={10} allowDecimals={false} />
+                <YAxis dataKey="id" type="category" stroke={chartTokens.textSecondary} fontSize={11} width={65} />
                 <Tooltip
                   formatter={(val, name, item) => [`${val} rules`, `${item.payload.name}`]}
                   contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: '#334155',
+                    backgroundColor: chartTokens.tooltipBg,
+                    borderColor: chartTokens.tooltipBorder,
+                    color: chartTokens.tooltipTitle,
                     borderRadius: '8px',
                     fontSize: '12px'
                   }}

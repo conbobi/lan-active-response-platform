@@ -359,7 +359,7 @@ export default function Dashboard() {
                             display: 'flex',
                             alignItems: 'center',
                             gap: '1rem',
-                            background: 'rgba(15, 23, 42, 0.7)',
+                            background: 'var(--bg-subtle)',
                             padding: '0.75rem 1.25rem',
                             borderRadius: '8px',
                             border: `1px solid ${scoreBorder}`,
