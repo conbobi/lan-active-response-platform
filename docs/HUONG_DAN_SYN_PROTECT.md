@@ -12,8 +12,8 @@
 Nó **không** dùng SYNPROXY, **không** giới hạn tốc độ chung, và **không** đụng tới
 table block_ip (`larp_blocklist`). Hai tính năng tách biệt hoàn toàn.
 
-> An toàn: ở chế độ **Bán tự động** (mặc định), `syn_protect` chỉ chạy khi phân
-> tích viên **phê duyệt** (hành động nằm trong nhóm cần xác nhận). Hệ thống không
+> An toàn: ở chế độ **Bán tự động** (mặc định), `syn_protect` chỉ chạy khi quản
+> trị viên **phê duyệt** (hành động nằm trong nhóm cần xác nhận). Hệ thống không
 > tự thực thi.
 
 ## 0. Chuẩn bị máy lab nhanh

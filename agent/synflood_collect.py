@@ -13,7 +13,7 @@ Dùng trực tiếp (một kịch bản) hoặc qua synflood_run.py (dẫn cả 
 
 Ví dụ:
   python3 synflood_collect.py --run run_1_train --scenario syn_spoofed \
-      --duration 30 --out /tmp/synflood_dataset.jsonl
+      --duration 30 --out /var/lib/larp-agent/synflood/synflood_dataset.jsonl
 """
 
 import argparse
@@ -41,6 +41,9 @@ SCENARIOS = {
 }
 
 VALID_RUNS = ("run_1_train", "run_2_train", "run_3_train", "run_4_holdout")
+
+# Thư mục dữ liệu BỀN (không dùng /tmp — /tmp mất khi reboot/dọn dẹp).
+DEFAULT_DATASET = "/var/lib/larp-agent/synflood/synflood_dataset.jsonl"
 
 
 def _read_int(path):
@@ -129,9 +132,13 @@ def main(argv=None):
     parser.add_argument("--run", required=True, choices=VALID_RUNS)
     parser.add_argument("--scenario", required=True, choices=sorted(SCENARIOS))
     parser.add_argument("--duration", type=int, default=30, help="Số giây thu (mặc định 30).")
-    parser.add_argument("--out", default="synflood_dataset.jsonl", help="File JSONL để GHI THÊM.")
+    parser.add_argument("--out", default=DEFAULT_DATASET, help="File JSONL để GHI THÊM.")
     parser.add_argument("--note", default="", help="Ghi chú (ví dụ lệnh hping3 đã dùng).")
     args = parser.parse_args(argv)
+
+    out_dir = os.path.dirname(args.out)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
 
     info = SCENARIOS[args.scenario]
     print("== Thu dữ liệu SYN flood ==")

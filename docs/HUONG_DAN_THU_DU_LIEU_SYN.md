@@ -93,7 +93,7 @@ Mỗi phiên = một kịch bản của một lượt. Trình tự cho **một k
    ```bash
    cd /opt/larp-agent
    venv/bin/python synflood_collect.py --run run_1_train --scenario syn_spoofed \
-       --duration 30 --out /tmp/synflood_dataset.jsonl \
+       --duration 30 --out /var/lib/larp-agent/synflood/synflood_dataset.jsonl \
        --note "hping3 --rand-source -S -p $PORT -i u660"
    ```
 2. **Ngay sau đó, trên ATTACKER**, chạy hping3 đúng kịch bản (bảng mục 4) trong
@@ -106,7 +106,7 @@ tương tự rồi tạo **lưu lượng hợp lệ** (mục 4), **không** ch�
 > Gợi ý: luôn ghi cùng một `--out` để mọi phiên dồn vào một file dataset.
 >
 > **Cách dễ hơn — dẫn từng bước cả lượt:** trên VICTIM chạy
-> `cd /opt/larp-agent && venv/bin/python synflood_run.py --run run_1 --victim-ip $VICTIM --port $PORT`.
+> `cd /opt/larp-agent && venv/bin/python synflood_run.py --run run_1_train --victim-ip $VICTIM --port $PORT`.
 > Nó in sẵn lệnh hping3/ab cho từng kịch bản (đúng `$VICTIM`/`$PORT`), chờ bạn Enter,
 > đếm ngược, và cho làm lại riêng từng kịch bản.
 
@@ -172,7 +172,9 @@ RUN = run_1_train            # rồi run_2_train, run_3_train, run_4_holdout
   mixed_attack_benign  (victim thu) + hping3 + ab            30s
 ```
 
-Tổng: 4 lượt × 8 kịch bản = **32 phiên**. Dồn hết vào `/tmp/synflood_dataset.jsonl`.
+Tổng: 4 lượt × 8 kịch bản = **32 phiên**. Dồn hết vào
+`/var/lib/larp-agent/synflood/synflood_dataset.jsonl` (thư mục bền — script tự tạo nếu
+chưa có; **không** dùng `/tmp` vì mất khi reboot).
 
 ---
 
@@ -194,6 +196,9 @@ docker compose exec manager python scripts/synflood_train.py \
 
 Script sẽ:
 - Dựng cửa sổ 3s/bước 1s **bằng đúng `WindowBuffer` của Manager** (khớp hệt lúc chạy thật).
+- **Giảm nhiễu nhãn:** với mỗi phiên **tấn công**, bỏ cửa sổ rơi vào **3 giây đầu** và
+  **3 giây cuối** phiên (lúc hping3 chưa lên nhịp hoặc vừa tắt) và in **số cửa sổ đã loại**
+  theo từng kịch bản. Phiên lành giữ nguyên.
 - In **số cửa sổ theo nhãn / lượt / kịch bản**.
 - Huấn luyện **Random Forest** (chọn tham số bằng GroupKFold theo lượt) và chạy 3 mốc
   so sánh trên **cùng tập holdout**: **ngưỡng tĩnh trên từng đặc trưng**, **hồi quy
@@ -217,7 +222,7 @@ Script sẽ:
 3. Trên Agent của victim, bật module đếm: đặt biến môi trường `LARP_SYN_STATS=1` rồi
    chạy lại Agent.
 4. Khi mô hình + luật đã bật và xác nhận tấn công, Manager tạo **sự cố** (MITRE
-   **T1499.001**) kèm gợi ý `syn_protect` — ở chế độ Bán tự động vẫn **cần phân tích
+   **T1499.001**) kèm gợi ý `syn_protect` — ở chế độ Bán tự động vẫn **cần quản trị
    viên phê duyệt** (hành động `syn_protect` thuộc Giai đoạn 4).
 
 ---

@@ -3,7 +3,7 @@
 Port gần nguyên văn từ dự án nghiên cứu zeek-rf-synflood-defense
 (src/ddosrf/decision.py). Hệ thống đang ở chế độ Bán tự động, nên hành động
 ENABLE_DEFENSE ở đây KHÔNG tự thực thi: nó chỉ là tín hiệu để Manager tạo sự cố
-kèm gợi ý syn_protect cho phân tích viên phê duyệt.
+kèm gợi ý syn_protect cho quản trị viên phê duyệt.
 
 FSM thuần, không phụ thuộc scikit-learn hay DB — dễ kiểm thử và dễ tắt.
 """

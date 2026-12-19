@@ -61,13 +61,17 @@ def test_build_windows_matches_feature_names(tmp_path):
     data = os.path.join(tmp_path, "ds.jsonl")
     _write_dataset(data)
     sessions, samples = mod.load_sessions(data)
-    df = mod.build_windows(sessions, samples)
+    df, trimmed = mod.build_windows(sessions, samples)
     assert not df.empty
     for name in FEATURE_NAMES:
         assert name in df.columns
     # Cửa sổ tấn công có syn_recv_max cao, cửa sổ lành thì thấp.
     assert df[df["label"] == 1]["syn_recv_max"].min() > df[df["label"] == 0]["syn_recv_max"].max()
     assert set(df["label"].unique()) == {0, 1}
+    # Phiên tấn công (14 mẫu) bị bỏ 3s đầu + 3s cuối -> có cửa sổ bị loại ở rìa,
+    # nhưng vẫn còn cửa sổ tấn công ở giữa. Chỉ kịch bản tấn công bị loại rìa.
+    assert sum(trimmed.values()) > 0
+    assert set(trimmed) <= {"syn_spoofed", "syn_pulsing"}
 
 
 def test_full_training_pipeline_outputs(tmp_path):

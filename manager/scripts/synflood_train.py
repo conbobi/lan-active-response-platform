@@ -36,6 +36,11 @@ from app.services.detection.synflood.window_buffer import FEATURE_NAMES, WindowB
 
 HOLDOUT_RUN = "run_4_holdout"
 
+# Giảm nhiễu nhãn: với PHIÊN TẤN CÔNG (label=1), bỏ các cửa sổ rơi vào 3 giây đầu
+# và 3 giây cuối phiên — lúc đó hping3 thường chưa lên nhịp hoặc vừa bị tắt, nên
+# cửa sổ thực chất còn "lành" mà vẫn bị gắn nhãn 1. Phiên lành (label=0) giữ nguyên.
+EDGE_TRIM_SECONDS = 3.0
+
 
 # ----------------------------- đọc & dựng cửa sổ ---------------------------
 def load_sessions(path):
@@ -54,20 +59,38 @@ def load_sessions(path):
     return sessions, samples
 
 
-def build_windows(sessions, samples_by_session):
-    """Replay từng phiên qua WindowBuffer -> hàng đặc trưng có nhãn."""
+def build_windows(sessions, samples_by_session, edge_trim_seconds=EDGE_TRIM_SECONDS):
+    """Replay từng phiên qua WindowBuffer -> hàng đặc trưng có nhãn.
+
+    Trả về (DataFrame, trimmed_by_scenario): trimmed_by_scenario đếm số cửa sổ
+    tấn công bị loại ở rìa phiên theo từng kịch bản (để báo cáo).
+    """
     rows = []
+    trimmed = collections.Counter()
     for sid, meta in sessions.items():
+        label = int(meta["label"])
+        samp = sorted(samples_by_session.get(sid, []), key=lambda s: s.get("ts", 0))
+        if not samp:
+            continue
+        first_ts = float(samp[0].get("ts", 0.0))
+        last_ts = float(samp[-1].get("ts", 0.0))
         buf = WindowBuffer()
-        for sample in sorted(samples_by_session.get(sid, []), key=lambda s: s.get("ts", 0)):
+        for sample in samp:
             buf.add(sample)
             if not buf.ready():
                 continue
+            # Cửa sổ "chốt" tại mẫu mới nhất -> dùng ts của mẫu này làm mốc.
+            anchor = float(sample.get("ts", 0.0))
+            if (label == 1 and edge_trim_seconds > 0
+                    and (anchor < first_ts + edge_trim_seconds
+                         or anchor > last_ts - edge_trim_seconds)):
+                trimmed[meta["scenario"]] += 1
+                continue
             feats = buf.features()
-            feats.update({"label": int(meta["label"]), "run_id": meta["run_id"],
+            feats.update({"label": label, "run_id": meta["run_id"],
                           "scenario": meta["scenario"], "session_id": sid})
             rows.append(feats)
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows), trimmed
 
 
 # ----------------------------- số liệu đánh giá ----------------------------
@@ -169,13 +192,20 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     sessions, samples = load_sessions(args.data)
-    df = build_windows(sessions, samples)
+    df, trimmed = build_windows(sessions, samples)
     if df.empty:
         print("LỖI: không dựng được cửa sổ nào từ dữ liệu. Kiểm tra lại file.", file=sys.stderr)
         return 2
 
     os.makedirs(args.report_dir, exist_ok=True)
     feature_names = list(FEATURE_NAMES)
+
+    n_trimmed = int(sum(trimmed.values()))
+    print("== Giảm nhiễu nhãn: bỏ %.0fs đầu + %.0fs cuối mỗi phiên TẤN CÔNG =="
+          % (EDGE_TRIM_SECONDS, EDGE_TRIM_SECONDS))
+    print("  Tổng cửa sổ tấn công đã loại ở rìa:", n_trimmed)
+    for scen, cnt in sorted(trimmed.items()):
+        print("    %-20s loại %d cửa sổ" % (scen, cnt))
 
     # Thống kê số cửa sổ theo nhãn / kịch bản / lượt.
     print("== Số cửa sổ dựng được ==")
@@ -262,6 +292,8 @@ def main(argv=None):
         "sysctl_consistent_across_sessions": sysctl_consistent,
         "label_window_counts": {str(k): int(v) for k, v in df["label"].value_counts().items()},
         "scenario_window_counts": {s: int(c) for s, c in df.groupby("scenario")["label"].count().items()},
+        "edge_trim_seconds": EDGE_TRIM_SECONDS,
+        "attack_windows_trimmed_at_edges": {s: int(c) for s, c in trimmed.items()},
         "holdout_metrics": results,
         "static_threshold_rule": st,
     })

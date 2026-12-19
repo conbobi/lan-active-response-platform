@@ -2,7 +2,7 @@
 
 Agent chỉ đếm số liệu (/proc) và gửi NET_WINDOW_STATS; Manager ghép cửa sổ,
 chạy mô hình + FSM, và khi xác nhận tấn công thì tạo sự cố kèm gợi ý syn_protect
-(Bán tự động: cần phân tích viên phê duyệt). Mặc định TẮT qua luật
+(Bán tự động: cần quản trị viên phê duyệt). Mặc định TẮT qua luật
 ``ddos_syn_flood_ml`` (enabled=false).
 """
 

@@ -6,7 +6,7 @@ nó chỉ IN câu lệnh để bạn tự gõ trên máy tấn công/khách, ch�
 mới ghi + gắn nhãn, đếm ngược, và cho làm lại riêng từng kịch bản.
 
 Ví dụ:
-  python3 synflood_run.py --run run_1 --victim-ip 192.168.0.135 --port 80
+  python3 synflood_run.py --run run_1_train --victim-ip 192.168.0.135 --port 80
 """
 
 import argparse
@@ -15,19 +15,13 @@ import sys
 import tempfile
 import time
 
-from synflood_collect import SCENARIOS, collect_session
+from synflood_collect import DEFAULT_DATASET, SCENARIOS, VALID_RUNS, collect_session
 
 # Thứ tự: 3 kịch bản lành TRƯỚC (lập mốc baseline) rồi 5 kịch bản tấn công.
 SCENARIO_ORDER = [
     "normal", "flash_crowd", "benign_with_errors",
     "syn_low_rate", "syn_spoofed", "syn_nospoof", "syn_pulsing", "mixed_attack_benign",
 ]
-
-RUN_ALIASES = {
-    "run_1": "run_1_train", "run_2": "run_2_train", "run_3": "run_3_train", "run_4": "run_4_holdout",
-    "run_1_train": "run_1_train", "run_2_train": "run_2_train",
-    "run_3_train": "run_3_train", "run_4_holdout": "run_4_holdout",
-}
 
 REST_SECONDS = 8  # nghỉ giữa hai kịch bản để counter về nền
 
@@ -142,17 +136,26 @@ def _sanity_warnings(summary, baseline):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Dẫn thu một lượt dữ liệu SYN flood (8 kịch bản).")
-    parser.add_argument("--run", required=True, choices=sorted(RUN_ALIASES),
-                        help="run_1..run_4 (hoặc tên đầy đủ). run_4 là holdout.")
+    parser.add_argument("--run", required=True, metavar="RUN",
+                        help="Bắt buộc một trong: " + ", ".join(VALID_RUNS)
+                             + " (run_1/2/3 huấn luyện, run_4_holdout để đánh giá).")
     parser.add_argument("--victim-ip", required=True, help="IP victim mà máy tấn công sẽ nhắm tới.")
     parser.add_argument("--port", type=int, default=80, help="Cổng dịch vụ (mặc định 80).")
     parser.add_argument("--duration", type=int, default=30, help="Giây thu mỗi kịch bản (mặc định 30).")
-    parser.add_argument("--out", default="/tmp/synflood_dataset.jsonl", help="File dataset (append).")
+    parser.add_argument("--out", default=DEFAULT_DATASET, help="File dataset (append).")
     args = parser.parse_args(argv)
 
-    run_full = RUN_ALIASES[args.run]
+    if args.run not in VALID_RUNS:
+        parser.error("tên lượt không hợp lệ: %r. Chỉ nhận: %s "
+                     "(không còn chấp nhận viết tắt run_1/run_2/...)."
+                     % (args.run, ", ".join(VALID_RUNS)))
+
+    run_full = args.run
+    out_dir = os.path.dirname(args.out)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     print("=" * 66)
-    print(" DẪN THU DỮ LIỆU — lượt %s -> %s" % (args.run, run_full))
+    print(" DẪN THU DỮ LIỆU — lượt %s" % run_full)
     print(" victim=%s cổng=%d | mỗi kịch bản %ds | ghi vào %s" % (
         args.victim_ip, args.port, args.duration, args.out))
     print(" Script KHÔNG tự chạy lệnh tấn công — bạn tự gõ trên máy khác.")
@@ -197,7 +200,8 @@ def _print_run_summary(collected, run_full, out_path):
     if by_label[0] == 0 or by_label[1] == 0:
         print(" CẢNH BÁO: thiếu hẳn một nhãn — cần cả lành lẫn tấn công để huấn luyện.")
     print(" Dataset: %s" % out_path)
-    print(" Nhắc: thu đủ 4 lượt (run_1..run_3 train, run_4 holdout) rồi chạy synflood_train.py.")
+    print(" Nhắc: thu đủ 4 lượt (run_1_train, run_2_train, run_3_train, run_4_holdout) "
+          "rồi chạy synflood_train.py.")
 
 
 if __name__ == "__main__":
