@@ -1018,6 +1018,15 @@ async def main_agent():
     except Exception as e:
         print(f"[{AGENT_ID}] DNS sniffer start note: {e}", flush=True)
 
+    # Dọn nốt syn_protect còn sót sau khi Agent khởi động lại (chỉ gỡ khi đã hết hạn TTL).
+    try:
+        import syn_protect
+        _sp = syn_protect.recover()
+        if _sp.get("action") not in (None, "noop"):
+            print(f"[{AGENT_ID}] syn_protect recover: {_sp.get('action')}", flush=True)
+    except Exception as e:
+        print(f"[{AGENT_ID}] syn_protect recover note: {e}", flush=True)
+
     while True:
         try:
             print(f"[{AGENT_ID}] Connecting to Manager at {ws_url}...", flush=True)
