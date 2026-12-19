@@ -30,6 +30,16 @@ export default function Attack() {
   const [port, setPort] = useState('80');
   const [duration, setDuration] = useState('10');
   const [loading, setLoading] = useState(false);
+  const [simEnabled, setSimEnabled] = useState(null); // null: chưa rõ; false: tắt; true: bật
+
+  // Đọc cờ ATTACK_SIM_ENABLED từ backend để ẩn/vô hiệu tính năng khi tắt.
+  useEffect(() => {
+    let active = true;
+    api.get('/attack/status')
+      .then((res) => { if (active) setSimEnabled(Boolean(res.data?.enabled)); })
+      .catch(() => { if (active) setSimEnabled(false); });
+    return () => { active = false; };
+  }, []);
 
   const intervalRef = useRef(null);
   const logRef = useRef(null);
@@ -46,6 +56,10 @@ export default function Attack() {
   };
 
   const launch = async () => {
+    if (simEnabled === false) {
+      addLog('Tính năng mô phỏng tấn công đang tắt (ATTACK_SIM_ENABLED=false).', 'err');
+      return;
+    }
     if (!targetAgentId || !targetIp) {
       addLog('Please select a target agent.', 'warn');
       return;
@@ -116,6 +130,18 @@ export default function Attack() {
           <p className="page-subtitle">Controlled SYN Flood simulation for testing defenses</p>
         </div>
       </div>
+
+      {simEnabled === false && (
+        <div style={{
+          marginBottom: '1.25rem', padding: '0.85rem 1rem', borderRadius: 8,
+          border: '1px solid var(--color-danger, #dc2626)',
+          background: 'var(--color-danger-bg, rgba(220,38,38,0.08))',
+          color: 'var(--color-danger, #dc2626)', fontSize: '0.9rem', fontWeight: 600,
+        }}>
+          Tính năng mô phỏng tấn công đang <b>TẮT</b>. Bật biến môi trường
+          <code> ATTACK_SIM_ENABLED=true </code> (chỉ trong lab được phép) để dùng trang này.
+        </div>
+      )}
 
       <div className="grid-2" style={{ marginBottom: '1.25rem' }}>
         <div className="card">
@@ -229,7 +255,7 @@ export default function Attack() {
               size="md"
               iconLeft={<FiZap size={14} />}
               onClick={launch}
-              disabled={status === 'running' || loading}
+              disabled={status === 'running' || loading || simEnabled === false}
             >
               Launch SYN Flood
             </Button>
