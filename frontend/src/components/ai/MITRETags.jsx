@@ -2,7 +2,7 @@ import React from 'react';
 
 export default function MITRETags({ techniques = [], max = 3, onTagClick }) {
   if (!techniques || techniques.length === 0) {
-    return <span style={{ fontSize: '0.75rem', color: '#64748b', fontStyle: 'italic' }}>None</span>;
+    return <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>None</span>;
   }
 
   const visible = techniques.slice(0, max);
@@ -32,10 +32,10 @@ export default function MITRETags({ techniques = [], max = 3, onTagClick }) {
             borderRadius: '0.25rem',
             fontSize: '11px',
             fontFamily: 'ui-monospace, monospace',
-            fontWeight: 500,
-            backgroundColor: 'rgba(239, 68, 68, 0.1)',
-            color: '#fca5a5',
-            border: '1px solid rgba(239, 68, 68, 0.25)',
+            fontWeight: 600,
+            backgroundColor: 'var(--sev-ai-bg)',
+            color: 'var(--sev-ai-fg)',
+            border: '1px solid var(--sev-ai-border)',
             cursor: onTagClick ? 'pointer' : 'default',
             whiteSpace: 'nowrap'
           }}
@@ -46,7 +46,6 @@ export default function MITRETags({ techniques = [], max = 3, onTagClick }) {
       ))}
       {remaining > 0 && (
         <span
-          className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono text-gray-400 bg-gray-800 border border-gray-700"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -54,9 +53,9 @@ export default function MITRETags({ techniques = [], max = 3, onTagClick }) {
             borderRadius: '0.25rem',
             fontSize: '10px',
             fontFamily: 'ui-monospace, monospace',
-            color: '#94a3b8',
-            backgroundColor: '#1f2937',
-            border: '1px solid #374151',
+            color: 'var(--sev-neutral-fg)',
+            backgroundColor: 'var(--sev-neutral-bg)',
+            border: '1px solid var(--sev-neutral-border)',
             whiteSpace: 'nowrap'
           }}
           title={techniques.slice(max).join(', ')}

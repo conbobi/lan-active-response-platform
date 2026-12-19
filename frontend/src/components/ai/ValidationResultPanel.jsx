@@ -50,10 +50,10 @@ export default function ValidationResultPanel({ result }) {
     const title = verdict === 'UNSUPPORTED_BY_ENGINE' ? 'Detection Engine không hỗ trợ rule này'
       : verdict === 'INCONCLUSIVE' ? 'Chưa đủ dữ liệu kiểm định' : 'Kiểm định không thành công';
     return (
-      <div role="status" style={{ padding: '1rem 1.25rem', borderRadius: '0.75rem', border: '1px solid rgba(245, 158, 11, 0.4)',
-                                  background: 'rgba(245, 158, 11, 0.08)', color: '#fcd34d' }}>
+      <div role="status" style={{ padding: '1rem 1.25rem', borderRadius: '0.75rem', border: '1px solid var(--sev-medium-border)',
+                                  background: 'var(--sev-medium-bg)', color: 'var(--sev-medium-fg)' }}>
         <strong>{title}</strong>
-        {reason && <div style={{ marginTop: '0.35rem', color: '#e5e7eb' }}>{reason}</div>}
+        {reason && <div style={{ marginTop: '0.35rem', color: 'var(--text-primary)' }}>{reason}</div>}
         {datasetSummary}
       </div>
     );
@@ -61,10 +61,10 @@ export default function ValidationResultPanel({ result }) {
 
   // Helper colors
   const fprClass = fpr < 0.05 ? 'good' : fpr <= 0.10 ? 'warn' : 'bad';
-  const fprColor = fpr < 0.05 ? '#34d399' : fpr <= 0.10 ? '#fbbf24' : '#f87171';
+  const fprColor = fpr < 0.05 ? 'var(--sev-success-fg)' : fpr <= 0.10 ? 'var(--sev-medium-fg)' : 'var(--sev-critical-fg)';
 
   const precisionClass = precision == null ? 'bad' : precision >= 0.95 ? 'good' : precision >= 0.85 ? 'warn' : 'bad';
-  const precisionColor = precision == null ? '#f87171' : precision >= 0.95 ? '#34d399' : precision >= 0.85 ? '#fbbf24' : '#f87171';
+  const precisionColor = precision == null ? 'var(--sev-critical-fg)' : precision >= 0.95 ? 'var(--sev-success-fg)' : precision >= 0.85 ? 'var(--sev-medium-fg)' : 'var(--sev-critical-fg)';
 
   return (
     <div className="val-panel-root" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }}>
@@ -78,16 +78,16 @@ export default function ValidationResultPanel({ result }) {
           padding: '1rem 1.25rem',
           borderRadius: '0.75rem',
           border: '1px solid',
-          borderColor: isPassed ? 'rgba(16, 185, 129, 0.4)' : 'rgba(244, 63, 94, 0.4)',
-          background: isPassed ? 'rgba(16, 185, 129, 0.1)' : 'rgba(244, 63, 94, 0.1)',
-          color: isPassed ? '#6ee7b7' : '#fda4af'
+          borderColor: isPassed ? 'var(--sev-success-border)' : 'var(--sev-critical-border)',
+          background: isPassed ? 'var(--sev-success-bg)' : 'var(--sev-critical-bg)',
+          color: isPassed ? 'var(--sev-success-fg)' : 'var(--sev-critical-fg)'
         }}
       >
         <div style={{ marginTop: '0.125rem' }}>
           {isPassed ? (
-            <FiCheckCircle size={22} color="#34d399" />
+            <FiCheckCircle size={22} color="var(--sev-success-fg)" />
           ) : (
-            <FiXCircle size={22} color="#f87171" />
+            <FiXCircle size={22} color="var(--sev-critical-fg)" />
           )}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -102,15 +102,16 @@ export default function ValidationResultPanel({ result }) {
                 padding: '0.15rem 0.5rem',
                 borderRadius: '9999px',
                 fontWeight: 600,
-                background: isPassed ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.2)',
-                color: isPassed ? '#a7f3d0' : '#fecdd3'
+                background: isPassed ? 'var(--sev-success-bg)' : 'var(--sev-critical-bg)',
+                border: `1px solid ${isPassed ? 'var(--sev-success-border)' : 'var(--sev-critical-border)'}`,
+                color: isPassed ? 'var(--sev-success-fg)' : 'var(--sev-critical-fg)'
               }}
             >
               FPR Target &le; {(thresholds.fpr * 100).toFixed(1)}% | Precision &ge;{' '}
               {(thresholds.precision * 100).toFixed(1)}%
             </span>
           </div>
-          <p style={{ margin: '0.375rem 0 0 0', fontSize: '0.75rem', color: '#e6edf3', lineHeight: 1.5 }}>
+          <p style={{ margin: '0.375rem 0 0 0', fontSize: '0.75rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
             {reason}
           </p>
         </div>
@@ -130,7 +131,7 @@ export default function ValidationResultPanel({ result }) {
         <div
           className={`val-kpi-card ${fprClass}`}
           style={{
-            background: '#161b22',
+            background: 'var(--bg-surface)',
             border: '1px solid',
             borderColor: fprColor,
             borderRadius: '0.625rem',
@@ -140,13 +141,13 @@ export default function ValidationResultPanel({ result }) {
             gap: '0.25rem'
           }}
         >
-          <div style={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', color: '#8b949e' }}>
+          <div style={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
             FPR (False Positive)
           </div>
           <div style={{ fontSize: '1.5rem', fontWeight: 800, fontFamily: 'monospace', color: fprColor }}>
             {(fpr * 100).toFixed(2)}%
           </div>
-          <div style={{ fontSize: '0.6875rem', color: '#8b949e' }}>
+          <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
             Threshold: &le; {(thresholds.fpr * 100).toFixed(1)}%
           </div>
         </div>
@@ -155,7 +156,7 @@ export default function ValidationResultPanel({ result }) {
         <div
           className={`val-kpi-card ${precisionClass}`}
           style={{
-            background: '#161b22',
+            background: 'var(--bg-surface)',
             border: '1px solid',
             borderColor: precisionColor,
             borderRadius: '0.625rem',
@@ -165,13 +166,13 @@ export default function ValidationResultPanel({ result }) {
             gap: '0.25rem'
           }}
         >
-          <div style={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', color: '#8b949e' }}>
+          <div style={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
             Precision
           </div>
           <div style={{ fontSize: '1.5rem', fontWeight: 800, fontFamily: 'monospace', color: precisionColor }}>
             {precision == null ? 'Không xác định' : `${(precision * 100).toFixed(2)}%`}
           </div>
-          <div style={{ fontSize: '0.6875rem', color: '#8b949e' }}>
+          <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
             Threshold: &ge; {(thresholds.precision * 100).toFixed(1)}%
           </div>
         </div>
@@ -180,8 +181,8 @@ export default function ValidationResultPanel({ result }) {
         <div
           className="val-kpi-card"
           style={{
-            background: '#161b22',
-            border: '1px solid #2d3644',
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-strong)',
             borderRadius: '0.625rem',
             padding: '0.875rem',
             display: 'flex',
@@ -189,13 +190,13 @@ export default function ValidationResultPanel({ result }) {
             gap: '0.25rem'
           }}
         >
-          <div style={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', color: '#8b949e' }}>
+          <div style={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
             Recall (Sensitivity)
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 800, fontFamily: 'monospace', color: '#60a5fa' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 800, fontFamily: 'monospace', color: 'var(--sev-info-fg)' }}>
             {recall == null ? 'Không xác định' : `${(recall * 100).toFixed(2)}%`}
           </div>
-          <div style={{ fontSize: '0.6875rem', color: '#8b949e' }}>
+          <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
             Malicious attack hit rate
           </div>
         </div>
@@ -204,8 +205,8 @@ export default function ValidationResultPanel({ result }) {
         <div
           className="val-kpi-card"
           style={{
-            background: '#161b22',
-            border: '1px solid #2d3644',
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-strong)',
             borderRadius: '0.625rem',
             padding: '0.875rem',
             display: 'flex',
@@ -213,13 +214,13 @@ export default function ValidationResultPanel({ result }) {
             gap: '0.25rem'
           }}
         >
-          <div style={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', color: '#8b949e' }}>
+          <div style={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
             F1 Score
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 800, fontFamily: 'monospace', color: '#c084fc' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 800, fontFamily: 'monospace', color: 'var(--sev-ai-fg)' }}>
             {f1 == null ? 'Không xác định' : `${(f1 * 100).toFixed(2)}%`}
           </div>
-          <div style={{ fontSize: '0.6875rem', color: '#8b949e' }}>
+          <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
             Harmonic balance
           </div>
         </div>
@@ -229,15 +230,15 @@ export default function ValidationResultPanel({ result }) {
       <div
         className="val-table-container"
         style={{
-          background: 'var(--bg-secondary, #162032)',
-          border: '1px solid var(--border-primary, #334155)',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-strong)',
           borderRadius: '0.625rem',
           padding: '1rem',
           overflowX: 'auto'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-secondary, #cbd5e1)', marginBottom: '0.75rem' }}>
-          <FiSliders size={14} color="#c084fc" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
+          <FiSliders size={14} color="var(--sev-ai-fg)" />
           Statistical Confusion Matrix (Historical Benchmark Logs)
         </div>
 
@@ -246,47 +247,47 @@ export default function ValidationResultPanel({ result }) {
           style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem', textAlign: 'center' }}
         >
           <thead>
-            <tr style={{ background: '#161b22' }}>
-              <th style={{ padding: '0.625rem', border: '1px solid #21262d', textAlign: 'left', color: '#8b949e' }}>
+            <tr style={{ background: 'var(--bg-subtle)' }}>
+              <th style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', textAlign: 'left', color: 'var(--text-muted)' }}>
                 Ground Truth \ Predicted
               </th>
-              <th style={{ padding: '0.625rem', border: '1px solid #21262d', color: '#34d399' }}>
+              <th style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', color: 'var(--sev-success-fg)' }}>
                 Alerted (Positive)
               </th>
-              <th style={{ padding: '0.625rem', border: '1px solid #21262d', color: '#8b949e' }}>
+              <th style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}>
                 Not Alerted (Negative)
               </th>
-              <th style={{ padding: '0.625rem', border: '1px solid #21262d', textAlign: 'right', color: '#8b949e' }}>
+              <th style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', textAlign: 'right', color: 'var(--text-muted)' }}>
                 Total
               </th>
             </tr>
           </thead>
           <tbody style={{ fontFamily: 'ui-monospace, monospace' }}>
             <tr>
-              <td style={{ padding: '0.625rem', border: '1px solid #21262d', textAlign: 'left', color: '#fca5a5', fontFamily: 'inherit' }}>
+              <td style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', textAlign: 'left', color: 'var(--sev-critical-fg)', fontWeight: 600, fontFamily: 'inherit' }}>
                 Malicious (Actual Attack)
               </td>
-              <td style={{ padding: '0.625rem', border: '1px solid #21262d', background: 'rgba(16, 185, 129, 0.15)', color: '#34d399', fontWeight: 700 }}>
+              <td style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', background: 'var(--sev-success-bg)', color: 'var(--sev-success-fg)', fontWeight: 700 }}>
                 TP: {confusion.tp || 0}
               </td>
-              <td style={{ padding: '0.625rem', border: '1px solid #21262d', background: 'rgba(244, 63, 94, 0.15)', color: '#fb7185', fontWeight: 700 }}>
+              <td style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', background: 'var(--sev-critical-bg)', color: 'var(--sev-critical-fg)', fontWeight: 700 }}>
                 FN: {confusion.fn || 0}
               </td>
-              <td style={{ padding: '0.625rem', border: '1px solid #21262d', textAlign: 'right', color: '#8b949e' }}>
+              <td style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', textAlign: 'right', color: 'var(--text-muted)' }}>
                 {(confusion.tp || 0) + (confusion.fn || 0)}
               </td>
             </tr>
             <tr>
-              <td style={{ padding: '0.625rem', border: '1px solid #21262d', textAlign: 'left', color: '#93c5fd', fontFamily: 'inherit' }}>
+              <td style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', textAlign: 'left', color: 'var(--sev-info-fg)', fontWeight: 600, fontFamily: 'inherit' }}>
                 Benign (Normal System)
               </td>
-              <td style={{ padding: '0.625rem', border: '1px solid #21262d', background: 'rgba(244, 63, 94, 0.15)', color: '#fb7185', fontWeight: 700 }}>
+              <td style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', background: 'var(--sev-critical-bg)', color: 'var(--sev-critical-fg)', fontWeight: 700 }}>
                 FP: {confusion.fp || 0}
               </td>
-              <td style={{ padding: '0.625rem', border: '1px solid #21262d', background: 'rgba(16, 185, 129, 0.15)', color: '#34d399', fontWeight: 700 }}>
+              <td style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', background: 'var(--sev-success-bg)', color: 'var(--sev-success-fg)', fontWeight: 700 }}>
                 TN: {confusion.tn || 0}
               </td>
-              <td style={{ padding: '0.625rem', border: '1px solid #21262d', textAlign: 'right', color: '#8b949e' }}>
+              <td style={{ padding: '0.625rem', border: '1px solid var(--border-subtle)', textAlign: 'right', color: 'var(--text-muted)' }}>
                 {(confusion.fp || 0) + (confusion.tn || 0)}
               </td>
             </tr>
@@ -297,28 +298,28 @@ export default function ValidationResultPanel({ result }) {
       {/* 4. FP Samples Preview if any */}
       {fp_samples && fp_samples.length > 0 && (
         <div style={{
-          background: 'rgba(244, 63, 94, 0.05)',
-          border: '1px solid rgba(244, 63, 94, 0.25)',
+          background: 'var(--sev-critical-bg)',
+          border: '1px solid var(--sev-critical-border)',
           borderRadius: '0.625rem',
           padding: '0.875rem'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', fontWeight: 700, color: '#f87171', marginBottom: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--sev-critical-fg)', marginBottom: '0.5rem' }}>
             <FiAlertTriangle size={14} />
             <span>Sample False Positives Triggered on Benign Logs ({fp_samples.length} items):</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem', maxHeight: '160px', overflowY: 'auto' }}>
             {fp_samples.slice(0, 5).map((sample, idx) => (
               <div key={idx} style={{
-                background: '#0f172a',
-                border: '1px solid #334155',
+                background: 'var(--code-bg)',
+                border: '1px solid var(--code-border)',
                 borderRadius: '0.375rem',
                 padding: '0.375rem 0.625rem',
                 fontSize: '0.6875rem',
                 fontFamily: 'monospace',
-                color: '#f8fafc',
+                color: 'var(--code-fg)',
                 wordBreak: 'break-all'
               }}>
-                <span style={{ color: '#58a6ff', fontWeight: 600 }}>{sample.process}</span>: {sample.cmdline}
+                <span style={{ color: 'var(--code-key)', fontWeight: 600 }}>{sample.process}</span>: {sample.cmdline}
               </div>
             ))}
           </div>
@@ -329,16 +330,16 @@ export default function ValidationResultPanel({ result }) {
       {llm_explanation && (
         <div style={{
           borderRadius: '0.625rem',
-          border: '1px solid rgba(245, 158, 11, 0.3)',
-          background: 'rgba(245, 158, 11, 0.05)',
+          border: '1px solid var(--sev-medium-border)',
+          background: 'var(--sev-medium-bg)',
           padding: '1rem',
           fontSize: '0.75rem'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: '#fbbf24', marginBottom: '0.375rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: 'var(--sev-medium-fg)', marginBottom: '0.375rem' }}>
             <FiAlertTriangle size={14} />
             <span>Agent A Tuning Advice for High False Positive Rate:</span>
           </div>
-          <div style={{ color: '#e6edf3', lineHeight: 1.6, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+          <div style={{ color: 'var(--text-primary)', lineHeight: 1.6, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
             {llm_explanation}
           </div>
         </div>

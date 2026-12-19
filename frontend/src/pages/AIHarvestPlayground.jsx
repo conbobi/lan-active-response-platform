@@ -21,6 +21,7 @@ import api from '../api/api';
 import { harvestRule } from '../api/rules';
 import ValidationResultPanel from '../components/ai/ValidationResultPanel';
 import RuleAssistant from '../components/ai/RuleAssistant';
+import CodeViewer from '../components/ui/CodeViewer';
 import './AIHarvestPlayground.css';
 
 const SAMPLE_CTI_REPORTS = [
@@ -235,8 +236,12 @@ export default function AIHarvestPlayground() {
 
       <div style={{ display: 'flex', gap: '0.5rem', margin: '0 0 1rem' }}>
         {[['assistant', 'Trợ lý tạo rule (ngôn ngữ tự nhiên)'], ['cti', 'Sigma từ báo cáo CTI (nâng cao)']].map(([key, label]) => (
-          <button key={key} onClick={() => setMode(key)} className="harvest-btn-secondary"
-                  style={mode === key ? { borderColor: '#58a6ff', color: '#ffffff', background: '#1f6feb33' } : undefined}>
+          <button
+            key={key}
+            onClick={() => setMode(key)}
+            className={`filter-tab ${mode === key ? 'active' : ''}`}
+            style={mode === key ? { background: 'var(--tab-primary-active-bg, var(--primary))', color: '#FFFFFF', borderColor: 'transparent' } : undefined}
+          >
             {label}
           </button>
         ))}
@@ -320,8 +325,8 @@ export default function AIHarvestPlayground() {
           {/* YAML Output Panel */}
           <div className="harvest-yaml-container">
             <div className="harvest-yaml-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: '#e6edf3' }}>
-                <FiCode color="#34d399" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                <FiCode color="var(--sev-success-fg)" />
                 <span>Generated Sigma Rule</span>
                 {ruleStatus && (
                   <span style={{
@@ -330,8 +335,9 @@ export default function AIHarvestPlayground() {
                     textTransform: 'uppercase',
                     padding: '0.15rem 0.5rem',
                     borderRadius: '0.25rem',
-                    background: ruleStatus === 'active' ? 'rgba(16, 185, 129, 0.2)' : ruleStatus === 'validated' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(245, 158, 11, 0.2)',
-                    color: ruleStatus === 'active' ? '#34d399' : ruleStatus === 'validated' ? '#60a5fa' : '#fbbf24'
+                    background: ruleStatus === 'active' ? 'var(--sev-success-bg)' : ruleStatus === 'validated' ? 'var(--sev-info-bg)' : 'var(--sev-medium-bg)',
+                    border: `1px solid ${ruleStatus === 'active' ? 'var(--sev-success-border)' : ruleStatus === 'validated' ? 'var(--sev-info-border)' : 'var(--sev-medium-border)'}`,
+                    color: ruleStatus === 'active' ? 'var(--sev-success-fg)' : ruleStatus === 'validated' ? 'var(--sev-info-fg)' : 'var(--sev-medium-fg)'
                   }}>
                     {ruleStatus}
                   </span>
@@ -379,10 +385,10 @@ export default function AIHarvestPlayground() {
                 <div className="harvest-loading-state">
                   <FiRefreshCw size={28} className="animate-spin" />
                   <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#ffffff' }}>
+                    <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                       Agent A is analyzing CTI threat indicators...
                     </div>
-                    <div style={{ fontSize: '0.6875rem', color: '#8b949e', marginTop: '0.25rem' }}>
+                    <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
                       Synthesizing Sigma YAML detection criteria & mapping MITRE ATT&CK techniques
                     </div>
                   </div>
@@ -396,16 +402,14 @@ export default function AIHarvestPlayground() {
                     spellCheck="false"
                   />
                 ) : (
-                  <pre style={{ margin: 0, color: '#7ee787', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
-                    {generatedYaml}
-                  </pre>
+                  <CodeViewer code={generatedYaml} language="yaml" style={{ border: 'none', padding: 0, background: 'transparent' }} />
                 )
               ) : (
                 <div className="harvest-empty-state">
-                  <FiCpu size={36} color="#30363d" />
-                  <div style={{ fontSize: '0.8125rem', color: '#8b949e' }}>
+                  <FiCpu size={36} color="var(--text-disabled)" />
+                  <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                     Select a sample report on the left or paste threat advisory text, then click{' '}
-                    <strong style={{ color: '#c084fc' }}>"Generate Sigma Rule"</strong> to start.
+                    <strong style={{ color: 'var(--sev-ai-fg)' }}>"Generate Sigma Rule"</strong> to start.
                   </div>
                 </div>
               )}
@@ -414,10 +418,10 @@ export default function AIHarvestPlayground() {
             {/* Validation & Activation Action Bar */}
             {generatedYaml && (
               <div className="harvest-yaml-actions-bar">
-                <div style={{ fontSize: '0.75rem', color: '#8b949e' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                   Rule status:{' '}
                   <strong style={{
-                    color: ruleStatus === 'active' ? '#34d399' : ruleStatus === 'validated' ? '#60a5fa' : '#fbbf24'
+                    color: ruleStatus === 'active' ? 'var(--sev-success-fg)' : ruleStatus === 'validated' ? 'var(--sev-info-fg)' : 'var(--sev-medium-fg)'
                   }}>
                     {ruleStatus}
                   </strong>
@@ -452,8 +456,8 @@ export default function AIHarvestPlayground() {
           {validationResult && (
             <div className="harvest-card">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h3 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 800, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <FiPlay color="#60a5fa" />
+                <h3 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <FiPlay color="var(--primary)" />
                   Statistical Benchmark (Agent B Evaluation)
                 </h3>
               </div>

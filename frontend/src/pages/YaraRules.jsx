@@ -281,14 +281,14 @@ export default function YaraRules({ embedded = false }) {
               </div>
               <pre
                 style={{
-                  background: '#0f172a',
-                  color: '#38bdf8',
+                  background: 'var(--code-bg)',
+                  color: 'var(--code-fg)',
                   padding: '1rem',
                   borderRadius: 'var(--radius-sm)',
                   fontSize: '0.82rem',
                   fontFamily: 'monospace',
                   overflowX: 'auto',
-                  border: '1px solid #1e293b',
+                  border: '1px solid var(--code-border)',
                   minHeight: '280px'
                 }}
               >
@@ -305,7 +305,7 @@ export default function YaraRules({ embedded = false }) {
 
       {/* Modal Add Rule */}
       {showAddModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'var(--bg-overlay)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="card" style={{ width: '600px', maxWidth: '90%' }}>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1rem' }}>Create New YARA Rule</h3>
             <form onSubmit={handleCreateRule} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -360,9 +360,9 @@ export default function YaraRules({ embedded = false }) {
                     padding: '0.75rem',
                     fontFamily: 'monospace',
                     fontSize: '0.85rem',
-                    background: '#0f172a',
-                    color: '#38bdf8',
-                    border: '1px solid var(--border)',
+                    background: 'var(--code-bg)',
+                    color: 'var(--code-fg)',
+                    border: '1px solid var(--code-border)',
                     borderRadius: '4px'
                   }}
                 />
@@ -379,7 +379,7 @@ export default function YaraRules({ embedded = false }) {
 
       {/* Modal Dispatch Scan */}
       {showScanModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'var(--bg-overlay)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="card" style={{ width: '450px', maxWidth: '90%' }}>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <FiPlay color="var(--primary)" /> Dispatch YARA Scan

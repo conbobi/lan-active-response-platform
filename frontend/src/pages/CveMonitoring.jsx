@@ -14,8 +14,8 @@ import AgentAssessmentPanel from '../components/vuln/AgentAssessmentPanel';
 import SoftwareCoverage from '../components/vuln/SoftwareCoverage';
 import IntelligenceStatus from '../components/vuln/IntelligenceStatus';
 
-const muted = { color: '#8b949e', fontSize: '0.78rem' };
-const select = { background: '#0d1117', color: '#e6edf3', border: '1px solid #30363d', borderRadius: '0.4rem', padding: '0.4rem' };
+const muted = { color: 'var(--text-muted)', fontSize: '0.78rem' };
+const select = { background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)', borderRadius: '0.4rem', padding: '0.4rem' };
 const FILTERS = [
   ['CONFIRMED_AFFECTED,LIKELY_AFFECTED,POSSIBLY_AFFECTED', 'Đang ảnh hưởng'], ['CONFIRMED_AFFECTED', CLASS_LABELS.CONFIRMED_AFFECTED],
   ['LIKELY_AFFECTED', CLASS_LABELS.LIKELY_AFFECTED], ['POSSIBLY_AFFECTED', CLASS_LABELS.POSSIBLY_AFFECTED],
@@ -26,7 +26,7 @@ function Kpi({ label, value, color, testId }) {
   return (
     <div className="card" data-testid={testId} style={{ padding: '0.7rem 0.9rem', minWidth: 150 }}>
       <div style={muted}>{label}</div>
-      <div style={{ fontSize: '1.4rem', fontWeight: 700, color: color || '#e6edf3' }}>{value ?? 0}</div>
+      <div style={{ fontSize: '1.4rem', fontWeight: 700, color: color || 'var(--text-primary)' }}>{value ?? 0}</div>
     </div>
   );
 }
@@ -80,31 +80,31 @@ export default function CveMonitoring() {
         <FiDatabase className="text-primary" /> Threat Intelligence / CVE Monitoring
       </h1>
       <IntelligenceStatus intel={overview?.intelligence} kevCatalog={overview?.kev_catalog} isAdmin={isAdmin} onChanged={refresh} />
-      <div style={{ fontSize: '0.76rem', color: '#8b949e' }}>
+      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
         Finding dựa trên inventory package của Agent đối chiếu với security tracker của Debian/Ubuntu (OSV, gồm Ubuntu Pro/ESM), NVD và CISA KEV.
         CVE mới công bố hoặc nằm trong KEV <strong>không</strong> có nghĩa là máy đã bị khai thác.
       </div>
-      {error && <div style={{ color: '#fb7185' }}>{error}</div>}
+      {error && <div style={{ color: 'var(--sev-critical-fg)' }}>{error}</div>}
       <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-        <Kpi testId="kpi-confirmed" label={CLASS_LABELS.CONFIRMED_AFFECTED} value={counts.CONFIRMED_AFFECTED} color="#f87171" />
-        <Kpi label={CLASS_LABELS.LIKELY_AFFECTED} value={counts.LIKELY_AFFECTED} color="#fb923c" />
-        <Kpi label={CLASS_LABELS.POSSIBLY_AFFECTED} value={counts.POSSIBLY_AFFECTED} color="#fbbf24" />
-        <Kpi testId="kpi-kev" label="Trong CISA KEV" value={overview?.kev_affected} color="#f87171" />
+        <Kpi testId="kpi-confirmed" label={CLASS_LABELS.CONFIRMED_AFFECTED} value={counts.CONFIRMED_AFFECTED} color="var(--sev-critical-fg)" />
+        <Kpi label={CLASS_LABELS.LIKELY_AFFECTED} value={counts.LIKELY_AFFECTED} color="var(--sev-high-fg)" />
+        <Kpi label={CLASS_LABELS.POSSIBLY_AFFECTED} value={counts.POSSIBLY_AFFECTED} color="var(--sev-medium-fg)" />
+        <Kpi testId="kpi-kev" label="Trong CISA KEV" value={overview?.kev_affected} color="var(--sev-critical-fg)" />
         <Kpi label="Mới trong 24 giờ" value={overview?.new_last_24h} />
-        <Kpi label="Đã loại (backport)" value={counts.NOT_AFFECTED} color="#34d399" />
+        <Kpi label="Đã loại (backport)" value={counts.NOT_AFFECTED} color="var(--sev-success-fg)" />
       </div>
       {!agents.some((a) => ['ASSESSMENT_COMPLETED_WITH_FINDINGS', 'ASSESSMENT_COMPLETED_NO_MATCH', 'ASSESSMENT_PARTIAL'].includes(a.assessment_status)) && (
-        <div data-testid="kpi-not-assessed" style={{ fontSize: '0.8rem', color: '#fde68a' }}>
+        <div data-testid="kpi-not-assessed" style={{ fontSize: '0.8rem', color: 'var(--sev-medium-fg)' }}>
           Chưa Agent nào có lượt đánh giá hoàn tất: các số 0 ở trên không có nghĩa là an toàn.
         </div>
       )}
-      <div className="card" data-testid="inventory-status" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.78rem', color: '#c9d1d9' }}>
+      <div className="card" data-testid="inventory-status" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.78rem', color: 'var(--text-body, var(--text-secondary))' }}>
         {agents.length === 0 && <span style={muted}>Chưa có Agent nào đăng ký với Manager.</span>}
         {agents.map((a) => (
           <button key={a.agent_id} type="button" data-testid="agent-chip" onClick={() => choosePanelAgent(a.agent_id)}
-                  style={{ background: a.agent_id === panelAgent ? '#161b22' : 'transparent', border: `1px solid ${a.agent_id === panelAgent ? '#58a6ff' : '#30363d'}`,
-                           borderRadius: 6, padding: '0.35rem 0.6rem', color: '#c9d1d9', cursor: 'pointer', textAlign: 'left' }}>
-            <span style={{ color: a.online ? '#34d399' : '#fb7185' }}>●</span> <strong>{a.agent_id}</strong>
+                  style={{ background: a.agent_id === panelAgent ? 'var(--sev-info-bg)' : 'var(--bg-surface)', border: `1px solid ${a.agent_id === panelAgent ? 'var(--sev-info-border)' : 'var(--border-strong)'}`,
+                           borderRadius: 8, padding: '0.35rem 0.65rem', color: a.agent_id === panelAgent ? 'var(--sev-info-fg)' : 'var(--text-primary)', cursor: 'pointer', textAlign: 'left', fontWeight: a.agent_id === panelAgent ? 600 : 500 }}>
+            <span style={{ color: a.online ? 'var(--sev-success-fg)' : 'var(--sev-critical-fg)' }}>●</span> <strong>{a.agent_id}</strong>
             {a.ecosystem && <> · {a.ecosystem}</>} · {a.packages} package
             <span style={{ color: STATE_COLORS[a.inventory_state] }}> · {INVENTORY_STATE_LABELS[a.inventory_state]}</span>
             <span style={{ color: STATE_COLORS[a.assessment_status] }}> · {ASSESSMENT_STATE_LABELS[a.assessment_status]}</span>
@@ -120,10 +120,9 @@ export default function CveMonitoring() {
           {agents.map((a) => <option key={a.agent_id} value={a.agent_id}>{a.agent_id}</option>)}
         </select>
         {FILTERS.map(([value, label]) => (
-          <button key={value} type="button" className="btn btn-ghost btn-sm" onClick={() => setClasses(value)}
-                  style={classes === value ? { borderColor: '#58a6ff', color: '#fff' } : undefined}>{label}</button>
+          <button key={value} type="button" className={`filter-tab ${classes === value ? 'active' : ''}`} onClick={() => setClasses(value)}>{label}</button>
         ))}
-        <label style={{ fontSize: '0.8rem', color: '#c9d1d9' }}>
+        <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
           <input type="checkbox" checked={kevOnly} onChange={(e) => setKevOnly(e.target.checked)} /> Chỉ CISA KEV
         </label>
         <input data-testid="finding-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="CVE hoặc package…" maxLength={64}
@@ -131,9 +130,9 @@ export default function CveMonitoring() {
       </div>
       <div className="card" style={{ overflowX: 'auto' }}>
         <div style={{ ...muted, marginBottom: '0.4rem' }}>{findings.total} finding · sắp theo độ ưu tiên (KEV, phơi nhiễm, CVSS)</div>
-        <table style={{ width: '100%', fontSize: '0.8rem', borderCollapse: 'collapse' }}>
+        <table className="data-table" style={{ width: '100%', fontSize: '0.8rem', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ textAlign: 'left', color: '#8b949e' }}>
+            <tr style={{ textAlign: 'left', color: 'var(--text-muted)' }}>
               {['CVE', 'Agent', 'Package', 'Phiên bản', 'Phân loại', 'CVSS', 'KEV', 'Bản vá', 'Phơi nhiễm', 'Công bố', 'Cập nhật'].map((h) => (
                 <th key={h} style={{ padding: '0.45rem' }}>{h}</th>
               ))}
@@ -146,7 +145,7 @@ export default function CveMonitoring() {
             )}
             {findings.items.map((f) => (
               <tr key={f.id} data-testid="finding-row" onClick={() => setSelected(selected === f.id ? null : f.id)}
-                  style={{ borderTop: '1px solid #21262d', color: '#e6edf3', cursor: 'pointer', background: selected === f.id ? '#161b22' : undefined }}>
+                  style={{ borderTop: '1px solid var(--border-subtle)', color: 'var(--text-primary)', cursor: 'pointer', background: selected === f.id ? 'var(--menu-active-bg)' : undefined }}>
                 <td style={{ padding: '0.45rem', fontFamily: 'monospace' }}>{f.cve_id}</td>
                 <td>{f.agent_id}</td>
                 <td title={f.package}>{f.source_package}</td>

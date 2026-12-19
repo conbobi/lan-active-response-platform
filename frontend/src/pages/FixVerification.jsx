@@ -186,8 +186,9 @@ export default function FixVerification() {
             </h3>
             <pre
               style={{
-                backgroundColor: '#0f172a',
-                color: '#38bdf8',
+                backgroundColor: 'var(--code-bg)',
+                color: 'var(--code-fg)',
+                border: '1px solid var(--code-border)',
                 padding: '12px',
                 borderRadius: '6px',
                 fontSize: '12px',

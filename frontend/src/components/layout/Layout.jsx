@@ -49,8 +49,8 @@ export default function Layout() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#050a14',
-          color: '#94a3b8',
+          background: 'var(--bg-canvas, #0f172a)',
+          color: 'var(--text-muted, #94a3b8)',
           fontSize: '0.9rem',
           letterSpacing: '0.02em',
         }}

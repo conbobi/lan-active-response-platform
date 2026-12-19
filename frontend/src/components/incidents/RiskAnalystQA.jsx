@@ -692,8 +692,8 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
         )}
       </div>
 
-      {error && <div style={{ fontSize: '0.78rem', color: '#fca5a5' }}>{error}</div>}
-      {trace.error && <div style={{ fontSize: '0.78rem', color: '#fbbf24' }}>{trace.error}</div>}
+      {error && <div style={{ fontSize: '0.78rem', color: 'var(--error)' }}>{error}</div>}
+      {trace.error && <div style={{ fontSize: '0.78rem', color: 'var(--warning)' }}>{trace.error}</div>}
 
       {similar.length > 0 && (
         <div data-testid="risk-question-similar" style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -708,8 +708,8 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
                 padding: '0.15rem 0.55rem',
                 borderRadius: '999px',
                 cursor: 'pointer',
-                border: '1px solid var(--border-color)',
-                background: 'rgba(15, 23, 42, 0.5)',
+                border: '1px solid var(--border-strong)',
+                background: 'var(--bg-subtle)',
                 color: 'var(--text-secondary)',
               }}
             >

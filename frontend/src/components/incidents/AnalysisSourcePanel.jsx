@@ -7,13 +7,13 @@ import { formatDateTimeVN } from '../../i18n/viVN';
 
 // Where the current AI analysis came from; cached knowledge is never presented as a fresh model inference.
 const SOURCES = {
-  FRESH_LLM: { label: 'Phân tích mới', color: '#60a5fa', icon: <FiCpu size={13} />,
+  FRESH_LLM: { label: 'Phân tích mới', color: 'var(--sev-info-fg, #60a5fa)', bg: 'var(--sev-info-bg)', border: 'var(--sev-info-border)', icon: <FiCpu size={13} />,
                note: 'Mô hình AI vừa phân tích bằng chứng của sự cố này.' },
-  EXACT_CACHE: { label: 'Từ mẫu đã kiểm chứng', color: '#34d399', icon: <FiDatabase size={13} />,
+  EXACT_CACHE: { label: 'Từ mẫu đã kiểm chứng', color: 'var(--sev-success-fg, #34d399)', bg: 'var(--sev-success-bg)', border: 'var(--sev-success-border)', icon: <FiDatabase size={13} />,
                  note: 'Không gọi mô hình: dùng lại mẫu phân tích đã kiểm chứng cho cùng kỹ thuật, gắn lại vào bằng chứng hiện tại và kiểm tra lại.' },
-  SEMANTIC_ASSISTED: { label: 'Tham khảo sự cố tương tự', color: '#a78bfa', icon: <FiCpu size={13} />,
+  SEMANTIC_ASSISTED: { label: 'Tham khảo sự cố tương tự', color: 'var(--sev-ai-fg, #a78bfa)', bg: 'var(--sev-ai-bg)', border: 'var(--sev-ai-border)', icon: <FiCpu size={13} />,
                        note: 'Mô hình AI phân tích bằng chứng hiện tại; các mẫu tương tự chỉ là ngữ cảnh tham khảo.' },
-  RULE_BASED_FALLBACK: { label: 'Phân tích dự phòng', color: '#fbbf24', icon: <FiAlertTriangle size={13} />,
+  RULE_BASED_FALLBACK: { label: 'Phân tích dự phòng', color: 'var(--sev-medium-fg, #fbbf24)', bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)', icon: <FiAlertTriangle size={13} />,
                          note: 'Kết quả theo quy tắc cố định (mô hình không được dùng hoặc không trả kết quả hợp lệ).' },
 };
 const VALIDATION = {
@@ -58,8 +58,8 @@ export default function AnalysisSourcePanel({ incidentId, analysisId, busy, onRu
   };
 
   return (
-    <div style={{ border: `1px solid ${source.color}55`, borderRadius: '0.6rem', padding: '0.85rem 1rem',
-                  background: `${source.color}10`, marginBottom: '1rem' }}>
+    <div style={{ border: `1px solid ${source.border}`, borderRadius: '0.6rem', padding: '0.85rem 1rem',
+                  background: source.bg, marginBottom: '1rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: source.color, fontWeight: 700 }}>
           {source.icon} Nguồn phân tích: {source.label}
@@ -71,9 +71,9 @@ export default function AnalysisSourcePanel({ incidentId, analysisId, busy, onRu
                   iconLeft={<FiAlertTriangle size={12} />}>{info.analyst_rating === 'wrong' ? 'Đã đánh dấu không chính xác' : 'Đánh dấu kết quả không chính xác'}</Button>
         </div>
       </div>
-      <div style={{ fontSize: '0.8rem', color: '#c9d1d9', marginTop: '0.4rem' }}>{source.note}</div>
-      <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', fontSize: '0.78rem', color: '#8b949e', marginTop: '0.5rem' }}>
-        {info.memory && <span>Mẫu: <strong style={{ color: '#e6edf3' }}>{info.memory.attack_pattern}</strong></span>}
+      <div style={{ fontSize: '0.8rem', color: 'var(--text-body, var(--text-secondary))', marginTop: '0.4rem' }}>{source.note}</div>
+      <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
+        {info.memory && <span>Mẫu: <strong style={{ color: 'var(--text-primary)' }}>{info.memory.attack_pattern}</strong></span>}
         {info.memory && <span>Kiểm chứng: {VALIDATION[info.memory.validation_status] || info.memory.validation_status}</span>}
         {info.memory?.updated_at && <span>Tri thức cập nhật: {formatDateTimeVN(info.memory.updated_at)}</span>}
         {info.model_called && info.model_name && <span>Mô hình: {info.model_name}</span>}
@@ -87,8 +87,8 @@ export default function AnalysisSourcePanel({ incidentId, analysisId, busy, onRu
       </div>
       {info.similar_cases?.length > 0 && (
         <div style={{ marginTop: '0.6rem' }}>
-          <div style={{ fontSize: '0.78rem', color: '#8b949e', marginBottom: '0.25rem' }}>Mẫu tấn công tương tự (chỉ để tham khảo, không phải bằng chứng)</div>
-          <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8rem', color: '#c9d1d9' }}>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Mẫu tấn công tương tự (chỉ để tham khảo, không phải bằng chứng)</div>
+          <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8rem', color: 'var(--text-body, var(--text-secondary))' }}>
             {info.similar_cases.map((c) => (
               <li key={c.id}>
                 {c.attack_pattern} · mức tương đồng {Math.round((c.similarity || 0) * 100)}% · {VALIDATION[c.validation_status] || c.validation_status}

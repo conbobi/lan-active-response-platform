@@ -33,33 +33,32 @@ export default function AccessControl() {
       </h1>
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <select value={agentId} onChange={(e) => setAgentId(e.target.value)}
-                style={{ background: '#0d1117', color: '#e6edf3', border: '1px solid #30363d', borderRadius: '0.4rem', padding: '0.4rem' }}>
+                style={{ background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)', borderRadius: '0.4rem', padding: '0.4rem' }}>
           <option value="">Tất cả Agent</option>
           {agents.map((a) => <option key={a.id} value={a.id}>{a.hostname || a.id}</option>)}
         </select>
         {FILTERS.map(([value, label]) => (
-          <button key={value || 'all'} className="btn btn-ghost btn-sm" onClick={() => setState(value)}
-                  style={state === value ? { borderColor: '#58a6ff', color: '#fff' } : undefined}>{label}</button>
+          <button key={value || 'all'} className={`filter-tab ${state === value ? 'active' : ''}`} onClick={() => setState(value)}>{label}</button>
         ))}
       </div>
-      {error && <div style={{ color: '#fb7185' }}>{error}</div>}
+      {error && <div style={{ color: 'var(--sev-critical-fg)' }}>{error}</div>}
       <div className="card" style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', fontSize: '0.83rem', borderCollapse: 'collapse' }}>
+        <table className="data-table" style={{ width: '100%', fontSize: '0.83rem', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ textAlign: 'left', color: '#8b949e' }}>
+            <tr style={{ textAlign: 'left', color: 'var(--text-muted)' }}>
               {['IP', 'Agent', 'Lý do', 'Incident', 'Bắt đầu lúc', 'Hết hạn', 'Trạng thái', 'Xác minh gần nhất', ''].map((h) => (
                 <th key={h} style={{ padding: '0.5rem' }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={9} style={{ padding: '0.75rem', color: '#8b949e' }}>Đang tải…</td></tr>}
+            {loading && <tr><td colSpan={9} style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>Đang tải…</td></tr>}
             {!loading && blocks.length === 0 && (
-              <tr><td colSpan={9} style={{ padding: '0.75rem', color: '#8b949e' }}>Không có chặn nào khớp bộ lọc.</td></tr>
+              <tr><td colSpan={9} style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>Không có chặn nào khớp bộ lọc.</td></tr>
             )}
             {blocks.map((b) => (
-              <tr key={b.id} style={{ borderTop: '1px solid #21262d', color: '#e6edf3', cursor: 'pointer',
-                                      background: selected === b.id ? '#161b22' : undefined }}
+              <tr key={b.id} style={{ borderTop: '1px solid var(--border-subtle)', color: 'var(--text-primary)', cursor: 'pointer',
+                                      background: selected === b.id ? 'var(--menu-active-bg)' : undefined }}
                   onClick={() => setSelected(selected === b.id ? null : b.id)}>
                 <td style={{ padding: '0.5rem', fontFamily: 'monospace' }}>{b.target_ip}</td>
                 <td>{b.agent_id}{b.agent_online ? '' : ' (offline)'}</td>
@@ -69,7 +68,7 @@ export default function AccessControl() {
                 <td>{b.expires_at ? formatTime(b.expires_at) : 'Không'}</td>
                 <td><StateBadge block={b} /></td>
                 <td>{formatTime(b.verification?.observed_at)}</td>
-                <td style={{ color: '#58a6ff' }}>{selected === b.id ? 'Thu gọn' : 'Chi tiết'}</td>
+                <td style={{ color: 'var(--primary)', fontWeight: 600 }}>{selected === b.id ? 'Thu gọn' : 'Chi tiết'}</td>
               </tr>
             ))}
           </tbody>

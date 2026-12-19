@@ -174,7 +174,7 @@ export default function StoryTimeline({
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
-                  boxShadow: '0 0 10px rgba(0,0,0,0.5)',
+                  boxShadow: 'var(--shadow-sm)',
                 }}
               >
                 {getEventIcon(item.type)}
@@ -200,7 +200,7 @@ export default function StoryTimeline({
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     cursor: 'pointer',
-                    background: 'rgba(255, 255, 255, 0.02)',
+                    background: 'var(--bg-subtle)',
                     userSelect: 'none',
                   }}
                 >
@@ -242,7 +242,7 @@ export default function StoryTimeline({
                       borderTop: '1px solid var(--border)',
                       fontSize: '0.82rem',
                       color: 'var(--text-secondary)',
-                      background: 'rgba(0, 0, 0, 0.2)',
+                      background: 'var(--surface-card-inset, var(--bg-subtle))',
                     }}
                   >
                     {/* Process Spawn specifics */}

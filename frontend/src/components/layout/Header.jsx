@@ -77,7 +77,22 @@ export default function Header({ sessionControl }) {
         <div className="header-left" style={{ cursor: 'pointer' }} onClick={() => navigate('/')}>
           <FaShieldAlt size={22} color="var(--primary)" />
           <span className="header-logo">LARP SOC</span>
-          <span style={{ background: 'var(--primary-light)', color: 'var(--primary)', fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-full)', letterSpacing: '0.05em' }}>LIVE</span>
+          <span style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '5px',
+            background: 'var(--sev-success-bg)',
+            color: 'var(--sev-success-fg)',
+            border: '1px solid var(--sev-success-border)',
+            fontSize: '0.7rem',
+            fontWeight: 700,
+            padding: '2px 9px',
+            borderRadius: 'var(--radius-full)',
+            letterSpacing: '0.05em',
+          }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--sev-success-solid, #10b981)', display: 'inline-block' }} />
+            LIVE
+          </span>
         </div>
         <div className="header-right">
           {sessionControl}

@@ -19,12 +19,12 @@ const USER_REGEX =
 // HARDCODED high-contrast colors (do NOT rely on CSS vars — theme may be dim)
 // ---------------------------------------------------------------------------
 const COLOR = {
-  textBright: '#f1f5f9',    // near-white — for PPL + primary names
-  textNormal: '#e5e7eb',    // light gray — for user/system names
-  textMuted: '#9ca3af',    // medium gray — for icons
-  textError: '#ef4444',
-  textPrimary: '#60a5fa',   // light blue
-  textPplIcon: '#c4b5fd',   // light purple icon
+  textBright: 'var(--text-primary)',
+  textNormal: 'var(--text-body, var(--text-primary))',
+  textMuted: 'var(--text-muted, var(--text-tertiary))',
+  textError: 'var(--error)',
+  textPrimary: 'var(--primary)',
+  textPplIcon: 'var(--sev-ai-fg, #c4b5fd)',
 };
 
 function TreeNodeInner({
@@ -92,10 +92,10 @@ function TreeNodeInner({
   }
 
   const PPL_BADGE = {
-    bg: 'rgba(139, 92, 246, 0.28)',
-    fg: '#ddd6fe',
-    border: 'rgba(167, 139, 250, 0.75)',
-    glow: '0 0 10px rgba(139, 92, 246, 0.45)',
+    bg: 'var(--sev-ai-bg, rgba(139, 92, 246, 0.28))',
+    fg: 'var(--sev-ai-fg, #ddd6fe)',
+    border: 'var(--sev-ai-border, rgba(167, 139, 250, 0.75))',
+    glow: 'none',
   };
 
   return (
@@ -118,7 +118,7 @@ function TreeNodeInner({
         }}
         onMouseEnter={(e) => {
           if (!rowBg || rowBg === 'transparent') {
-            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+            e.currentTarget.style.background = 'var(--bg-subtle)';
           }
         }}
         onMouseLeave={(e) => {
@@ -171,15 +171,15 @@ function TreeNodeInner({
           {name || 'unknown'}
         </span>
 
-        {/* PID badge — force bright */}
+        {/* PID badge */}
         <span
           style={{
             fontFamily: 'var(--font-mono)',
             fontSize: '0.7rem',
             padding: '0.1rem 0.4rem',
-            background: 'rgba(255, 255, 255, 0.06)',
-            color: '#e2e8f0',
-            border: '1px solid rgba(255, 255, 255, 0.15)',
+            background: 'var(--bg-subtle)',
+            color: 'var(--text-primary)',
+            border: '1px solid var(--border-strong)',
             borderRadius: 'var(--radius-sm)',
             flexShrink: 0,
             opacity: 1,
@@ -188,13 +188,13 @@ function TreeNodeInner({
           PID {node.pid}
         </span>
 
-        {/* PPID — bright enough to read */}
+        {/* PPID */}
         {node.parent_pid !== null && node.parent_pid !== undefined && (
           <span
             style={{
               fontFamily: 'var(--font-mono)',
               fontSize: '0.68rem',
-              color: '#94a3b8',
+              color: 'var(--text-muted)',
               flexShrink: 0,
               opacity: 1,
             }}
@@ -260,7 +260,7 @@ function TreeNodeInner({
             style={{
               fontFamily: 'var(--font-mono)',
               fontSize: '0.7rem',
-              color: '#94a3b8',
+              color: 'var(--text-muted)',
               marginLeft: 'auto',
               maxWidth: '280px',
               overflow: 'hidden',
@@ -294,7 +294,7 @@ function TreeNodeInner({
               style={{
                 padding: '0.2rem 0.4rem',
                 background: isFlagged ? 'var(--bg-elevated)' : 'transparent',
-                color: isFlagged ? 'var(--warning)' : '#94a3b8',
+                color: isFlagged ? 'var(--warning)' : 'var(--text-muted)',
                 border: `1px solid ${isFlagged ? 'var(--border-primary)' : 'transparent'}`,
                 borderRadius: 'var(--radius-sm)',
                 cursor: 'pointer',
@@ -317,7 +317,7 @@ function TreeNodeInner({
               style={{
                 padding: '0.2rem 0.4rem',
                 background: isFlagged ? 'var(--error-dim)' : 'transparent',
-                color: isFlagged ? 'var(--error)' : '#94a3b8',
+                color: isFlagged ? 'var(--error)' : 'var(--text-muted)',
                 border: `1px solid ${isFlagged ? 'var(--error)' : 'transparent'}`,
                 borderRadius: 'var(--radius-sm)',
                 cursor: 'pointer',

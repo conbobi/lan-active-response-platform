@@ -220,7 +220,7 @@ export default function AIDashboard() {
         <div className="flex items-center gap-3">
           <button
             onClick={fetchData}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 transition"
+            className="btn btn-secondary"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -229,9 +229,6 @@ export default function AIDashboard() {
               fontSize: '0.75rem',
               fontWeight: 600,
               borderRadius: '0.5rem',
-              backgroundColor: '#1f2937',
-              color: '#d1d5db',
-              border: '1px solid #374151',
               cursor: 'pointer'
             }}
           >
@@ -333,6 +330,7 @@ export default function AIDashboard() {
                     backgroundColor: chartTokens.tooltipBg,
                     borderColor: chartTokens.tooltipBorder,
                     color: chartTokens.tooltipTitle,
+                    boxShadow: 'var(--shadow-md)',
                     borderRadius: '8px',
                     fontSize: '12px'
                   }}
@@ -415,6 +413,7 @@ export default function AIDashboard() {
                     backgroundColor: chartTokens.tooltipBg,
                     borderColor: chartTokens.tooltipBorder,
                     color: chartTokens.tooltipTitle,
+                    boxShadow: 'var(--shadow-md)',
                     borderRadius: '8px',
                     fontSize: '12px'
                   }}

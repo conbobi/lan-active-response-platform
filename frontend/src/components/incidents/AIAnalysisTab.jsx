@@ -858,7 +858,7 @@ export default function AIAnalysisTab({ incidentId, incident = null, httpInciden
                       </div>
                     )}
                     {open && (
-                      <div style={{ marginTop: '0.5rem', padding: '0.5rem', borderRadius: '4px', background: 'rgba(0,0,0,0.35)', fontSize: '0.74rem', fontFamily: 'monospace', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                      <div style={{ marginTop: '0.5rem', padding: '0.5rem', borderRadius: '4px', background: 'var(--code-bg)', border: '1px solid var(--code-border)', fontSize: '0.74rem', fontFamily: 'monospace', color: 'var(--code-fg)', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                         {f.evidenceIds.length > 0 && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                             <span>Mã bằng chứng: {f.evidenceIds.slice(0, 5).map((id) => shortenId(id)).join(', ')}{f.evidenceIds.length > 5 ? ` (+${f.evidenceIds.length - 5})` : ''}</span>

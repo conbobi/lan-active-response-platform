@@ -381,8 +381,9 @@ export default function RiskMonitor() {
                     gap: '4px',
                     padding: '4px 8px',
                     borderRadius: '4px',
-                    border: '1px solid #cbd5e1',
-                    backgroundColor: '#fff',
+                    border: '1px solid var(--border-strong)',
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
                     cursor: 'pointer',
                     fontSize: '12px'
                   }}
@@ -393,8 +394,9 @@ export default function RiskMonitor() {
               </div>
               <pre
                 style={{
-                  backgroundColor: '#0f172a',
-                  color: '#38bdf8',
+                  backgroundColor: 'var(--code-bg)',
+                  color: 'var(--code-fg)',
+                  border: '1px solid var(--code-border)',
                   padding: '12px',
                   borderRadius: '6px',
                   fontSize: '12px',

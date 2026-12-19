@@ -153,7 +153,7 @@ export default function RecentThreats({ incidents = [], onSelectIncident, onDele
               }}
               onMouseEnter={e => {
                 e.currentTarget.style.transform = 'translateX(4px)';
-                e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.3)';
+                e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
               }}
               onMouseLeave={e => {
                 e.currentTarget.style.transform = 'translateX(0)';

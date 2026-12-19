@@ -454,7 +454,7 @@ export default function ThreatIntel() {
 
       {/* Modal Add Feed */}
       {showAddFeedModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'var(--bg-overlay)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="card" style={{ width: '450px', maxWidth: '90%' }}>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1rem' }}>Add Threat Intelligence Feed</h3>
             <form onSubmit={handleCreateFeed} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>

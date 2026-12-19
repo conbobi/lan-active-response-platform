@@ -182,10 +182,10 @@ export default function Dashboard() {
             ? '5px solid var(--warning, #f59e0b)'
             : '5px solid var(--success, #10b981)';
     const heroBg = active
-        ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(22, 32, 50, 0.98) 100%)'
+        ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.10) 0%, var(--bg-surface) 100%)'
         : incident
-            ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(22, 32, 50, 0.98) 100%)'
-            : 'linear-gradient(135deg, rgba(16, 185, 129, 0.06) 0%, rgba(22, 32, 50, 0.98) 100%)';
+            ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, var(--bg-surface) 100%)'
+            : 'linear-gradient(135deg, rgba(16, 185, 129, 0.06) 0%, var(--bg-surface) 100%)';
 
     return (
         <div>

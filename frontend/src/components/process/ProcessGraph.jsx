@@ -9,6 +9,7 @@ import {
   FiXCircle, FiLayers, FiZoomIn, FiZoomOut, FiMaximize2, FiCrosshair,
   FiX, FiChevronDown, FiChevronRight, FiAlertTriangle, FiLock, FiShieldOff,
 } from 'react-icons/fi';
+import { useTheme } from '../../hooks/useTheme';
 
 // Register the dagre layout exactly once (module-level guard).
 if (!cytoscape.__larpDagreRegistered) {
@@ -204,9 +205,82 @@ function buildGraphModel({ roots, flatNodes, expandedPids, focusPid, focusMode }
   return { elements, nodeByElId, nodeCount: nodeEntries.length, threatEmpty: false };
 }
 
-// --- cytoscape stylesheet (canvas: colors are hardcoded, not CSS vars) --------
-function buildStylesheet(compact) {
+// --- cytoscape stylesheet (canvas: colors follow Light / Dark theme) ---------
+function buildStylesheet(compact, isLight = false) {
   const base = compact ? { font: 10, pad: 7, maxw: 120 } : { font: 12, pad: 11, maxw: 160 };
+  if (isLight) {
+    return [
+      {
+        selector: 'node',
+        style: {
+          shape: 'round-rectangle',
+          width: 'label',
+          height: 'label',
+          padding: base.pad,
+          label: 'data(label)',
+          'text-wrap': 'wrap',
+          'text-max-width': base.maxw,
+          'text-valign': 'center',
+          'text-halign': 'center',
+          'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace',
+          'font-size': base.font,
+          'line-height': 1.25,
+          color: '#1E1B4B',
+          'background-color': '#FFFFFF',
+          'border-width': 1.5,
+          'border-color': '#BFCDF2',
+          'text-outline-width': 0,
+        },
+      },
+      { selector: 'node[cat = "normal"]',  style: { 'border-color': '#BFCDF2', color: '#1E1B4B', 'background-color': '#FFFFFF' } },
+      { selector: 'node[cat = "system"]',  style: { 'border-color': '#BFCDF2', color: '#434A70', 'background-color': '#FFFFFF' } },
+      { selector: 'node[cat = "user"]',    style: { 'border-color': '#38BDF8', color: '#0369A1', 'background-color': '#E0F2FE' } },
+      { selector: 'node[cat = "ppl"]',     style: { 'border-color': '#A78BFA', color: '#5B21B6', 'background-color': '#EDE9FE' } },
+      { selector: 'node[cat = "parent"]',  style: { 'border-color': '#EA580C', color: '#9A3412', 'background-color': '#FFEDD5' } },
+      {
+        selector: 'node[cat = "suspicious"]',
+        style: {
+          'border-width': 3.5,
+          'border-color': '#E11D48',
+          color: '#9F1239',
+          'background-color': '#FFE4E6',
+          'font-size': base.font + 1,
+          'font-weight': 'bold',
+          'overlay-color': '#E11D48',
+          'overlay-opacity': 0.14,
+          'overlay-padding': compact ? 7 : 10,
+          'background-image': WARN_BADGE,
+          'background-width': compact ? 14 : 18,
+          'background-height': compact ? 14 : 18,
+          'background-position-x': '100%',
+          'background-position-y': '0%',
+          'background-clip': 'none',
+          'background-image-opacity': 1,
+          'z-index': 20,
+        },
+      },
+      { selector: 'node[?collapsed]', style: { 'border-style': 'dashed' } },
+      {
+        selector: 'node[?focus][cat != "suspicious"]',
+        style: { 'border-color': '#2563EB', 'border-width': 3.5, 'overlay-color': '#2563EB', 'overlay-opacity': 0.15, 'overlay-padding': compact ? 7 : 10 },
+      },
+      { selector: 'node:selected', style: { 'overlay-color': '#2563EB', 'overlay-opacity': 0.2, 'overlay-padding': compact ? 8 : 12 } },
+      {
+        selector: 'edge',
+        style: {
+          width: 2,
+          'line-color': '#64748B',
+          'target-arrow-color': '#64748B',
+          'target-arrow-shape': 'triangle',
+          'arrow-scale': compact ? 0.9 : 1.1,
+          'curve-style': 'taxi',
+          'taxi-direction': 'downward',
+          'taxi-turn': '50%',
+        },
+      },
+      { selector: 'edge[?toSuspicious]', style: { 'line-color': '#E11D48', 'target-arrow-color': '#E11D48', width: 2.5, 'z-index': 15 } },
+    ];
+  }
   return [
     {
       selector: 'node',
@@ -299,6 +373,8 @@ export default function ProcessGraph({
   height = compact ? 340 : 540,
   openIncidentCount = 0,
 }) {
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === 'light';
   const containerRef = useRef(null);
   const cyRef = useRef(null);
   const nodeMapRef = useRef(new Map());
@@ -339,7 +415,7 @@ export default function ProcessGraph({
     const cy = cytoscape({
       container: containerRef.current,
       elements: [],
-      style: buildStylesheet(compact),
+      style: buildStylesheet(compact, isLight),
       layout: { name: 'preset' },
       minZoom: 0.2,
       maxZoom: 2.5,
@@ -365,6 +441,13 @@ export default function ProcessGraph({
     return () => { cy.destroy(); cyRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compact]);
+
+  // Update Cytoscape stylesheet dynamically when theme switches.
+  useEffect(() => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    cy.style().fromJson(buildStylesheet(compact, isLight)).update();
+  }, [compact, isLight]);
 
   // Update elements + layout when the visible set changes.
   useEffect(() => {
@@ -420,12 +503,26 @@ export default function ProcessGraph({
 
   const btnTool = {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    width: 30, height: 30, background: '#1e293b', color: '#cbd5e1',
-    border: '1px solid #334155', borderRadius: 6, cursor: 'pointer',
+    width: 30, height: 30,
+    background: isLight ? '#FFFFFF' : '#1e293b',
+    color: isLight ? '#334155' : '#cbd5e1',
+    border: isLight ? '1px solid #CBD5E1' : '1px solid #334155',
+    borderRadius: 6, cursor: 'pointer',
+    boxShadow: isLight ? 'var(--shadow-sm)' : 'none',
   };
 
   return (
-    <div style={{ position: 'relative', width: '100%', height, border: '1px solid #243049', borderRadius: 10, background: '#0b1220', overflow: 'hidden' }}>
+    <div style={{
+      position: 'relative',
+      width: '100%',
+      height,
+      border: isLight ? '1px solid #C7D2FE' : '1px solid #243049',
+      borderRadius: 14,
+      backgroundColor: isLight ? '#F4F7FF' : '#0b1220',
+      backgroundImage: isLight ? 'radial-gradient(#C7D2FE 1px, transparent 1px)' : 'none',
+      backgroundSize: isLight ? '18px 18px' : undefined,
+      overflow: 'hidden',
+    }}>
       <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
 
       {/* Threat-focus mode with nothing flagged */}
@@ -433,10 +530,12 @@ export default function ProcessGraph({
         <div style={{
           position: 'absolute', inset: 0, zIndex: 7, display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center', gap: 12, textAlign: 'center',
-          background: '#0b1220', color: '#94a3b8', padding: 20,
+          background: isLight ? 'rgba(248, 250, 252, 0.96)' : '#0b1220',
+          color: isLight ? '#475569' : '#94a3b8',
+          padding: 20,
         }}>
-          <FiShieldOff size={30} color={openIncidentCount > 0 ? '#f59e0b' : '#22c55e'} />
-          <div style={{ fontSize: 15, fontWeight: 600, color: '#e2e8f0' }}>
+          <FiShieldOff size={30} color={openIncidentCount > 0 ? (isLight ? '#D97706' : '#f59e0b') : (isLight ? '#047857' : '#22c55e')} />
+          <div style={{ fontSize: 15, fontWeight: 600, color: isLight ? '#0F172A' : '#e2e8f0' }}>
             {openIncidentCount > 0
               ? `Không còn tiến trình đang chạy bị gắn cờ (${openIncidentCount} sự cố đang mở)`
               : 'Không có tiến trình bị gắn cờ'}
@@ -447,7 +546,7 @@ export default function ProcessGraph({
               : 'Mẫu tiến trình này chưa có nút bị gắn cờ. Xem cây trong hồ sơ sự cố để kiểm tra lịch sử.'}
           </div>
           {onShowAll && (
-            <button type="button" onClick={onShowAll} style={{ ...btnTool, width: 'auto', height: 'auto', padding: '7px 14px', color: '#e5e7eb', fontSize: 13 }}>
+            <button type="button" onClick={onShowAll} style={{ ...btnTool, width: 'auto', height: 'auto', padding: '7px 14px', color: isLight ? '#1E293B' : '#e5e7eb', fontSize: 13 }}>
               Xem toàn bộ cây tiến trình
             </button>
           )}
@@ -463,13 +562,21 @@ export default function ProcessGraph({
       </div>
 
       {/* Legend */}
-      <div style={{ position: 'absolute', bottom: 10, left: 10, display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 11, color: '#94a3b8', background: 'rgba(11,18,32,0.78)', padding: '5px 9px', borderRadius: 8, border: '1px solid #243049', zIndex: 5 }}>
-        <LegendDot color="#ef4444" label="Đáng ngờ" />
-        {!compact && <LegendDot color="#60a5fa" label="Người dùng" />}
-        {!compact && <LegendDot color="#a78bfa" label="Bảo vệ (PPL)" />}
-        {compact && <LegendDot color="#f59e0b" label="Tiến trình cha" />}
+      <div style={{
+        position: 'absolute', bottom: 10, left: 10, display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 11,
+        color: isLight ? '#475569' : '#94a3b8',
+        background: isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(11,18,32,0.78)',
+        padding: '5px 9px', borderRadius: 8,
+        border: isLight ? '1px solid #CBD5E1' : '1px solid #243049',
+        boxShadow: isLight ? 'var(--shadow-sm)' : 'none',
+        zIndex: 5,
+      }}>
+        <LegendDot color={isLight ? '#DC2626' : '#ef4444'} label="Đáng ngờ" />
+        {!compact && <LegendDot color={isLight ? '#2563EB' : '#60a5fa'} label="Người dùng" />}
+        {!compact && <LegendDot color={isLight ? '#7C3AED' : '#a78bfa'} label="Bảo vệ (PPL)" />}
+        {compact && <LegendDot color={isLight ? '#EA580C' : '#f59e0b'} label="Tiến trình cha" />}
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ width: 16, height: 0, borderTop: '2px solid #475569' }} /> cha → con
+          <span style={{ width: 16, height: 0, borderTop: `2px solid ${isLight ? '#94A3B8' : '#475569'}` }} /> cha → con
         </span>
       </div>
 
@@ -477,52 +584,54 @@ export default function ProcessGraph({
       {sel && (
         <div style={{
           position: 'absolute', top: 10, left: 10, maxWidth: compact ? 300 : 360, zIndex: 6,
-          background: 'rgba(15,23,42,0.96)', border: `1px solid ${selCat === 'suspicious' ? '#ef4444' : '#334155'}`,
-          borderRadius: 10, padding: '0.7rem 0.8rem', boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+          background: isLight ? '#FFFFFF' : 'rgba(15,23,42,0.96)',
+          border: `1px solid ${selCat === 'suspicious' ? (isLight ? '#DC2626' : '#ef4444') : (isLight ? '#CBD5E1' : '#334155')}`,
+          borderRadius: 10, padding: '0.7rem 0.8rem',
+          boxShadow: isLight ? 'var(--shadow-md)' : '0 8px 24px rgba(0,0,0,0.45)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-              {selCat === 'suspicious' && <FiAlertTriangle size={14} color="#ef4444" style={{ flexShrink: 0 }} />}
-              {selProtected && <FiLock size={13} color="#a78bfa" style={{ flexShrink: 0 }} />}
-              <strong style={{ color: selCat === 'suspicious' ? '#fecaca' : '#e2e8f0', fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {selCat === 'suspicious' && <FiAlertTriangle size={14} color={isLight ? '#DC2626' : '#ef4444'} style={{ flexShrink: 0 }} />}
+              {selProtected && <FiLock size={13} color={isLight ? '#7C3AED' : '#a78bfa'} style={{ flexShrink: 0 }} />}
+              <strong style={{ color: selCat === 'suspicious' ? (isLight ? '#991B1B' : '#fecaca') : (isLight ? '#0F172A' : '#e2e8f0'), fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {sel.name || 'unknown'}
               </strong>
             </div>
-            <button type="button" onClick={() => { setSelected(null); const cy = cyRef.current; if (cy) cy.$(':selected').unselect(); }} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', flexShrink: 0 }}>
+            <button type="button" onClick={() => { setSelected(null); const cy = cyRef.current; if (cy) cy.$(':selected').unselect(); }} style={{ background: 'none', border: 'none', color: isLight ? '#64748B' : '#94a3b8', cursor: 'pointer', flexShrink: 0 }}>
               <FiX size={15} />
             </button>
           </div>
-          <div style={{ fontFamily: 'monospace', fontSize: '0.72rem', color: '#94a3b8', display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-            <span>PID <strong style={{ color: '#e2e8f0' }}>{sel.pid}</strong></span>
+          <div style={{ fontFamily: 'monospace', fontSize: '0.72rem', color: isLight ? '#475569' : '#94a3b8', display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+            <span>PID <strong style={{ color: isLight ? '#0F172A' : '#e2e8f0' }}>{sel.pid}</strong></span>
             {sel.parent_pid != null && <span>PPID {sel.parent_pid}</span>}
             {sel.process_start_time != null && <span>start {sel.process_start_time}</span>}
           </div>
           {(sel.exe || sel.path) && (
-            <div style={{ fontFamily: 'monospace', fontSize: '0.7rem', color: '#cbd5e1', wordBreak: 'break-all', marginBottom: 4 }}>{sel.exe || sel.path}</div>
+            <div style={{ fontFamily: 'monospace', fontSize: '0.7rem', color: isLight ? '#334155' : '#cbd5e1', wordBreak: 'break-all', marginBottom: 4 }}>{sel.exe || sel.path}</div>
           )}
           {sel.cmdline && (
-            <div style={{ fontFamily: 'monospace', fontSize: '0.7rem', color: '#fcd34d', wordBreak: 'break-all', marginBottom: 4, maxHeight: 60, overflow: 'auto' }}>{sel.cmdline}</div>
+            <div style={{ fontFamily: 'monospace', fontSize: '0.7rem', color: isLight ? '#B45309' : '#fcd34d', background: isLight ? '#FFFBEB' : 'transparent', padding: isLight ? '3px 6px' : 0, borderRadius: 4, wordBreak: 'break-all', marginBottom: 4, maxHeight: 60, overflow: 'auto' }}>{sel.cmdline}</div>
           )}
           {sel.is_suspicious && sel.reason && (
-            <div style={{ fontSize: '0.72rem', color: '#fca5a5', marginBottom: 4 }}>Lý do: {sel.reason}</div>
+            <div style={{ fontSize: '0.72rem', color: isLight ? '#991B1B' : '#fca5a5', marginBottom: 4 }}>Lý do: {sel.reason}</div>
           )}
           {selProtected && (
-            <div style={{ fontSize: '0.7rem', color: '#c4b5fd', marginBottom: 4 }}>Protected Process Light — Windows không cho dừng.</div>
+            <div style={{ fontSize: '0.7rem', color: isLight ? '#5B21B6' : '#c4b5fd', marginBottom: 4 }}>Protected Process Light — Windows không cho dừng.</div>
           )}
 
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
             {!compact && selected.hasChildren && onToggle && (
-              <button type="button" onClick={() => onToggle(sel.pid)} style={panelBtn('#334155', '#cbd5e1')}>
+              <button type="button" onClick={() => onToggle(sel.pid)} style={panelBtn(isLight ? '#CBD5E1' : '#334155', isLight ? '#334155' : '#cbd5e1', isLight ? '#F8FAFC' : '#1e293b')}>
                 {selected.collapsed ? <FiChevronRight size={12} /> : <FiChevronDown size={12} />}
                 {selected.collapsed ? 'Mở rộng' : 'Thu gọn'}
               </button>
             )}
             {showActions && (
               <>
-                <button type="button" disabled={killing} onClick={() => onKillPid && onKillPid(sel)} style={panelBtn('#334155', '#fbbf24')}>
+                <button type="button" disabled={killing} onClick={() => onKillPid && onKillPid(sel)} style={panelBtn(isLight ? '#FCD34D' : '#334155', isLight ? '#92400E' : '#fbbf24', isLight ? '#FFFBEB' : '#1e293b')}>
                   <FiXCircle size={12} /> Kill PID
                 </button>
-                <button type="button" disabled={killing} onClick={() => onKillTree && onKillTree(sel)} style={panelBtn('#ef4444', '#fecaca', 'rgba(239,68,68,0.15)')}>
+                <button type="button" disabled={killing} onClick={() => onKillTree && onKillTree(sel)} style={panelBtn(isLight ? '#FCA5A5' : '#ef4444', isLight ? '#991B1B' : '#fecaca', isLight ? '#FEF2F2' : 'rgba(239,68,68,0.15)')}>
                   <FiLayers size={12} /> Kill Tree
                 </button>
               </>

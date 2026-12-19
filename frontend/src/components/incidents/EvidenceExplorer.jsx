@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { FiGlobe, FiLock, FiActivity, FiCpu, FiChevronDown, FiChevronUp, FiCopy } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { formatDateTimeVN, formatDateTimeUTC, shortenId } from '../../i18n/viVN';
+import CodeViewer from '../ui/CodeViewer';
 
 const TAB_ITEMS = [
   { id: 'http', label: 'HTTP', icon: FiGlobe },
@@ -123,7 +124,7 @@ export default function EvidenceExplorer({
   return (
     <div
       style={{
-        background: 'rgba(15, 23, 42, 0.45)',
+        background: 'var(--surface-card-inset, var(--bg-subtle))',
         border: '1px solid var(--border)',
         borderRadius: '8px',
         padding: '0.85rem',
@@ -330,20 +331,12 @@ export default function EvidenceExplorer({
             {showRawJson ? 'Ẩn dữ liệu JSON kỹ thuật' : 'Xem dữ liệu JSON kỹ thuật (nâng cao)'}
           </button>
           {showRawJson && (
-            <pre
-              style={{
-                marginTop: '0.45rem',
-                backgroundColor: 'rgba(0, 0, 0, 0.4)',
-                padding: '0.6rem',
-                borderRadius: '6px',
-                overflowX: 'auto',
-                maxHeight: '200px',
-                fontSize: '0.72rem',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              {JSON.stringify(relatedRecords, null, 2)}
-            </pre>
+            <CodeViewer
+              code={JSON.stringify(relatedRecords, null, 2)}
+              language="json"
+              maxHeight="200px"
+              style={{ marginTop: '0.45rem', padding: '0.6rem', fontSize: '0.72rem' }}
+            />
           )}
         </div>
       )}

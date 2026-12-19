@@ -38,8 +38,8 @@ export const CLASS_LABELS = {
   UNKNOWN: 'Chưa xác định',
 };
 export const CLASS_COLORS = {
-  CONFIRMED_AFFECTED: '#f87171', LIKELY_AFFECTED: '#fb923c', POSSIBLY_AFFECTED: '#fbbf24',
-  NOT_AFFECTED: '#34d399', UNKNOWN: '#9ca3af',
+  CONFIRMED_AFFECTED: 'var(--sev-critical-fg)', LIKELY_AFFECTED: 'var(--sev-high-fg)', POSSIBLY_AFFECTED: 'var(--sev-medium-fg)',
+  NOT_AFFECTED: 'var(--sev-success-fg)', UNKNOWN: 'var(--sev-neutral-fg)',
 };
 export const PATCH_LABELS = {
   FIX_AVAILABLE: 'Có bản vá', FIX_ESM_ONLY: 'Bản vá chỉ có qua Ubuntu Pro/ESM', NO_FIX_YET: 'Chưa có bản vá', FIXED_IN_INSTALLED: 'Bản cài đã vá',
@@ -77,12 +77,12 @@ export const SOURCE_STATE_LABELS = {
   NEVER_SYNCED: 'Chưa đồng bộ lần nào', SYNCING: 'Đang đồng bộ', SUCCESS: 'Thành công', PARTIAL: 'Một phần',
   FAILED: 'Lỗi', STALE: 'Đã cũ',
 };
-const GOOD = '#34d399'; const WARN = '#fbbf24'; const BAD = '#fb7185'; const BUSY = '#60a5fa'; const IDLE = '#9ca3af';
+const GOOD = 'var(--sev-success-fg)'; const WARN = 'var(--sev-medium-fg)'; const BAD = 'var(--sev-critical-fg)'; const BUSY = 'var(--sev-info-fg)'; const IDLE = 'var(--sev-neutral-fg)';
 export const STATE_COLORS = {
   INVENTORY_READY: GOOD, INVENTORY_COLLECTING: BUSY, INVENTORY_STALE: WARN, INVENTORY_NOT_COLLECTED: IDLE,
   INVENTORY_EMPTY: WARN, INVENTORY_FAILED: BAD, UNSUPPORTED_PLATFORM: IDLE,
   INTELLIGENCE_READY: GOOD, INTELLIGENCE_SYNCING: BUSY, INTELLIGENCE_STALE: WARN, INTELLIGENCE_NOT_INITIALIZED: IDLE,
-  INTELLIGENCE_FAILED: BAD, ASSESSMENT_COMPLETED_WITH_FINDINGS: '#f87171', ASSESSMENT_COMPLETED_NO_MATCH: GOOD,
+  INTELLIGENCE_FAILED: BAD, ASSESSMENT_COMPLETED_WITH_FINDINGS: BAD, ASSESSMENT_COMPLETED_NO_MATCH: GOOD,
   ASSESSMENT_PARTIAL: WARN, ASSESSMENT_FAILED: BAD, ASSESSMENT_RUNNING: BUSY, ASSESSMENT_NOT_RUN: IDLE,
   ASSESSMENT_INTERRUPTED: BAD, NEVER_SYNCED: IDLE, SYNCING: BUSY, SUCCESS: GOOD, PARTIAL: WARN, FAILED: BAD, STALE: WARN,
 };

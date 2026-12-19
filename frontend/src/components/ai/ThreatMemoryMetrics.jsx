@@ -20,16 +20,16 @@ export default function ThreatMemoryMetrics() {
     ['Lỗi bộ nhớ', pct(m.error_rate)], ['Mẫu hết hiệu lực / thu hồi', m.entries ? String(m.invalidated_entries) : 'Chưa đủ dữ liệu'],
   ] : [];
   return (
-    <div className="rounded-xl p-4 min-w-0" style={{ border: '1px solid #30363d', background: '#0d1117' }}>
-      <h3 className="text-sm font-bold text-white flex items-center gap-2" style={{ marginBottom: '0.6rem' }}>
-        <FiDatabase /> AI Threat Memory (7 ngày) {m && <span style={{ color: '#8b949e', fontWeight: 400 }}>· {m.analyses} lượt phân tích · {m.entries} mẫu</span>}
+    <div className="rounded-xl p-4 min-w-0" style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-surface)', boxShadow: 'var(--shadow-sm)' }}>
+      <h3 className="text-sm font-bold flex items-center gap-2" style={{ marginBottom: '0.6rem', color: 'var(--text-primary)' }}>
+        <FiDatabase /> AI Threat Memory (7 ngày) {m && <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>· {m.analyses} lượt phân tích · {m.entries} mẫu</span>}
       </h3>
-      {error && <div style={{ color: '#fb7185', fontSize: '0.8rem' }}>Không tải được chỉ số: {error}</div>}
+      {error && <div style={{ color: 'var(--sev-critical-fg)', fontSize: '0.8rem' }}>Không tải được chỉ số: {error}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '0.5rem' }}>
         {cells.map(([label, value]) => (
-          <div key={label} style={{ background: '#161b22', borderRadius: '0.4rem', padding: '0.5rem 0.65rem' }}>
-            <div style={{ fontSize: '0.72rem', color: '#8b949e' }}>{label}</div>
-            <div style={{ fontSize: '0.95rem', color: value === 'Chưa đủ dữ liệu' ? '#6e7681' : '#e6edf3', fontWeight: 600 }}>{value}</div>
+          <div key={label} style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)', borderRadius: '0.4rem', padding: '0.5rem 0.65rem' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{label}</div>
+            <div style={{ fontSize: '0.95rem', color: value === 'Chưa đủ dữ liệu' ? 'var(--text-muted)' : 'var(--text-primary)', fontWeight: 600 }}>{value}</div>
           </div>
         ))}
       </div>

@@ -2,6 +2,7 @@
 // Every button maps to a backend route; unavailable items explain why.
 import { useState } from 'react';
 import Button from '../../ui/Button';
+import CodeViewer from '../../ui/CodeViewer';
 
 const CATEGORIES = [
   ['investigation', 'Điều tra'],
@@ -67,9 +68,11 @@ function PlanCard({ item, selected, onToggle, selectable }) {
             {item.remediation.guidance.map((text) => <li key={text}>{text}</li>)}
           </ul>
           <div style={{ color: 'var(--text-tertiary)' }}>{item.remediation.applies_to}</div>
-          <pre style={{ backgroundColor: 'rgba(0,0,0,0.4)', padding: '0.5rem', borderRadius: 4, overflowX: 'auto', fontSize: '0.72rem' }}>
-            {item.remediation.secure_code_diff}
-          </pre>
+          <CodeViewer
+            code={item.remediation.secure_code_diff}
+            language="text"
+            style={{ padding: '0.5rem', fontSize: '0.72rem', marginTop: '0.35rem' }}
+          />
         </details>
       )}
     </div>

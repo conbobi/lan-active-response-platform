@@ -5,6 +5,7 @@ import { FiSend, FiCpu, FiUser, FiPlay, FiCheckCircle, FiExternalLink } from 're
 import api from '../../api/api';
 import ValidationResultPanel from './ValidationResultPanel';
 import ReasoningTracePanel from './ReasoningTracePanel';
+import CodeViewer from '../ui/CodeViewer';
 import { startRuleAssistantRun } from '../../api/threatMemory';
 import useRunTrace from '../../hooks/useRunTrace';
 import { TERMINAL_RUN_STATUSES } from './traceModel';
@@ -25,18 +26,18 @@ const emptyIntent = {
   severity: 'medium', mitre: [], title: null,
 };
 
-const box = { background: '#0d1117', border: '1px solid #30363d', borderRadius: '0.5rem', padding: '1rem' };
+const box = { background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-card, 14px)', padding: '1rem', boxShadow: 'var(--shadow-card, var(--shadow-sm))' };
 const chip = {
-  padding: '0.3rem 0.7rem', borderRadius: '999px', border: '1px solid #3b82f6', background: 'rgba(59,130,246,0.1)',
-  color: '#93c5fd', fontSize: '0.8rem', cursor: 'pointer',
+  padding: '0.35rem 0.75rem', borderRadius: '999px', border: '1px solid var(--sev-ai-border)', background: 'var(--sev-ai-bg)',
+  color: 'var(--sev-ai-fg)', fontSize: '0.8rem', fontWeight: 500, cursor: 'pointer',
 };
 
 // Backend classification of the latest turn, shown in words with the raw code for traceability.
 const CLASSIFICATION = {
-  READY_TO_GENERATE: ['Đủ thông tin: rule đã được biên dịch', '#3fb950'],
-  NEEDS_CLARIFICATION: ['Cần bạn trả lời thêm trước khi tạo rule', '#d29922'],
-  UNSUPPORTED_REQUIREMENT: ['Sigma process_creation không biểu diễn được yêu cầu này', '#f85149'],
-  INSUFFICIENT_TELEMETRY: ['Thiếu nguồn dữ liệu để phát hiện', '#f85149'],
+  READY_TO_GENERATE: ['Đủ thông tin: rule đã được biên dịch', 'var(--sev-success-fg)'],
+  NEEDS_CLARIFICATION: ['Cần bạn trả lời thêm trước khi tạo rule', 'var(--sev-medium-fg)'],
+  UNSUPPORTED_REQUIREMENT: ['Sigma process_creation không biểu diễn được yêu cầu này', 'var(--sev-critical-fg)'],
+  INSUFFICIENT_TELEMETRY: ['Thiếu nguồn dữ liệu để phát hiện', 'var(--sev-critical-fg)'],
 };
 
 export default function RuleAssistant() {
@@ -190,17 +191,17 @@ export default function RuleAssistant() {
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr)', gap: '1rem' }}>
       {/* Conversation */}
       <div style={{ ...box, display: 'flex', flexDirection: 'column', gap: '0.75rem', minHeight: '28rem' }}>
-        <div style={{ color: '#e6edf3', fontWeight: 600 }}>Mô tả rule bằng lời</div>
+        <div style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Mô tả rule bằng lời</div>
         {conversation && <button disabled={busy} onClick={reset} className="harvest-btn-secondary">Yêu cầu mới</button>}
         {classification && (
           <div data-testid="harvest-classification"
-               style={{ fontSize: '0.8rem', color: (CLASSIFICATION[classification] || [])[1] || '#8b949e' }}>
-            {(CLASSIFICATION[classification] || [classification])[0]} <code style={{ color: '#8b949e' }}>({classification})</code>
+               style={{ fontSize: '0.8rem', color: (CLASSIFICATION[classification] || [])[1] || 'var(--text-muted)' }}>
+            {(CLASSIFICATION[classification] || [classification])[0]} <code style={{ color: 'var(--text-muted)' }}>({classification})</code>
           </div>
         )}
         <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '26rem' }}>
           {messages.length === 0 && (
-            <div style={{ color: '#8b949e', fontSize: '0.85rem' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
               Gõ điều bạn muốn phát hiện. AI chỉ trích thông tin; nếu thiếu hoặc chưa rõ, trợ lý sẽ hỏi lại. Ví dụ:
               {EXAMPLES.map((e) => (
                 <button key={e} onClick={() => send(e)} disabled={busy}
@@ -213,19 +214,23 @@ export default function RuleAssistant() {
           {messages.map((m, i) => (
             <div key={i} style={{ display: 'flex', gap: '0.5rem', alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
                                    maxWidth: '90%' }}>
-              {m.role !== 'user' && <FiCpu style={{ color: '#a78bfa', marginTop: '0.2rem', flexShrink: 0 }} />}
-              <div style={{ whiteSpace: 'pre-wrap', fontSize: '0.85rem', padding: '0.5rem 0.75rem', borderRadius: '0.5rem',
-                            background: m.role === 'user' ? '#1f6feb33' : '#161b22', color: '#e6edf3' }}>
+              {m.role !== 'user' && <FiCpu style={{ color: 'var(--sev-ai-fg)', marginTop: '0.2rem', flexShrink: 0 }} />}
+              <div style={{
+                whiteSpace: 'pre-wrap', fontSize: '0.85rem', padding: '0.5rem 0.75rem', borderRadius: '0.5rem',
+                background: m.role === 'user' ? 'var(--menu-active-bg)' : 'var(--bg-subtle)',
+                border: `1px solid ${m.role === 'user' ? 'var(--sev-ai-border)' : 'var(--border-subtle)'}`,
+                color: 'var(--text-primary)',
+              }}>
                 {m.text}
               </div>
-              {m.role === 'user' && <FiUser style={{ color: '#58a6ff', marginTop: '0.2rem', flexShrink: 0 }} />}
+              {m.role === 'user' && <FiUser style={{ color: 'var(--primary)', marginTop: '0.2rem', flexShrink: 0 }} />}
             </div>
           ))}
-          {busy && <div style={{ color: '#8b949e', fontSize: '0.8rem' }}>Đang xử lý… (AI chạy trên CPU có thể mất khoảng 1 phút — xem từng bước ở bảng bên dưới)</div>}
+          {busy && <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Đang xử lý… (AI chạy trên CPU có thể mất khoảng 1 phút — xem từng bước ở bảng bên dưới)</div>}
         </div>
 
         {question && !busy && (
-          <div style={{ borderTop: '1px solid #30363d', paddingTop: '0.6rem' }}>
+          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '0.6rem' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.4rem' }}>
               {(question.options || []).map((opt) => (
                 <button key={opt} style={chip} onClick={() => answer(question, opt)}>{opt}</button>
@@ -236,7 +241,7 @@ export default function RuleAssistant() {
                 <input value={answerText} onChange={(e) => setAnswerText(e.target.value)}
                        onKeyDown={(e) => e.key === 'Enter' && answer(question, answerText.trim())}
                        placeholder="Trả lời (nhiều giá trị cách nhau bằng dấu phẩy)"
-                       style={{ flex: 1, background: '#010409', border: '1px solid #30363d', color: '#e6edf3',
+                       style={{ flex: 1, background: 'var(--bg-input)', border: '1px solid var(--border-strong)', color: 'var(--text-primary)',
                                 borderRadius: '0.4rem', padding: '0.4rem 0.6rem', fontSize: '0.85rem' }} />
                 <button className="harvest-btn-secondary" onClick={() => answer(question, answerText.trim())}>Trả lời</button>
               </div>
@@ -252,15 +257,15 @@ export default function RuleAssistant() {
             onRetry={lastBody ? () => call(lastBody) : undefined}
           />
         )}
-        {trace.error && <div style={{ color: '#fbbf24', fontSize: '0.78rem' }}>{trace.error}</div>}
+        {trace.error && <div style={{ color: 'var(--sev-medium-fg)', fontSize: '0.78rem' }}>{trace.error}</div>}
 
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={2}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
                     placeholder="Ví dụ: báo khi nginx sinh shell chạy whoami"
-                    style={{ flex: 1, background: '#010409', border: '1px solid #30363d', color: '#e6edf3',
+                    style={{ flex: 1, background: 'var(--bg-input)', border: '1px solid var(--border-strong)', color: 'var(--text-primary)',
                              borderRadius: '0.4rem', padding: '0.5rem', fontSize: '0.85rem', resize: 'vertical' }} />
-          <button className="harvest-btn-activate" onClick={() => send()} disabled={busy || !input.trim()}>
+          <button className="harvest-btn-generate" onClick={() => send()} disabled={busy || !input.trim()}>
             <FiSend size={14} />
           </button>
         </div>
@@ -269,27 +274,27 @@ export default function RuleAssistant() {
       {/* Understood intent, compiled rule, result */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <div style={box}>
-          <div style={{ color: '#e6edf3', fontWeight: 600, marginBottom: '0.6rem' }}>AI đã hiểu (có thể sửa)</div>
+          <div style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '0.6rem' }}>AI đã hiểu (có thể sửa)</div>
           <div style={{ display: 'grid', gridTemplateColumns: '9rem 1fr', gap: '0.45rem', fontSize: '0.82rem', alignItems: 'center' }}>
-            <label style={{ color: '#8b949e' }}>Nền tảng</label>
+            <label style={{ color: 'var(--text-muted)' }}>Nền tảng</label>
             <select value={intent.platform || ''} onChange={(e) => setIntent({ ...intent, platform: e.target.value || null })}
-                    style={{ background: '#010409', color: '#e6edf3', border: '1px solid #30363d', borderRadius: '0.3rem', padding: '0.25rem' }}>
+                    style={{ background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)', borderRadius: '0.3rem', padding: '0.25rem' }}>
               <option value="">Chưa rõ</option><option value="linux">Linux</option><option value="windows">Windows</option>
             </select>
             {FIELDS.map(([key, label]) => (
               <React.Fragment key={key}>
-                <label style={{ color: '#8b949e' }}>{label}</label>
+                <label style={{ color: 'var(--text-muted)' }}>{label}</label>
                 <input value={(intent[key] || []).join(', ')} onChange={(e) => editField(key, e.target.value)}
                        placeholder={key === 'parent' && intent.parent_hint ? `chưa rõ: ${intent.parent_hint}` : 'trống'}
-                       style={{ background: '#010409', color: '#e6edf3', border: '1px solid #30363d', borderRadius: '0.3rem', padding: '0.25rem 0.4rem' }} />
+                       style={{ background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)', borderRadius: '0.3rem', padding: '0.25rem 0.4rem' }} />
               </React.Fragment>
             ))}
-            <label style={{ color: '#8b949e' }}>Nối lệnh (; | && $())</label>
+            <label style={{ color: 'var(--text-muted)' }}>Nối lệnh (; | && $())</label>
             <input type="checkbox" checked={!!intent.chaining} onChange={(e) => setIntent({ ...intent, chaining: e.target.checked })}
                    style={{ justifySelf: 'start' }} />
-            <label style={{ color: '#8b949e' }}>Mức độ</label>
+            <label style={{ color: 'var(--text-muted)' }}>Mức độ</label>
             <select value={intent.severity} onChange={(e) => setIntent({ ...intent, severity: e.target.value })}
-                    style={{ background: '#010409', color: '#e6edf3', border: '1px solid #30363d', borderRadius: '0.3rem', padding: '0.25rem' }}>
+                    style={{ background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)', borderRadius: '0.3rem', padding: '0.25rem' }}>
               {['low', 'medium', 'high', 'critical'].map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
@@ -300,11 +305,11 @@ export default function RuleAssistant() {
 
         {sigmaYaml && (
           <div style={box}>
-            <div style={{ color: '#e6edf3', fontWeight: 600, marginBottom: '0.4rem' }}>Rule sẽ được tạo (do hệ thống sinh, không phải AI)</div>
-            <pre style={{ fontSize: '0.75rem', color: '#c9d1d9', whiteSpace: 'pre-wrap', margin: 0 }}>{sigmaYaml}</pre>
+            <div style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '0.4rem' }}>Rule sẽ được tạo (do hệ thống sinh, không phải AI)</div>
+            <CodeViewer code={sigmaYaml} language="yaml" />
             {validation && !created && (
               <div style={{ marginTop: '0.6rem' }}>
-                <div style={{ color: '#8b949e', fontSize: '0.78rem', marginBottom: '0.3rem' }}>
+                <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem', marginBottom: '0.3rem' }}>
                   Kết quả Validator (Agent B) trước khi tạo rule:
                 </div>
                 <ValidationResultPanel result={validation} />
@@ -321,7 +326,7 @@ export default function RuleAssistant() {
         {created && (
           <div style={{ ...box, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <strong style={{ color: created.status === 'active' ? '#2dd4bf' : '#fbbf24' }}>
+              <strong style={{ color: created.status === 'active' ? 'var(--sev-success-fg)' : 'var(--sev-medium-fg)' }}>
                 {created.status === 'active' ? 'Đang chạy chính thức' : 'Đang giám sát (chưa tạo incident)'}
               </strong>
               <button className="harvest-btn-secondary" onClick={() => navigate(`/ai-dashboard/rules/${created.rule_id}`)}>
@@ -329,11 +334,11 @@ export default function RuleAssistant() {
               </button>
             </div>
             {preview && (
-              <div style={{ fontSize: '0.82rem', color: '#c9d1d9' }}>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-body, var(--text-secondary))' }}>
                 Chạy thử trên telemetry thật {preview.hours} giờ qua ({preview.processes_scanned} tiến trình, {preview.snapshots} snapshot,
                 không có nhãn): <strong>{preview.matches} lần khớp</strong>
                 {preview.samples?.map((s) => (
-                  <div key={`${s.agent_id}-${s.pid}-${s.cmdline}`} style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: '#8b949e' }}>
+                  <div key={`${s.agent_id}-${s.pid}-${s.cmdline}`} style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                     {s.agent_id} · pid {s.pid} · {s.cmdline}
                   </div>
                 ))}
@@ -341,7 +346,7 @@ export default function RuleAssistant() {
             )}
             <ValidationResultPanel result={created.validation_result} />
             {created.status !== 'active' && (
-              <div style={{ fontSize: '0.82rem', color: created.promotion?.allowed ? '#34d399' : '#fca5a5' }}>
+              <div style={{ fontSize: '0.82rem', color: created.promotion?.allowed ? 'var(--sev-success-fg)' : 'var(--sev-critical-fg)' }}>
                 {created.promotion?.reason}
                 {created.promotion?.allowed && (
                   <button className="harvest-btn-activate" style={{ marginLeft: '0.75rem' }} onClick={promote}>

@@ -3,11 +3,11 @@ import { FiRefreshCw } from 'react-icons/fi';
 import { listSyncRuns, saveVulnSettings, startVulnSync } from '../../api/vulnIntel';
 import { formatTime } from '../access/format';
 
-const muted = { color: '#8b949e', fontSize: '0.78rem' };
-const STATUS_COLORS = { SUCCESS: '#34d399', PARTIAL: '#fbbf24', FAILED: '#fb7185', RUNNING: '#60a5fa' };
+const muted = { color: 'var(--text-muted)', fontSize: '0.78rem' };
+const STATUS_COLORS = { SUCCESS: 'var(--sev-success-fg)', PARTIAL: 'var(--sev-medium-fg)', FAILED: 'var(--sev-critical-fg)', RUNNING: 'var(--sev-info-fg)' };
 const STATUS_LABELS = { SUCCESS: 'Thành công', PARTIAL: 'Một phần (dùng cache)', FAILED: 'Thất bại', RUNNING: 'Đang chạy' };
 const TRIGGER_LABELS = { schedule: 'Theo lịch', manual: 'Thủ công', inventory: 'Inventory mới (chỉ cache)' };
-const input = { background: '#0d1117', color: '#e6edf3', border: '1px solid #30363d', borderRadius: 6, padding: '0.3rem', width: 70 };
+const input = { background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)', borderRadius: 6, padding: '0.3rem', width: 70 };
 
 export default function SyncPanel({ settings, isAdmin, onChanged }) {
   const [runs, setRuns] = useState([]);
@@ -53,8 +53,8 @@ export default function SyncPanel({ settings, isAdmin, onChanged }) {
 
   return (
     <div data-testid="sync-panel" className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-      <strong style={{ color: '#e6edf3' }}>Giám sát định kỳ & lịch sử đồng bộ</strong>
-      <div style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', flexWrap: 'wrap', fontSize: '0.8rem', color: '#c9d1d9' }}>
+      <strong style={{ color: 'var(--text-primary)' }}>Giám sát định kỳ & lịch sử đồng bộ</strong>
+      <div style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
         <label><input data-testid="sync-enabled" type="checkbox" disabled={!isAdmin} checked={!!form.enabled}
                       onChange={(e) => setForm({ ...form, enabled: e.target.checked })} /> Bật giám sát định kỳ</label>
         <label>Mỗi <input style={input} type="number" min={1} max={168} disabled={!isAdmin} value={form.interval_hours}
@@ -71,24 +71,24 @@ export default function SyncPanel({ settings, isAdmin, onChanged }) {
           </>
         ) : <span style={muted}>Chỉ SOC Admin đổi lịch hoặc đồng bộ.</span>}
       </div>
-      {message && <div style={{ fontSize: '0.78rem', color: '#93c5fd' }}>{message}</div>}
-      <table style={{ width: '100%', fontSize: '0.78rem', borderCollapse: 'collapse' }}>
+      {message && <div style={{ fontSize: '0.78rem', color: 'var(--sev-info-fg)' }}>{message}</div>}
+      <table className="data-table" style={{ width: '100%', fontSize: '0.78rem', borderCollapse: 'collapse' }}>
         <thead>
-          <tr style={{ textAlign: 'left', color: '#8b949e' }}>
+          <tr style={{ textAlign: 'left', color: 'var(--text-muted)' }}>
             {['Bắt đầu', 'Kích hoạt', 'Trạng thái', 'Nguồn', 'Finding mới / cảnh báo', 'Đổi trạng thái', 'Lỗi'].map((h) => <th key={h} style={{ padding: '0.35rem' }}>{h}</th>)}
           </tr>
         </thead>
         <tbody data-testid="sync-history">
           {runs.length === 0 && <tr><td colSpan={7} style={{ padding: '0.4rem', ...muted }}>Chưa có lượt đồng bộ nào.</td></tr>}
           {runs.map((r) => (
-            <tr key={r.id} style={{ borderTop: '1px solid #21262d', color: '#c9d1d9' }}>
+            <tr key={r.id} style={{ borderTop: '1px solid var(--border-subtle)', color: 'var(--text-body, var(--text-primary))' }}>
               <td style={{ padding: '0.35rem' }}>{formatTime(r.started_at)}</td>
               <td>{TRIGGER_LABELS[r.trigger] || r.trigger}</td>
               <td style={{ color: STATUS_COLORS[r.status] }}>{STATUS_LABELS[r.status] || r.status}</td>
               <td>{Object.entries(r.source_status || {}).map(([k, v]) => `${k}: ${v?.status}`).join(' · ') || '—'}</td>
               <td>{r.stats?.new ?? '—'} / {r.stats?.new_alerts ?? '—'}{r.stats?.baseline ? ` (baseline ${r.stats.baseline})` : ''}</td>
               <td>{r.stats?.updated ?? '—'}{r.stats?.resolved ? `, đã xử lý ${r.stats.resolved}` : ''}</td>
-              <td style={{ color: '#fbbf24' }}>{(r.errors || []).slice(0, 2).join('; ') || '—'}</td>
+              <td style={{ color: 'var(--sev-medium-fg)' }}>{(r.errors || []).slice(0, 2).join('; ') || '—'}</td>
             </tr>
           ))}
         </tbody>

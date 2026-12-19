@@ -9,9 +9,9 @@ import ReasoningTracePanel from '../ai/ReasoningTracePanel';
 import { formatTime } from '../access/format';
 import { VulnAnswer } from './VulnAnalysis';
 
-const muted = { color: '#8b949e', fontSize: '0.78rem' };
-const btn = { background: 'rgba(56,189,248,0.12)', border: '1px solid rgba(56,189,248,0.45)', color: '#7dd3fc',
-              borderRadius: 6, padding: '0.35rem 0.7rem', cursor: 'pointer', fontSize: '0.8rem',
+const muted = { color: 'var(--text-muted)', fontSize: '0.78rem' };
+const btn = { background: 'var(--sev-info-bg)', border: '1px solid var(--sev-info-border)', color: 'var(--sev-info-fg)',
+              borderRadius: 6, padding: '0.35rem 0.7rem', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600,
               display: 'inline-flex', alignItems: 'center', gap: '0.35rem' };
 const off = { opacity: 0.45, cursor: 'not-allowed' };
 
@@ -33,7 +33,7 @@ function State({ label, value, labels, detail, testId }) {
   return (
     <div data-testid={testId} style={{ minWidth: 170, flex: '1 1 170px' }}>
       <div style={muted}>{label}</div>
-      <div style={{ fontWeight: 700, color: STATE_COLORS[value] || '#e6edf3', fontSize: '0.86rem' }}>{labels?.[value] || value || '—'}</div>
+      <div style={{ fontWeight: 700, color: STATE_COLORS[value] || 'var(--text-primary)', fontSize: '0.86rem' }}>{labels?.[value] || value || '—'}</div>
       {detail && <div style={{ ...muted, fontSize: '0.72rem' }}>{detail}</div>}
     </div>
   );
@@ -67,7 +67,7 @@ function Stats({ stats }) {
     ['Loại do false positive', stats.rejected_false_positive], ['Finding đã lưu', stats.findings_persisted],
   ].filter(([, v]) => v != null);
   return (
-    <div data-testid="assessment-stats" style={{ display: 'flex', gap: '0.9rem', flexWrap: 'wrap', fontSize: '0.76rem', color: '#c9d1d9' }}>
+    <div data-testid="assessment-stats" style={{ display: 'flex', gap: '0.9rem', flexWrap: 'wrap', fontSize: '0.76rem', color: 'var(--text-body, var(--text-secondary))' }}>
       {items.map(([k, v]) => <span key={k}><span style={muted}>{k}: </span>{v}</span>)}
     </div>
   );
@@ -144,10 +144,10 @@ export default function AgentAssessmentPanel({ agentId, isAdmin, onChanged, onSt
   return (
     <div data-testid="agent-assessment" className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <FiActivity color="#7dd3fc" />
-        <strong style={{ color: '#e6edf3' }}>Đánh giá lỗ hổng — {agentId}</strong>
+        <FiActivity color="var(--primary)" />
+        <strong style={{ color: 'var(--text-primary)' }}>Đánh giá lỗ hổng — {agentId}</strong>
         {st && (
-          <span data-testid="agent-online" style={{ fontSize: '0.74rem', color: st.online ? '#34d399' : '#fb7185' }}>
+          <span data-testid="agent-online" style={{ fontSize: '0.74rem', color: st.online ? 'var(--sev-success-fg)' : 'var(--sev-critical-fg)' }}>
             ● {st.online ? 'Online' : 'Offline'}{st.last_seen ? ` · thấy lần cuối ${formatTime(st.last_seen)}` : ''}
           </span>
         )}
@@ -168,19 +168,19 @@ export default function AgentAssessmentPanel({ agentId, isAdmin, onChanged, onSt
         </div>
       )}
       {asmt.status === 'ASSESSMENT_RUNNING' && (
-        <div data-testid="assessment-current-stage" style={{ fontSize: '0.8rem', color: '#38bdf8' }}>
+        <div data-testid="assessment-current-stage" style={{ fontSize: '0.8rem', color: 'var(--sev-info-fg)' }}>
           Stage hiện tại: {asmt.current_stage || 'đang chuẩn bị'}{progressText(asmt.progress)}
           {asmt.heartbeat_at ? ` · heartbeat ${formatTime(asmt.heartbeat_at)}` : ''}
         </div>
       )}
       {['ASSESSMENT_FAILED', 'ASSESSMENT_INTERRUPTED'].includes(asmt.status) && (
-        <div data-testid="assessment-failure" style={{ fontSize: '0.8rem', color: '#fda4af' }}>{asmt.reason}</div>
+        <div data-testid="assessment-failure" style={{ fontSize: '0.8rem', color: 'var(--sev-critical-fg)' }}>{asmt.reason}</div>
       )}
       {asmt.stats && asmt.status !== 'ASSESSMENT_NOT_RUN' && <Stats stats={asmt.stats} />}
       {st?.explanation && (
-        <div data-testid="assessment-explanation" style={{ fontSize: '0.82rem', color: '#fde68a' }}>{st.explanation}</div>
+        <div data-testid="assessment-explanation" style={{ fontSize: '0.82rem', color: 'var(--sev-medium-fg)' }}>{st.explanation}</div>
       )}
-      {inv.state === 'INVENTORY_FAILED' && <div style={{ ...muted, color: '#fda4af' }}>{inv.reason}</div>}
+      {inv.state === 'INVENTORY_FAILED' && <div style={{ ...muted, color: 'var(--sev-critical-fg)' }}>{inv.reason}</div>}
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <Action testId="btn-collect-inventory" action={st?.actions?.collect_inventory} busy={busy} onClick={collect}
                 icon={<FiDownloadCloud size={13} />}>Thu thập inventory</Action>
@@ -195,13 +195,13 @@ export default function AgentAssessmentPanel({ agentId, isAdmin, onChanged, onSt
                 icon={<FiFileText size={13} />}>Tải báo cáo Markdown</Action>
         {!isAdmin && <span style={muted}>Chỉ SOC Admin gửi tác vụ tới Agent hoặc đồng bộ.</span>}
       </div>
-      {message && <div data-testid="assessment-message" style={{ fontSize: '0.8rem', color: '#93c5fd' }}>{message}</div>}
+      {message && <div data-testid="assessment-message" style={{ fontSize: '0.8rem', color: 'var(--sev-info-fg)' }}>{message}</div>}
       {progress && (
-        <div data-testid="assessment-progress" style={{ fontSize: '0.84rem', color: running ? '#38bdf8' : '#34d399', fontWeight: 600 }}>
+        <div data-testid="assessment-progress" style={{ fontSize: '0.84rem', color: running ? 'var(--sev-info-fg)' : 'var(--sev-success-fg)', fontWeight: 600 }}>
           {progress}{running && last?.summary ? ` — ${last.summary}` : ''}
         </div>
       )}
-      {trace.error && <div style={{ color: '#fbbf24', fontSize: '0.8rem' }}>{trace.error}</div>}
+      {trace.error && <div style={{ color: 'var(--sev-medium-fg)', fontSize: '0.8rem' }}>{trace.error}</div>}
       {(trace.runId || runs.length > 0) && (
         <ReasoningTracePanel runs={runs} activeRun={trace.run} events={trace.events} streaming={trace.streaming}
                              onSelectRun={(id) => trace.attach(id)} onRetry={isAdmin ? assess : undefined}
@@ -209,7 +209,7 @@ export default function AgentAssessmentPanel({ agentId, isAdmin, onChanged, onSt
       )}
       {result && result.conclusion && <VulnAnswer result={result} />}
       {trace.run?.status === 'FAILED' && trace.run?.error_message && (
-        <div data-testid="assessment-error" style={{ color: '#fb7185', fontSize: '0.8rem' }}>
+        <div data-testid="assessment-error" style={{ color: 'var(--sev-critical-fg)', fontSize: '0.8rem' }}>
           {trace.run.error_code}: {trace.run.error_message}
         </div>
       )}

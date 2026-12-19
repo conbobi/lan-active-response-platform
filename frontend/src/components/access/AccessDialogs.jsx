@@ -3,13 +3,13 @@ import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { formatTime } from './format';
 
-const label = { color: '#8b949e', fontSize: '0.8rem' };
-const value = { color: '#e6edf3', fontSize: '0.85rem', marginBottom: '0.5rem' };
+const label = { color: 'var(--text-muted)', fontSize: '0.8rem' };
+const value = { color: 'var(--text-primary)', fontSize: '0.85rem', marginBottom: '0.5rem' };
 
 function ReasonBox({ reason, setReason, placeholder }) {
   return (
     <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder={placeholder}
-              style={{ width: '100%', background: '#010409', color: '#e6edf3', border: '1px solid #30363d',
+              style={{ width: '100%', background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)',
                        borderRadius: '0.4rem', padding: '0.5rem', fontSize: '0.85rem' }} />
   );
 }
@@ -26,7 +26,7 @@ export function BlockDialog({ open, target, agentId, incidentId, onClose, onConf
         <div style={label}>Căn cứ</div>
         <ul style={{ ...value, paddingLeft: '1.1rem' }}>{target.basis.map((b) => <li key={b}>{b}</li>)}</ul>
       </>)}
-      <div style={{ ...value, color: '#fbbf24' }}>
+      <div style={{ ...value, color: 'var(--sev-medium-fg)' }}>
         Agent chặn mọi kết nối tới/từ IP này bằng bảng firewall riêng của LARP. Agent tự từ chối nếu IP thuộc kênh quản trị
         (Manager, SSH đang mở, Tailscale). Yêu cầu cần SOC Admin phê duyệt trước khi thực thi.
       </div>
@@ -52,11 +52,11 @@ export function UnblockDialog({ open, block, incidentOpen, onClose, onConfirm })
       <div style={label}>Thời gian chặn</div><div style={value}>{formatTime(block.verified_at || block.approved_at)}</div>
       <div style={label}>Người phê duyệt chặn</div><div style={value}>{block.approved_by || '—'}</div>
       {incidentOpen && (
-        <div style={{ ...value, color: '#f87171' }}>
+        <div style={{ ...value, color: 'var(--sev-critical-fg)' }}>
           Cảnh báo: incident liên quan vẫn đang mở — nguy cơ từ IP này có thể vẫn còn.
         </div>
       )}
-      <div style={{ ...value, color: '#8b949e' }}>
+      <div style={{ ...value, color: 'var(--text-muted)' }}>
         Chỉ gỡ rule của lần chặn này. Truy cập chỉ được báo "đã khôi phục" khi Agent thấy client kết nối lại.
       </div>
       <div style={label}>Lý do bỏ chặn</div>

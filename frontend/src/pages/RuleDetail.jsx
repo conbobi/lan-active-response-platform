@@ -23,6 +23,7 @@ import SourceBadge from '../components/ai/SourceBadge';
 import MITRETags from '../components/ai/MITRETags';
 import ValidationResultPanel from '../components/ai/ValidationResultPanel';
 import MonitorHitsPanel from '../components/ai/MonitorHitsPanel';
+import CodeViewer from '../components/ui/CodeViewer';
 import './RuleDetail.css';
 
 // Shared client: sends the signed-in JWT. Returns the backend's {error} shape on failure so the
@@ -184,8 +185,8 @@ export default function RuleDetail() {
   if (loading) {
     return (
       <div className="rule-detail-root" style={{ alignItems: 'center', justifyContent: 'center', minHeight: '300px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#8b949e', fontSize: '0.875rem' }}>
-          <div style={{ width: '1rem', height: '1rem', borderRadius: '50%', border: '2px solid #8b949e', borderTopColor: '#c084fc', animation: 'spin 1s linear infinite' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
+          <div style={{ width: '1rem', height: '1rem', borderRadius: '50%', border: '2px solid var(--border-strong)', borderTopColor: 'var(--sev-ai-fg)', animation: 'spin 1s linear infinite' }} />
           Loading rule candidate...
         </div>
       </div>
@@ -201,7 +202,7 @@ export default function RuleDetail() {
         >
           <FiArrowLeft size={14} /> Back to AI SOC Studio
         </button>
-        <div className="rule-meta-card" style={{ padding: '2.5rem', textAlign: 'center', color: '#8b949e', fontSize: '0.875rem' }}>
+        <div className="rule-meta-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
           Rule candidate not found.
         </div>
       </div>
@@ -361,9 +362,11 @@ export default function RuleDetail() {
                 <span>{copied ? 'Copied' : 'Copy YAML'}</span>
               </button>
             </div>
-            <pre className="rule-yaml-code">
-              {rule.rule_yaml}
-            </pre>
+            <CodeViewer
+              code={rule.rule_yaml}
+              language="yaml"
+              style={{ border: 'none', borderRadius: 0, padding: '1.25rem', fontSize: '0.8125rem' }}
+            />
           </div>
 
           {/* Metadata Cards */}
@@ -398,8 +401,8 @@ export default function RuleDetail() {
                 "{rule.harvest_prompt || 'No harvest prompt captured (human-authored).'}"
               </p>
               {rule.notes && (
-                <div style={{ fontSize: '0.75rem', color: '#8b949e', marginTop: '0.25rem' }}>
-                  <strong style={{ color: '#e6edf3' }}>Notes:</strong> {rule.notes}
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                  <strong style={{ color: 'var(--text-primary)' }}>Notes:</strong> {rule.notes}
                 </div>
               )}
             </div>
@@ -422,10 +425,10 @@ export default function RuleDetail() {
         <div className="rule-fp-section">
           <div className="rule-fp-top">
             <div>
-              <h4 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 700, color: '#ffffff' }}>
+              <h4 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                 False Positive Samples Captured by Agent B
               </h4>
-              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.75rem', color: '#8b949e' }}>
+              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                 Telemetry instances where rule alerted on normal baseline behavior (max 20 samples)
               </p>
             </div>
@@ -443,8 +446,8 @@ export default function RuleDetail() {
           {/* AI Exclusion Suggestion Banner */}
           {suggestedExclusion && (
             <div className="rule-exclusion-box">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', fontWeight: 700, color: '#d8b4fe' }}>
-                <FiZap style={{ color: '#c084fc' }} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--sev-ai-fg)' }}>
+                <FiZap style={{ color: 'var(--sev-ai-fg)' }} />
                 <span>Agent A Recommended Exclusions:</span>
               </div>
               <pre className="rule-exclusion-pre">
@@ -468,19 +471,19 @@ export default function RuleDetail() {
                 <tbody style={{ fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontSize: '0.75rem' }}>
                   {(rule.false_positive_samples || []).length === 0 ? (
                     <tr>
-                      <td colSpan={4} style={{ padding: '2.5rem', textAlign: 'center', color: '#8b949e', fontFamily: 'inherit' }}>
+                      <td colSpan={4} style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)', fontFamily: 'inherit' }}>
                         No False Positive samples recorded. Rule has 0% FPR on benchmark dataset!
                       </td>
                     </tr>
                   ) : (
                     rule.false_positive_samples.map((s, idx) => (
                       <tr key={idx}>
-                        <td style={{ color: '#fda4af', fontWeight: 700 }}>{s.process}</td>
-                        <td style={{ color: '#cbd5e1', maxWidth: '380px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={s.cmdline}>
+                        <td style={{ color: 'var(--sev-critical-fg)', fontWeight: 700 }}>{s.process}</td>
+                        <td style={{ color: 'var(--text-body, var(--text-secondary))', maxWidth: '380px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={s.cmdline}>
                           {s.cmdline}
                         </td>
-                        <td style={{ color: '#94a3b8' }}>{s.host}</td>
-                        <td style={{ color: '#64748b' }}>{s.timestamp}</td>
+                        <td style={{ color: 'var(--text-muted)' }}>{s.host}</td>
+                        <td style={{ color: 'var(--text-muted)' }}>{s.timestamp}</td>
                       </tr>
                     ))
                   )}
@@ -494,21 +497,19 @@ export default function RuleDetail() {
       {/* TAB 4: VERSION HISTORY */}
       {activeTab === 'versions' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <h4 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 700, color: '#ffffff' }}>Rule Version Audit Trail</h4>
+          <h4 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)' }}>Rule Version Audit Trail</h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {(rule.versions || []).map((v) => (
               <div key={v.id} className="rule-version-card">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <span className="rule-version-chip">v{v.version_number}</span>
-                    <span style={{ fontWeight: 600, color: '#ffffff' }}>{v.change_reason || 'Initial creation'}</span>
+                    <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{v.change_reason || 'Initial creation'}</span>
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: '#8b949e', fontFamily: 'monospace' }}>{v.created_at}</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{v.created_at}</span>
                 </div>
-                <div style={{ fontSize: '0.75rem', color: '#cbd5e1' }}>Author: {v.created_by || 'soc_analyst'}</div>
-                <pre style={{ margin: 0, padding: '0.75rem', borderRadius: '0.5rem', background: '#0f172a', border: '1px solid #334155', fontSize: '0.75rem', fontFamily: "'JetBrains Mono', monospace", color: '#cbd5e1', maxHeight: '12rem', overflowY: 'auto' }}>
-                  {v.yaml_content}
-                </pre>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Author: {v.created_by || 'soc_analyst'}</div>
+                <CodeViewer code={v.yaml_content} language="yaml" maxHeight="12rem" style={{ fontSize: '0.75rem', padding: '0.75rem' }} />
               </div>
             ))}
           </div>
@@ -518,13 +519,13 @@ export default function RuleDetail() {
       {/* TAB 5: ACTIONS LOG */}
       {activeTab === 'actions' && (
         <div className="rule-meta-card" style={{ padding: '1.25rem', gap: '1rem' }}>
-          <h4 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 700, color: '#ffffff' }}>Governance & Compliance Trail</h4>
+          <h4 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)' }}>Governance & Compliance Trail</h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div className="rule-log-row">
-              <FiCheck style={{ color: '#c084fc', marginTop: '0.2rem', flexShrink: 0 }} />
+              <FiCheck style={{ color: 'var(--sev-ai-fg)', marginTop: '0.2rem', flexShrink: 0 }} />
               <div>
-                <div style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.8125rem' }}>Rule Generated by Agent A</div>
-                <div style={{ color: '#8b949e', fontSize: '0.75rem' }}>
+                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.8125rem' }}>Rule Generated by Agent A</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                   Generated via model {rule.model_generated} at {rule.created_at}
                 </div>
               </div>
@@ -532,10 +533,10 @@ export default function RuleDetail() {
 
             {rule.validated_at && (
               <div className="rule-log-row">
-                <FiActivity style={{ color: '#60a5fa', marginTop: '0.2rem', flexShrink: 0 }} />
+                <FiActivity style={{ color: 'var(--sev-info-fg)', marginTop: '0.2rem', flexShrink: 0 }} />
                 <div>
-                  <div style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.8125rem' }}>Agent B Statistical Validation</div>
-                  <div style={{ color: '#8b949e', fontSize: '0.75rem' }}>
+                  <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.8125rem' }}>Agent B Statistical Validation</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                     Validated at {rule.validated_at}. FPR: {rule.fpr != null ? `${(rule.fpr * 100).toFixed(2)}%` : 'N/A'}, Precision: {rule.precision != null ? `${(rule.precision * 100).toFixed(2)}%` : 'N/A'}.
                   </div>
                 </div>
@@ -544,10 +545,10 @@ export default function RuleDetail() {
 
             {rule.activated_at && (
               <div className="rule-log-row log-active">
-                <FiCheckCircle style={{ color: '#34d399', marginTop: '0.2rem', flexShrink: 0 }} />
+                <FiCheckCircle style={{ color: 'var(--sev-success-fg)', marginTop: '0.2rem', flexShrink: 0 }} />
                 <div>
-                  <div style={{ fontWeight: 700, color: '#6ee7b7', fontSize: '0.8125rem' }}>Activated by {rule.approved_by || 'SOC Lead'}</div>
-                  <div style={{ color: '#34d399', fontSize: '0.75rem' }}>
+                  <div style={{ fontWeight: 700, color: 'var(--sev-success-fg)', fontSize: '0.8125rem' }}>Activated by {rule.approved_by || 'SOC Lead'}</div>
+                  <div style={{ color: 'var(--sev-success-fg)', fontSize: '0.75rem' }}>
                     Activated into live detection rules at {rule.activated_at}
                   </div>
                 </div>
@@ -556,10 +557,10 @@ export default function RuleDetail() {
 
             {rule.disabled_at && (
               <div className="rule-log-row">
-                <FiPower style={{ color: '#94a3b8', marginTop: '0.2rem', flexShrink: 0 }} />
+                <FiPower style={{ color: 'var(--text-muted)', marginTop: '0.2rem', flexShrink: 0 }} />
                 <div>
-                  <div style={{ fontWeight: 700, color: '#e2e8f0', fontSize: '0.8125rem' }}>Rule Disabled</div>
-                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Disabled at {rule.disabled_at}</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.8125rem' }}>Rule Disabled</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Disabled at {rule.disabled_at}</div>
                 </div>
               </div>
             )}

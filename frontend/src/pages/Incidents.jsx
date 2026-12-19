@@ -604,7 +604,7 @@ export default function Incidents() {
               fontWeight: 600,
               border: 'none',
               cursor: 'pointer',
-              background: activeQueue === 'incidents' ? 'var(--primary)' : 'transparent',
+              background: activeQueue === 'incidents' ? 'var(--tab-primary-active-bg, var(--primary))' : 'transparent',
               color: activeQueue === 'incidents' ? '#fff' : 'var(--text-secondary)',
               transition: 'all 0.15s ease',
             }}
@@ -634,7 +634,7 @@ export default function Incidents() {
               fontWeight: 600,
               border: 'none',
               cursor: 'pointer',
-              background: activeQueue === 'alerts' ? 'var(--primary)' : 'transparent',
+              background: activeQueue === 'alerts' ? 'var(--tab-primary-active-bg, var(--primary))' : 'transparent',
               color: activeQueue === 'alerts' ? '#fff' : 'var(--text-secondary)',
               transition: 'all 0.15s ease',
             }}
@@ -667,29 +667,37 @@ export default function Incidents() {
 
       {activeQueue === 'incidents' ? (
         <>
-          {/* KPI Cards */}
-          <div className="stats-grid" style={{ marginBottom: '1.5rem', gridTemplateColumns: 'repeat(6, 1fr)' }}>
-            <div className="stat-card">
+          {/* KPI Cards — Horizontal Responsive 6-Card Grid */}
+          <div
+            className="stats-grid"
+            style={{
+              marginBottom: '1.5rem',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+              gap: '0.85rem',
+            }}
+          >
+            <div className="stat-card" style={{ borderLeft: '4px solid var(--sev-ai-solid, #6D28D9)' }}>
               <div className="stat-label">Total Incidents</div>
               <div className="stat-value">{kpis.total}</div>
             </div>
-            <div className="stat-card" style={{ borderLeft: '3px solid var(--error)' }}>
-              <div className="stat-label" style={{ color: 'var(--error)' }}>Active / Open</div>
-              <div className="stat-value" style={{ color: 'var(--error)' }}>{kpis.openCount}</div>
+            <div className="stat-card" style={{ borderLeft: '4px solid var(--sev-critical-solid, #E11D48)' }}>
+              <div className="stat-label" style={{ color: 'var(--sev-critical-fg)' }}>Active / Open</div>
+              <div className="stat-value" style={{ color: 'var(--sev-critical-fg)' }}>{kpis.openCount}</div>
             </div>
-            <div className="stat-card" style={{ borderLeft: '3px solid var(--info)' }}>
-              <div className="stat-label" style={{ color: 'var(--info)' }}>Contained</div>
-              <div className="stat-value" style={{ color: 'var(--info)' }}>{kpis.containedCount}</div>
+            <div className="stat-card" style={{ borderLeft: '4px solid var(--sev-info-solid, #0284C7)' }}>
+              <div className="stat-label" style={{ color: 'var(--sev-info-fg)' }}>Contained</div>
+              <div className="stat-value" style={{ color: 'var(--sev-info-fg)' }}>{kpis.containedCount}</div>
             </div>
-            <div className="stat-card" style={{ borderLeft: '3px solid var(--success)' }}>
-              <div className="stat-label" style={{ color: 'var(--success)' }}>Resolved</div>
-              <div className="stat-value" style={{ color: 'var(--success)' }}>{kpis.resolvedCount}</div>
+            <div className="stat-card" style={{ borderLeft: '4px solid var(--sev-success-solid, #047857)' }}>
+              <div className="stat-label" style={{ color: 'var(--sev-success-fg)' }}>Resolved</div>
+              <div className="stat-value" style={{ color: 'var(--sev-success-fg)' }}>{kpis.resolvedCount}</div>
             </div>
-            <div className="stat-card" style={{ borderLeft: '3px solid var(--warning)' }}>
-              <div className="stat-label">False Positive</div>
-              <div className="stat-value">{kpis.falsePositiveCount}</div>
+            <div className="stat-card" style={{ borderLeft: '4px solid var(--sev-high-solid, #EA580C)' }}>
+              <div className="stat-label" style={{ color: 'var(--sev-high-fg)' }}>False Positive</div>
+              <div className="stat-value" style={{ color: 'var(--sev-high-fg)' }}>{kpis.falsePositiveCount}</div>
             </div>
-            <div className="stat-card">
+            <div className="stat-card" style={{ borderLeft: '4px solid var(--sev-neutral-solid, #5B648E)' }}>
               <div className="stat-label">Closed</div>
               <div className="stat-value">{kpis.closedCount}</div>
             </div>

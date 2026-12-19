@@ -8,15 +8,15 @@ export const formatTime = (iso) => {
 };
 
 export const STATE_STYLE = {
-  PENDING_APPROVAL: { color: '#9ca3af', bg: 'rgba(156,163,175,0.12)' },
-  BLOCKING: { color: '#60a5fa', bg: 'rgba(96,165,250,0.14)' },
-  UNBLOCKING: { color: '#60a5fa', bg: 'rgba(96,165,250,0.14)' },
-  BLOCKED: { color: '#f87171', bg: 'rgba(248,113,113,0.14)' },
-  PARTIALLY_BLOCKED: { color: '#fbbf24', bg: 'rgba(251,191,36,0.14)' },
-  UNBLOCKED: { color: '#34d399', bg: 'rgba(52,211,153,0.14)' },
-  UNKNOWN: { color: '#fbbf24', bg: 'rgba(251,191,36,0.14)' },
-  NOT_BLOCKED: { color: '#9ca3af', bg: 'rgba(156,163,175,0.12)' },
-  FAILED: { color: '#fb7185', bg: 'rgba(251,113,133,0.16)' },
+  PENDING_APPROVAL: { color: 'var(--sev-neutral-fg)', bg: 'var(--sev-neutral-bg)', border: 'var(--sev-neutral-border)' },
+  BLOCKING: { color: 'var(--sev-info-fg)', bg: 'var(--sev-info-bg)', border: 'var(--sev-info-border)' },
+  UNBLOCKING: { color: 'var(--sev-info-fg)', bg: 'var(--sev-info-bg)', border: 'var(--sev-info-border)' },
+  BLOCKED: { color: 'var(--sev-critical-fg)', bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)' },
+  PARTIALLY_BLOCKED: { color: 'var(--sev-medium-fg)', bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)' },
+  UNBLOCKED: { color: 'var(--sev-success-fg)', bg: 'var(--sev-success-bg)', border: 'var(--sev-success-border)' },
+  UNKNOWN: { color: 'var(--sev-medium-fg)', bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)' },
+  NOT_BLOCKED: { color: 'var(--sev-neutral-fg)', bg: 'var(--sev-neutral-bg)', border: 'var(--sev-neutral-border)' },
+  FAILED: { color: 'var(--sev-critical-fg)', bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)' },
 };
 
 export function displayState(block) {

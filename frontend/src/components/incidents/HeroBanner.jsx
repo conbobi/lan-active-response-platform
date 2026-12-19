@@ -404,7 +404,8 @@ export default function HeroBanner({
         style={{
           marginTop: '1rem',
           padding: '0.85rem 1rem',
-          background: 'rgba(0, 0, 0, 0.35)',
+          background: 'var(--surface-card-inset, var(--bg-subtle))',
+          border: '1px solid var(--border-subtle)',
           borderLeft: `4px solid ${severityColor}`,
           borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
           fontSize: '0.88rem',

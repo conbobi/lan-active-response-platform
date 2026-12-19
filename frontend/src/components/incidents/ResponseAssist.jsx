@@ -640,7 +640,7 @@ function ProposalList({ incidentId, incident }) {
                 </div>
 
                 {/* When: Real timestamps in Asia/Ho_Chi_Minh */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', fontSize: '0.74rem', color: 'var(--text-tertiary)', background: 'rgba(0,0,0,0.2)', padding: '0.45rem 0.7rem', borderRadius: '6px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', fontSize: '0.74rem', color: 'var(--text-tertiary)', background: 'var(--surface-card-inset, var(--bg-subtle))', border: '1px solid var(--border-subtle)', padding: '0.45rem 0.7rem', borderRadius: '6px' }}>
                   {proposedAudit && <span title={formatDateTimeUTC(proposedAudit.at)}><strong>Đề xuất:</strong> {formatDateTimeVN(proposedAudit.at)}</span>}
                   {approvedAudit && <span title={formatDateTimeUTC(approvedAudit.at)}><strong>Phê duyệt:</strong> {formatDateTimeVN(approvedAudit.at)}</span>}
                   {dispatchedAudit && <span title={formatDateTimeUTC(dispatchedAudit.at)}><strong>Phát lệnh:</strong> {formatDateTimeVN(dispatchedAudit.at)}</span>}
@@ -785,7 +785,7 @@ function ProposalList({ incidentId, incident }) {
                   <div
                     style={{
                       padding: '0.75rem',
-                      backgroundColor: 'rgba(0, 0, 0, 0.35)',
+                      backgroundColor: 'var(--surface-card-inset, var(--bg-subtle))',
                       borderRadius: '6px',
                       border: '1px solid var(--border)',
                     }}
@@ -799,7 +799,7 @@ function ProposalList({ incidentId, incident }) {
                           <span style={{ color: 'var(--text-tertiary)' }} title={formatDateTimeUTC(log.at)}>
                             {formatDateTimeVN(log.at)}
                           </span>{' '}
-                          · <strong style={{ color: '#38bdf8' }}>{translateActor(log.actor)}</strong> →{' '}
+                          · <strong style={{ color: 'var(--primary)' }}>{translateActor(log.actor)}</strong> →{' '}
                           <span style={{ color: 'var(--text-primary)' }}>
                             {AUDIT_EVENT_LABELS[log.event] || log.event}
                           </span>
@@ -828,7 +828,7 @@ function SummaryPill({ label, value, color }) {
 
 function ExplainBlock({ title, children }) {
   return (
-    <div style={{ background: 'rgba(0, 0, 0, 0.22)', border: '1px solid var(--border)', borderRadius: '6px', padding: '0.65rem 0.75rem' }}>
+    <div style={{ background: 'var(--surface-card-inset, var(--bg-subtle))', border: '1px solid var(--border)', borderRadius: '6px', padding: '0.65rem 0.75rem' }}>
       <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-tertiary)', marginBottom: '0.35rem', textTransform: 'uppercase' }}>
         {title}
       </div>
@@ -855,12 +855,12 @@ function LifecycleStepper({ proposed, approved, executed, verified, failed }) {
               fontSize: '0.72rem',
               fontWeight: 700,
               background: s.isFailed
-                ? 'rgba(239, 68, 68, 0.16)'
+                ? 'var(--sev-critical-bg)'
                 : s.done
-                ? 'rgba(16, 185, 129, 0.16)'
-                : 'rgba(255, 255, 255, 0.04)',
-              color: s.isFailed ? '#ef4444' : s.done ? '#10b981' : 'var(--text-tertiary)',
-              border: `1px solid ${s.isFailed ? 'rgba(239, 68, 68, 0.4)' : s.done ? 'rgba(16, 185, 129, 0.4)' : 'var(--border)'}`,
+                ? 'var(--sev-success-bg)'
+                : 'var(--bg-muted)',
+              color: s.isFailed ? 'var(--sev-critical-fg)' : s.done ? 'var(--sev-success-fg)' : 'var(--text-tertiary)',
+              border: `1px solid ${s.isFailed ? 'var(--sev-critical-border)' : s.done ? 'var(--sev-success-border)' : 'var(--border)'}`,
             }}
           >
             {s.done ? '✓ ' : ''}{s.label}

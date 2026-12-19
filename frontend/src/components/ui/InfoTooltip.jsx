@@ -13,12 +13,17 @@ export default function InfoTooltip({ term, definition, children }) {
         {children || term}
       </span>
       {show && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 
-                        bg-gray-900 text-white text-xs rounded-lg p-3 w-64 z-50 shadow-xl pointer-events-none">
+        <div
+          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 text-xs rounded-lg p-3 w-64 z-50 pointer-events-none"
+          style={{
+            background: 'var(--bg-elevated)',
+            color: 'var(--text-primary)',
+            border: '1px solid var(--border-strong)',
+            boxShadow: 'var(--shadow-md)',
+          }}
+        >
           <div className="font-semibold mb-1">{term}</div>
-          <div className="opacity-90">{definition}</div>
-          <div className="absolute top-full left-1/2 -translate-x-1/2 
-                          border-4 border-transparent border-t-gray-900" />
+          <div style={{ color: 'var(--text-secondary)' }}>{definition}</div>
         </div>
       )}
     </span>
