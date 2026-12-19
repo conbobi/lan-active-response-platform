@@ -943,8 +943,87 @@ async def _handle_package_inventory(agent_id: str, data: dict, session: AsyncSes
     return {"status": "ack", **result} if data.get("wait_ack") else None
 
 
+# ---- SYN flood (NET_WINDOW_STATS) -----------------------------------------
+# Công tắc là luật ddos_syn_flood_ml trong detection_rules (mặc định TẮT). Cache
+# cờ bật/tắt 10 giây để không truy vấn DB mỗi giây cho mỗi Agent.
+_SYNFLOOD_RULE_CACHE = {"enabled": False, "checked_at": 0.0}
+_SYNFLOOD_RULE_TTL = 10.0
+
+
+async def _synflood_rule_enabled(session: AsyncSession) -> bool:
+    import time as _time
+    now = _time.monotonic()
+    if now - _SYNFLOOD_RULE_CACHE["checked_at"] < _SYNFLOOD_RULE_TTL:
+        return _SYNFLOOD_RULE_CACHE["enabled"]
+    enabled = False
+    try:
+        from app.models.detection_rule import DetectionRule
+        row = (await session.execute(
+            select(DetectionRule.enabled).where(DetectionRule.rule_id == "ddos_syn_flood_ml")
+        )).scalar_one_or_none()
+        enabled = bool(row)
+    except Exception:  # noqa: BLE001 — thiếu bảng/DB lỗi: coi như tắt, không chặn Manager
+        enabled = False
+    _SYNFLOOD_RULE_CACHE.update(enabled=enabled, checked_at=now)
+    return enabled
+
+
+async def _open_synflood_incident(agent_id: str, session: AsyncSession, features: dict,
+                                  prob_attack: float, volume: float) -> None:
+    """Tạo/nâng sự cố SYN flood qua dịch vụ sự cố hiện có.
+
+    Chỉ gọi trên cạnh ENABLE_DEFENSE của FSM nên mỗi đợt tấn công chỉ mở một sự
+    cố; create_from_risk còn khử trùng lặp theo fingerprint làm lớp an toàn thứ hai.
+    Điểm 85 (CRITICAL, tấn công bảo mật) để bỏ qua làm mượt EMA.
+    """
+    behavior = {
+        "classification": "ddos_syn_flood",
+        "evidence_type": "network",
+        "service": "Hệ thống",
+        "direction": "inbound",
+        "detector": "random_forest",
+        "model_confidence": round(float(prob_attack), 4),
+        "window_features": {k: round(float(v), 3) for k, v in features.items()},
+        "syn_volume": round(float(volume), 2),
+        "recommended_action": "syn_protect",
+    }
+    factors = {"ddos_syn_flood": f"Random Forest prob={prob_attack:.2f}",
+               "_scores": {"ddos_syn_flood": 85.0}}
+    await IncidentService(session).create_from_risk(agent_id, 85.0, factors, behavior=behavior)
+
+
+async def _handle_net_window_stats(agent_id: str, data: dict, session: AsyncSession) -> Optional[dict]:
+    """Nhận mẫu số liệu SYN (1s), ghép cửa sổ 3s/bước 1s, chạy mô hình + FSM.
+
+    Chưa có mô hình -> chế độ chỉ ghi nhận (không tạo sự cố). Suy luận RF chạy
+    trong thread để không chặn vòng lặp WebSocket của các Agent khác.
+    """
+    if not await _synflood_rule_enabled(session):
+        return None  # công tắc TẮT -> hệ thống chạy y như cũ
+    payload = data.get("payload", {})
+    if not isinstance(payload, dict):
+        return None
+    from app.services.detection.synflood.detector import get_synflood_detector
+    detector = get_synflood_detector()
+    observed = detector.observe(agent_id, payload)
+    if observed is None:
+        return None
+    features, volume, ts = observed
+    if not detector.has_model:
+        logger.debug("synflood record-only agent=%s volume=%.1f reason=%s",
+                     agent_id, volume, detector.disabled_reason)
+        return None
+    label, prob = await asyncio.to_thread(detector.classify, features)
+    outcome = detector.step_fsm(agent_id, label, prob, volume, ts)
+    if outcome.action == "ENABLE_DEFENSE":
+        logger.info("synflood ENABLE_DEFENSE agent=%s prob=%.2f volume=%.1f", agent_id, prob, volume)
+        await _open_synflood_incident(agent_id, session, features, prob, volume)
+    return None
+
+
 MESSAGE_HANDLERS = {
     "PACKAGE_INVENTORY": _handle_package_inventory,
+    "NET_WINDOW_STATS": _handle_net_window_stats,
     "HEARTBEAT": _handle_heartbeat,
     "PROCESS_LIST": _handle_process_list,
     "PROCESS_EVENT": _handle_process_event,
@@ -1079,3 +1158,9 @@ async def agent_websocket_endpoint(websocket: WebSocket):
             connection_manager.disconnect(agent_id)
         if connection_manager.authenticated_connections.get(agent_id) is websocket:
             connection_manager.authenticated_connections.pop(agent_id, None)
+        # Xóa cửa sổ + FSM SYN flood của Agent này (giữ theo agent_id, dọn khi ngắt).
+        try:
+            from app.services.detection.synflood.detector import get_synflood_detector
+            get_synflood_detector().forget(agent_id)
+        except Exception:  # noqa: BLE001 — dọn dẹp không được chặn luồng ngắt kết nối
+            pass

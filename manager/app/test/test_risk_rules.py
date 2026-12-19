@@ -20,8 +20,9 @@ pytestmark = pytest.mark.asyncio
 
 async def test_registry_operations():
     registry = create_default_registry()
-    assert len(registry.get_all_rules()) == 19
-    assert len(registry.get_enabled_rules()) == 19
+    # 21 luật: 20 bật mặc định + ddos_syn_flood_ml (công tắc SYN flood, tắt mặc định).
+    assert len(registry.get_all_rules()) == 21
+    assert len(registry.get_enabled_rules()) == 20
 
     rule = registry.get_rule("cpu_spike")
     assert rule is not None
@@ -29,7 +30,7 @@ async def test_registry_operations():
 
     # Disable a rule
     registry.update_rule_config("cpu_spike", enabled=False, weight=2.0)
-    assert len(registry.get_enabled_rules()) == 18
+    assert len(registry.get_enabled_rules()) == 19
     assert rule.enabled is False
     assert rule.weight == 2.0
 

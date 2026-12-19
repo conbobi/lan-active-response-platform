@@ -26,6 +26,7 @@ RULE_LABELS = {
     "web_attack": "Tấn công web",
     "network_service_scanning": "Quét dịch vụ mạng",
     "network_scan": "Quét mạng",
+    "ddos_syn_flood": "Tấn công từ chối dịch vụ (SYN flood)",
     "suspicious_process": "Tiến trình đáng ngờ",
     "process_chain": "Chuỗi tiến trình bất thường",
     "network_connection": "Kết nối mạng đáng ngờ",

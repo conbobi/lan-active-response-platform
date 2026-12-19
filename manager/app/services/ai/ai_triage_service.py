@@ -102,6 +102,7 @@ CLASS_LABELS = {
     "sqli_exploitation_confirmed": "Đã xác nhận khai thác SQL Injection thành công qua kiểm chứng hành vi hoặc dữ liệu trả về.",
     "automated_http_activity": "Ghi nhận hoạt động HTTP tự động hóa từ công cụ quét hoặc client tự động.",
     "network_service_scanning": "Quan sát kết nối inbound tới nhiều cổng dịch vụ trong cùng cửa sổ.",
+    "ddos_syn_flood": "Mô hình Random Forest nhận diện SYN flood: số liệu SYN_RECV/syncookies/drop hàng đợi tăng đột biến trong cửa sổ quan sát.",
     "unknown_automated_activity": "Có dấu hiệu tự động hóa. Loại hoạt động chưa xác định.",
 }
 
