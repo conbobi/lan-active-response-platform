@@ -144,6 +144,25 @@ async def auto_block_source(
                 "[FULL AUTO] Chặn IP %s (sự cố %s, policy '%s', TTL %ss) → %s",
                 ip, incident.id, policy.name, ttl, status,
             )
+            try:
+                from app.websocket.dashboard_connection_manager import dashboard_manager
+                await dashboard_manager.broadcast({
+                    "type": "POLICY_TRIGGERED",
+                    "payload": {
+                        "policy_id": policy.id,
+                        "policy_name": policy.name,
+                        "agent_id": incident.agent_id,
+                        "incident_id": incident.id,
+                        "action_type": policy.action_type,
+                        "target_ip": ip,
+                        "block_id": block.id,
+                        "status": status,
+                        "risk_score": score,
+                        "triggered_at": access_control.now().isoformat(),
+                    },
+                })
+            except Exception:
+                pass
         except HTTPException as exc:
             logger.info("[FULL AUTO] Không chặn được IP %s cho sự cố %s: %s",
                         ip, incident.id, exc.detail)

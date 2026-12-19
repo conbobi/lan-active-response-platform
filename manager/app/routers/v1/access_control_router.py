@@ -56,7 +56,12 @@ async def list_blocks(agent_id: Optional[str] = None, state: Optional[str] = Non
     if incident_id:
         query = query.where(IpBlock.incident_id == incident_id)
     if state == "active":
-        query = query.where(IpBlock.effective_state.in_(ac.ACTIVE_EFFECT) | IpBlock.status.in_(["PENDING_APPROVAL"]))
+        query = query.where(
+            IpBlock.effective_state.in_(ac.ACTIVE_EFFECT)
+            | IpBlock.status.in_(["PENDING_APPROVAL", "APPROVED", "DISPATCHED"])
+        )
+    elif state == "pending":
+        query = query.where(IpBlock.status == "PENDING_APPROVAL")
     elif state:
         query = query.where(IpBlock.effective_state == state)
     items = []

@@ -397,6 +397,26 @@ class PolicyEngineService:
                 except Exception as e:
                     logger.error(f"Policy engine failed on group '{g.id}': {e}", exc_info=True)
 
+        try:
+            from datetime import datetime, timezone
+            from app.websocket.dashboard_connection_manager import dashboard_manager
+            await dashboard_manager.broadcast({
+                "type": "POLICY_TRIGGERED",
+                "payload": {
+                    "policy_id": matched_policy.id,
+                    "policy_name": matched_policy.name,
+                    "agent_id": agent_id,
+                    "incident_id": effective_incident_id,
+                    "action_type": matched_policy.action_type,
+                    "scope": scope,
+                    "total_executed": len(executed_actions),
+                    "risk_score": risk_score,
+                    "triggered_at": datetime.now(timezone.utc).isoformat(),
+                },
+            })
+        except Exception:
+            pass
+
         return PolicyEvaluateResponse(
             dry_run=False,
             agent_id=agent_id,

@@ -49,6 +49,12 @@ class ResponsePolicyResponse(BaseModel):
     is_active: bool
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+    triggered_count: int = 0
+    success_count: int = 0
+    failed_count: int = 0
+    pending_count: int = 0
+    last_triggered_at: Optional[datetime] = None
+    last_status: Optional[str] = None
 
 
 class PolicyEvaluateRequest(BaseModel):

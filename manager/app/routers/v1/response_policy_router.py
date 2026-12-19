@@ -40,11 +40,20 @@ async def list_policies(
     """Lấy danh sách tất cả các chính sách phản ứng (Response Policies) sắp xếp theo độ ưu tiên."""
     service = ResponsePolicyService(db)
     policies = await service.list_policies()
+    stats_map = await service.get_policy_stats([p.id for p in policies])
     res = []
     for p in policies:
         dto = ResponsePolicyResponse.model_validate(p)
         if p.target_group:
             dto.target_group_name = p.target_group.name
+        p_stats = stats_map.get(p.id)
+        if p_stats:
+            dto.triggered_count = p_stats["triggered_count"]
+            dto.success_count = p_stats["success_count"]
+            dto.failed_count = p_stats["failed_count"]
+            dto.pending_count = p_stats["pending_count"]
+            dto.last_triggered_at = p_stats["last_triggered_at"]
+            dto.last_status = p_stats["last_status"]
         res.append(dto)
     return res
 
@@ -73,6 +82,15 @@ async def create_policy(
     res = ResponsePolicyResponse.model_validate(policy)
     if policy.target_group:
         res.target_group_name = policy.target_group.name
+    stats_map = await service.get_policy_stats([policy.id])
+    p_stats = stats_map.get(policy.id)
+    if p_stats:
+        res.triggered_count = p_stats["triggered_count"]
+        res.success_count = p_stats["success_count"]
+        res.failed_count = p_stats["failed_count"]
+        res.pending_count = p_stats["pending_count"]
+        res.last_triggered_at = p_stats["last_triggered_at"]
+        res.last_status = p_stats["last_status"]
     return res
 
 
@@ -89,6 +107,15 @@ async def get_policy(
     res = ResponsePolicyResponse.model_validate(policy)
     if policy.target_group:
         res.target_group_name = policy.target_group.name
+    stats_map = await service.get_policy_stats([policy.id])
+    p_stats = stats_map.get(policy.id)
+    if p_stats:
+        res.triggered_count = p_stats["triggered_count"]
+        res.success_count = p_stats["success_count"]
+        res.failed_count = p_stats["failed_count"]
+        res.pending_count = p_stats["pending_count"]
+        res.last_triggered_at = p_stats["last_triggered_at"]
+        res.last_status = p_stats["last_status"]
     return res
 
 
@@ -117,6 +144,15 @@ async def update_policy(
     res = ResponsePolicyResponse.model_validate(policy)
     if policy.target_group:
         res.target_group_name = policy.target_group.name
+    stats_map = await service.get_policy_stats([policy.id])
+    p_stats = stats_map.get(policy.id)
+    if p_stats:
+        res.triggered_count = p_stats["triggered_count"]
+        res.success_count = p_stats["success_count"]
+        res.failed_count = p_stats["failed_count"]
+        res.pending_count = p_stats["pending_count"]
+        res.last_triggered_at = p_stats["last_triggered_at"]
+        res.last_status = p_stats["last_status"]
     return res
 
 

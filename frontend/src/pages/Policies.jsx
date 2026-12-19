@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import usePolicies from '../hooks/usePolicies';
+import useDashboardSocket from '../hooks/useDashboardSocket';
 import { listGroups } from '../api/groups';
 import PolicyTable from '../components/policies/PolicyTable';
 import PolicyFormModal from '../components/policies/PolicyFormModal';
@@ -14,11 +15,9 @@ import {
   FiShield,
   FiPlus,
   FiCheckCircle,
-  FiUsers,
-  FiPercent,
+  FiActivity,
+  FiLock,
   FiRefreshCw,
-  FiSliders,
-  FiPlay,
   FiAlertCircle,
 } from 'react-icons/fi';
 
@@ -91,26 +90,26 @@ export default function Policies() {
     });
   }, [policies, searchTerm, activeTab]);
 
+  // Live refresh when a policy triggers or access control block updates
+  const handleWsMessage = useCallback(
+    (msg) => {
+      if (msg?.type === 'POLICY_TRIGGERED' || msg?.type === 'ACCESS_CONTROL_UPDATED') {
+        fetchPolicies();
+      }
+    },
+    [fetchPolicies]
+  );
+  useDashboardSocket(handleWsMessage);
+
   // KPI Calculations
   const totalPolicies = policies.length;
   const activePolicies = policies.filter((p) => p.is_active).length;
   const groupScopePolicies = policies.filter((p) => p.scope === 'group').length;
   const agentScopePolicies = policies.filter((p) => p.scope === 'agent').length;
-
-  // Calculate risk coverage: span of unique risk scores covered by active policies
-  const coveragePercent = useMemo(() => {
-    if (policies.length === 0) return 0;
-    // Check coverage across 0-100 scale
-    const activeOnes = policies.filter((p) => p.is_active);
-    if (activeOnes.length === 0) return 0;
-    let coveredPoints = 0;
-    for (let s = 0; s <= 100; s++) {
-      if (activeOnes.some((p) => s >= p.min_score && s <= p.max_score)) {
-        coveredPoints++;
-      }
-    }
-    return Math.round((coveredPoints / 101) * 100);
-  }, [policies]);
+  const totalTriggered = policies.reduce((sum, p) => sum + Number(p.triggered_count || 0), 0);
+  const totalSuccess = policies.reduce((sum, p) => sum + Number(p.success_count || 0), 0);
+  const totalPending = policies.reduce((sum, p) => sum + Number(p.pending_count || 0), 0);
+  const totalFailed = policies.reduce((sum, p) => sum + Number(p.failed_count || 0), 0);
 
   const handleOpenCreate = () => {
     setEditingPolicy(null);
@@ -211,31 +210,31 @@ export default function Policies() {
       {/* KPI Cards Row (4 Cards) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
         <KpiCard
-          title="Total Policies"
+          title="Tổng Policy"
           value={totalPolicies}
-          subtitle="Chính sách được đăng ký"
+          subtitle={`${agentScopePolicies} agent · ${groupScopePolicies} group`}
           icon={<FiShield />}
           color="primary"
         />
         <KpiCard
-          title="Active Policies"
+          title="Đang bật"
           value={activePolicies}
           subtitle={`${Math.round((activePolicies / (totalPolicies || 1)) * 100)}% đang kích hoạt`}
           icon={<FiCheckCircle />}
           color="success"
         />
         <KpiCard
-          title="Group Scope Policies"
-          value={groupScopePolicies}
-          subtitle={`${agentScopePolicies} policies phạm vi agent`}
-          icon={<FiUsers />}
+          title="Tổng lần kích hoạt"
+          value={totalTriggered}
+          subtitle={totalPending > 0 ? `${totalPending} đang chờ duyệt/thực thi` : 'Từ policy engine & tự động chặn'}
+          icon={<FiActivity />}
           color="warning"
         />
         <KpiCard
-          title="Coverage"
-          value={`${coveragePercent}%`}
-          subtitle="Bao phủ thang điểm rủi ro (0-100)"
-          icon={<FiPercent />}
+          title="Chặn thành công"
+          value={totalSuccess}
+          subtitle={totalFailed > 0 ? `${totalFailed} lần thất bại` : 'Đã xác minh trên Agent'}
+          icon={<FiLock />}
           color="info"
         />
       </div>

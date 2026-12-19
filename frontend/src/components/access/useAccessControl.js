@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import * as ac from '../../api/accessControl';
+import useDashboardSocket from '../../hooks/useDashboardSocket';
 
 const IN_FLIGHT = (b) => ['BLOCKING', 'UNBLOCKING'].includes(b.effective_state) || ['DISPATCHED', 'APPROVED'].includes(b.status)
   || b.unblock?.status === 'DISPATCHED' || b.unblock?.access_state === 'UNVERIFIED';
@@ -57,6 +58,17 @@ export default function useAccessControl(params) {
     const timer = setTimeout(load, 0);
     return () => clearTimeout(timer);
   }, [load]);
+
+  const handleWsMessage = useCallback(
+    (msg) => {
+      if (msg?.type === 'ACCESS_CONTROL_UPDATED' || msg?.type === 'POLICY_TRIGGERED') {
+        load();
+      }
+    },
+    [load]
+  );
+  useDashboardSocket(handleWsMessage);
+
   const polling = blocks.some(IN_FLIGHT);
   useEffect(() => {
     if (!polling) return undefined;

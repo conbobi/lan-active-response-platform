@@ -56,10 +56,16 @@ export default function BlockCard({ block, isAdmin, canRequest, busy, onApprove,
               : 'Firewall trên Agent (nftables / iptables, bảng riêng của LARP)'}
         </Row>
         <Row label="Incident">{block.incident_id || '—'}</Row>
+        <Row label="Nguồn kích hoạt">
+          {block.source === 'policy'
+            ? `Policy${block.policy_name ? ` (${block.policy_name})` : ''}`
+            : 'Thủ công'}
+        </Row>
         <Row label="Lý do chặn">{block.reason}</Row>
         <Row label="Yêu cầu bởi">{block.requested_by} · {formatTime(block.created_at)}</Row>
         <Row label="Phê duyệt bởi">{block.approved_by ? `${block.approved_by} · ${formatTime(block.approved_at)}` : 'Chưa phê duyệt'}</Row>
         <Row label="Bắt đầu chặn">{formatTime(block.verified_at)}</Row>
+        <Row label="Cập nhật gần nhất">{formatTime(block.updated_at || block.verification?.observed_at)}</Row>
         <Row label="Hết hạn">{block.expires_at ? formatTime(block.expires_at) : 'Không tự hết hạn'}</Row>
         <Row label="Xác minh">
           {verification.rule_verified

@@ -85,6 +85,45 @@ async def event(db, block_id, name, actor, unblock_id=None, **detail):
                         detail=detail or None, at=now()))
 
 
+def _block_source(b: IpBlock) -> tuple[str, str, Optional[str], Optional[str]]:
+    ev = b.evidence if isinstance(b.evidence, dict) else {}
+    policy_id = ev.get("policy_id")
+    policy_name = ev.get("policy_name")
+    is_policy = bool(policy_id or ev.get("auto") or b.requested_by == "policy_engine")
+    if is_policy:
+        return "policy", "Policy", policy_id, policy_name
+    return "manual", "Thủ công", None, None
+
+
+async def _broadcast_access_event(event_name: str, block: Optional[IpBlock], extra: Optional[Dict[str, Any]] = None) -> None:
+    if block is None:
+        return
+    try:
+        from app.websocket.dashboard_connection_manager import dashboard_manager
+        source, source_label, policy_id, policy_name = _block_source(block)
+        verification = block.last_verification if isinstance(block.last_verification, dict) else {}
+        payload: Dict[str, Any] = {
+            "event": event_name,
+            "block_id": block.id,
+            "agent_id": block.agent_id,
+            "incident_id": block.incident_id,
+            "target_ip": block.target_ip,
+            "status": block.status,
+            "effective_state": block.effective_state,
+            "source": source,
+            "source_label": source_label,
+            "policy_id": policy_id,
+            "policy_name": policy_name,
+            "packets_blocked": int(verification.get("packets") or 0),
+            "updated_at": iso(block.updated_at or now()),
+        }
+        if extra:
+            payload.update(extra)
+        await dashboard_manager.broadcast({"type": "ACCESS_CONTROL_UPDATED", "payload": payload})
+    except Exception as exc:
+        logger.debug("Dashboard broadcast skipped for access_control %s: %s", event_name, exc)
+
+
 async def _cas(db, model, row_id, expected, **values) -> bool:
     expected = {expected} if isinstance(expected, str) else set(expected)
     result = await db.execute(update(model).where(model.id == row_id, model.status.in_(expected)).values(**values))
@@ -127,6 +166,7 @@ async def request_block(db, agent_id, ip, incident_id, reason, actor, evidence=N
     db.add(block)
     await db.flush()
     await event(db, block.id, "requested", actor, ip=ip, reason=block.reason, incident_id=incident_id)
+    await _broadcast_access_event("requested", block, {"actor": actor})
     return block
 
 
@@ -151,6 +191,7 @@ async def approve_block(db, block_id, actor) -> IpBlock:
     await db.flush()
     await command_dispatcher.push_command(cmd.id, block.agent_id)
     await db.refresh(block)
+    await _broadcast_access_event("approved", block, {"actor": actor, "command_id": cmd.id})
     return block
 
 
@@ -162,6 +203,7 @@ async def reject_block(db, block_id, actor, reason=None) -> IpBlock:
         raise HTTPException(409, "Yêu cầu chặn không còn ở trạng thái chờ phê duyệt")
     await event(db, block.id, "rejected", actor, reason=reason)
     await db.refresh(block)
+    await _broadcast_access_event("rejected", block, {"actor": actor, "reason": reason})
     return block
 
 
@@ -182,6 +224,7 @@ async def request_unblock(db, block_id, reason, actor) -> IpUnblock:
     db.add(unblock)
     await db.flush()
     await event(db, block.id, "unblock_requested", actor, unblock_id=unblock.id, reason=unblock.reason)
+    await _broadcast_access_event("unblock_requested", block, {"actor": actor, "unblock_id": unblock.id})
     return unblock
 
 
@@ -210,6 +253,8 @@ async def approve_unblock(db, unblock_id, actor) -> IpUnblock:
     await db.flush()
     await command_dispatcher.push_command(cmd.id, unblock.agent_id)
     await db.refresh(unblock)
+    parent_block = await db.get(IpBlock, unblock.block_id)
+    await _broadcast_access_event("unblock_approved", parent_block, {"actor": actor, "unblock_id": unblock.id, "command_id": cmd.id})
     return unblock
 
 
@@ -219,6 +264,8 @@ async def reject_unblock(db, unblock_id, actor) -> IpUnblock:
         raise HTTPException(409, "Yêu cầu bỏ chặn không còn ở trạng thái chờ phê duyệt")
     await event(db, unblock.block_id, "unblock_rejected", actor, unblock_id=unblock.id)
     await db.refresh(unblock)
+    parent_block = await db.get(IpBlock, unblock.block_id)
+    await _broadcast_access_event("unblock_rejected", parent_block, {"actor": actor, "unblock_id": unblock.id})
     return unblock
 
 
@@ -268,6 +315,8 @@ async def handle_ack(db, agent_id: str, cmd: Command, payload: Dict[str, Any]) -
         await db.execute(update(IpBlock).where(IpBlock.id == block.id).values(**values))
         await event(db, block.id, "verified" if verified else "failed", "agent", command_id=cmd.id,
                     outcome=receipt.get("outcome"), code=receipt.get("code"), chains=receipt.get("chains"))
+        await db.refresh(block)
+        await _broadcast_access_event("verified" if verified else "failed", block, {"command_id": cmd.id})
     elif cmd.action == UNBLOCK:
         unblock = await db.get(IpUnblock, params.get("unblock_id"))
         if unblock is None or unblock.agent_id != agent_id or unblock.command_id != cmd.id:
@@ -291,6 +340,11 @@ async def handle_ack(db, agent_id: str, cmd: Command, payload: Dict[str, Any]) -
         await db.execute(update(IpUnblock).where(IpUnblock.id == unblock.id).values(**values))
         await event(db, unblock.block_id, "unblock_verified" if removed else "unblock_failed", "agent",
                     unblock_id=unblock.id, command_id=cmd.id, other_larp_blocks=others)
+        parent_block = await db.get(IpBlock, unblock.block_id)
+        if parent_block is not None:
+            await db.refresh(parent_block)
+            await _broadcast_access_event("unblock_verified" if removed else "unblock_failed", parent_block,
+                                          {"unblock_id": unblock.id, "command_id": cmd.id})
     elif cmd.action == STATUS and ok:
         await reconcile(db, agent_id, receipt, source="status_check")
 
@@ -320,6 +374,9 @@ async def reconcile(db, agent_id: str, state: Dict[str, Any], source: str = "per
             await db.execute(update(IpBlock).where(IpBlock.id == block.id).values(**values))
             if new_state != block.effective_state:
                 await event(db, block.id, "state_" + new_state.lower(), "agent", source=source)
+            if new_state != block.effective_state or packets != int(previous.get("packets") or 0) or source == "status_check":
+                await db.refresh(block)
+                await _broadcast_access_event("verified", block, {"source_check": source, "packets_blocked": packets})
         elif block.effective_state in ("BLOCKED", "PARTIALLY_BLOCKED", "UNKNOWN", "UNBLOCKING", "BLOCKING"):
             if block.status in ("DISPATCHED",) and utc(block.dispatched_at) > stamp - DISPATCH_TIMEOUT:
                 continue  # still being applied
@@ -448,18 +505,23 @@ def block_view(b: IpBlock, unblocks: List[IpUnblock], events: List[IpBlockEvent]
     open_unblock = next((u for u in unblocks if u.status in OPEN_UNBLOCK), None)
     latest = unblocks[0] if unblocks else None
     verification = b.last_verification or {}
+    source, source_label, policy_id, policy_name = _block_source(b)
+    packets_blocked = int(verification.get("packets") or 0)
     return {
         "id": b.id, "agent_id": b.agent_id, "incident_id": b.incident_id, "target_ip": b.target_ip,
         "reason": b.reason, "backend": b.firewall_backend, "enforcement_layer": "Agent Firewall (nftables)",
         "status": b.status, "status_label": STATUS_LABEL.get(b.status, b.status),
         "effective_state": b.effective_state, "effective_label": EFFECT_LABEL.get(b.effective_state, b.effective_state),
+        "source": source, "source_label": source_label, "policy_id": policy_id, "policy_name": policy_name,
+        "packets_blocked": packets_blocked,
         "requested_by": b.requested_by, "approved_by": b.approved_by, "created_at": iso(b.created_at),
+        "updated_at": iso(b.updated_at),
         "approved_at": iso(b.approved_at), "executed_at": iso(b.executed_at), "verified_at": iso(b.verified_at),
         "traffic_verified_at": iso(b.traffic_verified_at), "expires_at": iso(b.expires_at), "error": b.error,
         "agent_online": is_online,
         "verification": {
             "rule_verified": b.effective_state in ("BLOCKED", "PARTIALLY_BLOCKED") or b.status == "VERIFIED",
-            "traffic_blocked_packets": verification.get("packets"), "observed_at": verification.get("observed_at"),
+            "traffic_blocked_packets": packets_blocked, "observed_at": verification.get("observed_at"),
             "source": verification.get("source"),
             "management_preserved": bool((b.receipt or {}).get("management_after", {}).get("reachable")),
         },

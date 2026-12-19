@@ -1,19 +1,17 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import Button from '../ui/Button';
 import Badge from '../ui/Badge';
 import EmptyState from '../ui/EmptyState';
+import { formatTime } from '../access/format';
 import {
-  FiShield,
   FiEdit2,
   FiTrash2,
   FiPlay,
   FiServer,
   FiUsers,
-  FiLock,
-  FiSlash,
-  FiLayers,
-  FiBell,
   FiClock,
+  FiExternalLink,
 } from 'react-icons/fi';
 
 export default function PolicyTable({
@@ -72,11 +70,11 @@ export default function PolicyTable({
   return (
     <div
       style={{
-        border: '1px solid var(--border)',
+        border: '1px solid var(--border-primary)',
         borderRadius: 'var(--radius-md)',
         overflow: 'hidden',
-        background: 'var(--bg-card, #ffffff)',
-        boxShadow: 'var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.05))',
+        background: 'var(--bg-surface)',
+        boxShadow: 'var(--shadow-sm)',
       }}
     >
       <div style={{ overflowX: 'auto' }}>
@@ -84,8 +82,8 @@ export default function PolicyTable({
           <thead>
             <tr
               style={{
-                background: 'var(--bg-secondary, #f8fafc)',
-                borderBottom: '1px solid var(--border)',
+                background: 'var(--bg-subtle)',
+                borderBottom: '1px solid var(--border-primary)',
                 color: 'var(--text-secondary)',
                 fontWeight: 600,
                 fontSize: '0.75rem',
@@ -93,14 +91,15 @@ export default function PolicyTable({
                 letterSpacing: '0.04em',
               }}
             >
-              <th style={{ padding: '0.75rem 1rem', width: '80px' }}>Priority</th>
+              <th style={{ padding: '0.75rem 1rem', width: '76px' }}>Priority</th>
               <th style={{ padding: '0.75rem 1rem', minWidth: '180px' }}>Policy Name</th>
-              <th style={{ padding: '0.75rem 1rem', minWidth: '170px' }}>Risk Range</th>
-              <th style={{ padding: '0.75rem 1rem', width: '110px' }}>Action</th>
-              <th style={{ padding: '0.75rem 1rem', width: '110px' }}>Scope</th>
-              <th style={{ padding: '0.75rem 1rem', minWidth: '130px' }}>Target Group</th>
-              <th style={{ padding: '0.75rem 1rem', width: '90px', textAlign: 'center' }}>Active</th>
-              <th style={{ padding: '0.75rem 1rem', width: '140px', textAlign: 'right' }}>Actions</th>
+              <th style={{ padding: '0.75rem 1rem', minWidth: '140px' }}>Risk Range</th>
+              <th style={{ padding: '0.75rem 1rem', width: '105px' }}>Action</th>
+              <th style={{ padding: '0.75rem 1rem', width: '100px' }}>Scope</th>
+              <th style={{ padding: '0.75rem 1rem', minWidth: '210px' }}>Kích hoạt &amp; Kết quả</th>
+              <th style={{ padding: '0.75rem 1rem', minWidth: '150px' }}>Chạy gần nhất</th>
+              <th style={{ padding: '0.75rem 1rem', width: '80px', textAlign: 'center' }}>Active</th>
+              <th style={{ padding: '0.75rem 1rem', width: '125px', textAlign: 'right' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -113,16 +112,21 @@ export default function PolicyTable({
               const leftPct = Math.max(0, Math.min(100, p.min_score));
               const widthPct = Math.max(2, Math.min(100 - leftPct, (p.max_score || 100) - leftPct));
 
+              const triggeredCount = Number(p.triggered_count || 0);
+              const successCount = Number(p.success_count || 0);
+              const failedCount = Number(p.failed_count || 0);
+              const pendingCount = Number(p.pending_count || 0);
+
               return (
                 <tr
                   key={p.id}
                   style={{
-                    borderBottom: idx < policies.length - 1 ? '1px solid var(--border)' : 'none',
-                    opacity: p.is_active ? 1 : 0.65,
+                    borderBottom: idx < policies.length - 1 ? '1px solid var(--border-subtle)' : 'none',
+                    opacity: p.is_active ? 1 : 0.72,
                     transition: 'background 0.15s, opacity 0.15s',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'var(--bg-secondary, #f8fafc)';
+                    e.currentTarget.style.background = 'var(--bg-subtle)';
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.background = 'transparent';
@@ -226,34 +230,132 @@ export default function PolicyTable({
                     {getActionBadge(p.action_type)}
                   </td>
 
-                  {/* Scope */}
+                  {/* Scope & Target Group */}
                   <td style={{ padding: '0.75rem 1rem' }}>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.3rem',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                        padding: '0.2rem 0.5rem',
-                        borderRadius: '4px',
-                        background: isGroup ? 'rgba(168, 85, 247, 0.1)' : 'rgba(59, 130, 246, 0.1)',
-                        color: isGroup ? '#a855f7' : 'var(--primary)',
-                      }}
-                    >
-                      {isGroup ? <FiUsers size={12} /> : <FiServer size={12} />}
-                      {p.scope ? p.scope.toUpperCase() : 'AGENT'}
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start' }}>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.3rem',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          padding: '0.18rem 0.5rem',
+                          borderRadius: '4px',
+                          background: isGroup ? 'var(--sev-ai-bg)' : 'var(--sev-info-bg)',
+                          color: isGroup ? 'var(--sev-ai-fg)' : 'var(--sev-info-fg)',
+                          border: `1px solid ${isGroup ? 'var(--sev-ai-border)' : 'var(--sev-info-border)'}`,
+                        }}
+                      >
+                        {isGroup ? <FiUsers size={12} /> : <FiServer size={12} />}
+                        {p.scope ? p.scope.toUpperCase() : 'AGENT'}
+                      </span>
+                      {isGroup && targetName && (
+                        <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+                          {targetName}
+                        </span>
+                      )}
+                    </div>
                   </td>
 
-                  {/* Target Group */}
+                  {/* Trigger & Outcome Counts */}
                   <td style={{ padding: '0.75rem 1rem' }}>
-                    {isGroup ? (
-                      <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.8rem' }}>
-                        {targetName ? `🏢 ${targetName}` : 'All Groups'}
-                      </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                      <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                        {triggeredCount} <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>lần kích hoạt</span>
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                        <span
+                          title="Thành công / đã xác minh"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            padding: '0.12rem 0.45rem',
+                            borderRadius: 999,
+                            fontSize: '0.72rem',
+                            fontWeight: 600,
+                            background: 'var(--sev-success-bg)',
+                            color: 'var(--sev-success-fg)',
+                            border: '1px solid var(--sev-success-border)',
+                          }}
+                        >
+                          ✓ {successCount}
+                        </span>
+                        <span
+                          title="Thất bại / bị từ chối"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            padding: '0.12rem 0.45rem',
+                            borderRadius: 999,
+                            fontSize: '0.72rem',
+                            fontWeight: 600,
+                            background: 'var(--sev-critical-bg)',
+                            color: 'var(--sev-critical-fg)',
+                            border: '1px solid var(--sev-critical-border)',
+                          }}
+                        >
+                          ✕ {failedCount}
+                        </span>
+                        {pendingCount > 0 ? (
+                          <Link
+                            to="/access-control"
+                            title="Xem các mục đang chờ duyệt/thực thi tại Chặn đang hiệu lực"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.25rem',
+                              padding: '0.12rem 0.5rem',
+                              borderRadius: 999,
+                              fontSize: '0.72rem',
+                              fontWeight: 600,
+                              textDecoration: 'none',
+                              background: 'var(--sev-medium-bg)',
+                              color: 'var(--sev-medium-fg)',
+                              border: '1px solid var(--sev-medium-border)',
+                            }}
+                          >
+                            ⏳ {pendingCount} <FiExternalLink size={10} />
+                          </Link>
+                        ) : (
+                          <span
+                            title="Đang chờ duyệt / thực thi"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              padding: '0.12rem 0.45rem',
+                              borderRadius: 999,
+                              fontSize: '0.72rem',
+                              fontWeight: 600,
+                              background: 'var(--sev-medium-bg)',
+                              color: 'var(--sev-medium-fg)',
+                              border: '1px solid var(--sev-medium-border)',
+                              opacity: 0.7,
+                            }}
+                          >
+                            ⏳ 0
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+
+                  {/* Last Triggered Time */}
+                  <td style={{ padding: '0.75rem 1rem' }}>
+                    {p.last_triggered_at ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                        <span style={{ fontSize: '0.76rem', color: 'var(--text-primary)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                          <FiClock size={12} color="var(--text-muted)" />
+                          {formatTime(p.last_triggered_at)}
+                        </span>
+                        {p.last_status && (
+                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                            Trạng thái cuối: <strong style={{ color: 'var(--text-secondary)' }}>{p.last_status}</strong>
+                          </span>
+                        )}
+                      </div>
                     ) : (
-                      <span style={{ color: 'var(--text-tertiary)', fontSize: '0.8rem' }}>— (Per Agent)</span>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Chưa kích hoạt</span>
                     )}
                   </td>
 
