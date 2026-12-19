@@ -17,9 +17,11 @@ SQLI_CONFIRMED = "sqli_exploitation_confirmed"
 SCAN = "network_service_scanning"
 AUTOMATED_HTTP = "automated_http_activity"
 UNKNOWN = "unknown_automated_activity"
+DDOS_SYN_FLOOD = "ddos_syn_flood"
 BEHAVIORS = {
     REPEATED, BRUTE_FORCE, SQLI, SCAN, UNKNOWN,
     SQLI_TOOL, SQLI_PROBE, SQLI_SUSPECTED, SQLI_CONFIRMED, AUTOMATED_HTTP,
+    DDOS_SYN_FLOOD,
 }
 INDICATORS = {
     "sql_boolean_expression": re.compile(r"""['"]\s*\)?\s*(?:and|or)\s+[\s('"\d]+[^\s]{0,40}\s*=""", re.I),
@@ -120,6 +122,10 @@ def stealth_ports(evidence: dict) -> set[int]:
 
 def technique_for(evidence: dict) -> str | None:
     kind = evidence.get("classification")
+    # SYN flood: số liệu /proc giữ trong RAM của Manager, không có bản ghi sự kiện
+    # nên không yêu cầu source_event_ids. T1499.001 (Endpoint DoS: OS Exhaustion Flood).
+    if kind == DDOS_SYN_FLOOD:
+        return "T1499.001"
     if not evidence.get("source_event_ids"):
         return None
     if kind == BRUTE_FORCE and evidence.get("brute_force_criteria") in (

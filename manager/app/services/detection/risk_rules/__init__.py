@@ -20,6 +20,7 @@ from app.services.detection.risk_rules.yara_match_rule import YaraMatchRule
 from app.services.detection.risk_rules.ml_anomaly_rule import MLAnomalyRule
 from app.services.detection.risk_rules.web_attack_rule import WebAttackRule
 from app.services.detection.risk_rules.network_scan_rule import NetworkScanRule
+from app.services.detection.risk_rules.ddos_syn_flood_ml_rule import DdosSynFloodMlRule
 
 
 def create_default_registry() -> RiskRuleRegistry:
@@ -45,6 +46,7 @@ def create_default_registry() -> RiskRuleRegistry:
     registry.register(MLAnomalyRule())
     registry.register(WebAttackRule())
     registry.register(NetworkScanRule())
+    registry.register(DdosSynFloodMlRule())
     return registry
 
 
@@ -71,4 +73,6 @@ __all__ = [
     "YaraMatchRule",
     "MLAnomalyRule",
     "WebAttackRule",
+    "NetworkScanRule",
+    "DdosSynFloodMlRule",
 ]

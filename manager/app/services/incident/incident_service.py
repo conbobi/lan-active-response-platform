@@ -842,7 +842,7 @@ class IncidentService(AbstractService[IncidentRepository]):
         inc = await self.get_incident(incident_id)
         agent_id = inc.agent_id
 
-        if not agent_id and action_type in ("isolate", "unisolate", "kill_process_tree"):
+        if not agent_id and action_type in ("isolate", "unisolate", "kill_process_tree", "syn_protect"):
             raise BadRequestError("Cannot execute agent action: Incident has no associated agent_id.")
 
         cmd_repo = CommandRepository(self.session)
@@ -911,6 +911,27 @@ class IncidentService(AbstractService[IncidentRepository]):
         elif action_type == "block_ip":
             raise PolicyDeniedError("Use the Agent firewall controls or AI Response Assist to apply an IP rule.",
                                     extra={"use": "response_assist"})
+
+        elif action_type == "syn_protect":
+            # Giảm nhẹ SYN flood: quản trị viên không nhập gì. Cổng lấy từ sự cố (nếu có),
+            # TTL mặc định 600s (Manager tự gỡ sau đó), IP Manager do Agent tự suy từ cấu hình.
+            behavior = inc.behavior if isinstance(getattr(inc, "behavior", None), dict) else {}
+            target_port = behavior.get("target_port") or behavior.get("port")
+            try:
+                target_port = int(target_port) if target_port else None
+            except (TypeError, ValueError):
+                target_port = None
+            from app.services.response.response_action_service import ResponseActionService
+            act = await ResponseActionService(self.session).create_and_apply_action(
+                agent_id=agent_id, action_type="syn_protect", incident_id=incident_id, actor=user,
+                auto_rollback_seconds=600,
+                action_params={
+                    "protect_id": incident_id, "ttl_seconds": 600, "port": target_port,
+                    "confirmed": params.get("confirmed"),
+                    "reason": f"SOC action for incident {incident_id}",
+                },
+            )
+            result_msg = f"Đã lên lịch giảm nhẹ SYN flood (syn_protect) cho Agent '{agent_id}', tự gỡ sau 600s (Action: {act.id})."
 
         else:
             raise BadRequestError(f"Unknown action_type '{action_type}'.")

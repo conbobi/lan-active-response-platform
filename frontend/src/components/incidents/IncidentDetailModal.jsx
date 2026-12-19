@@ -140,7 +140,7 @@ export default function IncidentDetailModal({
 
   const handleAction = async (actionType, params = {}) => {
     if (!detailedIncident?.id || actionLoading) return;
-    if (['kill_process_tree', 'isolate', 'block_ip'].includes(actionType)) {
+    if (['kill_process_tree', 'isolate', 'block_ip', 'syn_protect'].includes(actionType)) {
       const target = params.pid ? `PID ${params.pid}` : detailedIncident.agentId;
       if (!window.confirm(`Xác nhận ${actionType} cho ${target}?`)) return;
       params = { ...params, confirmed: true };

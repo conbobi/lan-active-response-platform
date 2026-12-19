@@ -1,0 +1,5 @@
+# Phụ thuộc CHỈ cho script huấn luyện/đánh giá SYN flood (scripts/synflood_train.py).
+# KHÔNG thuộc runtime của Manager — cài riêng khi cần xuất PNG ma trận nhầm lẫn:
+#   docker compose exec manager pip install -r requirements-synflood-train.txt
+# (pandas, numpy, scikit-learn, joblib đã có sẵn trong image Manager.)
+matplotlib>=3.7

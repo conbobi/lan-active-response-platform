@@ -20,6 +20,7 @@ __pycache__/
 *.dump
 *.sql
 !manager/scripts/seed_policies.sql
+!manager/scripts/seed_ddos_syn_flood_ml.sql
 
 # SQLite database
 *.db

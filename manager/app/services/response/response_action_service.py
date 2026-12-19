@@ -29,8 +29,11 @@ logger = logging.getLogger(__name__)
 # Stateful actions — cần cooldown + auto-rollback (có thể toggle qua lại)
 COOLDOWN_ACTIONS = {"isolate", "unisolate", "quarantine", "remove_registry"}
 
-# One-shot actions — KHÔNG cooldown, KHÔNG auto-rollback (không thể undo)
+# One-shot actions — KHÔNG cooldown, KHÔNG auto-rollback (không thể undo).
 NO_ROLLBACK_ACTIONS = {"kill_process", "kill_process_tree", "block_ip"}
+
+# syn_protect: stateful, có auto-rollback. Manager hẹn gỡ sau TTL (mặc định 600s) →
+# gửi syn_unprotect và chuyển trạng thái sang "đã tự gỡ"; Agent cũng tự gỡ như lớp an toàn.
 
 
 class ResponseActionService:

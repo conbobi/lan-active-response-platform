@@ -890,6 +890,39 @@ async def send_flow_stats(websocket):
             print(f"Error sending flow stats: {e}", flush=True)
         await asyncio.sleep(5)
 
+async def send_net_window_stats(websocket):
+    """Đếm số liệu SYN mỗi 1 giây và gửi 'NET_WINDOW_STATS'.
+
+    Agent chỉ đếm; Manager ghép cửa sổ và chạy mô hình. Mặc định TẮT — bật bằng
+    biến môi trường LARP_SYN_STATS=1. Chỉ chạy trên Linux (đọc /proc). Module đếm
+    chạy tách biệt: nếu import lỗi thì chỉ worker này dừng, các worker khác vẫn chạy.
+    """
+    if platform.system() != "Linux" or os.getenv("LARP_SYN_STATS", "0") != "1":
+        return
+    try:
+        from syn_stats import SynStatsCollector
+    except Exception as e:  # noqa: BLE001 — cô lập lỗi import, không ảnh hưởng worker khác
+        print(f"[{AGENT_ID}] send_net_window_stats disabled (import error): {e}", flush=True)
+        return
+    collector = SynStatsCollector()
+    await asyncio.sleep(1)
+    while True:
+        try:
+            sample = collector.sample()
+            if sample is not None:
+                message = {
+                    "type": "NET_WINDOW_STATS",
+                    "payload": sample,
+                    "wait_ack": False
+                }
+                await send_ws_json_no_wait(websocket, message)
+        except (websockets.exceptions.ConnectionClosed, ConnectionResetError, BrokenPipeError, EOFError, OSError):
+            print(f"[{AGENT_ID}] WebSocket connection closed in send_net_window_stats loop.", flush=True)
+            raise
+        except Exception as e:
+            print(f"Error in send_net_window_stats loop: {e}", flush=True)
+        await asyncio.sleep(1)
+
 async def send_fim_alerts(websocket):
     """
     Định kỳ mỗi 10 giây quét tính toàn vẹn của các file hệ thống và gửi 'FIM_ALERT'.
@@ -985,6 +1018,15 @@ async def main_agent():
     except Exception as e:
         print(f"[{AGENT_ID}] DNS sniffer start note: {e}", flush=True)
 
+    # Dọn nốt syn_protect còn sót sau khi Agent khởi động lại (chỉ gỡ khi đã hết hạn TTL).
+    try:
+        import syn_protect
+        _sp = syn_protect.recover()
+        if _sp.get("action") not in (None, "noop"):
+            print(f"[{AGENT_ID}] syn_protect recover: {_sp.get('action')}", flush=True)
+    except Exception as e:
+        print(f"[{AGENT_ID}] syn_protect recover note: {e}", flush=True)
+
     while True:
         try:
             print(f"[{AGENT_ID}] Connecting to Manager at {ws_url}...", flush=True)
@@ -1006,6 +1048,7 @@ async def main_agent():
                     send_stats(ws), send_risk_telemetry(ws), send_process_list(ws), send_flow_stats(ws),
                     send_fim_alerts(ws), web_log_monitor_task(ws), watchdog_task(), send_process_events(ws),
                     send_conn_events(ws), send_blocklist_state(ws), send_package_inventory(ws),
+                    send_net_window_stats(ws),
                 ]
                 if NETWORK:
                     workers.append(NETWORK.run(partial(send_ws_json_no_wait, ws)))

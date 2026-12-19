@@ -8,6 +8,7 @@ from .quarantine import QuarantineCommand, ReleaseQuarantineCommand
 from .yara_scan import YaraScanCommand
 from .file_containment import InspectFileCommand, QuarantineFileCommand, RestoreFileCommand
 from .ip_block import BlockIpCommand, BlocklistStatusCommand, UnblockIpCommand
+from .syn_protect import SynProtectCommand, SynUnprotectCommand
 
 COMMAND_HANDLERS = {
     SynFloodCommand.name: SynFloodCommand(),
@@ -25,4 +26,6 @@ COMMAND_HANDLERS = {
     InspectFileCommand.name: InspectFileCommand(),
     QuarantineFileCommand.name: QuarantineFileCommand(),
     RestoreFileCommand.name: RestoreFileCommand(),
+    SynProtectCommand.name: SynProtectCommand(),
+    SynUnprotectCommand.name: SynUnprotectCommand(),
 }

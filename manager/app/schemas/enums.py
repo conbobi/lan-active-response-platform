@@ -49,6 +49,7 @@ class ResponseActionType(str, Enum):
     REMOVE_REGISTRY = "remove_registry"
     RESTORE_FILE = "restore_file"
     RESTORE_REGISTRY = "restore_registry"
+    SYN_PROTECT = "syn_protect"
 
 
 class ResponseActionStatus(str, Enum):
