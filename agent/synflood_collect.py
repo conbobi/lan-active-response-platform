@@ -9,15 +9,11 @@ Mỗi lần chạy = một "phiên" ứng với một kịch bản. Người v�
 tấn công bằng hping3 chạy tay từ MỘT MÁY LAB KHÁC (không cài Agent), song song với
 phiên thu. Script lấy mẫu /proc mỗi 1 giây trong `--duration` giây rồi ghi JSONL.
 
+Dùng trực tiếp (một kịch bản) hoặc qua synflood_run.py (dẫn cả lượt 8 kịch bản).
+
 Ví dụ:
-  # Trên victim, thu 30s kịch bản SYN giả IP nguồn, lượt huấn luyện 1:
   python3 synflood_collect.py --run run_1_train --scenario syn_spoofed \
       --duration 30 --out /tmp/synflood_dataset.jsonl
-  # (song song, trên máy tấn công lab: hping3 ... — xem docs/HUONG_DAN_THU_DU_LIEU_SYN.md)
-
-Cấu hình sysctl (tcp_syncookies, tcp_max_syn_backlog) của máy được ghi vào mỗi
-phiên để script huấn luyện lưu lại trong model card — phải thu bằng đúng cấu hình
-sysctl của máy sẽ dùng khi demo.
 """
 
 import argparse
@@ -55,95 +51,112 @@ def _read_int(path):
         return None
 
 
-def _sysctl_snapshot():
+def sysctl_snapshot():
     """Đọc cấu hình sysctl liên quan SYN (giá trị thật của máy đang thu)."""
     base = "/proc/sys/net/ipv4/"
-    keys = ("tcp_syncookies", "tcp_max_syn_backlog", "tcp_synack_retries", "somaxconn")
     snap = {}
-    for key in keys:
+    for key in ("tcp_syncookies", "tcp_max_syn_backlog", "tcp_synack_retries"):
         val = _read_int(base + key)
         if val is not None:
             snap[key] = val
-    # somaxconn nằm ở net.core, không phải net.ipv4
     core = _read_int("/proc/sys/net/core/somaxconn")
     if core is not None:
         snap["somaxconn"] = core
     return snap
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description="Thu dữ liệu có nhãn cho phát hiện SYN flood.")
-    parser.add_argument("--run", required=True, choices=VALID_RUNS,
-                        help="Lượt chạy: 3 lượt huấn luyện + 1 lượt holdout.")
-    parser.add_argument("--scenario", required=True, choices=sorted(SCENARIOS),
-                        help="Kịch bản thu (quy định nhãn).")
-    parser.add_argument("--duration", type=int, default=30, help="Số giây thu (mặc định 30).")
-    parser.add_argument("--out", default="synflood_dataset.jsonl",
-                        help="File JSONL để GHI THÊM (append).")
-    parser.add_argument("--note", default="", help="Ghi chú tùy chọn (ví dụ lệnh hping3 đã dùng).")
-    args = parser.parse_args(argv)
+# Giữ tên cũ để tương thích (script huấn luyện/test có thể dùng).
+_sysctl_snapshot = sysctl_snapshot
 
-    meta_info = SCENARIOS[args.scenario]
-    label = meta_info["label"]
+
+def collect_session(run_id, scenario, duration, out_path, note="", tick_cb=None):
+    """Thu một phiên: ghi session meta + các mẫu vào out_path (append).
+
+    tick_cb(n_samples, remaining_seconds, sample) được gọi sau mỗi mẫu (tùy chọn).
+    Trả về dict tóm tắt để bên gọi kiểm tra chất lượng.
+    """
+    if scenario not in SCENARIOS:
+        raise ValueError("Kịch bản không hợp lệ: %s" % scenario)
+    label = SCENARIOS[scenario]["label"]
     session_id = "sess_" + uuid.uuid4().hex[:12]
-    sysctl = _sysctl_snapshot()
-
+    sysctl = sysctl_snapshot()
     session_meta = {
-        "type": "session",
-        "session_id": session_id,
-        "run_id": args.run,
-        "scenario": args.scenario,
-        "label": label,
-        "host": socket.gethostname(),
+        "type": "session", "session_id": session_id, "run_id": run_id,
+        "scenario": scenario, "label": label, "host": socket.gethostname(),
         "kernel": " ".join(os.uname()) if hasattr(os, "uname") else "",
-        "sysctl": sysctl,
-        "collector_version": COLLECTOR_VERSION,
-        "duration_requested": args.duration,
-        "note": args.note,
-        "started_at": time.time(),
+        "sysctl": sysctl, "collector_version": COLLECTOR_VERSION,
+        "duration_requested": duration, "note": note, "started_at": time.time(),
     }
-
-    print("== Thu dữ liệu SYN flood ==")
-    print("  Lượt     :", args.run)
-    print("  Kịch bản :", args.scenario, "(nhãn %d — %s)" % (label, meta_info["desc"]))
-    print("  Thời lượng:", args.duration, "giây | Ghi vào:", args.out)
-    print("  sysctl   :", sysctl)
-    if label == 1:
-        print("  >> HÃY BẮT ĐẦU hping3 TRÊN MÁY TẤN CÔNG LAB NGAY BÂY GIỜ (xem hướng dẫn).")
-    print("  Lấy mẫu mỗi 1 giây... (Ctrl+C để dừng sớm)")
 
     collector = SynStatsCollector()
     collector.sample()  # mẫu đầu chỉ lập mốc delta
     written = 0
+    syn_recv_max = 0
+    syncookies_total = 0
+    passive_total = 0
+    drops_total = 0
+    with open(out_path, "a", encoding="utf-8") as out:
+        out.write(json.dumps(session_meta) + "\n")
+        out.flush()
+        deadline = time.time() + duration
+        while time.time() < deadline:
+            time.sleep(1.0)
+            sample = collector.sample()
+            if sample is None:
+                continue
+            record = {"type": "sample", "session_id": session_id}
+            record.update(sample)
+            out.write(json.dumps(record) + "\n")
+            out.flush()
+            written += 1
+            syn_recv_max = max(syn_recv_max, int(sample.get("syn_recv", 0) or 0))
+            syncookies_total += int(sample.get("syncookies_sent_delta", 0) or 0)
+            passive_total += int(sample.get("passive_opens_delta", 0) or 0)
+            drops_total += int(sample.get("listen_drops_delta", 0) or 0)
+            if tick_cb is not None:
+                remaining = max(0, int(round(deadline - time.time())))
+                tick_cb(written, remaining, sample)
+    return {
+        "session_id": session_id, "scenario": scenario, "label": label,
+        "n_samples": written, "n_windows": max(0, written - 1),
+        "syn_recv_max": syn_recv_max, "syncookies_total": syncookies_total,
+        "passive_total": passive_total, "drops_total": drops_total, "sysctl": sysctl,
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Thu dữ liệu có nhãn cho phát hiện SYN flood.")
+    parser.add_argument("--run", required=True, choices=VALID_RUNS)
+    parser.add_argument("--scenario", required=True, choices=sorted(SCENARIOS))
+    parser.add_argument("--duration", type=int, default=30, help="Số giây thu (mặc định 30).")
+    parser.add_argument("--out", default="synflood_dataset.jsonl", help="File JSONL để GHI THÊM.")
+    parser.add_argument("--note", default="", help="Ghi chú (ví dụ lệnh hping3 đã dùng).")
+    args = parser.parse_args(argv)
+
+    info = SCENARIOS[args.scenario]
+    print("== Thu dữ liệu SYN flood ==")
+    print("  Lượt     :", args.run)
+    print("  Kịch bản :", args.scenario, "(nhãn %d — %s)" % (info["label"], info["desc"]))
+    print("  Thời lượng:", args.duration, "giây | Ghi vào:", args.out)
+    print("  sysctl   :", sysctl_snapshot())
+    if info["label"] == 1:
+        print("  >> HÃY BẮT ĐẦU hping3 TRÊN MÁY TẤN CÔNG LAB NGAY (xem docs/HUONG_DAN_THU_DU_LIEU_SYN.md).")
+    print("  Lấy mẫu mỗi 1 giây... (Ctrl+C để dừng sớm)")
+
+    def tick(n, remaining, sample):
+        print("    t=%3d (còn %2ds)  syn_recv=%-4s cookies=%-5s drops=%s" % (
+            n, remaining, sample.get("syn_recv"),
+            sample.get("syncookies_sent_delta", "-"), sample.get("listen_drops_delta", "-")), flush=True)
+
     try:
-        with open(args.out, "a", encoding="utf-8") as out:
-            out.write(json.dumps(session_meta) + "\n")
-            deadline = time.time() + args.duration
-            while time.time() < deadline:
-                time.sleep(1.0)
-                sample = collector.sample()
-                if sample is None:
-                    continue
-                record = {"type": "sample", "session_id": session_id}
-                record.update(sample)
-                out.write(json.dumps(record) + "\n")
-                out.flush()
-                written += 1
-                print("    t=%3d  syn_recv=%-4s passive=%-5s cookies=%-5s drops=%s" % (
-                    written,
-                    sample.get("syn_recv"),
-                    sample.get("passive_opens_delta", "-"),
-                    sample.get("syncookies_sent_delta", "-"),
-                    sample.get("listen_drops_delta", "-"),
-                ), flush=True)
+        summary = collect_session(args.run, args.scenario, args.duration, args.out, args.note, tick_cb=tick)
     except KeyboardInterrupt:
         print("\n  (dừng sớm)")
-
-    print("== Xong: ghi %d mẫu cho phiên %s (kịch bản %s, nhãn %d) ==" % (
-        written, session_id, args.scenario, label))
-    print("   Ước tính số cửa sổ 3s/bước 1s sẽ sinh: ~%d" % max(0, written - 1))
-    if written < 5:
-        print("   CẢNH BÁO: quá ít mẫu — tăng --duration hoặc kiểm tra lại.")
+        return 0
+    print("== Xong: %d mẫu (~%d cửa sổ) cho phiên %s ==" % (
+        summary["n_samples"], summary["n_windows"], summary["session_id"]))
+    if summary["n_samples"] < 5:
+        print("   CẢNH BÁO: quá ít mẫu — tăng --duration.")
     return 0
 
 
