@@ -15,7 +15,8 @@ import sys
 import tempfile
 import time
 
-from synflood_collect import DEFAULT_DATASET, SCENARIOS, VALID_RUNS, collect_session
+from synflood_collect import (DEFAULT_DATASET, SCENARIOS, VALID_RUNS,
+                              collect_session, ensure_dataset_dir)
 
 # Thứ tự: 3 kịch bản lành TRƯỚC (lập mốc baseline) rồi 5 kịch bản tấn công.
 SCENARIO_ORDER = [
@@ -151,9 +152,7 @@ def main(argv=None):
                      % (args.run, ", ".join(VALID_RUNS)))
 
     run_full = args.run
-    out_dir = os.path.dirname(args.out)
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
+    args.out = ensure_dataset_dir(args.out)
     print("=" * 66)
     print(" DẪN THU DỮ LIỆU — lượt %s" % run_full)
     print(" victim=%s cổng=%d | mỗi kịch bản %ds | ghi vào %s" % (

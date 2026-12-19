@@ -176,6 +176,12 @@ Tổng: 4 lượt × 8 kịch bản = **32 phiên**. Dồn hết vào
 `/var/lib/larp-agent/synflood/synflood_dataset.jsonl` (thư mục bền — script tự tạo nếu
 chưa có; **không** dùng `/tmp` vì mất khi reboot).
 
+> Nếu bạn thu dữ liệu bằng **user thường** (không phải root) và không ghi được
+> `/var/lib/larp-agent/`, script **tự chuyển** sang `~/.local/share/larp-agent/synflood/`
+> (vẫn bền) và **in ra đường dẫn thực tế** ở dòng "ghi vào …". Cứ dùng đúng đường dẫn đó
+> ở mọi phiên và khi copy sang container Manager để huấn luyện. Muốn chỉ định nơi khác thì
+> truyền `--out /duong/dan/cua/ban.jsonl`.
+
 ---
 
 ## 6. Huấn luyện & đánh giá (trong container Manager)

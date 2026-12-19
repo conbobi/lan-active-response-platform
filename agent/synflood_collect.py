@@ -43,7 +43,39 @@ SCENARIOS = {
 VALID_RUNS = ("run_1_train", "run_2_train", "run_3_train", "run_4_holdout")
 
 # Thư mục dữ liệu BỀN (không dùng /tmp — /tmp mất khi reboot/dọn dẹp).
+# Mặc định là thư mục hệ thống (Agent chạy bằng root ghi được). Khi thu dữ liệu
+# bằng user thường không ghi được chỗ này, ensure_dataset_dir() tự chuyển sang
+# thư mục dữ liệu của người dùng (vẫn bền, không phải /tmp).
 DEFAULT_DATASET = "/var/lib/larp-agent/synflood/synflood_dataset.jsonl"
+
+
+def _user_fallback_dataset():
+    base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    return os.path.join(base, "larp-agent", "synflood", "synflood_dataset.jsonl")
+
+
+def ensure_dataset_dir(out_path):
+    """Bảo đảm thư mục chứa out_path tồn tại và ghi được.
+
+    - Nếu out_path là đường dẫn MẶC ĐỊNH hệ thống mà không tạo/ghi được (chạy
+      không phải root), tự chuyển sang thư mục dữ liệu của người dùng.
+    - Nếu người dùng tự chỉ --out tới nơi không ghi được, báo lỗi rõ (không
+      âm thầm đổi chỗ).
+    Trả về đường dẫn out THỰC TẾ sẽ ghi (có thể đã đổi).
+    """
+    out_dir = os.path.dirname(out_path)
+    try:
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+            if not os.access(out_dir, os.W_OK):
+                raise PermissionError(13, "Permission denied", out_dir)
+        return out_path
+    except OSError:
+        if out_path == DEFAULT_DATASET:
+            fb = _user_fallback_dataset()
+            os.makedirs(os.path.dirname(fb), exist_ok=True)
+            return fb
+        raise
 
 
 def _read_int(path):
@@ -136,9 +168,7 @@ def main(argv=None):
     parser.add_argument("--note", default="", help="Ghi chú (ví dụ lệnh hping3 đã dùng).")
     args = parser.parse_args(argv)
 
-    out_dir = os.path.dirname(args.out)
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
+    args.out = ensure_dataset_dir(args.out)
 
     info = SCENARIOS[args.scenario]
     print("== Thu dữ liệu SYN flood ==")
