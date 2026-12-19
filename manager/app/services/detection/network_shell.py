@@ -6,8 +6,26 @@ import posixpath
 
 RULE_ID = "builtin_linux_network_shell"
 SHELLS = {"bash", "dash", "sh", "ash", "ksh", "zsh", "fish"}
+INTERPRETER_PREFIXES = ("python", "perl", "php", "ruby")
 SHARED_IPV4 = ipaddress.ip_network("100.64.0.0/10")
 SERVICE_PROCESSES = {"apache2", "httpd", "nginx", "php", "php-fpm", "gunicorn", "uwsgi", "flask"}
+
+
+def _is_interpreter(exe_path):
+    name = posixpath.basename(exe_path or "").lower()
+    for prefix in INTERPRETER_PREFIXES:
+        if name == prefix:
+            return True
+        if name.startswith(prefix) and name[len(prefix):].replace(".", "").isdigit():
+            return True
+    return False
+
+
+def _has_direct_stdio(holder):
+    stdio = holder.get("stdio_fds")
+    fds = holder.get("socket_fds")
+    return (isinstance(stdio, list) and isinstance(fds, list)
+            and 0 in stdio and 0 in fds and any(fd in stdio and fd in fds for fd in (1, 2)))
 
 
 def connection_key(event):
@@ -80,24 +98,31 @@ def _classify_holder(event, holder):
         item.get("parent_pid") in python_pids and str(item.get("terminal") or "").startswith("/dev/pts/")
         and posixpath.basename(item["exe_path"]) in SHELLS for item in descendants
     )
-    stdio = holder.get("stdio_fds")
-    fds = holder.get("socket_fds")
-    direct_stdio = (isinstance(stdio, list) and isinstance(fds, list)
-                    and 0 in stdio and 0 in fds and any(fd in stdio and fd in fds for fd in (1, 2)))
+    direct_stdio = _has_direct_stdio(holder)
+    is_interp = _is_interpreter(holder["exe_path"]) and posixpath.basename(holder["exe_path"]) not in SHELLS
+    spawned_shell = any(posixpath.basename(item["exe_path"]) in SHELLS for item in descendants)
     interactive = holder.get("interactive") is True
     outbound = event.get("direction") == "outbound"
     bidirectional = all(type(event.get(field)) is int and event[field] > 0 for field in ("bytes_sent", "bytes_received"))
 
-    high = direct_stdio and (outbound or interactive or unexpected_parent or pty or bidirectional)
-    if not high and not (direct_stdio or (interactive and (unexpected_parent or pty))):
+    high = direct_stdio and (outbound or interactive or unexpected_parent or pty or bidirectional or spawned_shell)
+    if is_interp:
+        if not high and not (direct_stdio and spawned_shell):
+            return None
+    elif not high and not (direct_stdio or (interactive and (unexpected_parent or pty))):
         return None
 
-    signals = [("Established TCP connection with a remote peer", 16), ("Shell holds the verified socket inode", 20)]
+    holder_reason = (
+        "Interpreter holds the verified socket inode with redirected stdio"
+        if is_interp else "Shell holds the verified socket inode"
+    )
+    signals = [("Established TCP connection with a remote peer", 16), (holder_reason, 20)]
     for present, reason, points in (
         (direct_stdio, "Same socket on shell stdin and an output stream", 30),
         (interactive, "Interactive shell argument observed", 7),
         (unexpected_parent, "Interpreter or web-service ancestor observed", 8),
         (pty, "Python PTY request or related shell terminal observed", 7),
+        (spawned_shell and is_interp, "Interpreter spawned a shell descendant while holding the socket", 8),
         (outbound, "Outbound handshake observed", 8),
         (bidirectional, "TCP byte counters observed in both directions", 4),
     ):
@@ -141,7 +166,9 @@ def detect_network_shell(event):
         return None
 
     verified = [holder for holder in holders[:16] if isinstance(holder, dict) and _identity(holder)]
-    matches = [match for holder in verified if holder["pid"] > 2 and posixpath.basename(holder["exe_path"]) in SHELLS
+    matches = [match for holder in verified if holder["pid"] > 2
+               and (posixpath.basename(holder["exe_path"]) in SHELLS
+                    or (_is_interpreter(holder["exe_path"]) and _has_direct_stdio(holder)))
                and isinstance(holder.get("socket_fds"), list) and holder["socket_fds"]
                and (match := _classify_holder(event, holder))]
     if not matches:

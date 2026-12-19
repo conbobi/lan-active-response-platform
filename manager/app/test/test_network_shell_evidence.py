@@ -90,6 +90,24 @@ def test_partial_evidence_is_suspected_and_inbound_is_excluded():
     assert detect_network_shell(event(shell, direction="inbound")) is None
 
 
+def test_interpreter_with_direct_stdio_reverse_shell_matches_while_normal_client_does_not():
+    child_bash = process(3476, 3475, "bash")
+    backdoor = process(
+        3475, 1, "python3.4",
+        cmdline="python3 /tmp/uploads/backdoor.py",
+        socket_fds=[0, 1, 2, 3], stdio_fds=[0, 1, 2],
+        descendants=[child_bash],
+    )
+    match = detect_network_shell(event(backdoor, direction="outbound", overlay=None, interfaces=["eth1"]))
+    assert match is not None
+    assert match["classification"] == "High-Confidence Reverse Shell"
+    assert match["severity"] == "high"
+    assert match["process"]["pid"] == 3475
+
+    normal_client = process(3500, 1, "python3.4", socket_fds=[3], stdio_fds=[])
+    assert detect_network_shell(event(normal_client, direction="outbound", overlay=None, interfaces=["eth1"])) is None
+
+
 @pytest.mark.asyncio
 async def test_port_score_is_weak_and_correlation_counts_the_socket_once():
     registry = RiskRuleRegistry()

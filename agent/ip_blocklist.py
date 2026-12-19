@@ -25,11 +25,16 @@ from urllib.parse import urlsplit
 
 import psutil
 
-from network_sources import CollectionError, run
+from network_sources import CollectionError, run, tool
 
 TABLE = "larp_blocklist"
 FAMILY = "inet"
 CHAINS = ("input", "output")
+IPT_CHAINS = {"input": "LARP_BLOCK_IN", "output": "LARP_BLOCK_OUT"}
+IPT_HOOKS = {"input": "INPUT", "output": "OUTPUT"}
+IPT_RULE_RE = re.compile(
+    r"^\s*(\d+)\s+(\d+)\s+(\d+)\s+(?:(DROP|REJECT|ACCEPT)\s+)?\S+\s+(?:--\s+)?(?:\S+\s+\S+\s+)?(\S+)\s+(\S+).*?/\*\s*(larp-(?:block|verify):[^\s*]+)\s*\*/"
+)
 PRIORITY = -160  # before the filter-priority chains of UFW/iptables-nft/Tailscale; policy accept
 BLOCK_ID = re.compile(r"[0-9a-f]{32}\Z")
 TAILSCALE_RESOLVERS = ("100.100.100.100", "fd7a:115c:a1e0::53")
@@ -40,11 +45,27 @@ Runner = Callable[..., str]
 
 class Blocklist:
     def __init__(self, runner: Runner = run, manager_url: Optional[str] = None, websocket_peer=None,
-                 probe: Optional[Callable[[], Dict[str, Any]]] = None):
+                 probe: Optional[Callable[[], Dict[str, Any]]] = None, backend: Optional[str] = None):
         self.run = runner
         self.manager_url = manager_url or os.getenv("MANAGER_URL", "")
         self.websocket_peer = websocket_peer
         self.probe = probe or self.probe_manager
+        self._resolved_backend: Optional[str] = backend
+
+    def _backend(self) -> str:
+        if self._resolved_backend is not None:
+            return self._resolved_backend
+        if self.run is run:
+            if tool("nft"):
+                self._resolved_backend = "nftables"
+            elif tool("iptables"):
+                self._resolved_backend = "iptables"
+            else:
+                raise CollectionError("nft/iptables: utility unavailable")
+            return self._resolved_backend
+        # Custom runner (e.g. unit-test double): default to nftables; rules() falls back on utility unavailable.
+        self._resolved_backend = "nftables"
+        return self._resolved_backend
 
     # ── nftables primitives ─────────────────────────────────────────────────────────────────
     def _nft(self, *args, script: Optional[str] = None) -> str:
@@ -52,16 +73,83 @@ class Blocklist:
             return self.run("nft", "-f", "-", input_data=script.encode())
         return self.run("nft", *args)
 
-    def ensure_table(self):
+    # ── iptables primitives (fallback for legacy Linux e.g. Ubuntu 14.04 / kernel 3.13) ────
+    @staticmethod
+    def _ipt_tool(ip: str) -> str:
+        return "iptables" if ipaddress.ip_address(ip).version == 4 else "ip6tables"
+
+    def _ensure_ipt_chains(self, tool_name: str):
+        for key in CHAINS:
+            chain = IPT_CHAINS[key]
+            hook = IPT_HOOKS[key]
+            try:
+                self.run(tool_name, "-N", chain)
+            except CollectionError as error:
+                if "already exists" not in str(error).lower():
+                    raise
+            try:
+                self.run(tool_name, "-C", hook, "-j", chain)
+            except CollectionError:
+                self.run(tool_name, "-I", hook, "1", "-j", chain)
+
+    def _ipt_rules(self) -> List[Dict[str, Any]]:
+        out: List[Dict[str, Any]] = []
+        tools = ("iptables", "ip6tables")
+        for tool_name in tools:
+            if self.run is run and tool(tool_name) is None:
+                continue
+            for chain_key in CHAINS:
+                ipt_chain = IPT_CHAINS[chain_key]
+                try:
+                    raw = self.run(tool_name, "-L", ipt_chain, "-v", "-n", "-x", "--line-numbers")
+                except CollectionError as error:
+                    msg = str(error).lower()
+                    if "no chain" in msg or "utility unavailable" in msg or "does not exist" in msg:
+                        continue
+                    raise
+                for line in raw.splitlines():
+                    match = IPT_RULE_RE.match(line)
+                    if not match:
+                        continue
+                    num, pkts, bytes_, verdict, src, dst, comment = match.groups()
+                    raw_ip = src if chain_key == "input" else dst
+                    direction = "saddr" if chain_key == "input" else "daddr"
+                    try:
+                        ip_str = str(ipaddress.ip_address(raw_ip.split("/", 1)[0]))
+                    except ValueError:
+                        ip_str = raw_ip
+                    out.append({
+                        "chain": chain_key,
+                        "handle": int(num),
+                        "comment": comment,
+                        "ip": ip_str,
+                        "direction": direction,
+                        "packets": int(pkts),
+                        "bytes": int(bytes_),
+                        "verdict": verdict.lower() if verdict else None,
+                        "ipt_tool": tool_name,
+                        "ipt_chain": ipt_chain,
+                    })
+        return out
+
+    def ensure_table(self, ip: Optional[str] = None):
+        if self._backend() == "iptables":
+            self._ensure_ipt_chains(self._ipt_tool(ip) if ip else "iptables")
+            return
         lines = [f"add table {FAMILY} {TABLE}"]
         for chain in CHAINS:
             lines.append(f"add chain {FAMILY} {TABLE} {chain} {{ type filter hook {chain} priority {PRIORITY}; policy accept; }}")
         self._nft(script="\n".join(lines) + "\n")
 
     def rules(self) -> List[Dict[str, Any]]:
+        if self._backend() == "iptables":
+            return self._ipt_rules()
         try:
             data = json.loads(self._nft("-j", "list", "table", FAMILY, TABLE))
         except CollectionError as error:
+            if "utility unavailable" in str(error).lower():
+                self._resolved_backend = "iptables"
+                return self._ipt_rules()
             if "No such file" in str(error) or "does not exist" in str(error):
                 return []
             raise
@@ -89,7 +177,15 @@ class Blocklist:
         return out
 
     def _delete(self, rule):
+        if self._backend() == "iptables":
+            self.run(rule["ipt_tool"], "-D", rule["ipt_chain"], str(rule["handle"]))
+            return
         self._nft("delete", "rule", FAMILY, TABLE, rule["chain"], "handle", str(rule["handle"]))
+
+    def _delete_many(self, rules: List[Dict[str, Any]]):
+        # Descending handle order ensures iptables line numbers stay valid across deletions.
+        for rule in sorted(rules, key=lambda r: int(r["handle"]), reverse=True):
+            self._delete(rule)
 
     # ── safety ──────────────────────────────────────────────────────────────────────────────
     def manager_endpoint(self):
@@ -125,7 +221,13 @@ class Blocklist:
             for route in json.loads(self.run("ip", "-j", "route", "show", "default")):
                 add(route.get("gateway"), "default gateway")
         except (CollectionError, ValueError):
-            pass
+            try:
+                for line in self.run("ip", "route", "show", "default").splitlines():
+                    match = re.search(r"\bvia\s+(\S+)", line)
+                    if match:
+                        add(match.group(1), "default gateway")
+            except CollectionError:
+                pass
         for path in ("/etc/resolv.conf", "/run/systemd/resolve/resolv.conf"):
             try:
                 for line in Path(path).read_text().splitlines():
@@ -224,17 +326,21 @@ class Blocklist:
             return {"status": "failed", "code": "MANAGEMENT_UNVERIFIED", "ip": ip, "management_before": before,
                     "message": "Không xác minh được kênh quản trị tới Manager; không áp dụng chặn"}
         sessions_before = self.sessions(ip)
-        self.ensure_table()
+        self.ensure_table(ip)
         comment = f"larp-block:{block_id}"
-        self._nft(script="\n".join((
-            f'add rule {FAMILY} {TABLE} input {family} saddr {ip} counter drop comment "{comment}"',
-            f'add rule {FAMILY} {TABLE} output {family} daddr {ip} counter drop comment "{comment}"',
-        )) + "\n")
+        if self._backend() == "iptables":
+            tool_name = self._ipt_tool(ip)
+            self.run(tool_name, "-A", IPT_CHAINS["input"], "-s", ip, "-m", "comment", "--comment", comment, "-j", "DROP")
+            self.run(tool_name, "-A", IPT_CHAINS["output"], "-d", ip, "-m", "comment", "--comment", comment, "-j", "DROP")
+        else:
+            self._nft(script="\n".join((
+                f'add rule {FAMILY} {TABLE} input {family} saddr {ip} counter drop comment "{comment}"',
+                f'add rule {FAMILY} {TABLE} output {family} daddr {ip} counter drop comment "{comment}"',
+            )) + "\n")
         applied = self._owned(self.rules(), "larp-block", block_id)
         after = self.probe()
         if not after.get("reachable"):
-            for rule in applied:
-                self._delete(rule)
+            self._delete_many(applied)
             left = self._owned(self.rules(), "larp-block", block_id)
             return {"status": "failed", "code": "CONNECTIVITY_GUARD_ROLLBACK", "ip": ip, "management_before": before,
                     "management_after": after, "rolled_back": not left,
@@ -246,9 +352,11 @@ class Blocklist:
     def _receipt(self, outcome, block_id, ip, rules, before, after):
         chains = {r["chain"] for r in rules if r["verdict"] == "drop" and r["ip"] == ip}
         verified = set(CHAINS) <= chains
+        backend = self._backend()
+        table_name = f"filter {IPT_CHAINS['input']}/{IPT_CHAINS['output']}" if backend == "iptables" else f"{FAMILY} {TABLE}"
         return {
             "status": "success" if verified else "failed", "outcome": outcome, "block_id": block_id, "ip": ip,
-            "backend": "nftables", "table": f"{FAMILY} {TABLE}",
+            "backend": backend, "table": table_name,
             "rules": [{k: r[k] for k in ("chain", "handle", "comment", "packets", "bytes")} for r in rules],
             "rule_verified": verified, "chains": sorted(chains), "management_before": before, "management_after": after,
             "sessions_after": self.sessions(ip), "observed_at": time.time(),
@@ -262,8 +370,7 @@ class Blocklist:
         family = "ip" if ipaddress.ip_address(ip).version == 4 else "ip6"
         rules = self.rules()
         mine = self._owned(rules, "larp-block", block_id)
-        for rule in mine:
-            self._delete(rule)
+        self._delete_many(mine)
         after = self.rules()
         remaining = self._owned(after, "larp-block", block_id)
         others = sorted({r["comment"].split(":", 1)[1] for r in after
@@ -272,13 +379,19 @@ class Blocklist:
         # Restoration can only be observed once no LARP rule still drops this address.
         if not remaining and not others and not self._owned(after, "larp-verify", unblock_id):
             deadline = int(time.time()) + max(30, min(int(verify_seconds), VERIFY_WINDOW_MAX))
-            self.ensure_table()
+            self.ensure_table(ip)
             # Counter only (no verdict): counts packets from the client that now pass LARP's chain.
-            self._nft(script=f'add rule {FAMILY} {TABLE} input {family} saddr {ip} counter '
-                             f'comment "larp-verify:{unblock_id}:{deadline}"\n')
+            if self._backend() == "iptables":
+                tool_name = self._ipt_tool(ip)
+                self.run(tool_name, "-A", IPT_CHAINS["input"], "-s", ip,
+                         "-m", "comment", "--comment", f"larp-verify:{unblock_id}:{deadline}")
+            else:
+                self._nft(script=f'add rule {FAMILY} {TABLE} input {family} saddr {ip} counter '
+                                 f'comment "larp-verify:{unblock_id}:{deadline}"\n')
             verify = {"deadline": deadline}
         return {
             "status": "success" if not remaining else "failed", "block_id": block_id, "unblock_id": unblock_id, "ip": ip,
+            "backend": self._backend(),
             "outcome": "removed" if mine else "already_removed", "removed_rules": len(mine),
             "rule_absent_verified": not remaining, "other_larp_blocks": others, "verification_counter": verify,
             "listening_tcp_ports": self.listening_ports(), "observed_at": time.time(),
@@ -297,6 +410,7 @@ class Blocklist:
         blocks: Dict[str, Dict[str, Any]] = {}
         verifies: Dict[str, Dict[str, Any]] = {}
         now = time.time()
+        expired_rules = []
         for rule in rules:
             if rule["comment"].startswith("larp-block:"):
                 entry = blocks.setdefault(rule["comment"].split(":", 1)[1], {"ip": rule["ip"], "chains": [],
@@ -309,14 +423,22 @@ class Blocklist:
                 verifies[unblock_id] = {"ip": rule["ip"], "packets": rule["packets"], "deadline": int(deadline or 0),
                                         "expired": int(deadline or 0) <= now}
                 if int(deadline or 0) <= now:
-                    self._delete(rule)
+                    expired_rules.append(rule)
+        if expired_rules:
+            self._delete_many(expired_rules)
         for entry in blocks.values():
             entry["complete"] = set(CHAINS) <= set(entry["chains"])
             entry["sessions"] = len(self.sessions(entry["ip"])) if entry["ip"] else 0
-        return {"backend": "nftables", "table_present": bool(rules) or self._table_present(), "blocks": blocks,
+        return {"backend": self._backend(), "table_present": bool(rules) or self._table_present(), "blocks": blocks,
                 "verifications": verifies, "listening_tcp_ports": self.listening_ports(), "observed_at": now}
 
     def _table_present(self) -> bool:
+        if self._backend() == "iptables":
+            try:
+                self.run("iptables", "-L", IPT_CHAINS["input"], "-n")
+                return True
+            except CollectionError:
+                return False
         try:
             return f"table {FAMILY} {TABLE}" in self._nft("list", "tables")
         except CollectionError:

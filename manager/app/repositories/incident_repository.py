@@ -46,13 +46,13 @@ class IncidentRepository(SqlAlchemyRepository[Incident]):
     async def get_active_incidents_for_dashboard(
         self, limit: int = 10, hours: int = 24
     ) -> List[Incident]:
-        """Only return OPEN/INVESTIGATING/CONTAINED incidents within time window, ordered by risk_score and created_at."""
+        """Only return OPEN/INVESTIGATING/CONTAINED incidents within time window, ordered by risk_score and updated_at."""
         cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
         stmt = (
             select(Incident)
             .where(open_incident_filter())
-            .where(Incident.created_at >= cutoff)
-            .order_by(desc(Incident.risk_score), desc(Incident.created_at))
+            .where(Incident.updated_at >= cutoff)
+            .order_by(desc(Incident.risk_score), desc(Incident.updated_at))
             .limit(limit)
         )
         result = await self.session.execute(stmt)
@@ -75,9 +75,9 @@ class IncidentRepository(SqlAlchemyRepository[Incident]):
             stmt = stmt.where(network_finding_filter())
         if hours is not None and hours > 0:
             cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
-            stmt = stmt.where(Incident.created_at >= cutoff)
+            stmt = stmt.where(Incident.updated_at >= cutoff)
 
-        stmt = stmt.order_by(desc(Incident.created_at)).offset(skip).limit(limit)
+        stmt = stmt.order_by(desc(Incident.updated_at), desc(Incident.created_at)).offset(skip).limit(limit)
         result = await self.session.execute(stmt)
         items = list(result.scalars().all())
         logger.info(f"IncidentRepository.list returned {len(items)} incidents (skip={skip}, limit={limit}, active_only={active_only})")

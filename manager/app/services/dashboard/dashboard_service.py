@@ -6,7 +6,7 @@ from app.models.agent import Agent
 from app.models.agent_activity import AgentActivity
 from app.models.event import Event
 from app.models.incident import Incident
-from app.repositories.incident_repository import IncidentRepository, open_incident_filter
+from app.repositories.incident_repository import IncidentRepository, network_finding_filter, open_incident_filter
 from app.schemas.agent import AgentOut
 from app.schemas.incident import IncidentOut
 from app.services.agent.activity import attach_incident_activity, observation_expiry
@@ -36,6 +36,9 @@ class DashboardService:
         repo = IncidentRepository(self.session)
         history = await repo.list(limit=limit, hours=hours)
         network_findings = await repo.list(limit=limit, active_only=True, finding="network")
+        network_findings_total = await self.session.scalar(
+            select(func.count()).select_from(Incident).where(open_incident_filter(), network_finding_filter())
+        )
 
         # Active behavior can span multiple days. Resolve current fingerprints before applying the history window.
         live = (await self.session.execute(select(Agent.id, AgentActivity.samples).join(AgentActivity).where(
@@ -87,6 +90,7 @@ class DashboardService:
             "active_behavior": IncidentOut.model_validate(active[0]).model_dump(mode="json") if active else None,
             "incidents": [IncidentOut.model_validate(incident).model_dump(mode="json") for incident in history],
             "network_findings": [IncidentOut.model_validate(incident).model_dump(mode="json") for incident in network_findings],
+            "network_findings_total": int(network_findings_total or 0),
             "agents": [AgentOut.model_validate(agent).model_dump(mode="json") for agent in agents],
             "events": [{"id": event.id, "type": event.event_type, "timestamp": event.created_at,
                         "agent_id": event.agent_id, "severity": event.severity, "details": event.details}

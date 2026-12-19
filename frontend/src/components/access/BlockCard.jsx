@@ -48,7 +48,13 @@ export default function BlockCard({ block, isAdmin, canRequest, busy, onApprove,
       <div style={{ display: 'grid', gridTemplateColumns: '10rem 1fr', gap: '0.35rem 0.75rem', fontSize: '0.82rem',
                     marginTop: '0.85rem' }}>
         <Row label="Agent áp dụng">{block.agent_id}{block.agent_online ? '' : ' (đang offline)'}</Row>
-        <Row label="Lớp thực thi">Firewall trên Agent (nftables, bảng riêng của LARP)</Row>
+        <Row label="Lớp thực thi">
+          {block.receipt?.backend === 'iptables'
+            ? 'Firewall trên Agent (iptables, chain riêng LARP_BLOCK_IN/OUT)'
+            : block.receipt?.backend === 'nftables'
+              ? 'Firewall trên Agent (nftables, bảng riêng của LARP)'
+              : 'Firewall trên Agent (nftables / iptables, bảng riêng của LARP)'}
+        </Row>
         <Row label="Incident">{block.incident_id || '—'}</Row>
         <Row label="Lý do chặn">{block.reason}</Row>
         <Row label="Yêu cầu bởi">{block.requested_by} · {formatTime(block.created_at)}</Row>

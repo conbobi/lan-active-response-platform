@@ -1,4 +1,4 @@
-"""block_ip / unblock_ip / blocklist_status: host firewall blocking through ip_blocklist (nftables)."""
+"""block_ip / unblock_ip / blocklist_status: host firewall blocking through ip_blocklist (nftables with iptables fallback)."""
 import asyncio
 import os
 

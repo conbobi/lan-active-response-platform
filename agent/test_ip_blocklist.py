@@ -150,6 +150,112 @@ def test_invalid_targets():
         blocklist(FakeNft()).block("not-an-id", TARGET)
 
 
+class FakeIptables:
+    """In-memory iptables double simulating Ubuntu 14.04 (no nft, iptables v1.4.21 output)."""
+    def __init__(self):
+        self.chains = {}  # chain_name -> list of dicts
+        self.jumps = set()
+        self.calls = []
+
+    def __call__(self, name, *args, input_data=None, **kwargs):
+        self.calls.append((name, args))
+        if name == "nft":
+            raise CollectionError("nft: utility unavailable")
+        if name == "ip":
+            if args == ("-j", "route", "show", "default"):
+                raise CollectionError("ip: Option '-j' is unknown")
+            return "default via 192.168.0.1 dev eth0\n"
+        if name == "ip6tables":
+            raise CollectionError("ip6tables: No chain/target/match by that name.")
+        assert name == "iptables", (name, args)
+        if args[0] == "-N":
+            chain = args[1]
+            if chain in self.chains:
+                raise CollectionError("iptables: Chain already exists.")
+            self.chains[chain] = []
+            return ""
+        if args[0] == "-C":
+            hook, _, chain = args[1], args[2], args[3]
+            if (hook, chain) not in self.jumps:
+                raise CollectionError("iptables: Bad rule (does a matching rule exist in that chain?).")
+            return ""
+        if args[0] == "-I":
+            hook, _, _, chain = args[1], args[2], args[3], args[4]
+            self.jumps.add((hook, chain))
+            return ""
+        if args[0] == "-A":
+            chain = args[1]
+            assert chain in self.chains
+            flag, ip = args[2], args[3]
+            comment_idx = args.index("--comment") + 1
+            comment = args[comment_idx]
+            verdict = args[args.index("-j") + 1] if "-j" in args else ""
+            src = ip if flag == "-s" else "0.0.0.0/0"
+            dst = ip if flag == "-d" else "0.0.0.0/0"
+            self.chains[chain].append({"src": src, "dst": dst, "verdict": verdict, "comment": comment, "packets": 0})
+            return ""
+        if args[0] == "-L":
+            chain = args[1]
+            if chain not in self.chains:
+                raise CollectionError("iptables: No chain/target/match by that name.")
+            lines = [f"Chain {chain} (1 references)",
+                     "num      pkts      bytes target     prot opt in     out     source               destination"]
+            for idx, r in enumerate(self.chains[chain], start=1):
+                lines.append(
+                    f"{idx:<4d} {r['packets']:>7d} {r['packets'] * 84:>10d} {r['verdict']:<10s} all  --  *      *       "
+                    f"{r['src']:<20s} {r['dst']:<20s} /* {r['comment']} */"
+                )
+            return "\n".join(lines)
+        if args[0] == "-D":
+            chain, num = args[1], int(args[2])
+            del self.chains[chain][num - 1]
+            return ""
+        raise AssertionError(args)
+
+
+def test_iptables_fallback_block_verify_unblock_and_rollback(monkeypatch):
+    ipt = FakeIptables()
+    block_id, unblock_id = new_id(), new_id()
+    bl = blocklist(ipt)
+
+    receipt = bl.block(block_id, TARGET)
+    assert receipt["status"] == "success" and receipt["outcome"] == "applied"
+    assert receipt["rule_verified"] and receipt["backend"] == "iptables"
+    assert receipt["chains"] == ["input", "output"]
+    assert ("INPUT", "LARP_BLOCK_IN") in ipt.jumps and ("OUTPUT", "LARP_BLOCK_OUT") in ipt.jumps
+
+    # Idempotent replay does not duplicate rules
+    again = bl.block(block_id, TARGET)
+    assert again["outcome"] == "already_applied"
+    assert len(ipt.chains["LARP_BLOCK_IN"]) == 1 and len(ipt.chains["LARP_BLOCK_OUT"]) == 1
+
+    # Default gateway fallback via plain `ip route show default` is protected
+    assert bl.block(new_id(), "192.168.0.1")["code"] == "PROTECTED_TARGET"
+
+    # Packet counters are reported by status()
+    ipt.chains["LARP_BLOCK_IN"][0]["packets"] = 7
+    state = bl.status()
+    assert state["backend"] == "iptables" and state["blocks"][block_id]["complete"]
+    assert state["blocks"][block_id]["packets"] == 7
+
+    # Unblock removes both rules and adds verification counter
+    res = bl.unblock(block_id, unblock_id, TARGET, verify_seconds=60)
+    assert res["status"] == "success" and res["rule_absent_verified"] and res["removed_rules"] == 2
+    assert len(ipt.chains["LARP_BLOCK_OUT"]) == 0
+    assert len(ipt.chains["LARP_BLOCK_IN"]) == 1
+    assert ipt.chains["LARP_BLOCK_IN"][0]["comment"].startswith(f"larp-verify:{unblock_id}:")
+
+    # Expire verification counter via status()
+    monkeypatch.setattr(ib.time, "time", lambda: res["verification_counter"]["deadline"] + 1)
+    assert bl.status()["verifications"][unblock_id]["expired"]
+    assert ipt.chains["LARP_BLOCK_IN"] == []
+
+    # Rollback on management loss
+    rb = blocklist(ipt, reachable=(True, False)).block(new_id(), TARGET)
+    assert rb["code"] == "CONNECTIVITY_GUARD_ROLLBACK" and rb["rolled_back"]
+    assert ipt.chains["LARP_BLOCK_IN"] == [] and ipt.chains["LARP_BLOCK_OUT"] == []
+
+
 @pytest.mark.skipif(os.getenv("LARP_NFT_LIVE") != "1" or os.geteuid() != 0, reason="needs root in a disposable netns")
 def test_live_nftables_block_counts_dropped_packets_and_unblock_restores():
     bl = ib.Blocklist(manager_url="wss://manager.invalid/ws/agent", probe=lambda: {"reachable": True})
