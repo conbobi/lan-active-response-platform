@@ -27,20 +27,29 @@ SCENARIO_ORDER = [
 REST_SECONDS = 8  # nghỉ giữa hai kịch bản để counter về nền
 
 
-def attacker_command(scenario, victim, port, duration):
-    """Câu lệnh người vận hành tự gõ trên MÁY TẤN CÔNG/KHÁCH (script không chạy)."""
+def attacker_command(scenario, victim, port, duration, iface=None):
+    """Câu lệnh người vận hành tự gõ trên MÁY TẤN CÔNG/KHÁCH (script không chạy).
+
+    iface: tên giao diện mạng của MÁY TẤN CÔNG nối tới victim (ví dụ ens36). Khi
+    máy tấn công có nhiều IP/giao diện, hping3 CÓ THỂ tự chọn nhầm `lo` khiến gói
+    không rời máy (triệu chứng: victim thấy syn_recv=0). Truyền --attacker-iface
+    để ép `-I <iface>`, tránh lỗi này.
+    """
     v, p, d = victim, port, duration
+    # Lưu ý: KHÔNG dùng hping3 --flood — nó có thể làm treo victim yếu (kernel cũ).
+    # Các kịch bản dưới đều giới hạn tốc độ bằng -i uNNN.
+    hp = "hping3" + ((" -I %s" % iface) if iface else "")
     cmds = {
         "normal": "for i in $(seq 1 %d); do curl -s -o /dev/null http://%s:%d/; sleep 1; done" % (d, v, p),
         "flash_crowd": "ab -n 4000 -c 60 http://%s:%d/" % (v, p),
         "benign_with_errors": ("for i in $(seq 1 %d); do curl -s -o /dev/null http://%s:%d/; "
                                "curl -s -o /dev/null --max-time 1 http://%s:81/; sleep 1; done" % (d, v, p, v)),
-        "syn_low_rate": "sudo timeout %d hping3 -S -p %d -i u2500 %s" % (d, p, v),
-        "syn_spoofed": "sudo timeout %d hping3 -S -p %d --rand-source -i u660 %s" % (d, p, v),
-        "syn_nospoof": "sudo timeout %d hping3 -S -p %d -i u400 %s" % (d, p, v),
-        "syn_pulsing": "for i in 1 2 3 4; do sudo timeout 4 hping3 -S -p %d --rand-source -i u400 %s; sleep 3; done" % (p, v),
-        "mixed_attack_benign": ("sudo timeout %d hping3 -S -p %d --rand-source -i u450 %s & "
-                                "ab -n 4000 -c 40 http://%s:%d/; wait" % (d, p, v, v, p)),
+        "syn_low_rate": "sudo timeout %d %s -S -p %d -i u2500 %s" % (d, hp, p, v),
+        "syn_spoofed": "sudo timeout %d %s -S -p %d --rand-source -i u660 %s" % (d, hp, p, v),
+        "syn_nospoof": "sudo timeout %d %s -S -p %d -i u400 %s" % (d, hp, p, v),
+        "syn_pulsing": "for i in 1 2 3 4; do sudo timeout 4 %s -S -p %d --rand-source -i u400 %s; sleep 3; done" % (hp, p, v),
+        "mixed_attack_benign": ("sudo timeout %d %s -S -p %d --rand-source -i u450 %s & "
+                                "ab -n 4000 -c 40 http://%s:%d/; wait" % (d, hp, p, v, v, p)),
     }
     return cmds[scenario]
 
@@ -59,7 +68,7 @@ def _countdown_tick(n, remaining, sample):
         sample.get("listen_drops_delta", "-"), tail), flush=True)
 
 
-def run_one_scenario(run_full, scenario, victim, port, duration, out_path, baseline):
+def run_one_scenario(run_full, scenario, victim, port, duration, out_path, baseline, iface=None):
     """Dẫn thu một kịch bản; trả về summary (đã gộp vào out_path) hoặc None nếu bỏ."""
     info = SCENARIOS[scenario]
     label = info["label"]
@@ -71,7 +80,7 @@ def run_one_scenario(run_full, scenario, victim, port, duration, out_path, basel
             print("Trên MÁY TẤN CÔNG, chuẩn bị gõ (ĐỪNG chạy vội):")
         else:
             print("Trên MÁY KHÁCH, chuẩn bị gõ (ĐỪNG chạy vội):")
-        print("    " + attacker_command(scenario, victim, port, duration))
+        print("    " + attacker_command(scenario, victim, port, duration, iface))
         ans = input(">> Nhấn Enter khi ĐÃ SẴN SÀNG gõ lệnh đó (hoặc 's' để BỎ QUA kịch bản này): ").strip().lower()
         if ans == "s":
             print("   (bỏ qua %s)" % scenario)
@@ -86,7 +95,7 @@ def run_one_scenario(run_full, scenario, victim, port, duration, out_path, basel
         tmp.close()
         try:
             summary = collect_session(run_full, scenario, duration, tmp.name,
-                                      note=attacker_command(scenario, victim, port, duration),
+                                      note=attacker_command(scenario, victim, port, duration, iface),
                                       tick_cb=_countdown_tick)
         except KeyboardInterrupt:
             os.unlink(tmp.name)
@@ -144,6 +153,10 @@ def main(argv=None):
     parser.add_argument("--port", type=int, default=80, help="Cổng dịch vụ (mặc định 80).")
     parser.add_argument("--duration", type=int, default=30, help="Giây thu mỗi kịch bản (mặc định 30).")
     parser.add_argument("--out", default=DEFAULT_DATASET, help="File dataset (append).")
+    parser.add_argument("--attacker-iface", default=None, metavar="IFACE",
+                        help="Giao diện mạng của MÁY TẤN CÔNG nối tới victim (ví dụ ens36). "
+                             "Thêm -I <iface> vào lệnh hping3 để tránh hping3 tự chọn nhầm 'lo' "
+                             "(triệu chứng: victim thấy syn_recv=0 dù đã bắn).")
     args = parser.parse_args(argv)
 
     if args.run not in VALID_RUNS:
@@ -157,6 +170,11 @@ def main(argv=None):
     print(" DẪN THU DỮ LIỆU — lượt %s" % run_full)
     print(" victim=%s cổng=%d | mỗi kịch bản %ds | ghi vào %s" % (
         args.victim_ip, args.port, args.duration, args.out))
+    if args.attacker_iface:
+        print(" hping3 sẽ ép -I %s (tránh chọn nhầm 'lo')." % args.attacker_iface)
+    else:
+        print(" LƯU Ý: nếu victim thấy syn_recv=0 dù đã bắn, hping3 có thể bắn nhầm 'lo' —"
+              " chạy lại kèm --attacker-iface ens36.")
     print(" Script KHÔNG tự chạy lệnh tấn công — bạn tự gõ trên máy khác.")
     print("=" * 66)
 
@@ -165,7 +183,7 @@ def main(argv=None):
     collected = []
     for scenario in SCENARIO_ORDER:
         summary = run_one_scenario(run_full, scenario, args.victim_ip, args.port,
-                                   args.duration, args.out, baseline)
+                                   args.duration, args.out, baseline, args.attacker_iface)
         if summary is None:
             continue
         collected.append(summary)
