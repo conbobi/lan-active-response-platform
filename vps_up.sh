@@ -64,6 +64,16 @@ fi
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 export LC_ALL=C
 
+# Cờ SYN flood demo (tùy chọn). Không có cờ: script chạy y như cũ.
+SYN_DEMO=0
+SYN_DEMO_DOWN=0
+for _arg in "$@"; do
+    case "$_arg" in
+        --syn-demo)      SYN_DEMO=1 ;;
+        --syn-demo-down) SYN_DEMO_DOWN=1 ;;
+    esac
+done
+
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="$REPO/agent"
 TARGET=/opt/larp-agent
@@ -106,6 +116,154 @@ same_file() {  # same_file A B: both exist and have identical content
 }
 # Quote a string for /bin/sh.
 shq() { local s=${1//\'/\'\\\'\'}; printf "'%s'" "$s"; }
+
+# ==============================================================================
+# SYN flood demo (tùy chọn --syn-demo / --syn-demo-down). Không có cờ: không dùng.
+# ==============================================================================
+SYN_DEMO_LAB_NETS="${LARP_SYN_DEMO_LAB_NETS:-192.168.0.0/24 172.16.212.0/24}"
+SYN_DEMO_STATE=/etc/larp-agent/tcp_syncookies.before-syndemo
+SYN_DEMO_PORT_FILE=/etc/larp-agent/syn_demo.port
+SYNDEMO_TABLE=larp_syndemo            # bảng nft chống dội ngược (riêng)
+SYNDEMO_OUT_CHAIN=LARP_SYNDEMO_OUT    # chain iptables chống dội ngược (riêng)
+SYNPROT_TABLE=larp_synprotect         # bảng nft của syn_protect.py
+SYNPROT_CHAIN=LARP_SYNPROT_IN         # chain iptables của syn_protect.py
+
+syndemo_fw_backend() {  # chọn CÙNG backend như block_ip/syn_protect
+    if have nft; then echo nftables; elif have iptables; then echo iptables; else echo none; fi
+}
+
+port_listening() {  # 0 nếu có dịch vụ TCP đang LISTEN ở cổng $1
+    local p=$1
+    if have ss; then ss -ltn 2>/dev/null | awk '{print $4}' | grep -qE ":$p\$"
+    elif have netstat; then netstat -ltn 2>/dev/null | awk '{print $4}' | grep -qE ":$p\$"
+    else return 1; fi
+}
+
+choose_demo_port() {  # LARP_SYN_DEMO_PORT, else 80 nếu có dịch vụ, else 5000
+    if [[ -n "${LARP_SYN_DEMO_PORT:-}" ]]; then echo "$LARP_SYN_DEMO_PORT"; return; fi
+    if port_listening 80; then echo 80; else echo 5000; fi
+}
+
+lab_target_ip() {  # IP của host trong mạng lab (ưu tiên 172.16.212.x), else 172.16.212.4
+    local ip
+    ip="$(ip -4 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -E '^172\.16\.212\.' | head -1)"
+    [[ -n "$ip" ]] || ip="$(ip -4 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -E '^192\.168\.0\.' | head -1)"
+    echo "${ip:-172.16.212.4}"
+}
+
+syndemo_backscatter_up() {  # CHỈ chặn SYN-ACK có sport=cổng demo, ra NGOÀI mạng lab
+    local port=$1 backend net
+    backend="$(syndemo_fw_backend)"
+    if [[ "$backend" == nftables ]]; then
+        nft delete table inet "$SYNDEMO_TABLE" >/dev/null 2>&1 || true
+        { echo "add table inet $SYNDEMO_TABLE"
+          echo "add chain inet $SYNDEMO_TABLE output { type filter hook output priority -150; policy accept; }"
+          for net in $SYN_DEMO_LAB_NETS; do echo "add rule inet $SYNDEMO_TABLE output ip daddr $net accept"; done
+          echo "add rule inet $SYNDEMO_TABLE output tcp sport $port tcp flags & (syn|ack) == (syn|ack) drop"
+        } | nft -f - 2>/dev/null \
+            && ok "nft: chặn dội ngược SYN-ACK sport=$port ra ngoài mạng lab ($SYN_DEMO_LAB_NETS)" \
+            || warn "không dựng được luật chống dội ngược (nft)"
+    elif [[ "$backend" == iptables ]]; then
+        iptables -N "$SYNDEMO_OUT_CHAIN" 2>/dev/null || true
+        iptables -F "$SYNDEMO_OUT_CHAIN" 2>/dev/null || true
+        iptables -C OUTPUT -j "$SYNDEMO_OUT_CHAIN" 2>/dev/null || iptables -I OUTPUT 1 -j "$SYNDEMO_OUT_CHAIN" 2>/dev/null || true
+        for net in $SYN_DEMO_LAB_NETS; do
+            iptables -A "$SYNDEMO_OUT_CHAIN" -d "$net" -j RETURN 2>/dev/null || true
+        done
+        if iptables -A "$SYNDEMO_OUT_CHAIN" -p tcp --sport "$port" --tcp-flags SYN,ACK SYN,ACK -j DROP 2>/dev/null; then
+            ok "iptables: chặn dội ngược SYN-ACK sport=$port ra ngoài mạng lab ($SYN_DEMO_LAB_NETS)"
+        else
+            warn "không dựng được luật chống dội ngược (iptables)"
+        fi
+    else
+        warn "không có nft/iptables: bỏ qua luật chống dội ngược"
+    fi
+}
+
+syndemo_backscatter_down() {
+    if [[ "$(syndemo_fw_backend)" == nftables ]]; then nft delete table inet "$SYNDEMO_TABLE" >/dev/null 2>&1 || true; fi
+    if have iptables; then
+        while iptables -C OUTPUT -j "$SYNDEMO_OUT_CHAIN" 2>/dev/null; do iptables -D OUTPUT -j "$SYNDEMO_OUT_CHAIN" 2>/dev/null || break; done
+        iptables -F "$SYNDEMO_OUT_CHAIN" 2>/dev/null || true
+        iptables -X "$SYNDEMO_OUT_CHAIN" 2>/dev/null || true
+    fi
+}
+
+synprotect_chain_down() {  # gỡ TRỰC TIẾP chain syn_protect (khi venv/Agent không dùng được)
+    local t
+    if [[ "$(syndemo_fw_backend)" == nftables ]]; then nft delete table inet "$SYNPROT_TABLE" >/dev/null 2>&1 || true; fi
+    for t in iptables ip6tables; do
+        have "$t" || continue
+        while "$t" -C INPUT -j "$SYNPROT_CHAIN" 2>/dev/null; do "$t" -D INPUT -j "$SYNPROT_CHAIN" 2>/dev/null || break; done
+        "$t" -F "$SYNPROT_CHAIN" 2>/dev/null || true
+        "$t" -X "$SYNPROT_CHAIN" 2>/dev/null || true
+    done
+}
+
+syndemo_restart_agent() {  # restart Agent độc lập (dùng được cả ở nhánh --syn-demo-down thoát sớm)
+    if [[ -d /run/systemd/system ]] && have systemctl; then systemctl restart larp-agent 2>/dev/null || warn "không restart được larp-agent"
+    elif have initctl; then { initctl restart larp-agent 2>/dev/null || { initctl stop larp-agent 2>/dev/null; initctl start larp-agent 2>/dev/null; }; } || warn "không restart được larp-agent"
+    elif have rc-service; then rc-service larp-agent restart 2>/dev/null || warn "không restart được larp-agent"
+    elif [[ -x /etc/init.d/larp-agent ]]; then /etc/init.d/larp-agent restart 2>/dev/null || warn "không restart được larp-agent"
+    else warn "không rõ init: hãy tự khởi động lại larp-agent"; fi
+}
+
+syndemo_set_env() {  # ghi KEY=VAL vào network.env (thay dòng cũ hoặc thêm)
+    local key=$1 val=$2
+    install -d -m 0700 /etc/larp-agent
+    [[ -e "$ENV_FILE" ]] || install -m 0600 /dev/null "$ENV_FILE"
+    if grep -q "^${key}=" "$ENV_FILE" 2>/dev/null; then sed -i "s/^${key}=.*/${key}=${val}/" "$ENV_FILE"
+    else printf '%s=%s\n' "$key" "$val" >> "$ENV_FILE"; fi
+}
+syndemo_del_env() { [[ -e "$ENV_FILE" ]] && sed -i "/^$1=/d" "$ENV_FILE" || true; }
+
+missing_proc_counters() {  # in các counter /proc cần dùng nhưng VẮNG trên nhân này
+    local miss=() c h
+    h="$(grep -m1 '^Tcp:' /proc/net/snmp 2>/dev/null || true)"
+    [[ " $h " == *" PassiveOpens "* ]] || miss+=(PassiveOpens)
+    h="$(grep -m1 '^TcpExt:' /proc/net/netstat 2>/dev/null || true)"
+    for c in SyncookiesSent TCPReqQFullDrop ListenOverflows ListenDrops; do
+        [[ " $h " == *" $c "* ]] || miss+=("$c")
+    done
+    if (( ${#miss[@]} )); then printf '%s' "${miss[*]}"; else printf 'không thiếu'; fi
+}
+
+if (( SYN_DEMO_DOWN )); then
+    step "SYN-DEMO" "Trả lại trạng thái như trước khi demo (gỡ)"
+    if [[ -x "$VENV/bin/python" ]] && ( cd "$TARGET" 2>/dev/null && "$VENV/bin/python" -c 'import syn_protect' 2>/dev/null ); then
+        if ( cd "$TARGET" && "$VENV/bin/python" -c "import syn_protect; syn_protect.SynProtect().disable()" ) >/dev/null 2>&1; then
+            ok "đã gỡ syn_protect qua Agent (venv)"
+        else
+            warn "syn_protect.disable() lỗi — gỡ chain trực tiếp bằng iptables/nft"; synprotect_chain_down
+        fi
+    else
+        warn "venv/Agent không dùng được — gỡ chain syn_protect trực tiếp bằng iptables/nft"; synprotect_chain_down
+    fi
+    syndemo_backscatter_down; ok "đã gỡ luật chống dội ngược (nếu có)"
+    syndemo_del_env LARP_SYN_STATS; ok "đã tắt LARP_SYN_STATS trong $ENV_FILE"
+    if [[ -f "$SYN_DEMO_STATE" ]]; then
+        saved="$(tr -dc '0-9' < "$SYN_DEMO_STATE" 2>/dev/null | head -c1)"
+        if [[ -n "$saved" ]] && sysctl -w "net.ipv4.tcp_syncookies=$saved" >/dev/null 2>&1; then
+            ok "đã trả lại tcp_syncookies=$saved"
+        else
+            warn "không đọc được giá trị cũ — không đổi tcp_syncookies"
+        fi
+        rm -f "$SYN_DEMO_STATE"
+    else
+        warn "không thấy $SYN_DEMO_STATE (có thể chưa từng bật demo) — không đổi tcp_syncookies"
+    fi
+    rm -f "$SYN_DEMO_PORT_FILE"
+    syndemo_restart_agent
+    cur="$(cat /proc/sys/net/ipv4/tcp_syncookies 2>/dev/null || echo '?')"
+    leftover=""
+    if have iptables && iptables -S 2>/dev/null | grep -qE "$SYNPROT_CHAIN|$SYNDEMO_OUT_CHAIN"; then leftover="iptables"; fi
+    if have nft && nft list tables 2>/dev/null | grep -qE "$SYNPROT_TABLE|$SYNDEMO_TABLE"; then leftover="${leftover:+$leftover,}nft"; fi
+    echo
+    echo "  ── Trạng thái sau khi gỡ ──"
+    echo "   tcp_syncookies = $cur"
+    if [[ -z "$leftover" ]]; then ok "không còn chain syn-demo hay syn_protect"; else fail "vẫn còn chain ($leftover) — kiểm tra thủ công"; fi
+    if (( FAILURES )); then exit 1; else exit 0; fi
+fi
 
 # ------------------------------------------------------------------------------
 # Distribution, package manager, init system
@@ -690,6 +848,17 @@ else
     echo "  Khôi phục rule cũ: iptables-restore < /etc/larp-agent/iptables.before-open.v4"
 fi
 
+# Chạy lại KHÔNG kèm cờ nhưng máy đang ở chế độ SYN-DEMO: bước 7 vừa flush INPUT/OUTPUT,
+# gỡ mất các jump tới chain tùy chỉnh. Cảnh báo rõ và dựng lại luật chống dội ngược.
+if (( SYN_DEMO == 0 )) && [[ "${LARP_KEEP_FIREWALL:-0}" != "1" && -f "$SYN_DEMO_STATE" ]]; then
+    warn "Máy đang ở chế độ SYN-DEMO (còn $SYN_DEMO_STATE) nhưng chạy lại KHÔNG kèm --syn-demo."
+    warn "Bước 7 vừa flush INPUT/OUTPUT nên các jump tới chain tùy chỉnh (block_ip, syn_protect, chống dội ngược) đã bị gỡ; chain vẫn còn nhưng KHÔNG còn hiệu lực cho tới khi được jump lại."
+    rebuilt_port="$(tr -dc '0-9' < "$SYN_DEMO_PORT_FILE" 2>/dev/null || true)"
+    [[ -n "$rebuilt_port" ]] || rebuilt_port="$(choose_demo_port)"
+    syndemo_backscatter_up "$rebuilt_port"
+    warn "Đã dựng lại luật chống dội ngược (cổng $rebuilt_port). block_ip/syn_protect nếu cần hiệu lực thì chạy lại hành động tương ứng, hoặc chạy: sudo bash $0 --syn-demo."
+fi
+
 # ------------------------------------------------------------------------------
 step 8/9 "Khởi động dịch vụ LARP"
 for svc in "${services[@]}"; do
@@ -744,6 +913,70 @@ EOF
 fi
 echo "  Log Agent gần nhất:"
 svc_logs larp-agent 8 | sed 's/^/      /'
+
+if (( SYN_DEMO )); then
+    step "SYN-DEMO" "Chuẩn bị máy nạn nhân cho thu dữ liệu & demo SYN flood"
+    DEMO_PORT="$(choose_demo_port)"
+    if [[ -n "${LARP_SYN_DEMO_PORT:-}" ]]; then echo "  Cổng demo: $DEMO_PORT (từ LARP_SYN_DEMO_PORT)"
+    else echo "  Cổng demo: $DEMO_PORT (tự chọn: 80 nếu có dịch vụ, nếu không thì 5000)"; fi
+    printf '%s' "$DEMO_PORT" > "$SYN_DEMO_PORT_FILE"
+
+    # a) preflight (dùng Python của Agent, không phải python3.4 hệ thống)
+    if [[ -x "$VPY" && -f "$TARGET/synflood_preflight.py" ]]; then
+        if ( cd "$TARGET" && "$VPY" synflood_preflight.py --port "$DEMO_PORT" --out-dir /tmp ); then
+            ok "preflight ĐẠT"
+        else
+            warn "preflight báo có mục chưa đạt (xem phía trên)"
+        fi
+    else
+        warn "không chạy được synflood_preflight.py (thiếu venv hoặc file)"
+    fi
+
+    # b) dịch vụ ở cổng demo (chỉ kiểm tra, KHÔNG tự cài gì)
+    if port_listening "$DEMO_PORT"; then
+        ok "có dịch vụ đang nghe ở cổng $DEMO_PORT"
+    else
+        warn "KHÔNG có dịch vụ nghe ở cổng $DEMO_PORT — SYN flood tới cổng đóng ít tác dụng; tự mở dịch vụ, script không cài gì"
+    fi
+
+    # c) lưu & đặt tcp_syncookies=0 (CHỈ LAB), không ghi đè file lưu nếu đã có
+    before_sc="$(cat /proc/sys/net/ipv4/tcp_syncookies 2>/dev/null || echo '?')"
+    if [[ ! -f "$SYN_DEMO_STATE" ]]; then
+        printf '%s\n' "$before_sc" > "$SYN_DEMO_STATE"; ok "đã lưu tcp_syncookies cũ ($before_sc) → $SYN_DEMO_STATE"
+    else
+        ok "đã có file lưu tcp_syncookies cũ ($(cat "$SYN_DEMO_STATE")), KHÔNG ghi đè"
+    fi
+    if sysctl -w net.ipv4.tcp_syncookies=0 >/dev/null 2>&1; then
+        warn "ĐÃ ĐẶT tcp_syncookies=0 — CHỈ DÙNG CHO LAB (máy dễ bị SYN flood hơn để demo; gỡ bằng --syn-demo-down)"
+    else
+        warn "không đặt được tcp_syncookies=0"
+    fi
+    after_sc="$(cat /proc/sys/net/ipv4/tcp_syncookies 2>/dev/null || echo '?')"
+
+    # d) bật LARP_SYN_STATS cho Agent
+    syndemo_set_env LARP_SYN_STATS 1; ok "đã bật LARP_SYN_STATS=1 trong $ENV_FILE"
+
+    # e) luật chống dội ngược (chain riêng, chỉ SYN-ACK sport=cổng demo ra ngoài mạng lab)
+    syndemo_backscatter_up "$DEMO_PORT"
+
+    # f) khởi động lại Agent để nạp LARP_SYN_STATS
+    syndemo_restart_agent; ok "đã khởi động lại larp-agent với LARP_SYN_STATS=1"
+
+    target_ip="$(lab_target_ip)"
+    miss="$(missing_proc_counters)"
+    echo
+    echo "  ────────────── TÓM TẮT SYN-DEMO ──────────────"
+    echo "   Cổng demo               : $DEMO_PORT"
+    echo "   IP đích để tấn công     : $target_ip (cổng $DEMO_PORT, chạy hping3 từ máy tấn công qua ens36)"
+    echo "   tcp_syncookies (trước)  : $before_sc"
+    echo "   tcp_syncookies (sau)    : $after_sc"
+    echo "   Counter /proc thiếu     : $miss"
+    echo "   Python chạy script tay  : $VPY"
+    echo "     ví dụ: cd $TARGET && $VPY synflood_run.py --run run_1 --victim-ip $target_ip --port $DEMO_PORT"
+    echo "   Mạng lab (không chặn)   : $SYN_DEMO_LAB_NETS  (SSH/Tailscale vào máy vẫn bình thường)"
+    echo "   Gỡ demo, trả như cũ     : sudo bash $0 --syn-demo-down"
+    echo "  ───────────────────────────────────────────────"
+fi
 
 case "$INIT" in
     systemd) follow="journalctl -u larp-agent -f" ;;

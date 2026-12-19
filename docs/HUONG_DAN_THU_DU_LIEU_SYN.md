@@ -23,13 +23,18 @@ Hai máy trong cùng mạng lab:
 | **Attacker** | Máy lab tạo tấn công | `hping3`, `apache2-utils` (ab), `curl` — **không cài Agent** |
 
 Trên victim, cần một dịch vụ TCP đang nghe để tấn công/để truy cập lành (ví dụ web
-cổng 80 hoặc 5000). Đặt biến cho gọn (victim là máy bạn đang gõ lệnh thu):
+cổng 80 hoặc 5000). Mạng dùng để tấn công là **172.16.212.0/24** (eth1 của victim =
+`172.16.212.4`); máy tấn công bắn qua giao diện **ens36**. Đặt biến cho gọn — mọi lệnh
+mẫu bên dưới dùng đúng hai biến này, không ghi số cứng:
 
 ```bash
-# Trên ATTACKER:
-VICTIM=192.168.0.135
-PORT=80
+# Trên ATTACKER (bắn qua ens36 tới mạng lab 172.16.212.0/24):
+VICTIM=172.16.212.4
+PORT=80          # phải trùng cổng demo mà vps_up.sh --syn-demo đã in ra (80 hoặc 5000)
 ```
+
+> Nếu bạn dùng `vps_up.sh --syn-demo`, bảng TÓM TẮT in ra đã cho sẵn **cổng demo** và
+> **IP đích** — đặt `PORT`/`VICTIM` đúng theo đó.
 
 ### ⚠️ sysctl phải đúng cấu hình máy demo
 Mô hình học theo hành vi counter của **đúng cấu hình sysctl** của victim. Hãy thu dữ
@@ -82,12 +87,14 @@ càng tốt. Sau khi huấn luyện, script in **số cửa sổ theo từng nh�
 
 Mỗi phiên = một kịch bản của một lượt. Trình tự cho **một kịch bản tấn công**:
 
-1. **Trên VICTIM**, bắt đầu thu (ví dụ `syn_spoofed`, lượt 1, 30 giây):
+1. **Trên VICTIM**, bắt đầu thu (ví dụ `syn_spoofed`, lượt 1, 30 giây). Dùng Python của
+   Agent (`/opt/larp-agent/venv/bin/python`), **không** phải `python3` hệ thống (Ubuntu
+   14.04 chỉ có 3.4):
    ```bash
-   cd agent
-   python3 synflood_collect.py --run run_1_train --scenario syn_spoofed \
+   cd /opt/larp-agent
+   venv/bin/python synflood_collect.py --run run_1_train --scenario syn_spoofed \
        --duration 30 --out /tmp/synflood_dataset.jsonl \
-       --note "hping3 --rand-source -S -p 80 -i u660"
+       --note "hping3 --rand-source -S -p $PORT -i u660"
    ```
 2. **Ngay sau đó, trên ATTACKER**, chạy hping3 đúng kịch bản (bảng mục 4) trong
    khoảng thời gian tương ứng (hoặc `timeout 30 ...`).
@@ -97,6 +104,11 @@ Với kịch bản **lành** (`normal`, `flash_crowd`, `benign_with_errors`): ch
 tương tự rồi tạo **lưu lượng hợp lệ** (mục 4), **không** chạy hping3.
 
 > Gợi ý: luôn ghi cùng một `--out` để mọi phiên dồn vào một file dataset.
+>
+> **Cách dễ hơn — dẫn từng bước cả lượt:** trên VICTIM chạy
+> `cd /opt/larp-agent && venv/bin/python synflood_run.py --run run_1 --victim-ip $VICTIM --port $PORT`.
+> Nó in sẵn lệnh hping3/ab cho từng kịch bản (đúng `$VICTIM`/`$PORT`), chờ bạn Enter,
+> đếm ngược, và cho làm lại riêng từng kịch bản.
 
 ---
 

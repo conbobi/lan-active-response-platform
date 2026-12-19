@@ -16,6 +16,23 @@ table block_ip (`larp_blocklist`). Hai tính năng tách biệt hoàn toàn.
 > tích viên **phê duyệt** (hành động nằm trong nhóm cần xác nhận). Hệ thống không
 > tự thực thi.
 
+## 0. Chuẩn bị máy lab nhanh
+
+Trên **máy nạn nhân** (Ubuntu 14.04, chạy Agent bằng root), chuẩn bị cho thu dữ liệu và
+demo SYN flood chỉ bằng một lệnh — xem `docs/HUONG_DAN_THU_DU_LIEU_SYN.md`:
+
+```
+cd ~/lan-active-response-platform && sudo bash vps_up.sh --syn-demo
+```
+
+Lệnh này in bảng TÓM TẮT: **cổng demo** (biến `LARP_SYN_DEMO_PORT`, mặc định 80 nếu có
+dịch vụ, không thì 5000), **IP đích** (eth1 lab, ví dụ `172.16.212.4`), `tcp_syncookies`
+trước/sau, counter `/proc` thiếu, và đường dẫn Python để chạy tay các script `synflood_*`.
+Nó cũng bật `LARP_SYN_STATS=1` và thêm **luật chống dội ngược** (chỉ chặn SYN-ACK có cổng
+nguồn = cổng demo đi ra ngoài mạng lab — SSH/Tailscale vào máy vẫn bình thường).
+
+Gỡ, trả máy về như cũ (kể cả khi Agent đang tắt): `sudo bash vps_up.sh --syn-demo-down`.
+
 ## 1. Bật (từ Dashboard)
 
 1. Khi có sự cố SYN flood (`ddos_syn_flood_ml`, MITRE T1499.001), mở tab
