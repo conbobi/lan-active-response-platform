@@ -4,7 +4,7 @@ import { useDashboardSocket } from './useDashboardSocket';
 
 const UPDATES = new Set([
   'ACTIVITY_UPDATED', 'dead_agent', 'AGENT_DELETED', 'INCIDENT_NEW',
-  'INCIDENT_CREATED', 'INCIDENT_RESOLVED', 'INCIDENT_STATUS_CHANGED',
+  'INCIDENT_CREATED', 'INCIDENT_UPDATED', 'INCIDENT_RESOLVED', 'INCIDENT_STATUS_CHANGED',
 ]);
 
 export function useDashboardSummary() {

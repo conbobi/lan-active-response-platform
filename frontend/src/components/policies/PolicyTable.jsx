@@ -266,7 +266,7 @@ export default function PolicyTable({
                         width: '36px',
                         height: '20px',
                         borderRadius: '10px',
-                        background: p.is_active ? 'var(--success, #10b981)' : 'var(--border, #cbd5e1)',
+                        background: p.is_active ? 'var(--toggle-active-bg, var(--success, #10b981))' : 'var(--border, #cbd5e1)',
                         border: 'none',
                         cursor: 'pointer',
                         position: 'relative',

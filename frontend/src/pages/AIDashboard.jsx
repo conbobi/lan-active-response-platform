@@ -445,7 +445,7 @@ export default function AIDashboard() {
                 placeholder="Tìm theo tên rule hoặc nội dung Sigma..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg bg-gray-900 border border-gray-700 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500"
+                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg focus:outline-none"
                 style={{
                   width: '100%',
                   paddingLeft: '2.25rem',
@@ -534,7 +534,7 @@ export default function AIDashboard() {
         <div className="overflow-x-auto min-w-0 ai-dashboard-table-wrapper" style={{ overflowX: 'auto', width: '100%' }}>
           <table className="w-full text-left text-xs min-w-[1100px]" style={{ minWidth: '1100px', width: '100%' }}>
             <thead>
-              <tr className="border-b border-gray-800 text-gray-400 uppercase tracking-wider bg-gray-900/40">
+              <tr className="uppercase tracking-wider" style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', background: 'var(--bg-subtle)' }}>
                 <th className="py-3 px-4 font-semibold sticky-header">Rule</th>
                 <th className="py-3 px-3 font-semibold sticky-header">Mức độ</th>
                 <th className="py-3 px-3 font-semibold sticky-header">Nguồn</th>
@@ -673,7 +673,7 @@ export default function AIDashboard() {
                     </td>
                   </tr>
                   {isOpen && (
-                    <tr className="bg-gray-900/40">
+                    <tr style={{ background: 'var(--bg-subtle)' }}>
                       <td colSpan={7} className="px-4 py-3">
                         <motion.div
                           initial={{ opacity: 0, y: -4 }}
@@ -681,12 +681,12 @@ export default function AIDashboard() {
                           transition={{ duration: 0.2, ease: 'easeOut' }}
                         >
                           {(validation?.reason || rule.notes) && (
-                            <div className="text-[11px] mb-2" style={{ color: rule.status === 'rejected' ? '#fb7185' : '#cbd5e1' }}>
+                            <div className="text-[11px] mb-2" style={{ color: rule.status === 'rejected' ? 'var(--error)' : 'var(--text-secondary)' }}>
                               <strong>{rule.status === 'rejected' ? 'Lý do bị từ chối: ' : 'Ghi chú: '}</strong>
                               {validation?.reason || rule.notes}
                             </div>
                           )}
-                          <pre className="text-[11px] font-mono" style={{ whiteSpace: 'pre-wrap', margin: 0, maxHeight: 320, overflow: 'auto' }}>
+                          <pre className="text-[11px] font-mono" style={{ whiteSpace: 'pre-wrap', margin: 0, maxHeight: 320, overflow: 'auto', background: 'var(--code-bg)', color: 'var(--code-fg)', border: '1px solid var(--code-border)', borderRadius: 10, padding: '0.75rem' }}>
                             {rule.rule_yaml}
                           </pre>
                         </motion.div>

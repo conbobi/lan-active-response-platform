@@ -83,6 +83,7 @@
   --btn-success-soft-hover: rgba(16, 185, 129, 0.25);
   --btn-success-soft-border: rgba(52, 211, 153, 0.45);
   --btn-success-soft-fg: #6ee7b7;
+  --toggle-active-bg: #10b981;
 
   /* Tabs */
   --tab-track-bg: #162032;
@@ -183,87 +184,88 @@
 }
 
 /* ============================================================================
-   LIGHT MODE — Aurora Ocean–Violet–Amber (WCAG AA >= 4.5:1)
+   LIGHT MODE — Heimdal Endpoint Detection (Enterprise Cyber Light)
    ============================================================================ */
 :root[data-theme="light"] {
   color-scheme: light;
 
   /* Semantic Canvas & Surface */
-  --bg-canvas: linear-gradient(135deg, #EEF4FF 0%, #F2F0FF 55%, #FFF7ED 100%);
-  --bg-canvas-solid: #EEF2FF;
+  --bg-canvas: linear-gradient(180deg, #F4F7FF 0%, #E9EFFC 100%);
+  --bg-canvas-solid: #EEF2FC;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F4F7FF;
-  --bg-muted: #E6ECFB;
+  --bg-subtle: #F5F8FF;
+  --bg-muted: #E5ECFA;
 
   /* Legacy & existing aliases mapped cleanly */
-  --bg-primary: #EEF2FF;
+  --bg-primary: #EEF2FC;
   --bg-secondary: #FFFFFF;
-  --bg-tertiary: #F4F7FF;
+  --bg-tertiary: #F5F8FF;
   --bg-elevated: #FFFFFF;
-  --bg-overlay: rgba(30, 27, 75, 0.36);
-  --bg-input: #F4F7FF;
-  --bg: #EEF2FF;
+  --bg-overlay: rgba(11, 21, 74, 0.38);
+  --bg-input: #F5F8FF;
+  --bg: #EEF2FC;
   --bg-card: #FFFFFF;
-  --bg-sidebar: #4F46E5;
+  --bg-sidebar: #0B154A;
   --bg-header: rgba(255, 255, 255, 0.88);
 
-  /* Borders, Radii & Indigo-tinted Shadows */
-  --border-subtle: #DCE5F9;
-  --border-primary: #DCE5F9;
-  --border-strong: #BFCDF2;
-  --border-focus: #6D28D9;
-  --border: #DCE5F9;
+  /* Borders, Radii & Soft Midnight-Navy Shadows */
+  --border-subtle: #E2E8F8;
+  --border-primary: #E2E8F8;
+  --border-strong: #C5D2F0;
+  --border-focus: #7C3AED;
+  --border: #E2E8F8;
 
   --radius-card: 16px;
   --radius-md: 14px;
   --radius-lg: 16px;
   --radius-sm: 10px;
 
-  --shadow-sm: 0 2px 8px rgba(79, 70, 229, 0.06);
-  --shadow-card: 0 4px 20px rgba(79, 70, 229, 0.08);
-  --shadow-hover: 0 8px 28px rgba(79, 70, 229, 0.14);
-  --shadow-md: 0 8px 28px rgba(79, 70, 229, 0.12);
-  --shadow-lg: 0 14px 36px rgba(30, 27, 75, 0.16);
+  --shadow-sm: 0 2px 8px rgba(15, 27, 88, 0.06);
+  --shadow-card: 0 8px 24px rgba(15, 27, 88, 0.08);
+  --shadow-hover: 0 12px 32px rgba(15, 27, 88, 0.13);
+  --shadow-md: 0 8px 24px rgba(15, 27, 88, 0.11);
+  --shadow-lg: 0 14px 36px rgba(11, 21, 74, 0.16);
 
-  /* Typography — Deep Indigo scale (high contrast, zero washout) */
-  --text-primary: #1E1B4B;
-  --text-body: #2D325A;
-  --text-secondary: #434A70;
-  --text-muted: #5B648E;
-  --text-tertiary: #5B648E;
+  /* Typography — Deep Midnight Navy scale (WCAG AA >= 4.5:1) */
+  --text-primary: #11183C;
+  --text-body: #252E52;
+  --text-secondary: #455078;
+  --text-muted: #5A668F;
+  --text-tertiary: #5A668F;
   --text-disabled: #94A3B8;
   --text-inverse: #FFFFFF;
   --text-on-solid: #FFFFFF;
   --text-on-accent: #FFFFFF;
 
-  /* Sidebar Gradient Violet -> Indigo -> Ocean + Active Warm Amber Pill */
-  --nav-bg: linear-gradient(180deg, #6D28D9 0%, #4F46E5 52%, #0284C7 100%);
-  --nav-border: transparent;
-  --nav-section-fg: rgba(255, 255, 255, 0.72);
-  --nav-item-fg: rgba(255, 255, 255, 0.90);
-  --nav-item-hover-bg: rgba(255, 255, 255, 0.14);
+  /* Sidebar Deep Navy + Electric Blue Active Pill (Heimdal DNA) */
+  --nav-bg: linear-gradient(180deg, #0B154A 0%, #122063 100%);
+  --nav-border: rgba(255, 255, 255, 0.08);
+  --nav-section-fg: rgba(186, 202, 245, 0.65);
+  --nav-item-fg: rgba(226, 234, 255, 0.84);
+  --nav-item-hover-bg: rgba(255, 255, 255, 0.10);
   --nav-item-hover-fg: #FFFFFF;
-  --nav-item-active-bg: linear-gradient(135deg, #C2410C 0%, #EA580C 60%, #D97706 100%);
+  --nav-item-active-bg: linear-gradient(135deg, #1D63FF 0%, #2563EB 100%);
   --nav-item-active-fg: #FFFFFF;
   --nav-item-active-bar: transparent;
-  --nav-item-active-shadow: 0 6px 16px rgba(194, 65, 12, 0.35);
+  --nav-item-active-shadow: 0 4px 14px rgba(29, 99, 255, 0.40);
   --topbar-bg: rgba(255, 255, 255, 0.88);
-  --topbar-border: #DCE5F9;
+  --topbar-border: #E2E8F8;
 
   /* Dropdown / List Active Highlight (on white surfaces) */
   --menu-active-bg: #EEF2FF;
-  --menu-active-fg: #4338CA;
+  --menu-active-fg: #5B21B6;
+  --toggle-active-bg: #3B5BFF;
 
-  /* Buttons */
-  --btn-primary-bg: linear-gradient(135deg, #2563EB 0%, #6D28D9 100%);
-  --btn-primary-hover: linear-gradient(135deg, #1D4ED8 0%, #5B21B6 100%);
+  /* Buttons — Signature Violet Gradient CTA + Emerald-Mint Success */
+  --btn-primary-bg: linear-gradient(135deg, #7C3AED 0%, #9333EA 100%);
+  --btn-primary-hover: linear-gradient(135deg, #6D28D9 0%, #7E22CE 100%);
   --btn-primary-fg: #FFFFFF;
-  --btn-warm-bg: linear-gradient(135deg, #C2410C 0%, #EA580C 60%, #D97706 100%);
-  --btn-warm-hover: linear-gradient(135deg, #9A3412 0%, #C2410C 60%, #B45309 100%);
+  --btn-warm-bg: linear-gradient(135deg, #7C3AED 0%, #9333EA 100%);
+  --btn-warm-hover: linear-gradient(135deg, #6D28D9 0%, #7E22CE 100%);
   --btn-secondary-bg: #FFFFFF;
   --btn-secondary-hover: #EEF2FF;
-  --btn-secondary-border: #C7D2FE;
-  --btn-secondary-fg: #312E81;
+  --btn-secondary-border: #C5D2F0;
+  --btn-secondary-fg: #1E2659;
   --btn-danger-bg: linear-gradient(135deg, #DC2626 0%, #E11D48 100%);
   --btn-danger-hover: linear-gradient(135deg, #B91C1C 0%, #BE123C 100%);
   --btn-danger-fg: #FFFFFF;
@@ -271,37 +273,37 @@
   --btn-danger-soft-hover: #FECDD3;
   --btn-danger-soft-border: #FDA4AF;
   --btn-danger-soft-fg: #9F1239;
-  --btn-success-bg: linear-gradient(135deg, #047857 0%, #0D9488 100%);
-  --btn-success-hover: linear-gradient(135deg, #065F46 0%, #0F766E 100%);
+  --btn-success-bg: linear-gradient(135deg, #0E9F6E 0%, #10B981 60%, #14B8A6 100%);
+  --btn-success-hover: linear-gradient(135deg, #047857 0%, #0D9488 100%);
   --btn-success-fg: #FFFFFF;
   --btn-success-soft-bg: #D1FAE5;
   --btn-success-soft-hover: #A7F3D0;
-  --btn-success-soft-border: #34D399;
+  --btn-success-soft-border: #6EE7B7;
   --btn-success-soft-fg: #065F46;
 
   /* Tabs */
-  --tab-track-bg: #E6ECFB;
-  --tab-track-border: #DCE5F9;
-  --tab-inactive-fg: #434A70;
-  --tab-hover-fg: #1E1B4B;
+  --tab-track-bg: #E5ECFA;
+  --tab-track-border: #E2E8F8;
+  --tab-inactive-fg: #455078;
+  --tab-hover-fg: #11183C;
   --tab-active-bg: #FFFFFF;
-  --tab-active-border: #818CF8;
-  --tab-active-fg: #4338CA;
-  --tab-primary-active-bg: linear-gradient(135deg, #4F46E5 0%, #0284C7 100%);
+  --tab-active-border: #8B5CF6;
+  --tab-active-fg: #5B21B6;
+  --tab-primary-active-bg: linear-gradient(135deg, #1D63FF 0%, #4F46E5 100%);
   --tab-badge-bg: #DCE5F9;
-  --tab-badge-fg: #312E81;
+  --tab-badge-fg: #1E2659;
   --tab-badge-active-bg: #EDE9FE;
   --tab-badge-active-fg: #5B21B6;
 
-  /* Accents & Semantic Severity (Vibrant Pastel + Crisp Borders + WCAG AA 700-800 Text) */
-  --primary: #4F46E5;
-  --primary-hover: #4338CA;
-  --primary-dim: #EEF2FF;
-  --primary-glow: rgba(79, 70, 229, 0.24);
-  --primary-light: #EEF2FF;
+  /* Accents & Semantic Severity (Crisp Pastel + WCAG AA 700-800 Text) */
+  --primary: #7C3AED;
+  --primary-hover: #6D28D9;
+  --primary-dim: #EDE9FE;
+  --primary-glow: rgba(124, 58, 237, 0.28);
+  --primary-light: #EDE9FE;
 
-  --info: #0369A1;
-  --info-dim: #E0F2FE;
+  --info: #1E40AF;
+  --info-dim: #DBEAFE;
   --success: #065F46;
   --success-hover: #047857;
   --success-dim: #D1FAE5;
@@ -314,69 +316,69 @@
   --critical-dim: #FFE4E6;
 
   --sev-critical-bg: #FFE4E6;
-  --sev-critical-border: #FB7185;
+  --sev-critical-border: #FDA4AF;
   --sev-critical-fg: #9F1239;
   --sev-critical-solid: #E11D48;
 
   --sev-high-bg: #FFEDD5;
-  --sev-high-border: #FB923C;
+  --sev-high-border: #FDBA74;
   --sev-high-fg: #9A3412;
   --sev-high-solid: #C2410C;
 
   --sev-medium-bg: #FEF3C7;
-  --sev-medium-border: #FBBF24;
+  --sev-medium-border: #FCD34D;
   --sev-medium-fg: #92400E;
   --sev-medium-solid: #B45309;
 
-  --sev-info-bg: #E0F2FE;
-  --sev-info-border: #38BDF8;
-  --sev-info-fg: #0369A1;
-  --sev-info-solid: #0284C7;
+  --sev-info-bg: #DBEAFE;
+  --sev-info-border: #93C5FD;
+  --sev-info-fg: #1E40AF;
+  --sev-info-solid: #2563EB;
 
   --sev-success-bg: #D1FAE5;
-  --sev-success-border: #34D399;
+  --sev-success-border: #6EE7B7;
   --sev-success-fg: #065F46;
-  --sev-success-solid: #047857;
+  --sev-success-solid: #059669;
 
   --sev-ai-bg: #EDE9FE;
-  --sev-ai-border: #A78BFA;
+  --sev-ai-border: #C4B5FD;
   --sev-ai-fg: #5B21B6;
-  --sev-ai-solid: #6D28D9;
+  --sev-ai-solid: #7C3AED;
 
-  --sev-neutral-bg: #EEF2FF;
-  --sev-neutral-border: #C7D2FE;
-  --sev-neutral-fg: #434A70;
-  --sev-neutral-solid: #5B648E;
+  --sev-neutral-bg: #E5ECFA;
+  --sev-neutral-border: #C5D2F0;
+  --sev-neutral-fg: #455078;
+  --sev-neutral-solid: #5A668F;
 
-  /* Code / Terminal / YAML — Aurora Ocean Mist */
-  --code-bg: #F4F7FF;
-  --code-fg: #1E1B4B;
-  --code-border: #C7D2FE;
-  --code-key: #4338CA;
+  /* Code / Terminal / YAML — Cool Ice Surface */
+  --code-bg: #F5F8FF;
+  --code-fg: #11183C;
+  --code-border: #C5D2F0;
+  --code-key: #5B21B6;
   --code-string: #047857;
   --code-number: #B45309;
   --code-flag: #BE123C;
   --code-highlight-bg: #FFE4E6;
   --code-highlight-border: #E11D48;
-  --code-comment: #5B648E;
-  --mono-bg: #F4F7FF;
-  --mono-text: #1E1B4B;
-  --mono-border: #C7D2FE;
-  --surface-card-inset: #F4F7FF;
+  --code-comment: #5A668F;
+  --mono-bg: #F5F8FF;
+  --mono-text: #11183C;
+  --mono-border: #C5D2F0;
+  --surface-card-inset: #F5F8FF;
 
-  /* Charts (Violet-Ocean vs Amber-Orange) */
-  --chart-grid: #DCE5F9;
-  --chart-tooltip-bg: #4F46E5;
-  --chart-tooltip-border: #4338CA;
-  --chart-tooltip-title: #FFFFFF;
-  --chart-tooltip-body: #EEF2FF;
-  --chart-primary: #6D28D9;
-  --chart-secondary: #0284C7;
-  --chart-success: #047857;
+  /* Charts (Heimdal Light: white card tooltip, violet/blue/emerald/orange series) */
+  --chart-grid: #E2E8F8;
+  --chart-tooltip-bg: #FFFFFF;
+  --chart-tooltip-border: #C5D2F0;
+  --chart-tooltip-title: #11183C;
+  --chart-tooltip-body: #455078;
+  --chart-primary: #7C3AED;
+  --chart-secondary: #2563EB;
+  --chart-success: #10B981;
   --chart-warning: #EA580C;
   --chart-danger: #E11D48;
   --chart-ai: #7C3AED;
-  --chart-neutral: #5B648E;
+  --chart-neutral: #5A668F;
 }
 
 /* ============================================================================
@@ -509,6 +511,11 @@ body,
   color: var(--text-muted);
 }
 
+.stat-value,
+.kpi-value {
+  font-variant-numeric: tabular-nums;
+}
+
 .stat-value {
   font-size: 1.65rem;
   font-weight: 800;
@@ -549,7 +556,20 @@ body,
 }
 
 :root[data-theme="light"] .btn-primary {
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.30);
+}
+
+:root[data-theme="light"] .btn-success {
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.30);
+}
+
+:root[data-theme="light"] .btn-danger {
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+}
+
+:root[data-theme="light"] .btn:hover:not(:disabled) {
+  border-color: #8B5CF6;
+  color: #5B21B6;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -771,18 +791,29 @@ pre.code-surface {
 }
 
 :root[data-theme="light"] .header-logo {
-  background: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%);
+  background: linear-gradient(135deg, #0B154A 0%, #1D63FF 100%);
   color: #FFFFFF !important;
-  padding: 0.25rem 0.7rem;
+  padding: 0.25rem 0.72rem;
   border-radius: 8px;
   font-size: 0.92rem;
   font-weight: 800;
   letter-spacing: 0.02em;
-  box-shadow: 0 3px 10px rgba(79, 70, 229, 0.22);
+  box-shadow: 0 3px 10px rgba(29, 99, 255, 0.24);
 }
 
 :root[data-theme="light"] .app-header {
   box-shadow: var(--shadow-sm);
+}
+
+/* Heimdal Emerald-Mint Fleet Pulse Animation */
+@keyframes heimdalPulse {
+  0% { transform: scale(0.95); opacity: 0.65; }
+  70% { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+.heimdal-pulse-ring {
+  animation: heimdalPulse 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
 /* Native controls & scrollbars synced to Light Mode */
@@ -806,13 +837,13 @@ pre.code-surface {
 }
 
 :root[data-theme="light"] .harvest-btn-generate {
-  background: var(--btn-warm-bg) !important;
+  background: var(--btn-primary-bg) !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 12px rgba(194, 65, 12, 0.30) !important;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.30) !important;
 }
 
 :root[data-theme="light"] .harvest-btn-generate:hover:not(:disabled) {
-  background: var(--btn-warm-hover) !important;
+  background: var(--btn-primary-hover) !important;
 }
 
 :root[data-theme="light"] .harvest-btn-validate {
@@ -903,16 +934,16 @@ pre.code-surface {
 }
 
 :root[data-theme="light"] .anomaly-banner-danger {
-  background: #FEF2F2 !important;
-  border-color: #FCA5A5 !important;
+  background: #FFE4E6 !important;
+  border-color: #FDA4AF !important;
 }
 
 :root[data-theme="light"] .anomaly-banner-danger .anomaly-banner-title {
-  color: #991B1B !important;
+  color: #9F1239 !important;
 }
 
 :root[data-theme="light"] .anomaly-banner-safe {
-  background: #ECFDF5 !important;
+  background: #D1FAE5 !important;
   border-color: #6EE7B7 !important;
 }
 
@@ -921,27 +952,27 @@ pre.code-surface {
 }
 
 :root[data-theme="light"] .anomaly-ip-chip {
-  background: #FEE2E2 !important;
-  border-color: #FCA5A5 !important;
-  color: #991B1B !important;
+  background: #FFE4E6 !important;
+  border-color: #FDA4AF !important;
+  color: #9F1239 !important;
 }
 
 :root[data-theme="light"] .badge-allow,
 :root[data-theme="light"] .badge-active {
-  background: #ECFDF5 !important;
+  background: #D1FAE5 !important;
   border-color: #6EE7B7 !important;
   color: #065F46 !important;
 }
 
 :root[data-theme="light"] .badge-deny {
-  background: #FEF2F2 !important;
-  border-color: #FCA5A5 !important;
-  color: #991B1B !important;
+  background: #FFE4E6 !important;
+  border-color: #FDA4AF !important;
+  color: #9F1239 !important;
 }
 
 :root[data-theme="light"] .badge-reject,
 :root[data-theme="light"] .badge-configured {
-  background: #FFFBEB !important;
+  background: #FEF3C7 !important;
   border-color: #FCD34D !important;
   color: #92400E !important;
 }
@@ -1057,9 +1088,9 @@ pre.code-surface {
 }
 
 :root[data-theme="light"] .rule-tab-button.active {
-  color: #4338CA !important;
-  border-bottom: 3px solid #6D28D9 !important;
-  background: #EEF2FF !important;
+  color: #6D28D9 !important;
+  border-bottom: 3px solid #7C3AED !important;
+  background: #EDE9FE !important;
 }
 
 :root[data-theme="light"] .rule-sev-pill.sev-critical { background: #FEF2F2 !important; color: #991B1B !important; border-color: #FCA5A5 !important; }

@@ -6,38 +6,38 @@ const configs = {
     icon: <FiCpu size={20} />,
     label: 'Agents Online',
     color: 'var(--primary)',
-    gradient: 'linear-gradient(135deg, #0284C7 0%, #2563EB 100%)',
-    shadow: '0 6px 14px rgba(37, 99, 235, 0.25)',
+    gradient: 'linear-gradient(135deg, #06B6D4 0%, #10B981 100%)',
+    shadow: '0 6px 14px rgba(16, 185, 129, 0.26)',
   },
   alerts: {
     icon: <FiAlertCircle size={20} />,
     label: 'Alerts Today',
     color: 'var(--error)',
-    gradient: 'linear-gradient(135deg, #EA580C 0%, #F59E0B 100%)',
-    shadow: '0 6px 14px rgba(234, 88, 12, 0.25)',
+    gradient: 'linear-gradient(135deg, #F59E0B 0%, #EF4444 100%)',
+    shadow: '0 6px 14px rgba(239, 68, 68, 0.26)',
   },
   risk: {
     icon: <FiShield size={20} />,
     label: 'Avg Risk Score',
     color: 'var(--warning)',
-    gradient: 'linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%)',
-    shadow: '0 6px 14px rgba(109, 40, 217, 0.25)',
+    gradient: 'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)',
+    shadow: '0 6px 14px rgba(139, 92, 246, 0.28)',
   },
   blocked: {
     icon: <FiSlash size={20} />,
     label: 'IPs Blocked',
     color: 'var(--success)',
-    gradient: 'linear-gradient(135deg, #047857 0%, #0D9488 100%)',
-    shadow: '0 6px 14px rgba(4, 120, 87, 0.24)',
+    gradient: 'linear-gradient(135deg, #3B82F6 0%, #6366F1 100%)',
+    shadow: '0 6px 14px rgba(59, 130, 246, 0.26)',
   },
 };
 
 const COLOR_GRADIENTS = {
-  error: { gradient: 'linear-gradient(135deg, #E11D48 0%, #DC2626 100%)', shadow: '0 6px 14px rgba(225, 29, 72, 0.25)' },
-  success: { gradient: 'linear-gradient(135deg, #047857 0%, #0D9488 100%)', shadow: '0 6px 14px rgba(4, 120, 87, 0.24)' },
-  warning: { gradient: 'linear-gradient(135deg, #EA580C 0%, #F59E0B 100%)', shadow: '0 6px 14px rgba(234, 88, 12, 0.25)' },
-  primary: { gradient: 'linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%)', shadow: '0 6px 14px rgba(109, 40, 217, 0.25)' },
-  info: { gradient: 'linear-gradient(135deg, #0284C7 0%, #2563EB 100%)', shadow: '0 6px 14px rgba(2, 132, 199, 0.25)' },
+  error: { gradient: 'linear-gradient(135deg, #F59E0B 0%, #EF4444 100%)', shadow: '0 6px 14px rgba(239, 68, 68, 0.26)' },
+  success: { gradient: 'linear-gradient(135deg, #06B6D4 0%, #10B981 100%)', shadow: '0 6px 14px rgba(16, 185, 129, 0.26)' },
+  warning: { gradient: 'linear-gradient(135deg, #F59E0B 0%, #EA580C 100%)', shadow: '0 6px 14px rgba(234, 88, 12, 0.26)' },
+  primary: { gradient: 'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)', shadow: '0 6px 14px rgba(139, 92, 246, 0.28)' },
+  info: { gradient: 'linear-gradient(135deg, #3B82F6 0%, #6366F1 100%)', shadow: '0 6px 14px rgba(59, 130, 246, 0.26)' },
 };
 
 export default function KpiCard({
@@ -72,15 +72,33 @@ export default function KpiCard({
 
   const isUp = trendValue > 0;
 
-  const emphasisStyle = emphasis
+  const isAlert = type === 'alerts' || color === 'error';
+  const dotCore = isAlert ? '#EF4444' : '#10B981';
+  const dotHalo = isAlert ? '0 0 0 4px rgba(239, 68, 68, 0.18)' : '0 0 0 4px rgba(16, 185, 129, 0.18)';
+
+  const cardStyle = emphasis
     ? {
+        position: 'relative',
         borderLeft: `4px solid ${cardColor}`,
         boxShadow: 'var(--shadow-card, var(--shadow-sm))',
       }
-    : undefined;
+    : { position: 'relative' };
 
   return (
-    <div className="kpi-card" style={emphasisStyle}>
+    <div className="kpi-card" style={cardStyle}>
+      <span
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          top: 14,
+          right: 14,
+          width: 8,
+          height: 8,
+          borderRadius: '50%',
+          background: dotCore,
+          boxShadow: dotHalo,
+        }}
+      />
       <div
         className="kpi-icon-wrap"
         style={{
@@ -95,7 +113,15 @@ export default function KpiCard({
         {cardIcon}
       </div>
       <div className="kpi-label" style={emphasis ? { fontWeight: 700, color: 'var(--text-secondary)' } : undefined}>{cardLabel}</div>
-      <div className="kpi-value" style={emphasis ? { fontSize: '2.4rem', fontWeight: 800, color: cardColor, lineHeight: 1.05 } : undefined}>{value}</div>
+      <div
+        className="kpi-value"
+        style={{
+          fontVariantNumeric: 'tabular-nums',
+          ...(emphasis ? { fontSize: '2.4rem', fontWeight: 800, color: cardColor, lineHeight: 1.05 } : {}),
+        }}
+      >
+        {value}
+      </div>
       {subtitle && (
         <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', marginTop: '0.2rem' }}>
           {subtitle}

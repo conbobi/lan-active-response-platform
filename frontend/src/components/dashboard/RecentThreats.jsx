@@ -130,6 +130,9 @@ export default function RecentThreats({ incidents = [], onSelectIncident, onDele
           const borderColor = severity === 'critical' ? 'var(--critical)' :
                              severity === 'high' ? 'var(--error)' : '#f43f5e';
 
+          const observations = Number(incident.detection_evidence?.observations || 1);
+          const displayTime = incident.updated_at || incident.updatedAt || incident.last_seen || incident.created_at || incident.createdAt;
+
           return (
             <motion.div
               key={incident.id}
@@ -162,8 +165,21 @@ export default function RecentThreats({ incidents = [], onSelectIncident, onDele
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)' }}>
-                    {incident.agent_id || incident.agentId || 'Unknown Host'} · {getTimeAgo(incident.created_at || incident.createdAt)}
+                  <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    <span>{incident.agent_id || incident.agentId || 'Unknown Host'} · {getTimeAgo(displayTime)}</span>
+                    {observations > 1 && (
+                      <span style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        padding: '0.05rem 0.4rem',
+                        borderRadius: '9999px',
+                        background: 'var(--sev-high-bg, rgba(245, 158, 11, 0.18))',
+                        color: 'var(--sev-high-fg, #b45309)',
+                        border: '1px solid var(--sev-high-border, rgba(245, 158, 11, 0.35))',
+                      }}>
+                        tái diễn {observations}x
+                      </span>
+                    )}
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.2rem', 
                                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

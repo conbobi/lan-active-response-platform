@@ -17,9 +17,10 @@ function getTimeAgo(timestamp) {
   return `${Math.floor(hours / 24)}d trước`;
 }
 
-export default function NetworkFindings({ findings = [], onSelectFinding, onDeleteFinding, onClearAll }) {
+export default function NetworkFindings({ findings = [], totalCount, onSelectFinding, onDeleteFinding, onClearAll }) {
   const navigate = useNavigate();
   const rows = findings.slice(0, 5);
+  const badgeTotal = typeof totalCount === 'number' ? totalCount : findings.length;
 
   if (rows.length === 0) {
     return (
@@ -65,7 +66,7 @@ export default function NetworkFindings({ findings = [], onSelectFinding, onDele
             padding: '0.1rem 0.45rem',
             borderRadius: '9999px',
           }}>
-            {findings.length}
+            {badgeTotal}
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -107,7 +108,8 @@ export default function NetworkFindings({ findings = [], onSelectFinding, onDele
           const bgColor = isCritical ? 'var(--error-dim, rgba(239, 68, 68, 0.12))' : isHigh ? 'var(--warning-dim, rgba(245, 158, 11, 0.12))' : 'var(--primary-dim, rgba(56, 189, 248, 0.12))';
 
           const isProcessLinked = Boolean(finding.culprit_process);
-          const timeAgo = getTimeAgo(finding.created_at || finding.createdAt || finding.first_seen);
+          const observations = Number(finding.detection_evidence?.observations || 1);
+          const timeAgo = getTimeAgo(finding.updated_at || finding.updatedAt || finding.last_seen || finding.created_at || finding.createdAt || finding.first_seen);
 
           return (
             <div
@@ -171,6 +173,19 @@ export default function NetworkFindings({ findings = [], onSelectFinding, onDele
 
                     {timeAgo && (
                       <span style={{ color: 'var(--text-tertiary)' }}>· {timeAgo}</span>
+                    )}
+                    {observations > 1 && (
+                      <span style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        padding: '0.05rem 0.35rem',
+                        borderRadius: '9999px',
+                        background: 'var(--sev-high-bg, rgba(245, 158, 11, 0.18))',
+                        color: 'var(--sev-high-fg, #b45309)',
+                        border: '1px solid var(--sev-high-border, rgba(245, 158, 11, 0.35))',
+                      }}>
+                        tái diễn {observations}x
+                      </span>
                     )}
                   </div>
                 </div>

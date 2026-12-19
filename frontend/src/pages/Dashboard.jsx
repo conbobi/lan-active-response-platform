@@ -415,6 +415,7 @@ export default function Dashboard() {
                 />
                 <NetworkFindings
                     findings={networkFindings}
+                    totalCount={summary.network_findings_total}
                     onSelectFinding={setSelectedIncident}
                     onDeleteFinding={promptDeleteIncident}
                     onClearAll={promptClearFindings}
