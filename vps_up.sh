@@ -122,6 +122,7 @@ shq() { local s=${1//\'/\'\\\'\'}; printf "'%s'" "$s"; }
 # ==============================================================================
 SYN_DEMO_LAB_NETS="${LARP_SYN_DEMO_LAB_NETS:-192.168.0.0/24 172.16.212.0/24}"
 SYN_DEMO_STATE=/etc/larp-agent/tcp_syncookies.before-syndemo
+SYN_DEMO_RPF_STATE=/etc/larp-agent/rp_filter.before-syndemo
 SYN_DEMO_PORT_FILE=/etc/larp-agent/syn_demo.port
 SYNDEMO_TABLE=larp_syndemo            # bảng nft chống dội ngược (riêng)
 SYNDEMO_OUT_CHAIN=LARP_SYNDEMO_OUT    # chain iptables chống dội ngược (riêng)
@@ -208,6 +209,35 @@ syndemo_restart_agent() {  # restart Agent độc lập (dùng được cả ở
     else warn "không rõ init: hãy tự khởi động lại larp-agent"; fi
 }
 
+syndemo_rpfilter_relax() {  # tắt rp_filter (CHỈ LAB) để nhận SYN giả IP nguồn
+    # Lưu giá trị cũ của conf.all.rp_filter (nếu chưa lưu) để trả lại khi gỡ.
+    if [[ ! -f "$SYN_DEMO_RPF_STATE" ]]; then
+        install -d -m 0700 /etc/larp-agent
+        cat /proc/sys/net/ipv4/conf/all/rp_filter 2>/dev/null > "$SYN_DEMO_RPF_STATE" || echo 1 > "$SYN_DEMO_RPF_STATE"
+    fi
+    # Linux dùng max(conf.all, conf.<iface>) -> phải đặt 0 cho all/default và mọi iface (trừ lo).
+    sysctl -w net.ipv4.conf.all.rp_filter=0 >/dev/null 2>&1
+    sysctl -w net.ipv4.conf.default.rp_filter=0 >/dev/null 2>&1
+    local d
+    for d in /proc/sys/net/ipv4/conf/*/rp_filter; do
+        [[ "$d" == *"/lo/"* ]] && continue
+        echo 0 > "$d" 2>/dev/null || true
+    done
+}
+syndemo_rpfilter_restore() {  # trả lại rp_filter (mặc định 1 nếu không có file lưu)
+    local v=1
+    [[ -f "$SYN_DEMO_RPF_STATE" ]] && v="$(tr -dc '0-9' < "$SYN_DEMO_RPF_STATE" 2>/dev/null | head -c1)"
+    [[ -n "$v" ]] || v=1
+    sysctl -w "net.ipv4.conf.all.rp_filter=$v" >/dev/null 2>&1
+    sysctl -w "net.ipv4.conf.default.rp_filter=$v" >/dev/null 2>&1
+    local d
+    for d in /proc/sys/net/ipv4/conf/*/rp_filter; do
+        [[ "$d" == *"/lo/"* ]] && continue
+        echo "$v" > "$d" 2>/dev/null || true
+    done
+    rm -f "$SYN_DEMO_RPF_STATE"
+}
+
 syndemo_set_env() {  # ghi KEY=VAL vào network.env (thay dòng cũ hoặc thêm)
     local key=$1 val=$2
     install -d -m 0700 /etc/larp-agent
@@ -252,15 +282,18 @@ if (( SYN_DEMO_DOWN )); then
     else
         warn "không thấy $SYN_DEMO_STATE (có thể chưa từng bật demo) — không đổi tcp_syncookies"
     fi
+    syndemo_rpfilter_restore; ok "đã trả lại rp_filter"
     rm -f "$SYN_DEMO_PORT_FILE"
     syndemo_restart_agent
     cur="$(cat /proc/sys/net/ipv4/tcp_syncookies 2>/dev/null || echo '?')"
+    cur_rpf="$(cat /proc/sys/net/ipv4/conf/all/rp_filter 2>/dev/null || echo '?')"
     leftover=""
     if have iptables && iptables -S 2>/dev/null | grep -qE "$SYNPROT_CHAIN|$SYNDEMO_OUT_CHAIN"; then leftover="iptables"; fi
     if have nft && nft list tables 2>/dev/null | grep -qE "$SYNPROT_TABLE|$SYNDEMO_TABLE"; then leftover="${leftover:+$leftover,}nft"; fi
     echo
     echo "  ── Trạng thái sau khi gỡ ──"
     echo "   tcp_syncookies = $cur"
+    echo "   rp_filter      = $cur_rpf"
     if [[ -z "$leftover" ]]; then ok "không còn chain syn-demo hay syn_protect"; else fail "vẫn còn chain ($leftover) — kiểm tra thủ công"; fi
     if (( FAILURES )); then exit 1; else exit 0; fi
 fi
@@ -953,6 +986,14 @@ if (( SYN_DEMO )); then
     fi
     after_sc="$(cat /proc/sys/net/ipv4/tcp_syncookies 2>/dev/null || echo '?')"
 
+    # c2) tắt rp_filter (CHỈ LAB): cho phép nhận SYN giả IP nguồn (--rand-source) và
+    #     SYN từ IP không routable ngược — nếu bật, kernel drop sạch trước khi tới TCP
+    #     nên mô hình không bao giờ thấy tín hiệu flood.
+    before_rpf="$(cat /proc/sys/net/ipv4/conf/all/rp_filter 2>/dev/null || echo '?')"
+    syndemo_rpfilter_relax
+    after_rpf="$(cat /proc/sys/net/ipv4/conf/all/rp_filter 2>/dev/null || echo '?')"
+    warn "ĐÃ ĐẶT rp_filter=0 (all/iface) — CHỈ DÙNG CHO LAB (gỡ bằng --syn-demo-down)"
+
     # d) bật LARP_SYN_STATS cho Agent
     syndemo_set_env LARP_SYN_STATS 1; ok "đã bật LARP_SYN_STATS=1 trong $ENV_FILE"
 
@@ -970,9 +1011,10 @@ if (( SYN_DEMO )); then
     echo "   IP đích để tấn công     : $target_ip (cổng $DEMO_PORT, chạy hping3 từ máy tấn công qua ens36)"
     echo "   tcp_syncookies (trước)  : $before_sc"
     echo "   tcp_syncookies (sau)    : $after_sc"
+    echo "   rp_filter (trước→sau)   : $before_rpf → $after_rpf (0 = nhận SYN giả IP)"
     echo "   Counter /proc thiếu     : $miss"
     echo "   Python chạy script tay  : $VPY"
-    echo "     ví dụ: cd $TARGET && $VPY synflood_run.py --run run_1 --victim-ip $target_ip --port $DEMO_PORT"
+    echo "     ví dụ: cd $TARGET && $VPY synflood_run.py --run run_1_train --victim-ip $target_ip --port $DEMO_PORT --attacker-iface ens36"
     echo "   Mạng lab (không chặn)   : $SYN_DEMO_LAB_NETS  (SSH/Tailscale vào máy vẫn bình thường)"
     echo "   Gỡ demo, trả như cũ     : sudo bash $0 --syn-demo-down"
     echo "  ───────────────────────────────────────────────"
