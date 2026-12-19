@@ -178,6 +178,13 @@ class SnapshotService:
                 "restore_agent_status": None,
                 "restore_is_isolated": None
             }
+        elif action_type == "syn_protect":
+            return {
+                "command_action": "syn_unprotect",
+                "payload": {"protect_id": action_params.get("protect_id")},
+                "restore_agent_status": None,
+                "restore_is_isolated": None
+            }
         elif action_type in ("kill", "kill_process", "kill_process_tree"):
             return {
                 "command_action": None,

@@ -145,8 +145,15 @@ class SynProtect:
             pass
 
     # ── bật bảo vệ ───────────────────────────────────────────────────────────
-    def enable(self, protect_id, manager_ip, sources, syn_limit=None, burst=None,
-               ttl_seconds=DEFAULT_TTL_SECONDS):
+    def enable(self, protect_id, manager_ip, sources=None, syn_limit=None, burst=None,
+               ttl_seconds=DEFAULT_TTL_SECONDS, port=None):
+        """Bật giới hạn SYN theo TỪNG IP nguồn.
+
+        - Có `sources`: chỉ giới hạn đúng các IP đó (chế độ "sources").
+        - Không có `sources`: giới hạn MỖI IP nguồn một cách tự động (hashlimit srcip
+          / nft meter), tùy chọn chỉ trên `port` — chế độ "per_source", dùng khi không
+          biết IP tấn công (ví dụ SYN flood giả IP). Quản trị viên không phải nhập gì.
+        """
         if not protect_id or not PROTECT_ID.fullmatch(str(protect_id)):
             raise CollectionError("protect_id không hợp lệ")
         clean_sources = []
@@ -155,8 +162,11 @@ class SynProtect:
                 clean_sources.append(str(ipaddress.ip_address(str(src))))
             except ValueError:
                 continue  # bỏ qua IP rác, không làm hỏng lệnh
-        if not clean_sources:
-            raise CollectionError("Không có IP nguồn hợp lệ để giới hạn")
+        mode = "sources" if clean_sources else "per_source"
+        try:
+            port = int(port) if port not in (None, "", 0, "0") else None
+        except (TypeError, ValueError):
+            port = None
         limit = int(syn_limit) if syn_limit else compute_adaptive_syn_limit()
         burst = int(burst) if burst else DEFAULT_BURST
         ttl = int(ttl_seconds or DEFAULT_TTL_SECONDS)
@@ -182,36 +192,45 @@ class SynProtect:
                 valid_manager = None
 
         if backend == "iptables":
-            self._apply_iptables(protect_id, valid_manager, clean_sources, limit, burst)
+            self._apply_iptables(protect_id, valid_manager, clean_sources, limit, burst, port, mode)
         else:
-            self._apply_nftables(protect_id, valid_manager, clean_sources, limit, burst)
+            self._apply_nftables(protect_id, valid_manager, clean_sources, limit, burst, port, mode)
 
         now = self._now()
         new_state = {
-            "active": True, "protect_id": str(protect_id), "backend": backend,
-            "manager_ip": valid_manager, "sources": clean_sources, "limit": limit, "burst": burst,
+            "active": True, "protect_id": str(protect_id), "backend": backend, "mode": mode,
+            "manager_ip": valid_manager, "sources": clean_sources, "port": port,
+            "limit": limit, "burst": burst,
             "prev_syncookies": prev_syncookies, "applied_at": now, "expires_at": now + ttl,
             "ttl_seconds": ttl, "dry_run": self.dry_run,
         }
         self._write_state(new_state)
         return {"status": "dry_run" if self.dry_run else "applied", "protect_id": str(protect_id),
-                "backend": backend, "manager_ip": valid_manager, "sources": clean_sources,
-                "limit": limit, "burst": burst, "prev_syncookies": prev_syncookies,
+                "backend": backend, "mode": mode, "manager_ip": valid_manager, "sources": clean_sources,
+                "port": port, "limit": limit, "burst": burst, "prev_syncookies": prev_syncookies,
                 "expires_at": new_state["expires_at"], "planned": list(self.planned)}
 
-    def _apply_nftables(self, protect_id, manager_ip, sources, limit, burst):
+    def _apply_nftables(self, protect_id, manager_ip, sources, limit, burst, port=None, mode="sources"):
         comment = "%s:%s" % (COMMENT_PREFIX, protect_id)
+        dport = ("tcp dport %d " % port) if port else ""
         lines = [
             "add table %s %s" % (FAMILY, TABLE),
             "add chain %s %s %s { type filter hook %s priority %d; policy accept; }" % (
                 FAMILY, TABLE, NFT_CHAIN, NFT_CHAIN, PRIORITY),
         ]
-        for src in sources:
-            fam = _ip_family(src)
+        if mode == "sources":
+            for src in sources:
+                fam = _ip_family(src)
+                lines.append(
+                    'add rule %s %s %s %s saddr %s %stcp flags & (fin|syn|rst|ack) == syn '
+                    'limit rate over %d/second burst %d packets drop comment "%s"' % (
+                        FAMILY, TABLE, NFT_CHAIN, fam, src, dport, limit, burst, comment))
+        else:
+            # Giới hạn MỖI IP nguồn (IPv4) bằng meter động — không cần liệt kê IP.
             lines.append(
-                'add rule %s %s %s %s saddr %s tcp flags & (fin|syn|rst|ack) == syn '
-                'limit rate over %d/second burst %d packets drop comment "%s"' % (
-                    FAMILY, TABLE, NFT_CHAIN, fam, src, limit, burst, comment))
+                'add rule %s %s %s %stcp flags & (fin|syn|rst|ack) == syn '
+                'meter larp_syn_meter { ip saddr limit rate over %d/second burst %d packets } '
+                'drop comment "%s"' % (FAMILY, TABLE, NFT_CHAIN, dport, limit, burst, comment))
         # Manager đi TRƯỚC: insert (chèn đầu) sau cùng để nằm trên các rule drop.
         if manager_ip:
             fam = _ip_family(manager_ip)
@@ -219,15 +238,24 @@ class SynProtect:
                 FAMILY, TABLE, NFT_CHAIN, fam, manager_ip, comment))
         self._nft_script(lines)
 
-    def _apply_iptables(self, protect_id, manager_ip, sources, limit, burst):
+    def _apply_iptables(self, protect_id, manager_ip, sources, limit, burst, port=None, mode="sources"):
         comment = "%s:%s" % (COMMENT_PREFIX, protect_id)
+        dport = ["--dport", str(port)] if port else []
         for toolname in ("iptables", "ip6tables"):
             self._cmd(toolname, "-N", IPT_CHAIN, check=False)  # tạo chain (bỏ qua nếu đã có)
             self._cmd(toolname, "-C", "INPUT", "-j", IPT_CHAIN, check=False)
             self._cmd(toolname, "-I", "INPUT", "1", "-j", IPT_CHAIN, check=False)
-        for src in sources:
-            toolname = "iptables" if ipaddress.ip_address(src).version == 4 else "ip6tables"
-            self._cmd(toolname, "-A", IPT_CHAIN, "-s", src, "-p", "tcp", "--syn",
+        if mode == "sources":
+            for src in sources:
+                toolname = "iptables" if ipaddress.ip_address(src).version == 4 else "ip6tables"
+                self._cmd(toolname, "-A", IPT_CHAIN, "-s", src, "-p", "tcp", *dport, "--syn",
+                          "-m", "hashlimit", "--hashlimit-above", "%d/sec" % limit,
+                          "--hashlimit-burst", str(burst), "--hashlimit-mode", "srcip",
+                          "--hashlimit-name", "synprot", "--hashlimit-htable-expire", "60000",
+                          "-m", "comment", "--comment", comment, "-j", "DROP")
+        else:
+            # Giới hạn MỖI IP nguồn (srcip) — áp cho mọi nguồn, không liệt kê.
+            self._cmd("iptables", "-A", IPT_CHAIN, "-p", "tcp", *dport, "--syn",
                       "-m", "hashlimit", "--hashlimit-above", "%d/sec" % limit,
                       "--hashlimit-burst", str(burst), "--hashlimit-mode", "srcip",
                       "--hashlimit-name", "synprot", "--hashlimit-htable-expire", "60000",

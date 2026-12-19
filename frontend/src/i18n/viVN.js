@@ -244,6 +244,26 @@ export const ACTION_META = {
     successHeadline: 'Đã chuyển máy trạm sang chế độ cách ly',
     successExplanation: 'Máy trạm chỉ được phép duy trì kênh quản trị SSH/DNS/Manager.',
   },
+  syn_protect: {
+    title: 'Giảm nhẹ SYN flood (giới hạn mỗi IP nguồn)',
+    category: 'prevention',
+    categoryLabel: 'Ngăn chặn',
+    executorLabel: 'LARP Agent',
+    enforcementLayer: 'Tường lửa Endpoint',
+    isMitigation: true,
+    successHeadline: 'Đã bật giảm nhẹ SYN flood trên máy trạm',
+    successExplanation: 'Agent bật tcp_syncookies và giới hạn SYN theo từng IP nguồn trong chain riêng; tự gỡ sau 600 giây.',
+  },
+  syn_unprotect: {
+    title: 'Gỡ giảm nhẹ SYN flood',
+    category: 'recovery',
+    categoryLabel: 'Khôi phục',
+    executorLabel: 'LARP Agent',
+    enforcementLayer: 'Tường lửa Endpoint',
+    isMitigation: false,
+    successHeadline: 'Đã gỡ giảm nhẹ SYN flood',
+    successExplanation: 'Agent gỡ chain syn_protect và trả lại giá trị tcp_syncookies ban đầu.',
+  },
 };
 
 export const ACTION_CATEGORY_COLORS = {

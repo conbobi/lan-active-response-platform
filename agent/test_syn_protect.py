@@ -122,6 +122,26 @@ def test_recover_keeps_unexpired(tmp_path):
     assert res["remaining_seconds"] == 500
 
 
+def test_per_source_mode_nftables_no_sources(tmp_path):
+    # Không truyền IP nguồn (SYN flood giả IP) → dùng meter giới hạn mỗi IP nguồn theo cổng.
+    sp = _sp(tmp_path, "nftables")
+    r = sp.enable("inc_3", "10.0.0.1", sources=None, port=80, syn_limit=20, burst=40, ttl_seconds=600)
+    assert r["mode"] == "per_source" and r["port"] == 80
+    blob = _joined(sp.planned)
+    assert "tcp dport 80" in blob
+    assert "meter larp_syn_meter { ip saddr limit rate over 20/second burst 40 packets }" in blob
+    assert "insert rule inet larp_synprotect input ip saddr 10.0.0.1 accept" in blob
+
+
+def test_per_source_mode_iptables_no_sources(tmp_path):
+    sp = _sp(tmp_path, "iptables")
+    r = sp.enable("inc_4", "10.0.0.1", sources=[], port=80, syn_limit=20, ttl_seconds=600)
+    assert r["mode"] == "per_source"
+    blob = _joined(sp.planned)
+    assert "--dport 80" in blob and "--hashlimit-mode srcip" in blob
+    assert "-s " not in blob.split("hashlimit")[0].split("-A LARP_SYNPROT_IN")[-1]  # rule giới hạn KHÔNG kèm -s
+
+
 def test_compute_adaptive_syn_limit():
     assert compute_adaptive_syn_limit() == 20
     assert compute_adaptive_syn_limit(100) == 155

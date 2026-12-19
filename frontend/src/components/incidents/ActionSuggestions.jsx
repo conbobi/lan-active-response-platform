@@ -31,9 +31,28 @@ export default function ActionSuggestions({
   } = useActions({ incidentId: incident?.id });
 
   const culprit = incident?.culpritProcess || incident?.culprit_process || null;
+  const classification =
+    incident?.detection_evidence?.behavior?.classification ||
+    incident?.classification ||
+    '';
+  const isSynFlood = classification === 'ddos_syn_flood';
 
   // Generate intelligent suggestions based on threat context
   const suggestions = [];
+
+  // SYN flood: giảm nhẹ theo từng IP nguồn (quản trị viên không phải nhập gì).
+  if (isSynFlood) {
+    suggestions.push({
+      id: 'syn_protect',
+      title: 'Giảm nhẹ SYN flood trên máy trạm',
+      description: 'Bật tcp_syncookies và giới hạn SYN theo từng IP nguồn trong một chain riêng (không chặn Manager). Tự gỡ sau 600 giây.',
+      actionType: 'syn_protect',
+      params: {},
+      variant: 'danger',
+      icon: <FiShield size={14} />,
+      recommended: true,
+    });
+  }
 
   // Host isolation needs verified host evidence; an HTTP observation alone is answered in Response Assist.
   if (!isIsolated && !httpIncident) {
