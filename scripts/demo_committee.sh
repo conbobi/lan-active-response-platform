@@ -62,6 +62,8 @@ eye()   { printf '%s  → Trên LARP EDR: %s%s\n' "$c_eye" "$1" "$c_off"; }
 ask()   { printf '%s  ❓ Hỏi AI Risk Analyst: "%s"%s\n' "$c_ask" "$1" "$c_off"; }
 act()   { printf '%s  ⚡ Phản ứng: %s%s\n' "$c_ask" "$1" "$c_off"; }
 need()  { have "$1" || printf '%s  (thiếu %s — cài rồi chạy lại màn này: %s)%s\n' "$c_warn" "$1" "$2" "$c_off"; }
+# Kiểm cổng TCP mở trên máy đích (dùng /dev/tcp của bash, không cần cài nc).
+port_open() { timeout 2 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null && { exec 3>&- 3<&- 2>/dev/null; return 0; }; return 1; }
 
 printf '%s LARP EDR DEMO — chuỗi tấn công đầy đủ %s\n' "$c_title" "$c_off"
 printf '  Máy nạn nhân : %s (web :%s, irc :%s)\n' "$VICTIM" "$WEB_PORT" "$IRC_PORT"
@@ -185,10 +187,26 @@ fi
 if banner 4 "SYN flood (DDoS) — phát hiện bằng mô hình Random Forest"; then
     need hping3 "sudo apt install hping3"
     printf '%s  Bắt buộc TRƯỚC: trên máy nạn nhân đã chạy  sudo bash vps_up.sh --syn-demo%s\n' "$c_warn" "$c_off"
+    printf '%s  (đặt tcp_syncookies=0 + rp_filter=0 + LARP_SYN_STATS=1 — ĐÚNG cấu hình mô hình đã học).%s\n' "$c_warn" "$c_off"
     printf '%s  và trên Dashboard đã BẬT luật ddos_syn_flood_ml. Nếu chưa, màn này không tạo sự cố.%s\n' "$c_warn" "$c_off"
+    # Tiền kiểm: SYN tới CỔNG ĐÓNG chỉ bị RST, không dồn hàng đợi -> syn_recv=0 ->
+    # mô hình thấy như nền -> KHÔNG có sự cố. Cổng phải khớp cổng vps_up.sh đã chọn
+    # (ghi trong /etc/larp-agent/syn_demo.port trên máy nạn nhân; mặc định 80 nếu có
+    # dịch vụ ở 80, nếu không thì 5000). Đặt lại bằng:  SYN_PORT=<cổng> bash $0 4
+    printf '\n  Tiền kiểm cổng đích %s:%s ...\n' "$SYN_TARGET" "$SYN_PORT"
+    if port_open "$SYN_TARGET" "$SYN_PORT"; then
+        eye "cổng $SYN_TARGET:$SYN_PORT ĐANG MỞ — SYN sẽ dồn hàng đợi, mô hình thấy tín hiệu."
+    else
+        printf '%s  !! CỔNG %s:%s ĐÓNG/không tới được. SYN tới cổng đóng = RST, syn_recv=0,%s\n' "$c_warn" "$SYN_TARGET" "$SYN_PORT" "$c_off"
+        printf '%s     mô hình coi như nền -> SẼ KHÔNG tạo sự cố. Kiểm: dịch vụ nghe ở cổng này trên %s,%s\n' "$c_warn" "$SYN_TARGET" "$c_off"
+        printf '%s     cổng khớp /etc/larp-agent/syn_demo.port, và chạy được hping3 qua %s. Sửa:  SYN_PORT=<cổng> bash %s 4%s\n' "$c_warn" "$SYN_IFACE" "$0" "$c_off"
+    fi
     eye "mở trang chi tiết máy $VICTIM / tab Sự cố, chờ ~1 chu kỳ telemetry khi bắt đầu bắn."
+    eye "THEO DÕI mô hình chấm điểm trực tiếp — trên máy chạy Manager, mở cửa sổ khác:"
+    printf '%s       docker compose logs -f manager | grep synflood%s\n' "$c_eye" "$c_off"
+    printf '%s     (thấy state=NORMAL->SUSPECT->DEFENDING, prob lên ~1.0, syn_recv_max tăng = tín hiệu tới).%s\n' "$c_eye" "$c_off"
     printf '  Đích: %s:%s qua %s, --rand-source (giả IP nguồn), -i u200 (~5000 gói/s), %ss.\n' "$SYN_TARGET" "$SYN_PORT" "$SYN_IFACE" "$SYN_SECS"
-    printf '%s  KHÔNG dùng --flood: sẽ treo máy nạn nhân nhân cũ. -i u200 đủ để mô hình bắt.%s\n' "$c_warn" "$c_off"
+    printf '%s  KHÔNG dùng --flood: sẽ treo máy nạn nhân cũ. -i u200 đủ để mô hình bắt.%s\n' "$c_warn" "$c_off"
     pause
     if have hping3; then
         printf '%s  Bắn %ss rồi tự dừng (Ctrl+C để dừng sớm)...%s\n' "$c_eye" "$SYN_SECS" "$c_off"

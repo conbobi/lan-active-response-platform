@@ -5,7 +5,7 @@ import json
 import uuid
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Any, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from fastapi import WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 from sqlalchemy import select
@@ -955,6 +955,15 @@ async def _handle_package_inventory(agent_id: str, data: dict, session: AsyncSes
 _SYNFLOOD_RULE_CACHE = {"enabled": False, "checked_at": 0.0}
 _SYNFLOOD_RULE_TTL = 10.0
 
+# Quan sát (observability): khi luật bật, ghi log đặc trưng cửa sổ + xác suất mô
+# hình + trạng thái FSM để có thể THEO DÕI trực tiếp lúc demo/điều tra (vì sao
+# không tạo sự cố: do /proc không có tín hiệu SYN hay do mô hình chấm thấp).
+# Throttle theo từng Agent: lúc có tín hiệu ghi dày (4s), lúc yên ghi thưa (60s);
+# luôn ghi khi FSM đổi trạng thái hoặc có hành động. Tránh làm ồn log sản xuất.
+_SYNFLOOD_LOG_STATE: Dict[str, float] = {}
+_SYNFLOOD_LOG_ACTIVE_EVERY = 4.0
+_SYNFLOOD_LOG_IDLE_EVERY = 60.0
+
 
 async def _synflood_rule_enabled(session: AsyncSession) -> bool:
     import time as _time
@@ -1021,8 +1030,31 @@ async def _handle_net_window_stats(agent_id: str, data: dict, session: AsyncSess
         return None
     label, prob = await asyncio.to_thread(detector.classify, features)
     outcome = detector.step_fsm(agent_id, label, prob, volume, ts)
+
+    # Quan sát: log đặc trưng + xác suất + trạng thái FSM (throttle theo Agent).
+    # Dòng này cho phép theo dõi trực tiếp lúc demo:
+    #   docker compose logs -f manager | grep synflood
+    # Nếu syn_recv_max=0 suốt lúc đang bắn -> tín hiệu KHÔNG tới ngăn xếp TCP của
+    # máy nạn nhân (chưa chạy --syn-demo, hping3 sai interface/cổng đóng, rp_filter);
+    # nếu syn_recv_max cao mà prob thấp -> lệch dữ liệu train/chạy, cần xem lại mô hình.
+    import time as _time
+    changed = outcome.action is not None or outcome.state != outcome.previous_state
+    state_name = getattr(outcome.state, "value", str(outcome.state))
+    active = (state_name != "NORMAL") or prob >= 0.2 or volume >= 10
+    interval = _SYNFLOOD_LOG_ACTIVE_EVERY if active else _SYNFLOOD_LOG_IDLE_EVERY
+    now_mono = _time.monotonic()
+    if changed or (now_mono - _SYNFLOOD_LOG_STATE.get(agent_id, 0.0)) >= interval:
+        _SYNFLOOD_LOG_STATE[agent_id] = now_mono
+        logger.info(
+            "synflood agent=%s state=%s prob=%.2f label=%d volume=%.0f | "
+            "syn_recv_max=%.0f syncookies_rate=%.1f listen_drops_rate=%.1f reqq_drop_rate=%.1f%s",
+            agent_id, state_name, prob, label, volume,
+            features.get("syn_recv_max", 0.0), features.get("syncookies_sent_rate", 0.0),
+            features.get("listen_drops_rate", 0.0), features.get("req_q_full_drop_rate", 0.0),
+            (" | action=%s(%s)" % (outcome.action, outcome.reason)) if outcome.action else "",
+        )
+
     if outcome.action == "ENABLE_DEFENSE":
-        logger.info("synflood ENABLE_DEFENSE agent=%s prob=%.2f volume=%.1f", agent_id, prob, volume)
         await _open_synflood_incident(agent_id, session, features, prob, volume)
     return None
 
@@ -1168,5 +1200,6 @@ async def agent_websocket_endpoint(websocket: WebSocket):
         try:
             from app.services.detection.synflood.detector import get_synflood_detector
             get_synflood_detector().forget(agent_id)
+            _SYNFLOOD_LOG_STATE.pop(agent_id, None)
         except Exception:  # noqa: BLE001 — dọn dẹp không được chặn luồng ngắt kết nối
             pass
