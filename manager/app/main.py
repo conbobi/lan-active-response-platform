@@ -285,6 +285,12 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 # Routers
 from app.api.routes.rules import router as ai_rules_router
 from app.api.routes.dashboard import router as ai_dashboard_router
+from app.routers.v1.detection_rule_router import router as detection_rule_router
+
+# Core Risk Rules (bảng detection_rules) PHẢI đăng ký TRƯỚC ai_rules_router: literal
+# /rules/detection khớp router này trước khi rơi vào /rules/{rule_id} (UUID) của AI rules.
+app.include_router(detection_rule_router, prefix="/api/rules/detection", tags=["Detection Rules"])
+app.include_router(detection_rule_router, prefix="/api/v1/rules/detection", tags=["Detection Rules"])
 
 app.include_router(ai_rules_router, prefix="/api/rules", tags=["AI Rules"])
 app.include_router(ai_rules_router, prefix="/api/v1/rules", tags=["AI Rules"])
