@@ -74,13 +74,36 @@ printf '  Bắt đầu từ màn: %s\n' "$START_AT"
 if banner 1 "Dò quét cổng (recon) — chứng minh bộ đọc gói TCP"; then
     eye "mở sẵn tab Sự cố để thấy sự cố 'network_service_scanning' hiện ra."
     need nmap "sudo apt install nmap"
+    need curl "sudo apt install curl"
     pause
-    run sudo nmap -sS -T4 -p- "$VICTIM"
-    printf '\n'
-    run sudo nmap -sF "$VICTIM"   # quét lén FIN: trước đây không bị phát hiện
-    eye "sự cố quét cổng (~65đ); tab Bằng chứng kỹ thuật: danh sách cổng + loại gói (SYN/FIN)."
-    eye "thấy cổng $WEB_PORT (web) mở — đây là mục tiêu của các màn sau."
-    ask "quét cổng này từ IP nào, chạm vào bao nhiêu cổng?"
+
+    # ---- 1.1: Port scan với TCP connect (-sT) ----
+    # Khác -sS: -sT hoàn tất 3-way handshake → ESTABLISHED → agent thấy net_connection
+    printf '\n  1.1 Quét cổng TCP bằng connect scan (-sT) — tạo ESTABLISHED socket thật\n'
+    run sudo nmap -sT -p- -T4 --reason "$VICTIM"
+
+    # ---- 1.2: Service version detection (-sV) ----
+    # Gửi HTTP/banner probe đến port mở → Flask ghi log HTTP request
+    printf '\n  1.2 Nhận diện service + version (-sV) — gửi HTTP probe vào web server\n'
+    run sudo nmap -sV -sC -p "$WEB_PORT" -T4 --reason "$VICTIM"
+
+    # ---- 1.3: HTTP request thật để tạo evidence "web request" ----
+    # Flask chắc chắn log các request này → tab HTTP không còn 0
+    printf '\n  1.3 Gửi HTTP request thật vào các endpoint web\n'
+    for path in / /login /dashboard /api /admin; do
+        code=$(curl -s -o /dev/null -w '%{http_code}' "http://$VICTIM:$WEB_PORT$path")
+        printf '      GET %s → HTTP %s\n' "$path" "$code"
+    done
+
+    eye "sự cố quét cổng (~65đ); tab Bằng chứng kỹ thuật:"
+    eye "  - Mục 'Network flows': danh sách cổng bị quét + trạng thái (open/closed/filtered)"
+    eye "  - Mục 'HTTP': các request từ $ATTACKER đến $VICTIM:$WEB_PORT (/, /login, /dashboard...)"
+    eye "  - Mục 'Network connections': ESTABLISHED socket từ $ATTACKER đến $VICTIM:$WEB_PORT"
+    eye "  - Mục 'Process': không có (vì đây là scan từ ngoài, không phải process nội bộ)"
+
+    ask "quét cổng này từ IP nào, chạm vào bao nhiêu cổng, những cổng nào mở?"
+    ask "có HTTP request nào từ IP đó không, request vào những đường dẫn gì?"
+    ask "đây là kiểu tấn công gì? (port scan, web recon, hay chỉ probe?)"
     act "ở chế độ Full Auto, hệ thống tự 'Chặn IP' nguồn quét (tự gỡ sau 30 phút)."
 fi
 
