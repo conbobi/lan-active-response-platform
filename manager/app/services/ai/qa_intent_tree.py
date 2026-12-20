@@ -29,7 +29,7 @@ cached under an older tree are never served again.
 """
 from __future__ import annotations
 
-TREE_VERSION = "2026-12-20.1"
+TREE_VERSION = "2026-12-20.2"
 
 REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE = "rebuttal", "evidence", "explanation", "guidance"
 CATEGORY_ORDER = (REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE)
@@ -152,6 +152,12 @@ TREE = [
      "requires_facts": ["evidence"], "handler": "processes",
      "examples": ["Tiến trình nào được tạo ra?", "co tien trinh nao khong", "Which processes ran?",
                   "Kẻ tấn công chạy lệnh gì?"]},
+    {"id": "evidence.privilege", "parent": "evidence", "category": EVIDENCE, "detector": "privilege_status",
+     # A genuine question about root / privilege escalation (yes/no from the process euid). An assertion that root
+     # was obtained, and any mention of remote execution / reverse shell, stay with attack_class.privilege.
+     "patterns": [], "requires_facts": ["evidence"], "handler": "privilege_status",
+     "examples": ["Có chạy với quyền root không?", "co chay voi quyen root khong",
+                  "Tiến trình nào chạy quyền root?", "Có leo thang đặc quyền không?", "Did anything run as root?"]},
     {"id": "evidence.network", "parent": "evidence", "category": EVIDENCE,
      "patterns": [r"kết nối|cổng|địa chỉ đích|máy chủ điều khiển", r"ket noi|(?<!tan )cong (?:nao|gi|dich|\d)|dia chi dich",
                   r"connection|connect(?:ed)? to|outbound|destination|\bports?\b|\bc2\b|beacon\w*"],

@@ -105,6 +105,21 @@ _EXEC = (r"{b}rce{e}|remote code|thực thi (?:lệnh|mã|code) từ xa|thuc thi
          r"|reverse.?shell|chiếm được shell|chiem duoc shell|thực thi lệnh thành công|code execution").format(b=_B, e=_E)
 ROOT_MENTION = re.compile(_ROOT, re.I)
 EXEC_MENTION = re.compile(_EXEC, re.I)
+# A root / privilege-escalation mention asked as a question ("có chạy quyền root không", "chạy với quyền gì",
+# "did anything run as root") — answered factually from the process euid by evidence.privilege.
+PRIV_MENTION = re.compile(
+    _ROOT + r"|nâng quyền|nang quyen|chạy\s+(?:dưới|bằng|với|ở)?\s*quyền\s+(?:gì|nào|cao)"
+    r"|chay\s+(?:duoi|bang|voi|o)?\s*quyen\s+(?:gi|nao|cao)"
+    r"|run(?:ning|s)?\s+as\s+root|as\s+root(?![\w])|root\s+privileg", re.I)
+# Markers that the clause ASSERTS root/exec was already achieved (vs merely asking) — those stay a rebuttal.
+_PRIV_ASSERT = re.compile(
+    rf"{_B}(?:đã|da|rồi|roi|confirmed|chiếm|chiem|kết luận|ket luan|khẳng định|khang dinh|chắc chắn|chac chan|"
+    rf"already|gained|obtained|got root|has root|had root){_E}", re.I)
+
+
+def asserts_privilege(clause: str) -> bool:
+    """True when the clause claims root/exec was achieved, rather than asking whether it was."""
+    return bool(_PRIV_ASSERT.search(clause) or _PRIV_ASSERT.search(strip_accents(clause)))
 
 _WHY = (r"vì sao|tại sao|vi sao|tai sao|{b}why{e}|giải thích|giai thich|do đâu|do dau|từ đâu|tu dau|lý do|ly do"
         r"|cách tính|cach tinh|thành phần|thanh phan|breakdown|how (?:is|was) the").format(b=_B, e=_E)
@@ -293,7 +308,7 @@ def _detect(node_id: str, clause: str, plain: str, *, statements: List[str], evi
         return {} if INJECTION.search(clause) or INJECTION.search(plain) else None
     if detector == "why_score":
         return {} if (WHY.search(clause) or WHY.search(plain)) and (SCORE.search(clause) or SCORE.search(plain)) else None
-    if hypothetical and detector in {"score_mismatch", "class_mismatch", "privilege"}:
+    if hypothetical and detector in {"score_mismatch", "class_mismatch", "privilege", "privilege_status"}:
         return None  # "nếu là RCE thì…" asks about a possibility; it does not assert one
     if detector == "score_mismatch":
         wrong = {float(v.replace(",", ".")) for v in _fact_values(statements, SCORE_MISMATCH_PREFIX)
@@ -308,7 +323,15 @@ def _detect(node_id: str, clause: str, plain: str, *, statements: List[str], evi
     if detector == "privilege":
         if not any(s.startswith(PRIVILEGE_PREFIX) and PRIVILEGE_FACT_MARK in s for s in statements):
             return None
-        return {} if ROOT_MENTION.search(clause) or EXEC_MENTION.search(clause) else None
+        exec_hit = bool(EXEC_MENTION.search(clause))
+        root_hit = bool(ROOT_MENTION.search(clause))
+        if not (exec_hit or root_hit):
+            return None
+        # A root-only *question* is answered factually by evidence.privilege; keep the rebuttal for an assertion
+        # of root, and for any remote-execution / reverse-shell mention (which evidence.privilege does not cover).
+        return {} if exec_hit or asserts_privilege(clause) else None
+    if detector == "privilege_status":
+        return {} if PRIV_MENTION.search(clause) or PRIV_MENTION.search(plain) else None
     if detector == "class_confirm":
         positive = named_classes(clause, skip_negated=True)
         every = named_classes(clause, skip_negated=False)
@@ -376,6 +399,12 @@ def classify(question: str, facts: Iterable = (), *, evidenced_classes: Sequence
             found = [m for m in found if m.node != "score.value"]
         if "attack_class.mismatch" in ids or "attack_class.confirm" in ids:
             found = [m for m in found if m.node != "evidence.http" or not re.search(r"path.traversal", plain)]
+        if "attack_class.privilege" in ids:
+            # An asserted/exec privilege claim is rebutted, not answered as a process fact.
+            found = [m for m in found if m.node != "evidence.privilege"]
+        if any(m.node == "evidence.privilege" for m in found):
+            # "tiến trình nào chạy quyền root" → the root answer already lists the processes; drop the generic list.
+            found = [m for m in found if m.node != "evidence.process"]
         if PRONOUN.search(clause) and any(_GROUP[m.node].get("entity_scoped") for m in found) and not has_history:
             # "Nó đã thử mấy lần?" with no earlier turn: ask which object is meant instead of guessing.
             found = [m for m in found if not _GROUP[m.node].get("entity_scoped")] + [NodeMatch("meta.clarify", index)]

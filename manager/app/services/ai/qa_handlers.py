@@ -759,6 +759,28 @@ def h_scan_fingerprint(ctx, detail):
                  ip=[scan["source_ip"]] if _known(scan.get("source_ip")) else [])]
 
 
+def h_privilege_status(ctx, detail):
+    """Did anything run as root? Answered as yes/no from the process euid the Agent reported."""
+    procs = ctx.view.processes
+    if not procs:
+        return [_say("evidence.privilege",
+                     "Không ghi nhận telemetry tiến trình gắn với sự cố, nên chưa xác định được có tiến trình nào "
+                     "chạy với quyền root (UID 0) hay không.", ctx.count_fact, ctx)]
+    root_procs = [p for p in procs if p.get("euid") == 0]
+    if root_procs:
+        listed = "; ".join(_process_label(p) for p in root_procs[:5])
+        more = f"; và {len(root_procs) - 5} tiến trình root khác" if len(root_procs) > 5 else ""
+        return [_say("evidence.privilege",
+                     f"Có — ghi nhận {len(root_procs)}/{len(procs)} tiến trình chạy với quyền root (UID 0): {listed}"
+                     f"{more}. Tiến trình chạy UID 0 cho thấy hoạt động diễn ra ở quyền cao nhất trên máy.",
+                     ctx.ids(PROCESS_FACT), ctx, pid=[p.get("pid") for p in root_procs[:5]]),
+                *_link_sentences(ctx, "evidence.privilege")]
+    return [_say("evidence.privilege",
+                 f"Không — trong {len(procs)} tiến trình ghi nhận ở cửa sổ sự cố, không tiến trình nào chạy với quyền "
+                 "root (UID 0); dữ liệu đã thu không có dấu hiệu leo thang lên quyền root.",
+                 ctx.ids(PROCESS_FACT), ctx, pid=[p.get("pid") for p in procs[:5]])]
+
+
 def h_class_confirm(ctx, detail):
     shown = ctx.classes
     behavior = behavior_line(ctx.incident)
@@ -808,6 +830,6 @@ HANDLERS: Dict[str, Handler] = {
     "auth_failures": h_auth_failures, "auth_success": h_auth_success, "auth_success_count": h_auth_success_count, "auth_accounts": h_auth_accounts,
     "source_ips": h_source_ips, "attempts": h_attempts, "time_range": h_time_range, "http": h_http,
     "processes": h_processes, "network": h_network, "scan_fingerprint": h_scan_fingerprint,
-    "class_confirm": h_class_confirm,
+    "privilege_status": h_privilege_status, "class_confirm": h_class_confirm,
     "alternatives": h_alternatives, "clarify": h_clarify, "general": h_general,
 }
