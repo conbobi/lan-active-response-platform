@@ -89,14 +89,27 @@ class WindowBuffer:
     def volume(self):
         """Ước lượng "khối lượng SYN" của cửa sổ để lọc nhiễu lưu lượng thấp.
 
-        Dùng cho tham số min_attack_flows của FSM: tổng SYN mới + syncookies gửi
-        + đỉnh socket SYN_RECV. Lúc duyệt web bình thường giá trị này nhỏ; khi bị
-        flood thì rất lớn.
+        Dùng cho tham số min_attack_flows của FSM. Lúc duyệt web bình thường giá
+        trị này nhỏ; khi bị flood thì rất lớn.
+
+        Gồm: SYN mới (passive_opens) + syncookies gửi + đỉnh socket SYN_RECV +
+        các bộ đếm DROP hàng đợi (listen_drops/listen_overflows/req_q_full_drop).
+        Phần drop là bắt buộc: khi syncookies TẮT và tcp_max_syn_backlog nhỏ, SYN
+        của flood bị drop thẳng lúc hàng đợi đầy nên KHÔNG dồn ở SYN_RECV
+        (syn_recv_max≈0, syncookies_sent=0); khi đó độ lớn flood chỉ hiện ở
+        listen_drops. Thiếu phần này thì flood thật (listen_drops hàng nghìn/giây)
+        lại bị coi là volume=0 và FSM bỏ qua dù mô hình đã chấm "tấn công".
         """
         passive = sum(float(s.get("passive_opens_delta", 0.0)) for s in self._samples)
         cookies = sum(float(s.get("syncookies_sent_delta", 0.0)) for s in self._samples)
         syn_max = max((float(s.get("syn_recv", 0.0)) for s in self._samples), default=0.0)
-        return passive + cookies + syn_max
+        drops = sum(
+            float(s.get("listen_drops_delta", 0.0))
+            + float(s.get("listen_overflows_delta", 0.0))
+            + float(s.get("req_q_full_drop_delta", 0.0))
+            for s in self._samples
+        )
+        return passive + cookies + syn_max + drops
 
     def feature_vector(self):
         """Danh sách giá trị đặc trưng theo đúng thứ tự FEATURE_NAMES."""

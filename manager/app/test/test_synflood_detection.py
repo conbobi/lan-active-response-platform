@@ -83,8 +83,34 @@ def test_features_and_volume_match_names():
     # rate = tổng delta / tổng interval (2s) => 1000/2 = 500
     assert feats["passive_opens_rate"] == 500.0
     assert feats["syncookies_sent_rate"] == 250.0
-    assert buf.volume() == 100 + 900 + 50 + 450 + 200  # passive + cookies + syn_recv_max
+    assert buf.volume() == 100 + 900 + 50 + 450 + 200  # passive + cookies + syn_recv_max (drop=0)
     assert len(buf.feature_vector()) == len(FEATURE_NAMES)
+
+
+def test_volume_counts_queue_drops_in_syn_flood_regime():
+    # Flood thật khi syncookies TẮT + backlog nhỏ: SYN bị drop thẳng lúc hàng đợi
+    # đầy -> syn_recv_max=0, syncookies_sent=0, passive=0, chỉ listen_drops rất lớn.
+    # volume phải phản ánh độ lớn này, không được tính ra 0 (nếu không FSM bỏ qua).
+    buf = WindowBuffer()
+    buf.add(_sample(200.0, drop=2900))
+    buf.add(_sample(201.0, drop=2900))
+    assert buf.volume() == 5800.0  # = tổng listen_drops trong cửa sổ
+
+
+def test_listen_drop_flood_triggers_defense():
+    # Tái hiện sự cố sống (demo SYN flood cổng 80): mô hình chấm tấn công
+    # (label=1, prob=0.70) nhưng khối lượng chỉ nằm ở listen_drops. Trước khi sửa
+    # volume(), FSM giữ NORMAL; sau khi sửa, 2 cửa sổ liên tiếp -> ENABLE_DEFENSE.
+    fsm = DetectionStateMachine(confirm_windows=2, min_attack_flows=10)
+    buf = WindowBuffer()
+    buf.add(_sample(300.0, drop=2900))
+    buf.add(_sample(301.0, drop=2900))
+    vol = int(buf.volume())
+    o1 = fsm.step(0.70, now_ts=301.0, pred_label=1, total_connections=vol)
+    o2 = fsm.step(0.70, now_ts=302.0, pred_label=1, total_connections=vol)
+    assert o1.state == DefenseState.SUSPECT
+    assert o2.action == "ENABLE_DEFENSE"
+    assert o2.state == DefenseState.DEFENDING
 
 
 # ------------------------- Bộ phát hiện + mô hình giả ----------------------
