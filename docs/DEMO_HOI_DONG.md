@@ -24,7 +24,11 @@ sudo bash vps_up.sh --syn-demo           # bật rp_filter=0 + tcp_syncookies + 
 Lệnh này in bảng tóm tắt: cổng demo, IP đích SYN (`172.16.212.4`), rp_filter trước→sau.
 Không có bước này thì **mô hình không thấy được tín hiệu SYN flood** (gói bị rp_filter loại).
 
-**Trên Dashboard:** trang Rules → bật luật `ddos_syn_flood_ml` (DDoS SYN flood).
+**Trên Dashboard:** trang **Detection Rules** (KHÔNG phải AI Harvest) → lọc category **NETWORK**
+→ xác nhận luật **"DDoS SYN Flood (Random Forest)"** (`ddos_syn_flood_ml`) đang **bật**.
+Luật này đã được seed sẵn trong bảng `detection_rules` (bật mặc định); không cần tạo mới và
+KHÔNG tạo bằng AI Harvest — AI Harvest sinh Sigma `process_creation` ở kho khác, bộ phát hiện
+SYN flood ML không đọc từ đó. Nếu lỡ tắt, chỉ cần gạt công tắc bật lại.
 
 **Kiểm tra nhanh** (trên máy Manager):
 - Log manager có dòng `SYN flood: đã nạp mô hình (9 đặc trưng).`
