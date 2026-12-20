@@ -384,8 +384,19 @@ async def test_ollama_timeout_and_cache_hit_stages(trace_env, monkeypatch):
     await svc.analyze_incident(inc_reuse, manual=False, use_memory=True)
     assert model_calls["count"] == 1
 
-    # Force a fresh run via router with reuse=True so EXACT threat memory matches
-    res_reuse = await svc.analyze_incident(inc_reuse, manual=False, use_memory=True)
+    # Force a fresh run through an explicit run id (the router / "Làm mới" path). Passing an
+    # analysis_run_id bypasses the content-reuse short-circuit so _run executes and exercises the
+    # Threat Memory cache hit (content reuse only intercepts the pure auto path with no run id).
+    async with factory() as db:
+        run2, _ = await trace_broker.get_or_create_run(
+            db, incident_id=inc_reuse, agent_id=AGENT, requested_by="system",
+            mode="reuse", model_name=ai_client.model, evidence_version=None,
+        )
+        await db.commit()
+        run2_id = run2.id
+    res_reuse = await svc.analyze_incident(
+        inc_reuse, manual=False, use_memory=True, analysis_run_id=run2_id,
+    )
     assert res_reuse is not None
     assert model_calls["count"] == 1  # Still 1 -> Threat Memory reused!
 
