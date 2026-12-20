@@ -118,6 +118,7 @@ async def _safe_trigger_ai_triage(incident_id: str):
     import asyncio
     from app.core.database import AsyncSessionLocal
     from app.services.ai.ai_triage_service import AITriageService
+    from app.services.ai.auto_triage_guard import should_skip_auto_triage
 
     logger.info(f"Triggering AI Triage for incident {incident_id}")
     await asyncio.sleep(0.8)
@@ -138,6 +139,11 @@ async def _safe_trigger_ai_triage(incident_id: str):
                             f"Incident {incident_id} not found after 3 attempts. Aborting AI triage."
                         )
                         return
+                incident_severity = inc.severity
+
+            # Chống dội: bỏ qua auto-triage nếu vừa triage sự cố này trong cooldown và chưa leo thang.
+            if should_skip_auto_triage(incident_id, incident_severity):
+                return
 
             # Connection released back to pool before AI triage LLM call
             service = AITriageService()
