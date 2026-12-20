@@ -13,8 +13,8 @@ const SOURCES = {
                  note: 'Không gọi mô hình: dùng lại mẫu phân tích đã kiểm chứng cho cùng kỹ thuật, gắn lại vào bằng chứng hiện tại và kiểm tra lại.' },
   SEMANTIC_ASSISTED: { label: 'Tham khảo sự cố tương tự', color: 'var(--sev-ai-fg, #a78bfa)', bg: 'var(--sev-ai-bg)', border: 'var(--sev-ai-border)', icon: <FiCpu size={13} />,
                        note: 'Mô hình AI phân tích bằng chứng hiện tại; các mẫu tương tự chỉ là ngữ cảnh tham khảo.' },
-  RULE_BASED_FALLBACK: { label: 'Phân tích dự phòng', color: 'var(--sev-medium-fg, #fbbf24)', bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)', icon: <FiAlertTriangle size={13} />,
-                         note: 'Kết quả theo quy tắc cố định (mô hình không được dùng hoặc không trả kết quả hợp lệ).' },
+  RULE_BASED_FALLBACK: { label: 'Trả lời từ dữ liệu sự cố (tầng 1)', color: 'var(--text-secondary)', bg: 'var(--bg-secondary)', border: 'var(--border-color)', icon: <FiDatabase size={13} />,
+                         note: 'Trả lời dựa trên quy tắc phát hiện và bằng chứng của sự cố; không gọi mô hình AI.' },
 };
 const VALIDATION = {
   auto_validated: 'Tự động kiểm định', soc_verified: 'SOC đã xác nhận', revoked: 'Đã bị SOC thu hồi',
@@ -32,6 +32,7 @@ const ms = (value) => (value == null ? null : value >= 1000 ? `${(value / 1000).
 export default function AnalysisSourcePanel({ incidentId, analysisId, busy, onRun }) {
   const [info, setInfo] = useState(null);
   const [marking, setMarking] = useState(false);
+  const [showMeta, setShowMeta] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -72,31 +73,42 @@ export default function AnalysisSourcePanel({ incidentId, analysisId, busy, onRu
         </div>
       </div>
       <div style={{ fontSize: '0.8rem', color: 'var(--text-body, var(--text-secondary))', marginTop: '0.4rem' }}>{source.note}</div>
-      <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
-        {info.memory && <span>Mẫu: <strong style={{ color: 'var(--text-primary)' }}>{info.memory.attack_pattern}</strong></span>}
-        {info.memory && <span>Kiểm chứng: {VALIDATION[info.memory.validation_status] || info.memory.validation_status}</span>}
-        {info.memory?.updated_at && <span>Tri thức cập nhật: {formatDateTimeVN(info.memory.updated_at)}</span>}
-        {info.model_called && info.model_name && <span>Mô hình: {info.model_name}</span>}
-        {ms(latency.total) && <span>Thời gian phân tích: {ms(latency.total)}</span>}
-        {ms(latency.llm) && <span>Mô hình AI: {ms(latency.llm)}</span>}
-        {ms(latency.lookup) && <span>Tra cứu bộ nhớ: {ms(latency.lookup)}</span>}
-        {info.cache_reason && info.analysis_source !== 'EXACT_CACHE' && (
-          <span>Không dùng lại mẫu vì {REASONS[info.cache_reason] || 'mẫu không đủ điều kiện'}</span>
-        )}
-        {info.learned_memory_id && <span>Kết quả đã được lưu làm mẫu cho sự cố tương tự</span>}
-      </div>
-      {info.similar_cases?.length > 0 && (
-        <div style={{ marginTop: '0.6rem' }}>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Mẫu tấn công tương tự (chỉ để tham khảo, không phải bằng chứng)</div>
-          <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8rem', color: 'var(--text-body, var(--text-secondary))' }}>
-            {info.similar_cases.map((c) => (
-              <li key={c.id}>
-                {c.attack_pattern} · mức tương đồng {Math.round((c.similarity || 0) * 100)}% · {VALIDATION[c.validation_status] || c.validation_status}
-                {c.source_incident_id && <> · sự cố gốc {c.source_incident_id}</>}
-              </li>
-            ))}
-          </ul>
-        </div>
+
+      {/* Technical meta (model, timings, similar-case ids) folded away — shown only on request */}
+      <button type="button" onClick={() => setShowMeta((v) => !v)}
+              style={{ marginTop: '0.55rem', background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                       color: 'var(--text-muted)', fontSize: '0.76rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+        {showMeta ? '▾' : '▸'} Chi tiết kỹ thuật
+      </button>
+      {showMeta && (
+        <>
+          <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.45rem' }}>
+            {info.memory && <span>Mẫu: <strong style={{ color: 'var(--text-primary)' }}>{info.memory.attack_pattern}</strong></span>}
+            {info.memory && <span>Kiểm chứng: {VALIDATION[info.memory.validation_status] || info.memory.validation_status}</span>}
+            {info.memory?.updated_at && <span>Tri thức cập nhật: {formatDateTimeVN(info.memory.updated_at)}</span>}
+            {info.model_called && info.model_name && <span>Mô hình: {info.model_name}</span>}
+            {ms(latency.total) && <span>Thời gian phân tích: {ms(latency.total)}</span>}
+            {ms(latency.llm) && <span>Mô hình AI: {ms(latency.llm)}</span>}
+            {ms(latency.lookup) && <span>Tra cứu bộ nhớ: {ms(latency.lookup)}</span>}
+            {info.cache_reason && info.analysis_source !== 'EXACT_CACHE' && (
+              <span>Không dùng lại mẫu vì {REASONS[info.cache_reason] || 'mẫu không đủ điều kiện'}</span>
+            )}
+            {info.learned_memory_id && <span>Kết quả đã được lưu làm mẫu cho sự cố tương tự</span>}
+          </div>
+          {info.similar_cases?.length > 0 && (
+            <div style={{ marginTop: '0.6rem' }}>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Mẫu tấn công tương tự (chỉ để tham khảo, không phải bằng chứng)</div>
+              <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8rem', color: 'var(--text-body, var(--text-secondary))' }}>
+                {info.similar_cases.map((c) => (
+                  <li key={c.id}>
+                    {c.attack_pattern} · mức tương đồng {Math.round((c.similarity || 0) * 100)}% · {VALIDATION[c.validation_status] || c.validation_status}
+                    {c.source_incident_id && <> · sự cố gốc {c.source_incident_id}</>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

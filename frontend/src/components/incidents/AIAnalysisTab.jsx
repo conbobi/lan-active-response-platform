@@ -46,11 +46,11 @@ const MITRE_EXPLANATIONS = {
 };
 
 const FALLBACK_STATUS_WARNINGS = {
-  timeout: 'Mô hình AI quá thời gian chờ (timeout) — nội dung bên dưới là báo cáo tổng hợp xác định từ bằng chứng thực tế và đề xuất theo policy, KHÔNG phải phân tích AI thành công.',
-  model_error: 'Không gọi được mô hình AI cục bộ — hệ thống hiển thị báo cáo tổng hợp xác định từ bằng chứng thực tế.',
-  schema_invalid: 'Mô hình AI trả cấu trúc không hợp lệ — hệ thống đã loại bỏ kết quả thiếu căn cứ và hiển thị báo cáo xác định từ bằng chứng.',
-  queue_saturated: 'Hàng đợi phân tích AI đang quá tải — hệ thống hiển thị tóm tắt xác định từ bằng chứng.',
-  evidence_changed: 'Bằng chứng sự cố vừa cập nhật trong lúc phân tích — hệ thống đang xếp hàng đánh giá lại theo bằng chứng mới nhất.',
+  timeout: 'Mô hình AI chưa trả lời kịp; nội dung bên dưới tổng hợp xác định từ bằng chứng của sự cố và đề xuất theo policy.',
+  model_error: 'Mô hình AI cục bộ tạm thời không phản hồi; nội dung bên dưới tổng hợp xác định từ bằng chứng của sự cố.',
+  schema_invalid: 'Mô hình AI trả cấu trúc chưa hợp lệ; hệ thống bỏ phần thiếu căn cứ và hiển thị nội dung xác định từ bằng chứng.',
+  queue_saturated: 'Hàng đợi phân tích AI đang bận; nội dung bên dưới tổng hợp xác định từ bằng chứng của sự cố.',
+  evidence_changed: 'Bằng chứng sự cố vừa cập nhật; hệ thống đang xếp hàng đánh giá lại theo bằng chứng mới nhất.',
 };
 
 export default function AIAnalysisTab({ incidentId, incident = null, httpIncident = false, onOpenAssist, onNavigate }) {
@@ -758,16 +758,16 @@ export default function AIAnalysisTab({ incidentId, incident = null, httpInciden
       {FALLBACK_STATUS_WARNINGS[rawMeta.status] && (
         <div
           style={{
-            padding: '0.75rem 1rem',
+            padding: '0.5rem 0.8rem',
             borderRadius: 'var(--radius-sm)',
-            background: 'rgba(245, 158, 11, 0.12)',
-            border: '1px solid rgba(245, 158, 11, 0.45)',
-            color: '#fbbf24',
-            fontSize: '0.84rem',
-            fontWeight: 600,
+            background: 'var(--bg-secondary)',
+            border: '1px solid var(--border-color)',
+            color: 'var(--text-secondary)',
+            fontSize: '0.78rem',
+            lineHeight: 1.5,
           }}
         >
-          ⚠ {FALLBACK_STATUS_WARNINGS[rawMeta.status]}
+          {FALLBACK_STATUS_WARNINGS[rawMeta.status]}
         </div>
       )}
 

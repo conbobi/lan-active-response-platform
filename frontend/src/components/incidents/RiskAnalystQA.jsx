@@ -18,6 +18,7 @@ import { askRiskAnalyst, cancelQuestionRun, listQuestionRuns, similarQuestions }
 import useRunTrace from '../../hooks/useRunTrace';
 import ReasoningTracePanel from '../ai/ReasoningTracePanel';
 import CertaintyBadge from '../ai/CertaintyBadge';
+import { CERTAINTY_LABELS } from '../ai/traceModel';
 import { shortenId } from '../../i18n/viVN';
 
 // AI Risk Analyst: the analyst asks, the backend answers with a verified, structured explanation.
@@ -53,21 +54,21 @@ function EvidenceChips({ ids, onSelect }) {
   );
 }
 
-// Why a data-only answer is shown instead of the model's (result.fallback_reason).
+// A short, neutral note on why the model did not answer — only for genuine model unavailability.
+// fast_path / pending need no note: the badge ("Trả lời từ dữ liệu sự cố (tầng 1)") already says it.
 function fallbackNote(result) {
   const reason = result?.fallback_reason;
   if (!reason || result?.conclusion_source === 'AI_INFERENCE') return null;
-  const tail = 'Đây là câu trả lời tổng hợp từ dữ liệu, không phải AI.';
   const seconds = result.timeout_seconds ? ` sau ${Math.round(result.timeout_seconds)} giây` : '';
   return {
-    llm_timeout: `AI không trả lời kịp${seconds}. ${tail}`,
-    llm_error: `AI gặp lỗi khi trả lời. ${tail}`,
-    llm_busy: `AI đang bận trả lời một câu hỏi khác. ${tail}`,
-    verification_failed: `Câu trả lời của AI không qua kiểm chứng nên bị loại. ${tail}`,
-    cancelled: `Bạn đã hủy phân tích AI. ${tail}`,
-    fast_path: `Câu hỏi này được trả lời ngay từ dữ liệu hiện tại của sự cố (tầng 1), không cần gọi AI. ${tail}`,
-    pending: `AI đang phân tích; trong lúc chờ, đây là câu trả lời tổng hợp từ dữ liệu, không phải AI.`,
-  }[reason] || tail;
+    llm_timeout: `Mô hình AI chưa trả lời kịp${seconds}; câu trả lời dưới đây tổng hợp từ dữ liệu sự cố.`,
+    llm_error: 'Mô hình AI tạm thời không phản hồi; câu trả lời dưới đây tổng hợp từ dữ liệu sự cố.',
+    llm_busy: 'Mô hình AI đang bận một câu hỏi khác; câu trả lời dưới đây tổng hợp từ dữ liệu sự cố.',
+    verification_failed: 'Câu trả lời của mô hình chưa qua kiểm chứng nên dùng bản tổng hợp từ dữ liệu sự cố.',
+    cancelled: 'Đã hủy phân tích AI; hiển thị bản tổng hợp từ dữ liệu sự cố.',
+    fast_path: null,
+    pending: null,
+  }[reason] ?? null;
 }
 
 // Tier-1 data sentences followed by the model's verified answer to the rest of the question (MIXED): each part
@@ -78,9 +79,11 @@ function MixedConclusion({ sentences }) {
       {sentences.map((s, i) => {
         const fromAi = s.source === 'AI_INFERENCE';
         return (
-          <div key={`${i}-${s.intent}`} style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.55 }}>
-            <span style={{ fontSize: '0.66rem', fontWeight: 700, marginRight: '0.4rem', color: fromAi ? '#a78bfa' : '#94a3b8' }}>
-              {fromAi ? 'Kết luận AI' : 'Tổng hợp từ dữ liệu — không phải AI'}
+          <div key={`${i}-${s.intent}`} style={{ fontSize: '0.98rem', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.5 }}>
+            <span style={{ fontSize: '0.62rem', fontWeight: 700, marginRight: '0.4rem', verticalAlign: 'middle',
+                           padding: '0.04rem 0.4rem', borderRadius: '999px',
+                           color: fromAi ? '#a78bfa' : '#94a3b8', border: `1px solid ${fromAi ? '#a78bfa55' : '#94a3b855'}` }}>
+              {fromAi ? 'kiểm chứng AI' : 'từ dữ liệu'}
             </span>
             {s.text}
             <SentenceLinks links={s.links} />
@@ -111,58 +114,62 @@ function formatCachedAt(iso) {
     : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
 }
 
+// Default view: the certainty as a plain-language dot + label (no raw enum like "CONFIRMED").
+function CertaintyLabel({ certainty }) {
+  const meta = CERTAINTY_LABELS[certainty] || CERTAINTY_LABELS.UNKNOWN;
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.72rem', color: meta.color, whiteSpace: 'nowrap', flexShrink: 0 }}>
+      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: meta.color, display: 'inline-block' }} />
+      {meta.label}
+    </span>
+  );
+}
+
+// Default view: "N bằng chứng" — a human-worded jump to the evidence, hiding raw ids (flow_/inc_/F1).
+function EvidenceCount({ ids, onSelect }) {
+  if (!ids?.length) return null;
+  return (
+    <button type="button" onClick={() => onSelect?.(ids[0])} title="Xem bằng chứng gốc"
+            style={{ marginLeft: '0.4rem', background: 'none', border: 'none', padding: 0, cursor: onSelect ? 'pointer' : 'default',
+                     color: '#60a5fa', fontSize: '0.72rem', textDecoration: onSelect ? 'underline dotted' : 'none' }}>
+      {ids.length} bằng chứng
+    </button>
+  );
+}
+
 export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) {
   const [showDetails, setShowDetails] = useState(false);
   if (!result) return null;
   const mixed = result.conclusion_source === 'MIXED';
   const ai = result.conclusion_source === 'AI_INFERENCE' || mixed;
   const text = { fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 };
-  // Point: answer must read in 2 seconds — show the bold conclusion + top evidence; collapse the rest.
+  // Point #1: lead with the answer. The conclusion reads first and largest; source/score are small badges below it.
   const topFacts = (result.observed_facts || []).slice(0, 3);
-  const restFacts = (result.observed_facts || []).slice(3);
-  const hasDetails = restFacts.length > 0
+  const allFacts = result.observed_facts || [];
+  const accent = ai ? '#a78bfa' : '#64748b';
+  const note = fallbackNote(result);
+  // Point #3: everything technical (model, raw fact ids, matched rules, validation…) lives in one fold, closed by default.
+  const hasDetails = allFacts.length > 0
     || result.matched_rules?.length > 0 || result.alternative_explanations?.length > 0
     || result.missing_evidence?.length > 0 || result.validation_results?.length > 0
     || result.recommendations?.length > 0 || (result.limitations?.length || 0) > 0;
   return (
-    <div data-testid="structured-answer" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-        <span data-testid="answer-source" style={{
-          fontSize: '0.7rem', fontWeight: 700, padding: '0.1rem 0.5rem', borderRadius: '999px',
-          color: ai ? '#a78bfa' : '#94a3b8', border: `1px solid ${ai ? '#a78bfa66' : '#94a3b866'}`,
-        }}>
-          {mixed ? <><FiCpu size={11} /> Dữ liệu + kết luận AI ({result.model_name}) đã qua kiểm chứng</>
-            : ai ? <><FiCpu size={11} /> Kết luận AI ({result.model_name}) đã qua kiểm chứng</>
-              : <><FiDatabase size={11} /> Tổng hợp từ dữ liệu — không phải AI</>}
-          {result.cached_at && ai && (
-            <span data-testid="answer-cached"> · đã lưu lúc {formatCachedAt(result.cached_at)}, dữ liệu chưa thay đổi</span>
-          )}
-        </span>
-        <span data-testid="answer-risk-score" style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-          Risk score (Detection Engine): <strong style={{ color: 'var(--text-primary)' }}>{result.risk_score?.value}/100</strong>
-          {' '}· {result.risk_score?.severity}
-        </span>
-        {result.attempts > 1 && <span style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)' }}>· {result.attempts} lần sinh</span>}
-      </div>
-
-      {fallbackNote(result) && (
-        <div data-testid="answer-fallback-note" style={{ fontSize: '0.72rem', color: '#fbbf24' }}>
-          {fallbackNote(result)}
-        </div>
-      )}
+    <div data-testid="structured-answer" style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+      {/* 1. LEAD — the answer, first and largest */}
       {mixed && result.conclusion_sentences?.length ? <MixedConclusion sentences={result.conclusion_sentences} /> : (
         <div data-testid="answer-conclusion" style={{
-          fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.5,
-          padding: '0.1rem 0 0.1rem 0.7rem', borderLeft: `3px solid ${ai ? '#a78bfa' : '#64748b'}`,
+          fontSize: '1.02rem', fontWeight: 650, color: 'var(--text-primary)', lineHeight: 1.5,
+          padding: '0.1rem 0 0.1rem 0.75rem', borderLeft: `3px solid ${accent}`,
         }}>
           {result.conclusion}
           {result.conclusion_sentences?.some((s) => s.links?.length) && (
-            <div style={{ marginTop: '0.3rem' }}>
+            <div style={{ marginTop: '0.35rem' }}>
               {result.conclusion_sentences.map((s, i) => <SentenceLinks key={i} links={s.links} />)}
             </div>
           )}
         </div>
       )}
+
       {result.intents?.includes('action_request') && onOpenAssist && (
         <div>
           <button data-testid="answer-open-assist" type="button" onClick={onOpenAssist}
@@ -174,15 +181,45 @@ export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) 
         </div>
       )}
 
-      <Section title="Dữ kiện quan sát" testId="answer-facts">
-        {topFacts.map((f) => (
-          <div key={f.fact_id} style={{ display: 'flex', gap: '0.45rem', alignItems: 'flex-start', ...text }}>
-            <code style={{ fontSize: '0.68rem', color: 'var(--text-tertiary)' }}>{f.fact_id}</code>
-            <CertaintyBadge certainty={f.certainty} />
-            <span>{f.statement}<EvidenceChips ids={f.evidence_ids} onSelect={onSelectEvidenceRef} /></span>
-          </div>
-        ))}
-      </Section>
+      {/* 2. Small, neutral badges — source + score — below the answer (point #4: a badge, not a warning banner) */}
+      <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <span data-testid="answer-source" style={{
+          fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.5rem', borderRadius: '999px',
+          display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
+          color: ai ? '#a78bfa' : '#94a3b8', border: `1px solid ${ai ? '#a78bfa55' : '#94a3b855'}`,
+        }}>
+          {mixed ? <><FiCpu size={11} /> Dữ liệu + kiểm chứng AI</>
+            : ai ? <><FiCpu size={11} /> Có kiểm chứng AI</>
+              : <><FiDatabase size={11} /> Trả lời từ dữ liệu sự cố (tầng 1)</>}
+          {result.cached_at && ai && (
+            <span data-testid="answer-cached"> · đã lưu {formatCachedAt(result.cached_at)}</span>
+          )}
+        </span>
+        <span data-testid="answer-risk-score" style={{
+          fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.5rem', borderRadius: '999px',
+          color: 'var(--text-secondary)', border: '1px solid var(--border-color)',
+        }}>
+          Risk {result.risk_score?.value}/100 · {result.risk_score?.severity}
+        </span>
+      </div>
+
+      {note && (
+        <div data-testid="answer-fallback-note" style={{ fontSize: '0.74rem', color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
+          {note}
+        </div>
+      )}
+
+      {/* 3. Evidence in plain language — no raw fact ids or enums; "N bằng chứng" jumps to the source */}
+      {topFacts.length > 0 && (
+        <Section title="Bằng chứng" testId="answer-facts">
+          {topFacts.map((f) => (
+            <div key={f.fact_id} style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', ...text }}>
+              <CertaintyLabel certainty={f.certainty} />
+              <span>{f.statement}<EvidenceCount ids={f.evidence_ids} onSelect={onSelectEvidenceRef} /></span>
+            </div>
+          ))}
+        </Section>
+      )}
 
       {hasDetails && (
         <button
@@ -191,15 +228,15 @@ export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) 
           onClick={() => setShowDetails((v) => !v)}
           style={{
             alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
-            fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer', color: '#93c5fd',
-            background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)',
+            fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer', color: 'var(--text-secondary)',
+            background: 'var(--bg-secondary)', border: '1px solid var(--border-color)',
             borderRadius: '6px', padding: '0.28rem 0.65rem',
           }}
         >
           <motion.span animate={{ rotate: showDetails ? 180 : 0 }} transition={{ duration: 0.2 }} style={{ display: 'inline-flex' }}>
             <FiChevronDown size={13} />
           </motion.span>
-          {showDetails ? 'Thu gọn' : 'Xem chi tiết (rule, kiểm chứng, khuyến nghị)'}
+          {showDetails ? 'Ẩn chi tiết kỹ thuật' : 'Chi tiết kỹ thuật'}
         </button>
       )}
 
@@ -214,9 +251,15 @@ export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) 
             style={{ overflow: 'hidden' }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', paddingTop: '0.2rem' }}>
-              {restFacts.length > 0 && (
-                <Section title="Dữ kiện quan sát khác">
-                  {restFacts.map((f) => (
+              {(result.model_name || result.attempts > 1) && (
+                <div style={{ ...text, color: 'var(--text-tertiary)', fontSize: '0.74rem' }}>
+                  {result.model_name && <>Mô hình: <code style={{ color: 'var(--text-secondary)' }}>{result.model_name}</code></>}
+                  {result.attempts > 1 && <> · {result.attempts} lần sinh</>}
+                </div>
+              )}
+              {allFacts.length > 0 && (
+                <Section title="Dữ kiện (mã kỹ thuật & bằng chứng gốc)">
+                  {allFacts.map((f) => (
                     <div key={f.fact_id} style={{ display: 'flex', gap: '0.45rem', alignItems: 'flex-start', ...text }}>
                       <code style={{ fontSize: '0.68rem', color: 'var(--text-tertiary)' }}>{f.fact_id}</code>
                       <CertaintyBadge certainty={f.certainty} />
@@ -623,7 +666,7 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
                 <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
                   <div style={{ maxWidth: '90%', padding: '0.65rem 0.9rem', borderRadius: '12px 12px 12px 2px', background: 'var(--bg-surface)', border: '1px solid var(--border-strong)', color: 'var(--text-primary)', fontSize: '0.83rem', lineHeight: 1.55 }}>
                     <div style={{ fontSize: '0.68rem', color: t.result?.conclusion_source === 'AI_INFERENCE' ? 'var(--sev-ai-fg)' : 'var(--text-muted)', marginBottom: '0.2rem', fontWeight: 700 }}>
-                      {t.result?.conclusion_source === 'AI_INFERENCE' ? 'Kết luận AI' : 'Tổng hợp từ dữ liệu — không phải AI'}
+                      {t.result?.conclusion_source === 'AI_INFERENCE' ? 'Có kiểm chứng AI' : 'Trả lời từ dữ liệu sự cố (tầng 1)'}
                     </div>
                     {t.result?.conclusion}
                   </div>
@@ -667,6 +710,18 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
           </div>
         )}
 
+        {/* Answer leads (point #1); the step-by-step trace sits below it and self-collapses once the run finishes. */}
+        {!trace.run?.result && provisional && (
+          <div style={{ padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}>
+            <StructuredAnswer result={provisional} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
+          </div>
+        )}
+        {trace.run?.result && (
+          <div style={{ padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--sev-ai-border)' }}>
+            <StructuredAnswer result={trace.run.result} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
+          </div>
+        )}
+
         {(trace.runId || runs.length > 0) && (
           <ReasoningTracePanel
             runs={runs}
@@ -678,17 +733,6 @@ export default function RiskAnalystQA({ incident, onSelectEvidenceRef, onOpenAss
             onRetry={trace.run?.question ? () => ask(trace.run.question) : undefined}
             emptyText="Chọn một câu hỏi trước đó hoặc đặt câu hỏi mới."
           />
-        )}
-
-        {!trace.run?.result && provisional && (
-          <div style={{ padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}>
-            <StructuredAnswer result={provisional} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
-          </div>
-        )}
-        {trace.run?.result && (
-          <div style={{ padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--sev-ai-border)' }}>
-            <StructuredAnswer result={trace.run.result} onSelectEvidenceRef={onSelectEvidenceRef} onOpenAssist={onOpenAssist} />
-          </div>
         )}
       </div>
 
