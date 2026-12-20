@@ -381,6 +381,38 @@ class TraceBroker:
             self._active_runs[incident_id] = run.id
             return run, False
 
+    async def find_reusable_analysis(
+        self, db, incident_id: str, evidence_version: Optional[str], model_name: Optional[str]
+    ) -> Optional[Tuple["AIAnalysis", str]]:
+        """The persisted AIAnalysis from the most recent COMPLETED incident-analysis run whose
+        evidence_version AND model match exactly, so an automatic re-trigger can reuse it instead
+        of calling the model again. Returns (analysis, reused_run_id) or None. Keyed on the run's
+        own evidence_version/model_name (always ai_client.model), so it is independent of how the
+        AIAnalysis row labels its model (e.g. "threat-memory")."""
+        if not evidence_version or not model_name:
+            return None
+        from app.models.ai_analysis import AIAnalysis
+        stmt = (
+            select(AIAnalysisRun)
+            .where(
+                AIAnalysisRun.incident_id == incident_id,
+                AIAnalysisRun.task_type == "incident_analysis",
+                AIAnalysisRun.status == "COMPLETED",
+                AIAnalysisRun.evidence_version == evidence_version,
+                AIAnalysisRun.model_name == model_name,
+                AIAnalysisRun.analysis_id.is_not(None),
+            )
+            .order_by(desc(AIAnalysisRun.created_at))
+            .limit(1)
+        )
+        run = (await db.execute(stmt)).scalar_one_or_none()
+        if run is None:
+            return None
+        analysis = await db.get(AIAnalysis, run.analysis_id)
+        if analysis is None:
+            return None
+        return analysis, run.id
+
     async def create_task_run(
         self,
         db,

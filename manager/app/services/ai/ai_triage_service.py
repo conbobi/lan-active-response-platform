@@ -260,6 +260,23 @@ class AITriageService:
                 if incident is None:
                     return None
                 version = evidence_version(incident)
+                # Content reuse — automatic triggers only. If a COMPLETED analysis already exists
+                # for exactly this evidence_version + model, return it without calling the model
+                # again. Manual "Làm mới"/regenerate (manual=True) always runs fresh and skips this;
+                # endpoints that pre-create a run (analysis_run_id set via trace_run_context) also
+                # skip, so only the pure auto-triage path short-circuits here.
+                if not manual and analysis_run_id is None:
+                    reuse = await trace_broker.find_reusable_analysis(
+                        session, incident_id, version, ai_client.model
+                    )
+                    if reuse is not None:
+                        analysis, reused_run_id = reuse
+                        logger.info(
+                            "Triage cache hit incident=%s reused_run=%s evidence_version=%s model=%s "
+                            "(reused stored analysis, no model call)",
+                            incident_id, reused_run_id, version[:10], ai_client.model,
+                        )
+                        return analysis
                 if analysis_run_id is None:
                     try:
                         run, _ = await trace_broker.get_or_create_run(
