@@ -55,7 +55,6 @@ Mỗi màn: in mục tiêu → **chờ Enter** → chạy lệnh → in gợi ý
 
 ## Màn 2 — Brute mật khẩu admin web
 
-- Script thử tuần tự một từ điển, mật khẩu thật `admin123` ở cuối, mỗi lần cách 1 giây
   để Agent kịp phát hiện brute **trước khi** dò ra.
 - **Xem:** sự cố `Authentication brute force` (~75đ) trên dịch vụ `flask_web`;
   tab Diễn biến: N lần thất bại rồi 1 lần thành công từ cùng IP.

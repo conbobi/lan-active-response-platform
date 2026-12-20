@@ -1,0 +1,105 @@
+{
+  "feature_names": [
+    "syn_recv_max",
+    "syn_recv_mean",
+    "established_mean",
+    "passive_opens_rate",
+    "syncookies_sent_rate",
+    "req_q_full_drop_rate",
+    "listen_overflows_rate",
+    "listen_drops_rate",
+    "syn_to_established_ratio"
+  ],
+  "sklearn_version": "1.10.0",
+  "sysctl": {
+    "tcp_syncookies": 0,
+    "tcp_max_syn_backlog": 128,
+    "tcp_synack_retries": 2,
+    "somaxconn": 128
+  },
+  "window_seconds": 3.0,
+  "trained_at": "2026-12-19T15:57:06.759837+00:00",
+  "rf_info": {
+    "cv_best_f1": 0.9125214654804755,
+    "best_params": {
+      "max_depth": null,
+      "max_features": "sqrt",
+      "n_estimators": 400
+    }
+  },
+  "holdout_run": "run_4_holdout",
+  "n_train_windows": 621,
+  "n_holdout_windows": 207,
+  "sysctl_consistent_across_sessions": true,
+  "label_window_counts": {
+    "1": 480,
+    "0": 348
+  },
+  "scenario_window_counts": {
+    "benign_with_errors": 116,
+    "flash_crowd": 116,
+    "mixed_attack_benign": 96,
+    "normal": 116,
+    "syn_low_rate": 96,
+    "syn_nospoof": 96,
+    "syn_pulsing": 96,
+    "syn_spoofed": 96
+  },
+  "edge_trim_seconds": 3.0,
+  "attack_windows_trimmed_at_edges": {
+    "syn_low_rate": 20,
+    "syn_spoofed": 20,
+    "syn_nospoof": 20,
+    "syn_pulsing": 20,
+    "mixed_attack_benign": 20
+  },
+  "holdout_metrics": {
+    "random_forest": {
+      "precision": 0.8814814814814815,
+      "recall": 0.9916666666666667,
+      "f1": 0.9333333333333333,
+      "fpr": 0.1839080459770115,
+      "tn": 71,
+      "fp": 16,
+      "fn": 1,
+      "tp": 119
+    },
+    "static_threshold": {
+      "precision": 0.9506172839506173,
+      "recall": 0.6416666666666667,
+      "f1": 0.7661691542288557,
+      "fpr": 0.04597701149425287,
+      "tn": 83,
+      "fp": 4,
+      "fn": 43,
+      "tp": 77,
+      "note": "syn_to_established_ratio >= 0.021"
+    },
+    "logistic_regression": {
+      "precision": 0.9818181818181818,
+      "recall": 0.45,
+      "f1": 0.6171428571428571,
+      "fpr": 0.011494252873563218,
+      "tn": 86,
+      "fp": 1,
+      "fn": 66,
+      "tp": 54
+    },
+    "decision_tree": {
+      "precision": 0.8796992481203008,
+      "recall": 0.975,
+      "f1": 0.924901185770751,
+      "fpr": 0.1839080459770115,
+      "tn": 71,
+      "fp": 16,
+      "fn": 3,
+      "tp": 117
+    }
+  },
+  "static_threshold_rule": {
+    "feature": "syn_to_established_ratio",
+    "index": 8,
+    "threshold": 0.02142857142857143,
+    "train_f1": 0.7801652892561983
+  }
+}
