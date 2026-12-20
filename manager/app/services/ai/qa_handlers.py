@@ -87,6 +87,9 @@ class EvidenceView:
         ips: List[str] = []
         for item in (*self.auth, *self.http):
             ips += [ip for ip in [item.get("source_ip"), *(item.get("source_ips") or [])] if _known(ip)]
+        # A port-scan incident keeps the scanner's IP in the scan fingerprint, not in auth/http.
+        if self.scan and _known(self.scan.get("source_ip")):
+            ips.append(self.scan["source_ip"])
         return list(dict.fromkeys(str(ip) for ip in ips))
 
 

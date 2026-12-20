@@ -129,6 +129,9 @@ ATTACK_CLASSES = {
     "Command injection": re.compile(r"command.injection|chèn lệnh|tiêm lệnh|os command", re.I),
     "Reverse shell": re.compile(r"reverse.?shell", re.I),
     "Ransomware": re.compile(r"ransomware|mã độc tống tiền|ma doc tong tien", re.I),
+    "Network scan": re.compile(r"network.?service.?scan|network_service_scanning|port.?scan|quét cổng|quet cong"
+                               r"|\bnmap\b|\bmasscan\b|dò cổng|do cong|dò quét|do quet", re.I),
+    "DDoS SYN flood": re.compile(r"syn.?flood|synflood|ddos_syn_flood|\bddos\b|từ chối dịch vụ|tu choi dich vu", re.I),
 }
 CLASS_NEGATION = re.compile(r"(không phải|chứ không|không có (?:bằng chứng|dấu hiệu)|không thấy|chưa có (?:bằng chứng|dấu hiệu)|"
                             r"khong phai|ko phai|k phai|\bnot\b|\bno evidence\b|\bisn't\b|\bnot an?\b)[^.;]{0,40}$", re.I)

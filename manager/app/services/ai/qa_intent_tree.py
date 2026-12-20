@@ -29,7 +29,7 @@ cached under an older tree are never served again.
 """
 from __future__ import annotations
 
-TREE_VERSION = "2026-12-12.2"
+TREE_VERSION = "2026-12-20.1"
 
 REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE = "rebuttal", "evidence", "explanation", "guidance"
 CATEGORY_ORDER = (REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE)
@@ -55,10 +55,13 @@ TREE = [
      "examples": ["Vì sao incident này có risk score 75?", "Tại sao điểm rủi ro lại cao vậy?",
                   "vi sao diem rui ro la 75", "Why is the risk score 75?"]},
     {"id": "score.breakdown", "parent": "score", "category": EXPLANATION,
-     "patterns": [r"(?:điểm|diem|score)\w*\s+(?:gồm|gom|bao gồm|bao gom)",
+     "patterns": [r"(?:điểm|diem|score|risk)\b.{0,24}\b(?:gồm|gom|bao gồm|bao gom)\b",
                   r"thành phần (?:của )?(?:điểm|risk)|thanh phan (?:cua )?(?:diem|risk)",
                   r"trọng số|trong so|weight(?:s|ed)?\b", r"\bema\b|làm mượt|lam muot|smooth\w*",
                   r"(?:cách|cach) (?:tính|tinh) điểm|cach tinh diem|tính điểm (?:như )?thế nào|tinh diem (?:nhu )?the nao",
+                  r"(?:điểm|diem|score|risk)\b.{0,24}\b(?:tính|tinh)\b.{0,14}(?:thế nào|the nao|ra sao|kiểu gì|kieu gi)",
+                  r"(?:điểm|diem|score|risk)\b.{0,24}\b(?:từ đâu|tu dau|do đâu|do dau)\b",
+                  r"\b(?:cộng trừ|cong tru)\b",
                   r"công thức|cong thuc|formula|score breakdown|breakdown of the score|phân rã điểm|phan ra diem"],
      "requires_facts": ["risk_score"], "handler": "score_breakdown",
      "examples": ["Điểm gồm những phần nào?", "Trọng số và EMA được áp dụng thế nào?",
