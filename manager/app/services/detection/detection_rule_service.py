@@ -18,28 +18,59 @@ class DetectionRuleService:
         self.repo = DetectionRuleRepository(session)
 
     async def list_rules(self, skip: int = 0, limit: int = 100) -> List[DetectionRule]:
-        rules = await self.repo.list(skip=skip, limit=limit)
-        if not rules and skip == 0:
-            # Seed default rules into DB if none exist
-            logger.info("No detection rules found in DB. Seeding default risk rules...")
-            default_reg = create_default_registry()
-            seeded = []
-            for r in default_reg.get_all_rules():
+        """Trả danh sách luật phát hiện lõi.
+
+        Backfill idempotent: bổ sung các luật trong registry (code) còn THIẾU trong
+        bảng detection_rules, kể cả khi bảng đã có dòng — để trang Core Risk Rules
+        hiện đủ luật. KHÔNG ghi đè dòng đã tồn tại (giữ nguyên enabled/weight/... mà
+        người dùng đã chỉnh, ví dụ ddos_syn_flood_ml đang bật). Luật backfill vào giữ
+        trạng thái enabled mặc định của chúng trong code.
+        """
+        await self._backfill_registry_rules()
+        return await self.repo.list(skip=skip, limit=limit)
+
+    async def _backfill_registry_rules(self) -> None:
+        # Lấy toàn bộ rule_id hiện có (không phân trang) để biết luật nào còn thiếu.
+        try:
+            existing = await self.repo.list(skip=0, limit=10_000)
+        except Exception as exc:  # pragma: no cover - lỗi DB hiếm gặp
+            logger.warning("Không đọc được detection_rules để backfill: %s", exc)
+            return
+        existing_ids = {r.rule_id for r in existing}
+
+        # Dựng registry; nếu một luật nào đó lỗi lúc khởi tạo (ví dụ sau này có luật
+        # nạp mô hình ngay trong __init__), bọc lỗi để không làm vỡ cả danh sách.
+        try:
+            registry = create_default_registry()
+            reg_rules = registry.get_all_rules()
+        except Exception as exc:
+            logger.warning("Không dựng được registry luật mặc định để backfill: %s", exc)
+            return
+
+        added = False
+        for r in reg_rules:
+            rid = getattr(r, "rule_id", None)
+            if not rid or rid in existing_ids:
+                continue  # giữ nguyên dòng đã có, không ghi đè
+            try:
                 db_rule = DetectionRule(
-                    rule_id=r.rule_id,
+                    rule_id=rid,
                     name=r.name,
                     description=r.description,
-                    enabled=r.enabled,
-                    weight=r.weight,
+                    enabled=getattr(r, "enabled", True),
+                    weight=getattr(r, "weight", 1.0),
                     base_score=getattr(r, "base_score", 1.0),
                     category=getattr(r, "category", "os"),
-                    config=getattr(r, "config", {})
+                    config=getattr(r, "config", {}) or {},
                 )
                 await self.repo.add(db_rule)
-                seeded.append(db_rule)
+                existing_ids.add(rid)
+                added = True
+            except Exception as exc:
+                logger.warning("Bỏ qua backfill luật '%s' (lỗi khởi tạo): %s", rid, exc)
+
+        if added:
             await self.session.commit()
-            return seeded
-        return rules
 
     async def get_rule(self, rule_id: str) -> DetectionRule:
         rule = await self.repo.get_by_rule_id(rule_id)
