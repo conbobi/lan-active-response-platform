@@ -38,7 +38,7 @@ from app.models.ai_cache import ThreatMemory, ThreatMemoryEvent
 
 logger = logging.getLogger("larp.ai.threat_memory")
 
-FINGERPRINT_VERSION = "tf-1"
+FINGERPRINT_VERSION = "tf-2"
 TELEMETRY_SCHEMA_VERSION = "telemetry-2"
 TTL = timedelta(days=float(os.getenv("THREAT_MEMORY_TTL_DAYS", "14")))
 LOOKUP_TIMEOUT = float(os.getenv("THREAT_MEMORY_LOOKUP_TIMEOUT", "1.5"))
@@ -111,11 +111,26 @@ def port_class(port) -> str:
 
 
 # ── fingerprint ─────────────────────────────────────────────────────────────────────────────
+def _parent_base(item: Dict[str, Any], context) -> str:
+    """Base name of this process's parent, to tell apart same-named processes by WHERE they sit
+    in the tree: two `bash` under different parents get different roles, so a web-intrusion chain
+    (python → sh → bash) re-binds across incidents instead of colliding on a bare `process:bash`.
+    The parent id (P-id) is structural, not an instance value. '∅' when no parent is known — never
+    guesses: if the parent id is missing from the context the role just stays generic (and, when
+    that leaves two items sharing a role, make_template/rebind refuse and the analysis runs fresh)."""
+    by_id = getattr(context, "by_id", None) or {}
+    parent = by_id.get(item.get("parent"))
+    if not parent:
+        return "∅"
+    return _base(parent.get("name") or parent.get("path") or parent.get("exe_path")) or "∅"
+
+
 def evidence_role(item: Dict[str, Any], context) -> str:
     """Abstract role of one context evidence item: what it is, not which instance it is."""
     item_id = str(item.get("id", ""))
     if item_id.startswith("P"):
-        return f"process:{_base(item.get('name') or item.get('exe_path'))}"
+        base = _base(item.get("name") or item.get("path") or item.get("exe_path"))
+        return f"process:{base}<{_parent_base(item, context)}"
     if item.get("kind") is None and ("holders" in item or "tuple" in item or item_id.startswith("N")):
         verified = "verified_shell" if getattr(context, "verified_shell", None) == item_id else "flow"
         return f"network:{item.get('direction') or 'unknown'}:{verified}"
