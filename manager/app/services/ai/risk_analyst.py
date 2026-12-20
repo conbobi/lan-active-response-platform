@@ -327,9 +327,16 @@ def collect_facts(incident: Incident, question: str, summary: Dict[str, Any], ri
                 "MANAGER_STORE")
     add(f"Đối chiếu phân rã: {recon['detail']}", Certainty(recon["status"]), [incident.id])
     c = summary["counts"]
-    add(f"Bằng chứng trong cửa sổ sự cố: {c['http_events']} HTTP, {c['auth_events']} xác thực, "
-        f"{c['processes']} tiến trình, {c['network_flows']} kết nối mạng.", Certainty.OBSERVED,
-        summary["evidence_ids"][:10], "ENDPOINT_AGENT")
+    count_text = (f"Bằng chứng trong cửa sổ sự cố: {c['http_events']} HTTP, {c['auth_events']} xác thực, "
+                  f"{c['processes']} tiến trình, {c['network_flows']} kết nối mạng")
+    scan = getattr(view, "scan", None) if view is not None else None
+    if scan and (scan.get("ports") or scan.get("stealth_ports")):
+        # A port scan has no established sockets; its contacts are probes, not flows. Count them so the
+        # line does not read as "no evidence" for a scan incident.
+        nports = len(scan.get("ports") or []) or len(scan.get("stealth_ports") or [])
+        add_scan = scan.get("connection_count") or nports
+        count_text += f", {add_scan} lần dò quét tới {nports} cổng"
+    add(count_text + ".", Certainty.OBSERVED, summary["evidence_ids"][:10], "ENDPOINT_AGENT")
     corr = summary["correlation"]
     add(corr["note"], Certainty(corr["status"]), summary["evidence_ids"][:10], "ENDPOINT_AGENT")
     # Appended after the long-standing facts so their numbers (F1 score, F2.. rules) do not move.

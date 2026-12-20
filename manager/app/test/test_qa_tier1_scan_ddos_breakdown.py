@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.services.ai.qa_handlers import EvidenceView
+from app.services.ai.qa_handlers import EvidenceView, QAContext, SCAN_FACT, h_class_confirm, scan_summary
 from app.services.ai.question_intent import ATTACK_CLASSES, classify
 from app.services.ai.risk_analyst import evidenced_classes
 
@@ -68,3 +68,29 @@ def test_score_value_still_distinct_from_breakdown():
     nodes = _nodes("Điểm rủi ro là bao nhiêu?")
     assert "score.value" in nodes
     assert "score.breakdown" not in nodes
+
+
+# --- 4. "đây là kiểu tấn công gì" on a scan cites the scan fingerprint, not the "0 kết nối" count ----
+
+def _scan_ctx():
+    view = EvidenceView()
+    view.scan = {"source_ip": "192.168.0.128", "protocol": "TCP", "ports": list(range(1, 915)),
+                 "stealth_ports": [], "probe_types": ["syn", "SYN-RECV"], "connection_count": 1024,
+                 "first": None, "last": None}
+    facts = [
+        SimpleNamespace(fact_id="F1", statement="Detection Engine ghi nhận risk score 65/100.", evidence_ids=[]),
+        SimpleNamespace(fact_id="F4", statement="Bằng chứng trong cửa sổ sự cố: 0 HTTP, 0 xác thực, 0 tiến trình, "
+                        "0 kết nối mạng, 1024 lần dò quét tới 914 cổng.", evidence_ids=[]),
+        SimpleNamespace(fact_id="F5", statement=f"{SCAN_FACT}: quét SYN (half-open) tới 914 cổng TCP.",
+                        evidence_ids=["flow_1"]),
+    ]
+    return QAContext(incident=SimpleNamespace(detection_evidence={}), facts=facts, rules=[], risk={}, recon={},
+                     summary={}, missing=[], actions=None, alts=[], view=view, classes=["Network scan"])
+
+
+def test_scan_class_answer_cites_scan_fingerprint():
+    out = h_class_confirm(_scan_ctx(), {})
+    text = out[0]["text"]
+    assert "Network scan" in text
+    assert "cổng" in text                      # states the scanned-port evidence, not an empty one-liner
+    assert "F5" in out[0]["fact_ids"]          # cites the scan fingerprint fact (the fix)

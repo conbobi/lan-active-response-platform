@@ -783,10 +783,17 @@ def h_privilege_status(ctx, detail):
 
 def h_class_confirm(ctx, detail):
     shown = ctx.classes
-    behavior = behavior_line(ctx.incident)
-    tail = f" Bằng chứng chính: {behavior}." if behavior else ""
+    scan = ctx.view.scan
+    if scan and (scan.get("ports") or scan.get("stealth_ports")):
+        # A scan leaves no socket flow; its evidence is the port-scan fingerprint, so cite that (not the
+        # "0 kết nối mạng" count line) and state what was actually observed.
+        tail = f" Bằng chứng chính: {scan_summary(scan)}."
+        cited = ctx.ids(SCAN_FACT) + ctx.count_fact
+    else:
+        behavior = behavior_line(ctx.incident)
+        tail = f" Bằng chứng chính: {behavior}." if behavior else ""
+        cited = ctx.ids(HTTP_FACT, AUTH_FACT) + ctx.count_fact
     shown_text = ", ".join(shown) or "chưa xác định được"
-    cited = ctx.ids(HTTP_FACT, AUTH_FACT) + ctx.count_fact
     classes, negated = detail.get("classes") or [], set(detail.get("negated") or [])
     if not classes:
         return [_say("attack_class.confirm", f"Loại tấn công bằng chứng cho thấy: {shown_text}.{tail}", cited, ctx)]
