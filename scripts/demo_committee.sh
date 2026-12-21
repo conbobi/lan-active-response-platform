@@ -227,39 +227,57 @@ fi
 
 # ------------------------------------------------------------------------------
 if banner 4 "SYN flood (DDoS) — phát hiện bằng mô hình Random Forest"; then
-    need hping3 "sudo apt install hping3"
-    printf '%s  Bắt buộc TRƯỚC: trên máy nạn nhân đã chạy  sudo bash vps_up.sh --syn-demo%s\n' "$c_warn" "$c_off"
-    printf '%s  (đặt tcp_syncookies=0 + rp_filter=0 + LARP_SYN_STATS=1 — ĐÚNG cấu hình mô hình đã học).%s\n' "$c_warn" "$c_off"
-    printf '%s  và trên Dashboard đã BẬT luật ddos_syn_flood_ml. Nếu chưa, màn này không tạo sự cố.%s\n' "$c_warn" "$c_off"
-    # Tiền kiểm: SYN tới CỔNG ĐÓNG chỉ bị RST, không dồn hàng đợi -> syn_recv=0 ->
-    # mô hình thấy như nền -> KHÔNG có sự cố. Cổng phải khớp cổng vps_up.sh đã chọn
-    # (ghi trong /etc/larp-agent/syn_demo.port trên máy nạn nhân; mặc định 80 nếu có
-    # dịch vụ ở 80, nếu không thì 5000). Đặt lại bằng:  SYN_PORT=<cổng> bash $0 4
-    printf '\n  Tiền kiểm cổng đích %s:%s ...\n' "$SYN_TARGET" "$SYN_PORT"
-    if port_open "$SYN_TARGET" "$SYN_PORT"; then
-        eye "cổng $SYN_TARGET:$SYN_PORT ĐANG MỞ — SYN sẽ dồn hàng đợi, mô hình thấy tín hiệu."
+    # --- Dò hping3: PATH (command -v), /usr/sbin/hping3, /sbin/hping3 → lưu đường dẫn tuyệt đối ---
+    find_hping3() {
+        for c in "$(command -v hping3 2>/dev/null)" /usr/sbin/hping3 /sbin/hping3; do
+            [ -n "$c" ] && [ -x "$c" ] && { printf '%s' "$c"; return 0; }
+        done
+        return 1
+    }
+    HPING3="$(find_hping3 || true)"
+    # Thiếu thì thử cài ĐÚNG gói hping3 (không cài gì khác), rồi dò lại.
+    if [ -z "$HPING3" ]; then
+        printf '%s  hping3 chưa có — thử cài gói hping3 (sudo apt-get install -y hping3)...%s\n' "$c_warn" "$c_off"
+        sudo apt-get install -y hping3 >/dev/null 2>&1 || true
+        HPING3="$(find_hping3 || true)"
+    fi
+    if [ -z "$HPING3" ]; then
+        # Cài không được (mất mạng / không quyền sudo): bỏ qua màn 4, KHÔNG dừng hẳn script.
+        printf '%s  !! Không tìm/cài được hping3 (mất mạng hoặc không có quyền sudo) — BỎ QUA màn 4 SYN flood (script chạy tiếp).%s\n' "$c_warn" "$c_off"
+        printf '%s     Cài thủ công rồi chạy lại riêng màn này:  sudo apt-get install -y hping3 && bash %s 4%s\n' "$c_warn" "$0" "$c_off"
     else
-        printf '%s  !! CỔNG %s:%s ĐÓNG/không tới được. SYN tới cổng đóng = RST, syn_recv=0,%s\n' "$c_warn" "$SYN_TARGET" "$SYN_PORT" "$c_off"
-        printf '%s     mô hình coi như nền -> SẼ KHÔNG tạo sự cố. Kiểm: dịch vụ nghe ở cổng này trên %s,%s\n' "$c_warn" "$SYN_TARGET" "$c_off"
-        printf '%s     cổng khớp /etc/larp-agent/syn_demo.port, và chạy được hping3 qua %s. Sửa:  SYN_PORT=<cổng> bash %s 4%s\n' "$c_warn" "$SYN_IFACE" "$0" "$c_off"
-    fi
-    eye "mở trang chi tiết máy $VICTIM / tab Sự cố, chờ ~1 chu kỳ telemetry khi bắt đầu bắn."
-    eye "THEO DÕI mô hình chấm điểm trực tiếp — trên máy chạy Manager, mở cửa sổ khác:"
-    printf '%s       docker compose logs -f manager | grep synflood%s\n' "$c_eye" "$c_off"
-    printf '%s     (thấy state=NORMAL->SUSPECT->DEFENDING, prob lên ~1.0, syn_recv_max tăng = tín hiệu tới).%s\n' "$c_eye" "$c_off"
-    printf '  Đích: %s:%s qua %s, --rand-source (giả IP nguồn), -i u200 (~5000 gói/s), %ss.\n' "$SYN_TARGET" "$SYN_PORT" "$SYN_IFACE" "$SYN_SECS"
-    printf '%s  KHÔNG dùng --flood: sẽ treo máy nạn nhân cũ. -i u200 đủ để mô hình bắt.%s\n' "$c_warn" "$c_off"
-    pause
-    if have hping3; then
+        printf '%s  Dùng hping3 tại: %s%s\n' "$c_eye" "$HPING3" "$c_off"
+        printf '%s  Bắt buộc TRƯỚC: trên máy nạn nhân đã chạy  sudo bash vps_up.sh --syn-demo%s\n' "$c_warn" "$c_off"
+        printf '%s  (đặt tcp_syncookies=0 + rp_filter=0 + LARP_SYN_STATS=1 — ĐÚNG cấu hình mô hình đã học).%s\n' "$c_warn" "$c_off"
+        printf '%s  và trên Dashboard đã BẬT luật ddos_syn_flood_ml. Nếu chưa, màn này không tạo sự cố.%s\n' "$c_warn" "$c_off"
+        # Tiền kiểm: SYN tới CỔNG ĐÓNG chỉ bị RST, không dồn hàng đợi -> syn_recv=0 ->
+        # mô hình thấy như nền -> KHÔNG có sự cố. Cổng phải khớp cổng vps_up.sh đã chọn
+        # (ghi trong /etc/larp-agent/syn_demo.port trên máy nạn nhân; mặc định 80 nếu có
+        # dịch vụ ở 80, nếu không thì 5000). Đặt lại bằng:  SYN_PORT=<cổng> bash $0 4
+        printf '\n  Tiền kiểm cổng đích %s:%s ...\n' "$SYN_TARGET" "$SYN_PORT"
+        if port_open "$SYN_TARGET" "$SYN_PORT"; then
+            eye "cổng $SYN_TARGET:$SYN_PORT ĐANG MỞ — SYN sẽ dồn hàng đợi, mô hình thấy tín hiệu."
+        else
+            printf '%s  !! CỔNG %s:%s ĐÓNG/không tới được. SYN tới cổng đóng = RST, syn_recv=0,%s\n' "$c_warn" "$SYN_TARGET" "$SYN_PORT" "$c_off"
+            printf '%s     mô hình coi như nền -> SẼ KHÔNG tạo sự cố. Kiểm: dịch vụ nghe ở cổng này trên %s,%s\n' "$c_warn" "$SYN_TARGET" "$c_off"
+            printf '%s     cổng khớp /etc/larp-agent/syn_demo.port, và chạy được hping3 qua %s. Sửa:  SYN_PORT=<cổng> bash %s 4%s\n' "$c_warn" "$SYN_IFACE" "$0" "$c_off"
+        fi
+        eye "mở trang chi tiết máy $VICTIM / tab Sự cố, chờ ~1 chu kỳ telemetry khi bắt đầu bắn."
+        eye "THEO DÕI mô hình chấm điểm trực tiếp — trên máy chạy Manager, mở cửa sổ khác:"
+        printf '%s       docker compose logs -f manager | grep synflood%s\n' "$c_eye" "$c_off"
+        printf '%s     (thấy state=NORMAL->SUSPECT->DEFENDING, prob lên ~1.0, syn_recv_max tăng = tín hiệu tới).%s\n' "$c_eye" "$c_off"
+        printf '  Đích: %s:%s qua %s, --rand-source (giả IP nguồn), -i u200 (~5000 gói/s), %ss.\n' "$SYN_TARGET" "$SYN_PORT" "$SYN_IFACE" "$SYN_SECS"
+        printf '%s  KHÔNG dùng --flood: sẽ treo máy nạn nhân cũ. -i u200 đủ để mô hình bắt.%s\n' "$c_warn" "$c_off"
+        pause
         printf '%s  Bắn %ss rồi tự dừng (Ctrl+C để dừng sớm)...%s\n' "$c_eye" "$SYN_SECS" "$c_off"
-        run sudo timeout "$SYN_SECS" hping3 -S -p "$SYN_PORT" --rand-source -i u200 -I "$SYN_IFACE" "$SYN_TARGET" || true
+        run sudo timeout "$SYN_SECS" "$HPING3" -S -p "$SYN_PORT" --rand-source -i u200 -I "$SYN_IFACE" "$SYN_TARGET" || true
+        eye "sự cố 'Ddos syn flood' (85đ, CRITICAL, bỏ qua EMA): mô hình prob≈1.0, MITRE T1499.001."
+        eye "tab Phân tích AI: 9 đặc trưng cửa sổ (syn_recv_max, listen_drops_rate...) và nhãn 'tấn công'."
+        ask "vì sao sự cố này là SYN flood, dựa trên đặc trưng nào?"
+        ask "lưu lượng SYN đến từ một IP hay nhiều IP (giả nguồn)?"
+        act "Trợ lý ứng phó AI → phê duyệt 'syn_protect' trên máy $VICTIM (bật tcp_syncookies + giới hạn tốc độ SYN, tự gỡ sau 600s)."
+        act "sau khi bật syn_protect: bắn lại đợt nữa để cho hội đồng thấy số gói lọt vào giảm hẳn."
     fi
-    eye "sự cố 'Ddos syn flood' (85đ, CRITICAL, bỏ qua EMA): mô hình prob≈1.0, MITRE T1499.001."
-    eye "tab Phân tích AI: 9 đặc trưng cửa sổ (syn_recv_max, listen_drops_rate...) và nhãn 'tấn công'."
-    ask "vì sao sự cố này là SYN flood, dựa trên đặc trưng nào?"
-    ask "lưu lượng SYN đến từ một IP hay nhiều IP (giả nguồn)?"
-    act "Trợ lý ứng phó AI → phê duyệt 'syn_protect' trên máy $VICTIM (bật tcp_syncookies + giới hạn tốc độ SYN, tự gỡ sau 600s)."
-    act "sau khi bật syn_protect: bắn lại đợt nữa để cho hội đồng thấy số gói lọt vào giảm hẳn."
 fi
 
 # ------------------------------------------------------------------------------
