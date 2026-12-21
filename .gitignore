@@ -54,6 +54,9 @@ models/Modelfile.harvest-q5
 models/Foundation-Sec-8B-Reasoning.Q6_K.gguf
 models/Modelfile.q6
 models/Modelfile.q5
+models/Modelfile.q4
+models/Modelfile.soc-q4
+models/Modelfile.harvest-q4
 antigravity_history.txt
 models/Modelfile.soc-q5
 Modelfile.harvest-q5
