@@ -75,7 +75,10 @@ def test_progress_moves_each_step_forward():
     view = lab(
         actions=[action("collect_process_evidence", "VERIFIED", "bundle"),
                  action("terminate_process", "PENDING_APPROVAL", "process:3819:4819.0", pid=3819)],
-        files=[{"path": FILE, "sha256": "ab" * 32, "state": "EXECUTION_OBSERVED"}],
+        # a verified inspection found the file present with its on-disk SHA-256 — what quarantine needs (a bare
+        # upload-time sha256 without an inspection is not enough; the Agent re-hashes on disk before moving it).
+        files=[{"path": FILE, "sha256": "ab" * 32, "state": "EXECUTION_OBSERVED",
+                "inspection": {"sha256": "ab" * 32, "exists": True}}],
         ip_blocks=[{"target_ip": "192.168.0.128", "status": "PENDING_APPROVAL", "effective_state": "NOT_BLOCKED"}],
     )
     s = by_id(plan(view))
@@ -84,6 +87,18 @@ def test_progress_moves_each_step_forward():
     assert s["stop"]["status"] == "in_progress" and s["stop"]["action"] is None
     assert s["block"]["status"] == "done"
     assert s["quarantine"]["status"] == "available" and "3819 vẫn đang chạy" in s["quarantine"]["why"]
+
+
+def test_upload_hash_without_inspection_does_not_unlock_quarantine():
+    """The chain records an upload-time SHA-256, but no live inspection ran yet. The Agent re-hashes on disk and
+    refuses to move the file unless the hash matches, so quarantine must stay blocked and point the analyst at the
+    inspect step instead of showing an 'available' button that the request would then 409 — the reported trap."""
+    view = lab(files=[{"path": FILE, "sha256": "cd" * 32, "state": "EXECUTION_OBSERVED"}])  # upload sha, no inspection
+    s = by_id(plan(view))
+    assert s["hash"]["status"] == "available"                              # inspect is offered (agent online)...
+    assert s["hash"]["action"]["kind"] == "inspect_file"
+    assert s["quarantine"]["status"] == "blocked"                          # ...and quarantine waits on it
+    assert s["quarantine"]["action"] is None and "SHA-256" in s["quarantine"]["reason"]
 
 
 def test_c2_peer_is_preferred_over_the_request_source():

@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import HTTPException
 from sqlalchemy import select, update
 
+from app.models.agent import Agent
 from app.models.command import Command
 from app.models.containment import ContainmentAction, ContainmentEvent
 from app.models.flow import Flow
@@ -171,6 +172,8 @@ async def _validated_target(db, incident, kind, target, parent) -> Dict[str, Any
             raise HTTPException(422, "File không thuộc bằng chứng của incident này")
         out = {"path": path, "key": f"file:{path}"}
         if kind == "quarantine_file":
+            # The Agent re-hashes the file on disk and refuses to move it unless it matches the SHA-256 we send, so
+            # only a live inspection's hash is usable here — the upload-time hash in the chain can differ from disk.
             inspection = await latest_inspection(db, incident, path)
             sha = (inspection or {}).get("sha256")
             if not sha or not (inspection or {}).get("exists"):
@@ -430,12 +433,17 @@ def plan(view: Dict[str, Any]) -> List[Dict[str, Any]]:
          action=None if bundle and bundle["status"] in DONE_ACTION else
          {"kind": "collect_process_evidence", "target": {}, "label": "Bảo toàn bằng chứng", "approval": False})
 
-    # 2. File hashes: required before quarantine, and to compare with other hosts.
-    pending_hash = [f for f in view["files"] if not f.get("sha256") and f.get("state") != "QUARANTINED"]
+    # 2. File hashes: a live inspection (file present + on-disk SHA-256) is required before quarantine, because the
+    #    Agent re-hashes the file on disk and refuses to move it unless the hash matches — the chain's upload-time
+    #    hash can differ from disk, so having only that does not make quarantine ready.
+    def inspected(f):
+        insp = f.get("inspection") or {}
+        return bool(insp.get("sha256") and insp.get("exists"))
+    pending_hash = [f for f in view["files"] if not inspected(f) and f.get("state") != "QUARANTINED"]
     if not view["files"]:
         step("hash", "Thu thập SHA-256 file đáng ngờ", "Không có file đáng ngờ trong chuỗi.", "not_needed")
     elif not pending_hash:
-        step("hash", "Thu thập SHA-256 file đáng ngờ", "Đã có SHA-256 cho mọi file đáng ngờ.", "done")
+        step("hash", "Thu thập SHA-256 file đáng ngờ", "Đã kiểm tra trực tiếp: file còn trên đĩa và có SHA-256.", "done")
     else:
         f = pending_hash[0]
         running = _latest(actions, "inspect_file", f"file:{f['path']}")
@@ -492,6 +500,24 @@ def plan(view: Dict[str, Any]) -> List[Dict[str, Any]]:
              action={"type": "block_ip", "ip": todo[0], "label": f"Đề xuất chặn {todo[0]}", "approval": True}
              if status == "available" else None, items=todo)
 
+    # 4b. Isolate the whole host once remote control is confirmed (reverse shell / C2): drastic but reversible.
+    c2_hosts = sorted({n["dst"].rsplit(":", 1)[0] for n in view["network"] if n.get("dst")})
+    if not c2_hosts:
+        pass  # no confirmed control connection → isolating the whole host is not grounded in this evidence
+    elif view.get("agent_isolated"):
+        step("isolate", "Cô lập máy khỏi mạng",
+             "Máy đã được cô lập: mọi lưu lượng (trừ kênh quản trị) đã bị cắt. Gỡ cô lập khi đã xử lý xong.", "done")
+    else:
+        status = "blocked" if not online or not caps.get("isolate") else "available"
+        step("isolate", "Cô lập máy khỏi mạng",
+             f"Cắt toàn bộ mạng của máy vì đã xác nhận kết nối điều khiển ngược tới {c2_hosts[0]} "
+             "(reverse shell). Giữ kênh quản trị để điều tra; khôi phục được bằng gỡ cô lập.",
+             status,
+             reason=("Agent chưa báo hỗ trợ cô lập máy." if online and not caps.get("isolate") else
+                     offline if not online else "Áp dụng ngay khi xác nhận; gỡ cô lập được."),
+             action={"type": "isolate", "label": "Cô lập máy", "approval": False} if status == "available" else None,
+             items=[f"Toàn bộ mạng của máy (xác nhận C2: {', '.join(c2_hosts)})"])
+
     # 5. Quarantine the dropped file (after its hash; ideally after its processes are stopped).
     candidates = [f for f in view["files"] if f.get("state") != "QUARANTINED"]
     if not view["files"]:
@@ -504,11 +530,11 @@ def plan(view: Dict[str, Any]) -> List[Dict[str, Any]]:
         still = [p["pid"] for p in view["processes"] if (p.get("live") or {}).get("state") == "RUNNING"
                  and f["path"] in (p.get("cmdline") or "")]
         status = ("in_progress" if live and live["status"] in LIVE_ACTION else
-                  "blocked" if not f.get("sha256") or not caps.get("quarantine_file") else "available")
+                  "blocked" if not inspected(f) or not caps.get("quarantine_file") else "available")
         step("quarantine", "Cách ly file đáng ngờ",
              f"Chuyển {f['path']} vào khu cách ly (giữ lại để điều tra, khôi phục được)."
              + (f" Lưu ý: PID {', '.join(map(str, still))} vẫn đang chạy file này; cách ly không dừng nó." if still else ""),
-             status, reason=("Cần SHA-256 trước (bước 2)." if not f.get("sha256") else
+             status, reason=("Bấm 'Thu thập SHA-256' ở bước 2 để xác nhận file còn trên đĩa trước khi cách ly." if not inspected(f) else
                              "Agent chưa báo hỗ trợ quarantine_file." if not caps.get("quarantine_file") else
                              "Đang chờ phê duyệt / thực thi." if status == "in_progress" else
                              offline if not online else "Cần SOC Admin phê duyệt."),
@@ -586,6 +612,9 @@ async def overview(db, incident: Incident) -> Dict[str, Any]:
         select(access_control.IpBlock).where(access_control.IpBlock.incident_id == incident.id))).all()]
     caps = {kind: capable(incident.agent_id, kind) for kind in KINDS}
     caps["block_ip"] = "block_ip" in (CAPABILITIES.get(incident.agent_id) or {}).get("items", set())
+    caps["isolate"] = "isolate" in (CAPABILITIES.get(incident.agent_id) or {}).get("items", set())
+    agent_row = await db.get(Agent, incident.agent_id)
+    agent_isolated = bool(getattr(agent_row, "is_isolated", False))
     cover = covered_by(processes)
     for proc in processes:
         proc["stopped_with"] = cover.get(proc["pid"])
@@ -597,7 +626,7 @@ async def overview(db, incident: Incident) -> Dict[str, Any]:
                 if row is not None and row.agent_id == incident.agent_id:
                     requests.append({"id": row.id, "method": row.method, "path": row.path, "src_ip": row.src_ip})
     view = {"agent_online": online(incident.agent_id), "capabilities": caps, "actions": views, "files": files,
-            "processes": processes, "network": network, "ip_blocks": blocks,
+            "processes": processes, "network": network, "ip_blocks": blocks, "agent_isolated": agent_isolated,
             "source_ips": chain.get("source_ips") or [], "requests": requests}
     return {
         "plan": plan(view) if chain else [],

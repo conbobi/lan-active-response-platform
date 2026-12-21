@@ -38,8 +38,8 @@ export const mapAgent = (agent) => {
   };
 };
 
-export const isolateAgent = async (agentId, confirmed = false) => {
-  return await api.post(`/agents/${agentId}/isolate`, { confirmed });
+export const isolateAgent = async (agentId, confirmed = false, reason = undefined) => {
+  return await api.post(`/agents/${agentId}/isolate`, reason ? { confirmed, reason } : { confirmed });
 };
 
 /**

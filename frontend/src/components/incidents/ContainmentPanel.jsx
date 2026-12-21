@@ -5,6 +5,7 @@ import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import { getContainment, requestContainment, decideContainment } from '../../api/containment';
 import { requestBlock } from '../../api/accessControl';
+import { isolateAgent } from '../../api/agents';
 import { useRole } from '../access/useAccessControl';
 import { formatTime } from '../access/format';
 
@@ -191,7 +192,15 @@ export default function ContainmentPanel({ incidentId, onOpenIncident }) {
     message: `Chặn mọi kết nối tới/từ ${ip} trên Agent ${data.agent_id}. Agent tự từ chối nếu IP thuộc kênh quản trị.`,
     onConfirm: (reason) => run(() => requestBlock({ agent_id: data.agent_id, target_ip: ip, incident_id: incidentId, reason }),
       'Đã tạo yêu cầu chặn, chờ SOC Admin phê duyệt') });
-  const planAction = (a) => (a.type === 'block_ip' ? blockIp(a.ip) : req(a.kind, a.target, a.label));
+  const isolateHost = () => ask({ title: 'Đề xuất cô lập máy', needsReason: true, confirmLabel: 'Gửi yêu cầu cô lập',
+    warning: `Cắt toàn bộ mạng của Agent ${data.agent_id} (trừ kênh quản trị). Dịch vụ trên máy sẽ mất kết nối cho tới khi gỡ cô lập.`,
+    message: 'Hành động mạnh, có thể hoàn tác bằng “gỡ cô lập”. Agent tự giữ lại kênh quản trị để điều tra.',
+    onConfirm: (reason) => run(() => isolateAgent(data.agent_id, true, reason),
+      'Đã gửi yêu cầu cô lập máy') });
+  const planAction = (a) => (
+    a.type === 'block_ip' ? blockIp(a.ip)
+      : a.type === 'isolate' ? isolateHost()
+        : req(a.kind, a.target, a.label));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
@@ -231,6 +240,9 @@ export default function ContainmentPanel({ incidentId, onOpenIncident }) {
           {data.files.map((f) => {
             const inspecting = actionsFor('inspect_file', (t) => t.path === f.path).some((a) => a.status === 'DISPATCHED');
             const quarantine = actionsFor('quarantine_file', (t) => t.path === f.path).at(-1);
+            // Quarantine needs a live inspection (file present + on-disk hash) — the Agent re-hashes before moving,
+            // so the chain upload hash in f.sha256 alone is not enough. Gate the button on the inspection, not f.sha256.
+            const inspected = !!(f.inspection?.sha256 && f.inspection?.exists);
             return (
               <div key={f.path} style={{ fontSize: '0.83rem', color: 'var(--text-primary)', marginBottom: '0.6rem' }}>
                 <div style={{ fontFamily: 'monospace' }}>{f.path}</div>
@@ -243,8 +255,8 @@ export default function ContainmentPanel({ incidentId, onOpenIncident }) {
                   {caps.inspect_file && <Button size="sm" variant="ghost" disabled={!canAct || busy || inspecting}
                     onClick={() => req('inspect_file', { path: f.path }, 'Thu thập bằng chứng file')}>{inspecting ? 'Đang thu thập…' : 'Thu thập bằng chứng'}</Button>}
                   {caps.quarantine_file && f.state !== 'QUARANTINED' && (!quarantine || ['FAILED', 'REJECTED', 'ROLLED_BACK'].includes(quarantine.status)) && (
-                    <Button size="sm" disabled={!canRequest || busy || !f.sha256} onClick={() => req('quarantine_file', { path: f.path }, 'Đề xuất cách ly file')}>
-                      {f.sha256 ? 'Đề xuất cách ly' : 'Cần thu thập SHA-256 trước'}</Button>)}
+                    <Button size="sm" disabled={!canRequest || busy || !inspected} onClick={() => req('quarantine_file', { path: f.path }, 'Đề xuất cách ly file')}>
+                      {inspected ? 'Đề xuất cách ly' : 'Thu thập SHA-256 trước'}</Button>)}
                 </div>
               </div>
             );
