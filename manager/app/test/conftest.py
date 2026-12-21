@@ -2,6 +2,18 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock
 from sqlalchemy.ext.asyncio import AsyncSession
 
+
+@pytest.fixture(autouse=True)
+def _reset_rule_extract_cache():
+    """The rule-generation reuse cache is process-local module state. Tests stub the model to
+    return different output for the same request text, so clear it around each test to keep them
+    isolated; production reuse (same input -> same model output) is unaffected."""
+    from app.services.ai import rule_extract_cache
+    rule_extract_cache.clear()
+    yield
+    rule_extract_cache.clear()
+
+
 @pytest.fixture
 def mock_db():
     session = AsyncMock(spec=AsyncSession)

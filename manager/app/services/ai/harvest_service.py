@@ -12,6 +12,7 @@ from app.models.rule_candidate import RuleCandidate
 from app.models.rule_version import RuleVersion
 from app.services.ai.ai_client import DEFAULT_MODEL, OLLAMA_URL
 from app.services.ai.ollama_json import GenerationError, raw_generate
+from app.services.ai import rule_extract_cache
 
 DEFAULT_HARVEST_MODEL = os.getenv("HARVEST_MODEL") or DEFAULT_MODEL
 
@@ -161,9 +162,17 @@ class HarvestService:
         if feedback:
             task += (f"\nYour previous answer was rejected: {feedback}\n"
                      "Write a corrected rule: drop every value named above and keep only values that satisfy the rules.")
-        return await raw_generate(self.ollama_url, self.model, system,
-                                  f"Report:\n{text.strip()[:4000]}\n\n{task}", sigma_output_schema(platform),
-                                  temperature=0.3 if feedback else 0.1)
+        user = f"Report:\n{text.strip()[:4000]}\n\n{task}"
+        schema = sigma_output_schema(platform)
+        if feedback:  # a correction retry must always run fresh, never reuse the rejected answer
+            return await raw_generate(self.ollama_url, self.model, system, user, schema, temperature=0.3)
+        cache_key = rule_extract_cache.make_key(self.model, system, schema, user)
+        cached = rule_extract_cache.get(cache_key)
+        if cached is not None:
+            return cached
+        result = await raw_generate(self.ollama_url, self.model, system, user, schema, temperature=0.1)
+        rule_extract_cache.put(cache_key, result)
+        return result
 
     def _extract_and_validate_yaml(self, raw_text, cti_text):
         if not isinstance(raw_text, str) or not raw_text.strip() or "```" in raw_text:

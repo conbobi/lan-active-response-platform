@@ -22,6 +22,7 @@ from sqlalchemy import select
 from app.models.process_info import ProcessInfo
 from app.services.ai.ai_client import DEFAULT_MODEL, OLLAMA_URL
 from app.services.ai.ollama_json import GenerationError, generate_json
+from app.services.ai import rule_extract_cache
 from app.services.detection import sigma_runtime
 
 SEVERITIES = ("low", "medium", "high", "critical")
@@ -475,8 +476,12 @@ async def extract_grounded(text: str, intent: Dict[str, Any], *, context: str = 
         user += f"\n\nAlready known (keep unless the request changes it): {known}"
     if reference:
         user += "\n\n" + rule_grounding.prompt_block(reference)
-    data = await generate_json(url, model, SYSTEM, user, INTENT_SCHEMA, num_predict=320,
-                               timeout_env="ASSISTANT_TIMEOUT_SECONDS", default_timeout=120.0)
+    cache_key = rule_extract_cache.make_key(model, SYSTEM, INTENT_SCHEMA, user)
+    data = rule_extract_cache.get(cache_key)
+    if data is None:
+        data = await generate_json(url, model, SYSTEM, user, INTENT_SCHEMA, num_predict=320,
+                                   timeout_env="ASSISTANT_TIMEOUT_SECONDS", default_timeout=120.0)
+        rule_extract_cache.put(cache_key, data)
     fresh, notices = sanitize(data)
     proposed = {k: list(fresh[k]) for k in rule_grounding.SLOTS}
     notices += ground(fresh, f"{context}\n{text}")
