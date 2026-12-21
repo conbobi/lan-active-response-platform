@@ -79,6 +79,7 @@ class EvidenceView:
     processes: List[Dict[str, Any]] = field(default_factory=list)
     flows: List[Dict[str, Any]] = field(default_factory=list)
     scan: Optional[Dict[str, Any]] = None   # port-scan fingerprint (technique, ports, timing) if this is a scan
+    synflood: Optional[Dict[str, Any]] = None  # SYN-flood window-feature vector + RF confidence if this is a SYN flood
     first: Any = None
     last: Any = None
 
@@ -137,6 +138,15 @@ def build_view(incident: Any, context: Any) -> EvidenceView:
                                  if isinstance(behavior.get("connection_count"), int) else None),
             "criteria": behavior.get("scan_criteria"),
             "first": behavior.get("first_attempt_at"), "last": behavior.get("last_attempt_at"), "evidence_ids": ids}
+    elif behavior.get("evidence_type") == "network" and behavior.get("classification") == "ddos_syn_flood":
+        feats = behavior.get("window_features") if isinstance(behavior.get("window_features"), dict) else {}
+        view.synflood = {
+            # only numeric features the Agent actually measured — never fabricate a missing one
+            "features": {str(k): float(v) for k, v in feats.items() if isinstance(v, (int, float))},
+            "confidence": behavior.get("model_confidence"),
+            "volume": behavior.get("syn_volume"),
+            "detector": behavior.get("detector"),
+            "evidence_ids": ids}
     if not view.auth:
         for fact in getattr(context, "facts", None) or []:
             if isinstance(fact, dict) and fact.get("kind") == "authentication":
@@ -175,6 +185,8 @@ def available_data(view: EvidenceView, risk: Dict[str, Any], actions: Optional[l
     kinds = {"risk_score", "evidence"}
     if view.scan and (view.scan.get("ports") or view.scan.get("stealth_ports")):
         kinds.add("scan")
+    if view.synflood and view.synflood.get("features"):
+        kinds.add("synflood_features")
     if risk.get("breakdown_available"):
         kinds.add("risk_breakdown")
     if view.first or view.last:
@@ -759,6 +771,41 @@ def h_scan_fingerprint(ctx, detail):
                  ip=[scan["source_ip"]] if _known(scan.get("source_ip")) else [])]
 
 
+# The 9 SYN-flood window features (order mirrors detection FEATURE_NAMES) and a plain-Vietnamese gloss each.
+SYNFLOOD_FEATURE_ORDER = ("syn_recv_max", "syn_recv_mean", "established_mean", "passive_opens_rate",
+                          "syncookies_sent_rate", "req_q_full_drop_rate", "listen_overflows_rate",
+                          "listen_drops_rate", "syn_to_established_ratio")
+SYNFLOOD_FEATURE_LABELS = {
+    "syn_recv_max": "SYN_RECV tối đa — số kết nối nửa mở cao nhất trong cửa sổ",
+    "syn_recv_mean": "SYN_RECV trung bình",
+    "established_mean": "kết nối ESTABLISHED trung bình",
+    "passive_opens_rate": "passive opens/giây",
+    "syncookies_sent_rate": "SYN cookies gửi/giây",
+    "req_q_full_drop_rate": "drop do hàng đợi request đầy/giây",
+    "listen_overflows_rate": "tràn hàng đợi listen/giây",
+    "listen_drops_rate": "listen drops/giây",
+    "syn_to_established_ratio": "tỉ lệ SYN_RECV trên ESTABLISHED",
+}
+
+
+def h_synflood_features(ctx, detail):
+    """Which window features flagged this as a SYN flood. Lists the real measured values + the Random Forest
+    probability from the incident's evidence; a feature absent from the evidence is skipped, never invented."""
+    syn = ctx.view.synflood
+    feats = (syn or {}).get("features") or {}
+    if not feats:
+        return [_say("evidence.synflood_features",
+                     "Sự cố này không có vector đặc trưng SYN flood trong telemetry đã thu.", ctx.score_fact, ctx)]
+    order = [n for n in SYNFLOOD_FEATURE_ORDER if n in feats] + [n for n in feats if n not in SYNFLOOD_FEATURE_ORDER]
+    listed = "; ".join(f"{name} ({SYNFLOOD_FEATURE_LABELS.get(name, name)}) = {_fmt(feats[name])}" for name in order)
+    conf = syn.get("confidence")
+    prob = f" Mô hình Random Forest phân loại nhãn 'tấn công' với xác suất {_fmt(conf)}." if _known(conf) else ""
+    vol = f" Tổng SYN quan sát trong cửa sổ ~{_fmt(syn['volume'])} gói." if _known(syn.get("volume")) else ""
+    text = (f"Sự cố được gắn nhãn SYN flood dựa trên {len(order)} đặc trưng cửa sổ do Agent đo được (lấy từ bằng "
+            f"chứng, không suy đoán): {listed}.{prob}{vol}")
+    return [_say("evidence.synflood_features", text, (syn.get("evidence_ids") or [])[:10] or ctx.score_fact, ctx)]
+
+
 def h_privilege_status(ctx, detail):
     """Did anything run as root? Answered as yes/no from the process euid the Agent reported."""
     procs = ctx.view.processes
@@ -837,6 +884,7 @@ HANDLERS: Dict[str, Handler] = {
     "auth_failures": h_auth_failures, "auth_success": h_auth_success, "auth_success_count": h_auth_success_count, "auth_accounts": h_auth_accounts,
     "source_ips": h_source_ips, "attempts": h_attempts, "time_range": h_time_range, "http": h_http,
     "processes": h_processes, "network": h_network, "scan_fingerprint": h_scan_fingerprint,
+    "synflood_features": h_synflood_features,
     "privilege_status": h_privilege_status, "class_confirm": h_class_confirm,
     "alternatives": h_alternatives, "clarify": h_clarify, "general": h_general,
 }

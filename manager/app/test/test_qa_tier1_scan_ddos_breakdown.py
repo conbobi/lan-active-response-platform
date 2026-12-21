@@ -7,12 +7,15 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.services.ai.qa_handlers import EvidenceView, QAContext, SCAN_FACT, h_class_confirm, scan_summary
+from app.services.ai.qa_handlers import (
+    EvidenceView, QAContext, SCAN_FACT, build_view, h_class_confirm, h_synflood_features, scan_summary,
+)
 from app.services.ai.question_intent import ATTACK_CLASSES, classify
 from app.services.ai.risk_analyst import evidenced_classes
 
 # requires_facts superset so node gating never drops the nodes under test.
 AVAIL = {"risk_score", "evidence", "time_range", "scan", "actions"}
+AVAIL_SYN = AVAIL | {"synflood_features"}
 
 
 def _nodes(question: str):
@@ -94,3 +97,66 @@ def test_scan_class_answer_cites_scan_fingerprint():
     assert "Network scan" in text
     assert "cổng" in text                      # states the scanned-port evidence, not an empty one-liner
     assert "F5" in out[0]["fact_ids"]          # cites the scan fingerprint fact (the fix)
+
+
+# --- 5. "dựa trên đặc trưng/dấu hiệu nào" on a SYN flood lists the feature vector, not a class confirmation ----
+
+# Mirrors the real evidence of inc_5470c7f193b1 (behavior.window_features + model_confidence).
+_SYN_BEHAVIOR = {
+    "evidence_type": "network", "classification": "ddos_syn_flood", "detector": "random_forest",
+    "model_confidence": 1.0, "syn_volume": 2635.0,
+    "window_features": {
+        "syn_recv_max": 97.0, "syn_recv_mean": 43.333, "established_mean": 4.0,
+        "listen_drops_rate": 797.361, "passive_opens_rate": 0.0, "req_q_full_drop_rate": 0.0,
+        "syncookies_sent_rate": 0.0, "listen_overflows_rate": 0.0, "syn_to_established_ratio": 19.4,
+    },
+}
+
+
+def _synflood_ctx(behavior=None):
+    inc = SimpleNamespace(detection_evidence={"behavior": behavior if behavior is not None else _SYN_BEHAVIOR},
+                          agent_id="m", id="inc_syn")
+    view = build_view(inc, SimpleNamespace(facts=[], processes=[], flows=[]))
+    facts = [SimpleNamespace(fact_id="F1", statement="Detection Engine ghi nhận risk score 85/100.", evidence_ids=[])]
+    return QAContext(incident=inc, facts=facts, rules=[], risk={}, recon={}, summary={}, missing=[],
+                     actions=None, alts=[], view=view, classes=["DDoS SYN flood"])
+
+
+def test_feature_question_routes_to_synflood_features_not_confirmation():
+    # On a SYN-flood incident the feature/signal question must reach evidence.synflood_features, and the
+    # class-confirmation node must NOT also answer the same clause.
+    for q in ("Dựa trên đặc trưng nào mà kết luận SYN flood?", "sự cố này có dấu hiệu nào của SYN flood?",
+              "đặc trưng cửa sổ nào cho thấy đây là syn flood"):
+        ids = {m.node for m in classify(q, available=AVAIL_SYN, evidenced_classes=["DDoS SYN flood"]).matches}
+        assert "evidence.synflood_features" in ids, q
+        assert "attack_class.confirm" not in ids, q
+
+
+def test_feature_node_gated_off_non_synflood_incident():
+    # Without the synflood_features fact (e.g. a scan incident) the node must not match.
+    ids = {m.node for m in classify("dựa trên đặc trưng nào", available=AVAIL).matches}
+    assert "evidence.synflood_features" not in ids
+
+
+def test_synflood_features_handler_lists_real_values_and_probability():
+    out = h_synflood_features(_synflood_ctx(), {})
+    text = out[0]["text"]
+    assert "syn_recv_max" in text and "97" in text          # real measured value, from evidence
+    assert "listen_drops_rate" in text and "797.361" in text
+    assert "xác suất 1" in text                             # Random Forest probability stated
+    assert "9 đặc trưng" in text                            # all nine window features present
+
+
+def test_synflood_features_handler_skips_absent_features():
+    partial = {**_SYN_BEHAVIOR, "window_features": {"syn_recv_max": 97.0, "listen_drops_rate": 797.361}}
+    out = h_synflood_features(_synflood_ctx(partial), {})
+    text = out[0]["text"]
+    assert "syn_recv_max" in text and "listen_drops_rate" in text
+    assert "established_mean" not in text                   # absent feature is skipped, not filled with a fake 0
+    assert "2 đặc trưng" in text
+
+
+def test_synflood_features_handler_without_vector():
+    empty = {**_SYN_BEHAVIOR, "window_features": {}}
+    out = h_synflood_features(_synflood_ctx(empty), {})
+    assert "không có vector đặc trưng" in out[0]["text"].lower()

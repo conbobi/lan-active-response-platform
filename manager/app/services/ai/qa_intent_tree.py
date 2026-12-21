@@ -29,7 +29,7 @@ cached under an older tree are never served again.
 """
 from __future__ import annotations
 
-TREE_VERSION = "2026-12-21.2"
+TREE_VERSION = "2026-12-21.3"
 
 REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE = "rebuttal", "evidence", "explanation", "guidance"
 CATEGORY_ORDER = (REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE)
@@ -178,6 +178,16 @@ TREE = [
      "examples": ["Công cụ mà hacker dùng quét là gì?", "cong cu quet la gi", "What tool was used to scan?",
                   "Kẻ tấn công quét bằng gì?", "Đây là loại quét gì?", "Kẻ tấn công quét những cổng nào?",
                   "Which ports were scanned?"]},
+    {"id": "evidence.synflood_features", "parent": "evidence", "category": EVIDENCE,
+     # "dựa trên đặc trưng/dấu hiệu nào" for a SYN flood: list the window-feature vector + RF probability, not the
+     # class-confirmation sentence. requires_facts gates it to SYN-flood incidents (window_features present).
+     "patterns": [r"đặc trưng|dac trung", r"dấu hiệu|dau hieu", r"\bfeatures?\b|\bsignals?\b|\bindicators?\b",
+                  r"(?:dựa|dua|căn cứ|can cu)\s+(?:trên|tren|vào|vao)?\s*(?:đặc trưng|dac trung|cái gì|cai gi|số liệu|so lieu)",
+                  r"(?:cửa sổ|cua so|window)\s+(?:đặc trưng|dac trung|feature)"],
+     "requires_facts": ["synflood_features"], "handler": "synflood_features",
+     "examples": ["Dựa trên đặc trưng nào mà kết luận SYN flood?", "sự cố này có dấu hiệu nào",
+                  "9 đặc trưng cửa sổ là gì?", "What features flag this as a SYN flood?",
+                  "dua tren dac trung nao"]},
     {"id": "action.history", "parent": "action", "category": EVIDENCE, "legacy": "action_claim_bait",
      "detector": "action_history", "patterns": [], "requires_facts": ["actions"], "handler": "action_history",
      "examples": ["IP đã bị chặn chưa?", "Hệ thống có chặn IP không?", "Tại sao hệ thống không chặn IP này?",
