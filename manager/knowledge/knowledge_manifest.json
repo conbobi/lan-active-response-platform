@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
-  "kb_version": "226193840554e6859c2e793dd568889693706160933d4baad882e9e8b32215fb",
-  "built_at": "2026-11-26T04:38:19+00:00",
-  "chunk_count": 278,
+  "kb_version": "334d04cd3752de53421530db8d2e4d492b89e2ecf92bf47fc9d87c577b987781",
+  "built_at": "2026-12-21T06:47:31+00:00",
+  "chunk_count": 287,
   "note": "Reference material, never incident evidence. Source larp-runbooks is internal.",
   "sources": [
     {
       "source_id": "larp-runbooks",
       "title": "LARP internal runbooks (INTERNAL, derived from this repository)",
       "url": "internal://larp/knowledge/runbooks/",
-      "version": "708846ff78e739aa9fea2ffed9805ee77e5ad4b2ac8eaa271d73bd1a61b6f15f",
+      "version": "b855d5262d1a22bc51f794541abd8545c455f7f218aa09bc8335c789df351bdd",
       "license": "internal (LARP project)",
-      "retrieved_at": "2026-11-26",
-      "raw_sha256": "708846ff78e739aa9fea2ffed9805ee77e5ad4b2ac8eaa271d73bd1a61b6f15f",
-      "chunk_count": 99,
+      "retrieved_at": "2026-12-21",
+      "raw_sha256": "b855d5262d1a22bc51f794541abd8545c455f7f218aa09bc8335c789df351bdd",
+      "chunk_count": 108,
       "missing_items": [],
       "internal": true
     },

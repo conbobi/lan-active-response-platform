@@ -29,7 +29,7 @@ cached under an older tree are never served again.
 """
 from __future__ import annotations
 
-TREE_VERSION = "2026-12-21.1"
+TREE_VERSION = "2026-12-21.2"
 
 REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE = "rebuttal", "evidence", "explanation", "guidance"
 CATEGORY_ORDER = (REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE)

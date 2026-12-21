@@ -90,6 +90,9 @@ _CLAIM_MARK = re.compile(
 _HISTORY_MARK = re.compile(
     rf"lịch sử|trạng thái|hành động (?:ứng phó\s*)?(?:nào|gì)|(?:hệ thống|bạn|soc|đội|ai)\s+(?:đã\s+)?làm gì|"
     rf"đã xử lý (?:gì|chưa)|lich su|trang thai|hanh dong (?:ung pho\s*)?(?:nao|gi)|da xu ly (?:gi|chua)|"
+    # "đã phản ứng gì / phản ứng thế nào / đã ứng phó gì": the general "what response did the system take" question,
+    # answered from the incident's recorded actions (otherwise it fell through to the slow model).
+    rf"(?:đã\s+)?(?:phản ứng|ứng phó)\s*(?:gì|nào|thế nào|ra sao|như thế nào)?|(?:đã\s+)?(?:phan ung|ung pho)\s*(?:gi|nao|the nao|ra sao|nhu the nao)?|"
     rf"{_B}(?:history|status){_E}|what (?:actions?|response)|(?:any|which) actions?", re.I)
 _INTERROGATIVE = re.compile(
     rf"{_B}(?:chưa|chua|không|khong|ko|k|hả|ha|à|chứ|chu|hay chưa|hay chua|hay không|hay khong)\s*$"
@@ -157,6 +160,9 @@ CLASS_NEGATION = re.compile(r"(không phải|chứ không|không có (?:bằng c
                             r"khong phai|ko phai|k phai|\bnot\b|\bno evidence\b|\bisn't\b|\bnot an?\b)[^.;]{0,40}$", re.I)
 _CLASS_QUESTION = re.compile(
     rf"có phải|phải không|phải chăng|đúng là|co phai|phai khong|phai chang|dung la|{_B}(?:is|was|are) (?:it|this|that)\b|"
+    # "vì sao đây là tấn công dò mật khẩu": a why-this-classification question. Paired with a named, evidenced class
+    # in the detector, it routes to attack_class.confirm (grounded answer) instead of the slow model.
+    rf"{_B}(?:vì sao|tại sao|vi sao|tai sao|why){_E}|"
     rf"{_B}(?:à|hả|chứ|không|khong|ko|k)\s*$|{_B}la\s+.+\s+(?:a|ha|khong|ko|k)\s*$", re.I)
 
 HYPOTHETICAL = re.compile(rf"{_B}(?:nếu|giả sử|giả định|trong trường hợp|lỡ như|neu|gia su|gia dinh|truong hop|"

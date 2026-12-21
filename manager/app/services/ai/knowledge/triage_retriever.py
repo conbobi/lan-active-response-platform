@@ -27,6 +27,14 @@ SOPS = {
         "Đối chiếu service, tài khoản, nguồn và khung quan sát. "
         "Xem xét tác vụ lặp lại với thông tin đăng nhập đã hết hạn.",
     ),
+    ("ddos_syn_flood", "risk:2"): (
+        "ddos-syn-flood", None,
+        "SYN flood (T1499.001) nhận diện qua SYN_RECV, syncookies kích hoạt và hàng đợi SYN tràn "
+        "trong cửa sổ quan sát; đối chiếu với tỉ lệ bắt tay ba bước hoàn tất để loại trừ tăng tải hợp lệ. "
+        "Phản ứng syn_protect (bật syncookies + giới hạn theo nguồn) chỉ hiệu quả khi lưu lượng đến từ "
+        "ít nguồn thật; với tấn công giả mạo IP nguồn, syncookies vẫn bật nhưng giới hạn theo nguồn gần "
+        "như vô hiệu — cần chặn ở biên mạng/ISP.",
+    ),
 }
 RISK_TECHNIQUES = {"http_beaconing": "T1071"}
 

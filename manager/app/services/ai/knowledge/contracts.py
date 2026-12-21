@@ -23,6 +23,7 @@ KNOWLEDGE_CATEGORIES = (
     "session_revocation",
     "remediation",
     "incident_response_process",
+    "denial_of_service",
 )
 
 
