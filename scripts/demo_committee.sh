@@ -3,14 +3,14 @@
 # LARP EDR — kịch bản demo cho hội đồng (chạy ở MÁY TẤN CÔNG).
 #
 #   bash scripts/demo_committee.sh                 # chạy tuần tự, dừng chờ Enter
-#   VICTIM=192.168.0.135 ATTACKER=192.168.0.128 bash scripts/demo_committee.sh
+#   VICTIM=192.168.0.135 ATTACKER=192.168.0.128 bash scripts/demo_committee.sh  # ghi đè nếu dùng mạng quản lý
 #   bash scripts/demo_committee.sh 4               # bắt đầu thẳng từ Màn 4 (SYN flood)
 #
 # Chuỗi tấn công (đúng kịch bản): nmap dò cổng web → brute mật khẩu admin web
 #   → upload backdoor.py → reverse shell (chạy file vừa upload) → hping3 SYN flood.
 #
 # Lab được phép: máy nạn nhân do bạn kiểm soát.
-#   - Mạng quản lý/web : VICTIM        (mặc định 192.168.0.135, web :5000)
+#   - Mạng web/dịch vụ : VICTIM        (mặc định 172.16.212.4 = mạng lab, web :5000; đặt VICTIM=192.168.0.135 nếu dùng mạng quản lý)
 #   - Mạng tấn công SYN: SYN_TARGET    (mặc định 172.16.212.4 = eth1, qua ens36)
 # Mỗi màn: in mục tiêu → chờ Enter → chạy lệnh → nhắc xem gì / hỏi gì trên Dashboard.
 # Dashboard: https://edr.alwayready.id.vn/   (tài khoản web nạn nhân: admin / admin123)
@@ -21,7 +21,7 @@
 # ==============================================================================
 set -u
 
-VICTIM="${VICTIM:-192.168.0.135}"
+VICTIM="${VICTIM:-172.16.212.4}"
 WEB_PORT="${WEB_PORT:-5000}"
 IRC_PORT="${IRC_PORT:-6667}"
 RS_PORT="${RS_PORT:-4444}"
