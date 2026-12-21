@@ -3,15 +3,16 @@
 # LARP EDR — kịch bản demo cho hội đồng (chạy ở MÁY TẤN CÔNG).
 #
 #   bash scripts/demo_committee.sh                 # chạy tuần tự, dừng chờ Enter
-#   VICTIM=192.168.0.135 ATTACKER=192.168.0.128 bash scripts/demo_committee.sh  # ghi đè nếu dùng mạng quản lý
+#   VICTIM_IP=172.16.212.4 ATTACKER_IP=172.16.212.3 bash scripts/demo_committee.sh  # ghi đè IP (mặc định đã là mạng lab)
 #   bash scripts/demo_committee.sh 4               # bắt đầu thẳng từ Màn 4 (SYN flood)
 #
 # Chuỗi tấn công (đúng kịch bản): nmap dò cổng web → brute mật khẩu admin web
 #   → upload backdoor.py → reverse shell (chạy file vừa upload) → hping3 SYN flood.
 #
-# Lab được phép: máy nạn nhân do bạn kiểm soát.
-#   - Mạng web/dịch vụ : VICTIM        (mặc định 172.16.212.4 = mạng lab, web :5000; đặt VICTIM=192.168.0.135 nếu dùng mạng quản lý)
-#   - Mạng tấn công SYN: SYN_TARGET    (mặc định 172.16.212.4 = eth1, qua ens36)
+# Lab được phép: toàn bộ demo chạy trong mạng lab 172.16.212.0/24, máy nạn nhân do bạn kiểm soát.
+#   - Máy nạn nhân : VICTIM_IP   (mặc định 172.16.212.4, web :5000, irc :6667; cũng là đích SYN flood)
+#   - Máy tấn công : ATTACKER_IP (mặc định 172.16.212.3, listener reverse shell)
+#   - Card bắn SYN : tự dò card mạng có IP thuộc 172.16.212.0/24 (ghi đè bằng SYN_IFACE)
 # Mỗi màn: in mục tiêu → chờ Enter → chạy lệnh → nhắc xem gì / hỏi gì trên Dashboard.
 # Dashboard: https://edr.alwayready.id.vn/   (tài khoản web nạn nhân: admin / admin123)
 #
@@ -21,23 +22,23 @@
 # ==============================================================================
 set -u
 
-VICTIM="${VICTIM:-172.16.212.4}"
+# IP mạng lab (ghi đè bằng biến môi trường cùng tên). Mặc định đều thuộc 172.16.212.0/24.
+VICTIM_IP="${VICTIM_IP:-172.16.212.4}"        # máy nạn nhân: web/dịch vụ + đích SYN flood
+ATTACKER_IP="${ATTACKER_IP:-172.16.212.3}"    # máy tấn công: listener reverse shell
+VICTIM="$VICTIM_IP"; ATTACKER="$ATTACKER_IP"  # alias nội bộ — giữ nguyên thân các màn tấn công
+
 WEB_PORT="${WEB_PORT:-5000}"
 IRC_PORT="${IRC_PORT:-6667}"
 RS_PORT="${RS_PORT:-4444}"
 # --- SYN flood (mạng VM-to-VM, không đi qua máy Manager) ---
-SYN_TARGET="${SYN_TARGET:-172.16.212.4}"   # eth1 máy nạn nhân
-SYN_IFACE="${SYN_IFACE:-ens36}"            # card mạng tấn công trên máy hacker
+SYN_TARGET="${SYN_TARGET:-$VICTIM_IP}"     # đích SYN = máy nạn nhân trong mạng lab
+# Giao diện bắn SYN: tự dò card mạng có IP thuộc 172.16.212.0/24 (khỏi lệ thuộc tên card).
+SYN_IFACE="${SYN_IFACE:-$(ip -o -4 addr show 2>/dev/null | awk '$4 ~ /^172\.16\.212\./{split($4,a,"/"); print $2; exit}')}"
+SYN_IFACE="${SYN_IFACE:-ens36}"            # fallback nếu không dò được card lab
 SYN_PORT="${SYN_PORT:-$WEB_PORT}"          # cổng đích của SYN flood
 SYN_SECS="${SYN_SECS:-25}"                 # thời lượng mỗi đợt
 BRUTE_DELAY="${BRUTE_DELAY:-1}"            # giây giữa hai lần thử mật khẩu (brute force)
 START_AT="${1:-1}"
-
-# IP máy tấn công: tự suy ra theo đường tới máy nạn nhân nếu chưa đặt.
-if [[ -z "${ATTACKER:-}" ]]; then
-    ATTACKER="$(ip route get "$VICTIM" 2>/dev/null | grep -oP 'src \K[0-9.]+' | head -1)"
-fi
-ATTACKER="${ATTACKER:-<đặt_biến_ATTACKER>}"
 
 COOKIE="$(mktemp /tmp/larp_demo_cookie.XXXX)"
 PWLIST="$(mktemp /tmp/larp_demo_pw.XXXX)"
@@ -67,11 +68,16 @@ need()  { have "$1" || printf '%s  (thiếu %s — cài rồi chạy lại màn 
 port_open() { timeout 2 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null && { exec 3>&- 3<&- 2>/dev/null; return 0; }; return 1; }
 
 printf '%s LARP EDR DEMO — chuỗi tấn công đầy đủ %s\n' "$c_title" "$c_off"
-printf '  Máy nạn nhân : %s (web :%s, irc :%s)\n' "$VICTIM" "$WEB_PORT" "$IRC_PORT"
-printf '  Máy tấn công : %s   (listener reverse shell :%s)\n' "$ATTACKER" "$RS_PORT"
-printf '  SYN flood    : %s:%s qua %s (%ss/đợt)\n' "$SYN_TARGET" "$SYN_PORT" "$SYN_IFACE" "$SYN_SECS"
+printf '  Máy nạn nhân : %s (web :%s, irc :%s)\n' "$VICTIM_IP" "$WEB_PORT" "$IRC_PORT"
+printf '  Máy tấn công : %s   (listener reverse shell :%s)\n' "$ATTACKER_IP" "$RS_PORT"
+printf '  SYN flood    : %s:%s qua %s (%ss/đợt)\n' "$SYN_TARGET" "$SYN_PORT" "${SYN_IFACE:-?}" "$SYN_SECS"
 printf '  Bắt đầu từ màn: %s\n' "$START_AT"
-[[ "$ATTACKER" == "<đặt_biến_ATTACKER>" ]] && printf '%s  !! Chưa xác định IP máy tấn công: chạy lại với ATTACKER=<ip>%s\n' "$c_warn" "$c_off"
+
+# Kiểm tra máy nạn nhân có thông không (ping một lần). Không thông -> dừng, nhắc kiểm tra.
+if ! ping -c1 -W2 "$VICTIM_IP" >/dev/null 2>&1; then
+    printf '%s  !! Không ping được máy nạn nhân %s — kiểm tra máy nạn nhân đã bật và cùng mạng lab 172.16.212.0/24 chưa, rồi chạy lại.%s\n' "$c_warn" "$VICTIM_IP" "$c_off"
+    exit 1
+fi
 
 # ------------------------------------------------------------------------------
 if banner 1 "Dò quét cổng (recon) — chứng minh bộ đọc gói TCP"; then
