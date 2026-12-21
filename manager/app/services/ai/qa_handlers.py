@@ -806,6 +806,33 @@ def h_synflood_features(ctx, detail):
     return [_say("evidence.synflood_features", text, (syn.get("evidence_ids") or [])[:10] or ctx.score_fact, ctx)]
 
 
+def h_signals(ctx, detail):
+    """'Dấu hiệu/đặc trưng nào?' cho mọi loại sự cố trừ SYN flood (loại đó do h_synflood_features trả vector chính
+    xác hơn). Liệt kê luật phát hiện đã khớp + bằng chứng cụ thể sự cố có, đọc thẳng từ dữ liệu đã lưu; dấu hiệu nào
+    không có trong bằng chứng thì không liệt kê, không bịa."""
+    view = ctx.view
+    if view.synflood and view.synflood.get("features"):
+        return h_synflood_features(ctx, detail)  # lưới an toàn; question_intent thường đã định tuyến SYN tới node kia
+    parts: List[str] = []
+    if ctx.rules:
+        parts.append("luật phát hiện đã khớp: " + ", ".join(rule_label(r) for r in ctx.rules))
+    for statement, _ids in evidence_facts(view):
+        if statement.startswith(TIME_FACT):   # thời gian là ngữ cảnh, không phải dấu hiệu tấn công
+            continue
+        parts.append(statement.rstrip(". "))
+    links = _link_sentences(ctx, "evidence.signals")
+    cited = (ctx.rule_facts + ctx.ids(AUTH_FACT, AUTH_SUCCESS_FACT, HTTP_FACT, PROCESS_FACT,
+                                      NETWORK_FACT, SCAN_FACT)) or ctx.score_fact
+    if parts:
+        text = ("Dấu hiệu/đặc trưng ghi nhận cho sự cố này (lấy từ bằng chứng, không suy đoán): "
+                + "; ".join(parts) + ".")
+        return [_say("evidence.signals", text, cited, ctx)] + links
+    if links:
+        return links
+    return [_say("evidence.signals", "Ngoài điểm rủi ro, dữ liệu đã thu chưa ghi nhận dấu hiệu cụ thể nào gắn với "
+                 "sự cố; cần thêm telemetry để liệt kê đặc trưng.", ctx.score_fact, ctx)]
+
+
 def h_privilege_status(ctx, detail):
     """Did anything run as root? Answered as yes/no from the process euid the Agent reported."""
     procs = ctx.view.processes
@@ -884,7 +911,7 @@ HANDLERS: Dict[str, Handler] = {
     "auth_failures": h_auth_failures, "auth_success": h_auth_success, "auth_success_count": h_auth_success_count, "auth_accounts": h_auth_accounts,
     "source_ips": h_source_ips, "attempts": h_attempts, "time_range": h_time_range, "http": h_http,
     "processes": h_processes, "network": h_network, "scan_fingerprint": h_scan_fingerprint,
-    "synflood_features": h_synflood_features,
+    "synflood_features": h_synflood_features, "signals": h_signals,
     "privilege_status": h_privilege_status, "class_confirm": h_class_confirm,
     "alternatives": h_alternatives, "clarify": h_clarify, "general": h_general,
 }

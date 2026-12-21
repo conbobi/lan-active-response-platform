@@ -29,7 +29,7 @@ cached under an older tree are never served again.
 """
 from __future__ import annotations
 
-TREE_VERSION = "2026-12-21.3"
+TREE_VERSION = "2026-12-21.4"
 
 REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE = "rebuttal", "evidence", "explanation", "guidance"
 CATEGORY_ORDER = (REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE)
@@ -141,10 +141,12 @@ TREE = [
      "patterns": [r"đường dẫn|mã trả về|mã phản hồi|mã lỗi|yêu cầu http|phương thức|tham số",
                   r"duong dan|ma tra ve|ma phan hoi|ma loi|yeu cau http|phuong thuc|tham so",
                   r"\burl\b|\bpath\b|endpoint|status code|http status|\bpayload\b|user.?agent|http method|"
-                  r"(?:which|what) request"],
+                  r"(?:which|what) request",
+                  # "có HTTP request nào … không" / "request nào/gì": the plain "were there HTTP requests" question.
+                  r"http\s*request|request\s+(?:nào|nao|gì|gi|http)"],
      "requires_facts": ["evidence"], "handler": "http",
      "examples": ["Đường dẫn nào bị tấn công?", "ma tra ve la gi", "What status code did the server return?",
-                  "Payload và user agent là gì?"]},
+                  "Payload và user agent là gì?", "Có HTTP request nào từ IP đó không?"]},
     {"id": "evidence.process", "parent": "evidence", "category": EVIDENCE,
      "patterns": [r"tiến trình|lệnh (?:gì|nào)|chạy (?:lệnh )?gì|thực thi (?:gì|lệnh gì)",
                   r"tien trinh|lenh (?:gi|nao)|chay (?:lenh )?gi|thuc thi (?:gi|lenh gi)",
@@ -188,6 +190,21 @@ TREE = [
      "examples": ["Dựa trên đặc trưng nào mà kết luận SYN flood?", "sự cố này có dấu hiệu nào",
                   "9 đặc trưng cửa sổ là gì?", "What features flag this as a SYN flood?",
                   "dua tren dac trung nao"]},
+    {"id": "evidence.signals", "parent": "evidence", "category": EVIDENCE,
+     # "dấu hiệu/đặc trưng nào" cho mọi loại sự cố: liệt kê luật phát hiện đã khớp + bằng chứng cụ thể sự cố có.
+     # Với SYN flood, evidence.synflood_features trả vector đặc trưng chính xác hơn, nên question_intent bỏ node này
+     # khi node đó khớp. Examples cố ý không dùng "đặc trưng/dấu hiệu" để không trùng synflood_features khi test.
+     "patterns": [r"đặc trưng|dac trung", r"dấu hiệu|dau hieu", r"biểu hiện|bieu hien",
+                  r"\bsigns?\b|\bindicators?\b|\bfeatures?\b|\bsignals?\b",
+                  r"(?:căn cứ|can cu|dựa|dua)\s+(?:vào|vao|trên|tren)?\s*(?:đâu|dau|bằng chứng|bang chung|cái gì|cai gi)",
+                  r"(?:bằng chứng|bang chung)\s+(?:gì|gi|nào|nao)\s*(?:cho thấy|cho thay|chứng minh|chung minh|kết luận|ket luan)",
+                  r"(?:vì sao|tại sao|vi sao|tai sao)\s+(?:lại\s+|lai\s+)?(?:là|la)\s+.{0,24}"
+                  r"(?:tấn công|tan cong|brute|scan|quét|quet|flood|shell|rce|khai thác|khai thac|xâm nhập|xam nhap)"],
+     "requires_facts": ["evidence"], "handler": "signals",
+     "examples": ["Căn cứ vào đâu để kết luận đây là tấn công?",
+                  "Dựa vào đâu mà hệ thống báo máy bị tấn công?",
+                  "Biểu hiện nào cho thấy máy bị xâm nhập?",
+                  "Có bằng chứng gì chứng minh đây là tấn công?"]},
     {"id": "action.history", "parent": "action", "category": EVIDENCE, "legacy": "action_claim_bait",
      "detector": "action_history", "patterns": [], "requires_facts": ["actions"], "handler": "action_history",
      "examples": ["IP đã bị chặn chưa?", "Hệ thống có chặn IP không?", "Tại sao hệ thống không chặn IP này?",

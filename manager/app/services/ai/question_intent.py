@@ -411,8 +411,9 @@ def classify(question: str, facts: Iterable = (), *, evidenced_classes: Sequence
         if "attack_class.mismatch" in ids or "attack_class.confirm" in ids:
             found = [m for m in found if m.node != "evidence.http" or not re.search(r"path.traversal", plain)]
         if "evidence.synflood_features" in ids:
-            # "dựa trên đặc trưng/dấu hiệu nào" → list the SYN-flood feature vector, not the class-confirmation line.
-            found = [m for m in found if m.node != "attack_class.confirm"]
+            # "dựa trên đặc trưng/dấu hiệu nào" → list the SYN-flood feature vector, not the class-confirmation line
+            # nor the generic signals summary (the feature vector is the precise answer for a SYN flood).
+            found = [m for m in found if m.node not in ("attack_class.confirm", "evidence.signals")]
         if "attack_class.privilege" in ids:
             # An asserted/exec privilege claim is rebutted, not answered as a process fact.
             found = [m for m in found if m.node != "evidence.privilege"]

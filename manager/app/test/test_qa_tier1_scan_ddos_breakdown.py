@@ -8,7 +8,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from app.services.ai.qa_handlers import (
-    EvidenceView, QAContext, SCAN_FACT, build_view, h_class_confirm, h_synflood_features, scan_summary,
+    EvidenceView, QAContext, SCAN_FACT, build_view, h_class_confirm, h_signals, h_synflood_features, scan_summary,
 )
 from app.services.ai.question_intent import ATTACK_CLASSES, classify
 from app.services.ai.risk_analyst import evidenced_classes
@@ -160,3 +160,76 @@ def test_synflood_features_handler_without_vector():
     empty = {**_SYN_BEHAVIOR, "window_features": {}}
     out = h_synflood_features(_synflood_ctx(empty), {})
     assert "không có vector đặc trưng" in out[0]["text"].lower()
+
+
+# --- 6. "dấu hiệu/đặc trưng nào" (evidence.signals): every non-SYN incident answered from its real evidence ----
+
+def _rule(rid, label, contrib):
+    return SimpleNamespace(rule_id=rid, label=label, contribution=contrib)
+
+
+def test_signals_routes_generally_and_steps_aside_for_synflood():
+    # On a non-SYN incident the generic signals node answers "dấu hiệu/đặc trưng nào".
+    ids = {m.node for m in classify("có những dấu hiệu, đặc trưng nào cho thấy đây là tấn công?",
+                                    available=AVAIL).matches}
+    assert "evidence.signals" in ids
+    # On a SYN incident the precise feature-vector node wins; the generic one is dropped (no duplicate summary).
+    syn = {m.node for m in classify("có những dấu hiệu, đặc trưng nào", available=AVAIL_SYN,
+                                    evidenced_classes=["DDoS SYN flood"]).matches}
+    assert "evidence.synflood_features" in syn and "evidence.signals" not in syn
+
+
+def _signals_scan_ctx():
+    view = EvidenceView()
+    view.scan = {"source_ip": "172.16.212.3", "protocol": "TCP", "ports": list(range(1, 915)),
+                 "stealth_ports": [], "probe_types": ["fin"], "connection_count": 914,
+                 "first": None, "last": None, "evidence_ids": ["flow_1"]}
+    facts = [SimpleNamespace(fact_id="F1", statement="Detection Engine ghi nhận risk score 65/100.", evidence_ids=[]),
+             SimpleNamespace(fact_id="FS", statement=f"{SCAN_FACT}: quét FIN tàng hình tới 914 cổng TCP.",
+                             evidence_ids=["flow_1"])]
+    return QAContext(incident=SimpleNamespace(detection_evidence={}, agent_id="m", id="i"), facts=facts,
+                     rules=[_rule("network_service_scanning", "Network service scanning", 65)],
+                     risk={}, recon={}, summary={}, missing=[], actions=None, alts=[], view=view,
+                     classes=["Network scan"])
+
+
+def test_signals_scan_lists_rule_and_scan_fingerprint():
+    out = h_signals(_signals_scan_ctx(), {})
+    text = " ".join(s["text"] for s in out)
+    assert "network_service_scanning" in text            # the detection rule that fired
+    assert "cổng" in text and "FIN" in text              # the concrete scan signal, read from the view
+    assert "không suy đoán" in text                      # states it is grounded, not inferred
+
+
+def _signals_revshell_ctx():
+    inc = SimpleNamespace(detection_evidence={}, agent_id="m", id="i")
+    ctx_obj = SimpleNamespace(
+        facts=[],
+        flows=[{"id": "flow_9", "tuple": {"protocol": "TCP", "src_ip": "172.16.212.4",
+                "dst_ip": "172.16.212.3", "dst_port": 4444}, "state": "ESTABLISHED", "direction": "outbound",
+                "observed_at": None, "holders": [{"process": "p1", "pid": 4047, "stdio_fds": True}]}],
+        processes=[{"id": "p1", "pid": 4047, "name": "bash", "cmdline": "bash -i", "euid": 0,
+                    "path": "/bin/bash", "process_start_time": None}])
+    view = build_view(inc, ctx_obj)
+    facts = [SimpleNamespace(fact_id="F1", statement="Detection Engine ghi nhận risk score 90/100.", evidence_ids=[])]
+    return QAContext(incident=inc, facts=facts, rules=[_rule("web_shell", "Webshell Detection on Linux", 90)],
+                     risk={}, recon={}, summary={}, missing=[], actions=None, alts=[], view=view, classes=[])
+
+
+def test_signals_reverse_shell_names_process_and_socket_tie():
+    out = h_signals(_signals_revshell_ctx(), {})
+    text = " ".join(s["text"] for s in out)
+    assert "4047" in text                                 # the process observed in the incident window
+    assert "reverse shell" in text.lower()                # strongest sign: shell stdio tied to the outbound socket
+    assert "UID 0" in text                                 # the root-privilege signal
+
+
+def test_signals_without_evidence_does_not_fabricate():
+    ctx = QAContext(
+        incident=SimpleNamespace(detection_evidence={}, agent_id="m", id="i"),
+        facts=[SimpleNamespace(fact_id="F1", statement="Detection Engine ghi nhận risk score 50/100.",
+                               evidence_ids=[])],
+        rules=[], risk={}, recon={}, summary={}, missing=[], actions=None, alts=[], view=EvidenceView(), classes=[])
+    out = h_signals(ctx, {})
+    text = " ".join(s["text"] for s in out)
+    assert "chưa ghi nhận dấu hiệu cụ thể" in text         # no evidence → says so, invents nothing
