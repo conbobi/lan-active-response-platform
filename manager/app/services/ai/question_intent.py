@@ -123,7 +123,12 @@ def asserts_privilege(clause: str) -> bool:
 
 _WHY = (r"vì sao|tại sao|vi sao|tai sao|{b}why{e}|giải thích|giai thich|do đâu|do dau|từ đâu|tu dau|lý do|ly do"
         r"|cách tính|cach tinh|thành phần|thanh phan|breakdown|how (?:is|was) the").format(b=_B, e=_E)
-_SCORE = r"điểm|{b}diem{e}|score|{b}risk{e}|rủi ro|rui ro".format(b=_B, e=_E)
+# Includes severity words so a "why" asked about the level ("vì sao mức CRITICAL / nghiêm trọng / nguy hiểm")
+# routes to score.why (tier 1) instead of falling to the model. SCORE is only read by the why_score detector,
+# which also requires a WHY token, so these terms never misroute a non-"why" question.
+_SCORE = (r"điểm|{b}diem{e}|score|{b}risk{e}|rủi ro|rui ro"
+          r"|critical|nghiêm trọng|nghiem trong|nguy hiểm|nguy hiem"
+          r"|mức (?:độ )?cao|muc (?:do )?cao|mức độ nghiêm|muc do nghiem|severity|severe").format(b=_B, e=_E)
 WHY = re.compile(_WHY, re.I)
 SCORE = re.compile(_SCORE, re.I)
 

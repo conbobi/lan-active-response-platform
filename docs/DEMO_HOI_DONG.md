@@ -1,132 +1,157 @@
-# Hướng dẫn demo cho hội đồng — LARP EDR
+# Hướng dẫn demo cho hội đồng — LARP EDR (dừng ở DDoS)
 
-Kịch bản demo đi đúng một chuỗi tấn công thật, từ dò quét tới DDoS, và ở mỗi bước
-cho hội đồng thấy hệ thống **phát hiện → giải thích (hỏi AI) → ứng phó**.
+Chuỗi tấn công thật, ở mỗi bước cho hội đồng thấy **phát hiện → giải thích (hỏi AI) → ứng phó**.
 
-Chuỗi: **nmap dò cổng web → brute mật khẩu admin web → upload `backdoor.py` →
-reverse shell (chạy file vừa upload) → hping3 SYN flood**.
+Chuỗi: **nmap dò cổng → brute mật khẩu admin web → upload `backdoor.py` → reverse shell (root) → hping3 SYN flood (DDoS)**. Dừng ở DDoS.
 
-- Script điều khiển (chạy ở **máy tấn công**): [`scripts/demo_committee.sh`](../scripts/demo_committee.sh)
+- Script điều khiển (chạy ở **máy tấn công** `192.168.0.128`): [`scripts/demo_committee.sh`](../scripts/demo_committee.sh)
 - Dashboard: <https://edr.alwayready.id.vn/>
-- Tài khoản web của máy nạn nhân (mục tiêu brute): `admin` / `admin123`
+- Máy nạn nhân `192.168.0.135` (web `:5000`, eth1 SYN `172.16.212.4`) · tài khoản web: `admin` / `admin123`
 
 ---
 
 ## 0. Chuẩn bị (làm một lần, trước khi hội đồng vào)
 
-**Trên máy nạn nhân** (`192.168.0.135`, chạy Agent bằng root):
-
+**a) Máy nạn nhân** (`192.168.0.135`, Agent chạy root) — bật chế độ demo SYN:
 ```bash
-cd ~/lan-active-response-platform        # hoặc nơi đặt mã nguồn
-sudo bash vps_up.sh --syn-demo           # bật rp_filter=0 + tcp_syncookies + LARP_SYN_STATS=1
+cd ~/lan-active-response-platform
+sudo bash vps_up.sh --syn-demo      # đặt tcp_syncookies=0 + rp_filter=0 + LARP_SYN_STATS=1
 ```
+Đọc bảng tóm tắt nó in ra, **ghi nhớ "Cổng demo"** (máy này là **80**) và "IP đích SYN" (`172.16.212.4`).
 
-Lệnh này in bảng tóm tắt: cổng demo, IP đích SYN (`172.16.212.4`), rp_filter trước→sau.
-Không có bước này thì **mô hình không thấy được tín hiệu SYN flood** (gói bị rp_filter loại).
+**b) Dashboard → Detection Rules** (lọc category **NETWORK**): xác nhận luật **DDoS SYN Flood (Random Forest)** (`ddos_syn_flood_ml`) **đang bật**. (Luật seed sẵn; KHÔNG tạo bằng AI Harvest.)
 
-**Trên Dashboard:** trang **Detection Rules** (KHÔNG phải AI Harvest) → lọc category **NETWORK**
-→ xác nhận luật **"DDoS SYN Flood (Random Forest)"** (`ddos_syn_flood_ml`) đang **bật**.
-Luật này đã được seed sẵn trong bảng `detection_rules` (bật mặc định); không cần tạo mới và
-KHÔNG tạo bằng AI Harvest — AI Harvest sinh Sigma `process_creation` ở kho khác, bộ phát hiện
-SYN flood ML không đọc từ đó. Nếu lỡ tắt, chỉ cần gạt công tắc bật lại.
+**c) Chế độ phản ứng** — trang **Settings**:
+- Chạy chuỗi Màn 1→4 ở **Bán tự động (Semi-Auto)**: hệ thống phát hiện + giải thích + **đề xuất** ứng phó, analyst bấm duyệt. Giữ nguyên kết nối để chuỗi tấn công chạy hết.
+- Để trống phần "Full Auto" lúc này — sẽ bật ở **mục 5 (demo tự động)** cuối cùng.
 
-**Kiểm tra nhanh** (trên máy Manager):
-- Log manager có dòng `SYN flood: đã nạp mô hình (9 đặc trưng).`
-- Web nạn nhân sống: `curl -s -o /dev/null -w '%{http_code}' http://192.168.0.135:5000/login` → `200`.
+> ⚠ **Vì sao không bật Full Auto ngay từ đầu:** Full Auto sẽ **tự chặn IP `192.168.0.128`** ngay ở Màn 1/Màn 2 → Màn 3 (reverse shell) không kết nối được nữa. Nên demo chuỗi ở Semi-Auto, rồi mới khoe Full Auto tự chặn ở cuối.
 
-**Chạy demo** (trên máy tấn công `192.168.0.128`):
+**d) Kiểm tra nhanh** (máy Manager):
+- Log manager có `SYN flood: đã nạp mô hình (9 đặc trưng).`
+- Web sống: `curl -s -o /dev/null -w '%{http_code}' http://192.168.0.135:5000/login` → `200`.
+- (DDoS) mở sẵn một cửa sổ theo dõi mô hình chấm điểm: `docker compose logs -f manager | grep synflood`
 
+**e) Chạy demo** (máy tấn công):
 ```bash
-VICTIM=192.168.0.135 ATTACKER=192.168.0.128 bash scripts/demo_committee.sh
-# bắt đầu thẳng một màn:  bash scripts/demo_committee.sh 4
+VICTIM=192.168.0.135 ATTACKER=192.168.0.128 bash scripts/demo_committee.sh      # cả chuỗi
+# hoặc một màn:  bash scripts/demo_committee.sh 2
 ```
-
-Mỗi màn: in mục tiêu → **chờ Enter** → chạy lệnh → in gợi ý xem gì / hỏi gì / ứng phó gì.
+Mỗi màn: in mục tiêu → **chờ Enter** → chạy lệnh → in gợi ý.
 
 ---
 
 ## Màn 1 — Dò quét cổng (recon)
 
-- Lệnh: `nmap -sS` (SYN) và `nmap -sF` (FIN lén).
-- **Xem:** sự cố `network_service_scanning` (~65đ); tab Bằng chứng kỹ thuật liệt kê cổng + loại gói.
-  Chỉ ra cổng **5000 (web)** — mục tiêu các màn sau.
-- **Hỏi AI:** *"quét cổng này từ IP nào, chạm vào bao nhiêu cổng?"*
-- **Ứng phó:** ở Full Auto hệ thống tự *Chặn IP* nguồn quét (tự gỡ sau 30 phút).
+- **Tấn công:** `nmap -sT -p- -sV` + vài HTTP request vào web.
+- **Phát hiện:** sự cố `network_service_scanning` (~65đ), MITRE **T1046**; tab Bằng chứng liệt kê cổng bị chạm + cổng mở (thấy **5000 (web)** — mục tiêu các màn sau).
+- **Hỏi AI** (trả lời tức thì — Tier 1):
+  - *"đây là kiểu tấn công gì?"*
+  - *"quét cổng này từ IP nào, chạm vào bao nhiêu cổng?"*
+  - *"vì sao incident này có điểm này?"*
+  - *"còn thiếu dữ liệu gì để kết luận?"*
+- **Khắc phục:** tab **Trợ lý ứng phó AI** → đề xuất **Chặn IP `192.168.0.128`**. Semi-Auto: *chỉ xem đề xuất, CHƯA bấm duyệt* (giữ kết nối cho các màn sau). Giải thích với hội đồng: "ở Full Auto bước này tự chặn, tự gỡ sau 30 phút".
 
 ## Màn 2 — Brute mật khẩu admin web
 
-  để Agent kịp phát hiện brute **trước khi** dò ra.
-- **Xem:** sự cố `Authentication brute force` (~75đ) trên dịch vụ `flask_web`;
-  tab Diễn biến: N lần thất bại rồi 1 lần thành công từ cùng IP.
-- **Hỏi AI:**
-  - *"đăng nhập thất bại bao nhiêu lần, có lần nào thành công chưa?"*
+- **Tấn công:** thử tuần tự từ điển 35 mật khẩu cho `admin` (mật khẩu thật `admin123` ở **cuối**), mỗi lần cách `BRUTE_DELAY` giây (mặc định 1s).
+- **Phát hiện:** sự cố `authentication_brute_force` (~75đ) trên `flask_web`; tab Diễn biến: nhiều lần thất bại từ cùng IP `192.168.0.128`. (Nếu dò tới `admin123` thì thành `brute_force_success`, 85đ.)
+- **Hỏi AI** (tức thì):
+  - *"tấn công từ IP nào?"*
   - *"điểm 75 này từ đâu ra?"* → mở khối **"Phép tính khớp điểm"**, bấm tên luật để nhảy tới rule thật.
-- **Ứng phó:** Trợ lý ứng phó AI → *Chặn IP* nguồn (Bán tự động: cần phê duyệt).
+  > Câu *"vì sao là dò mật khẩu"* và *"đã phản ứng gì"* phải gọi mô hình (~1 phút trên CPU) — nên hỏi trước giờ demo để cache, hoặc tránh hỏi trực tiếp trên sân khấu.
+- **Khắc phục (Semi-Auto):** Trợ lý ứng phó AI → đề xuất **Chặn IP** nguồn — xem, chưa duyệt (sẽ khoe tự chặn ở mục 5).
 
-## Màn 3 — Upload `backdoor.py` → reverse shell
+## Màn 3 — Upload `backdoor.py` → reverse shell (root)
 
-- 3.1 đăng nhập web bằng mật khẩu vừa dò.
-- 3.2 upload `backdoor.py` (reverse shell Python) → lưu `/tmp/uploads/backdoor.py`.
-  → sự cố ghi **"Upload file đáng ngờ"** + SHA-256.
-- 3.3 mở listener `nc`, rồi chèn lệnh qua `/ping` **chạy chính file vừa upload** → shell quay về.
-  **Hội đồng gõ trực tiếp vào shell** (`whoami; id; uname -a; cat /etc/shadow | head`) để kiểm chứng.
-  Gõ xong **Ctrl+C** để đóng shell, demo tự sang màn sau.
-- **Xem:** sự cố `Web Application Compromise` (~85đ): command injection → chạy file upload → root → kết nối ra ngoài.
+- **Tấn công:** 3.1 đăng nhập web bằng `admin123`; 3.2 upload `backdoor.py` → `/tmp/uploads/`; 3.3 mở listener `nc`, chèn lệnh qua `/ping` **chạy chính file vừa upload** → shell root quay về. **Hội đồng gõ trực tiếp** `whoami; id; uname -a; cat /etc/shadow | head` để kiểm chứng; **Ctrl+C** để đóng shell, sang màn sau.
+- **Phát hiện:** sự cố `Web Application Compromise` (~85đ, CRITICAL):
   - Tab **Cây tiến trình**: `Flask(app.py) → sh → python(backdoor.py) → bash`, node độc hại nổi đỏ, có line nối cha→con.
-  - Tab **Diễn biến**: "Thực thi file vừa upload" + "Kết nối điều khiển ngược" có bằng chứng.
-- **Hỏi AI:**
-  - *"backdoor.py được chạy từ tiến trình nào, SHA-256 là gì?"*
-  - *"có kết nối ra ngoài (reverse shell) không, tới IP:cổng nào?"*
-- **Ứng phó:** *Dừng tiến trình* python backdoor.py (kiểm PID + thời điểm khởi tạo) → *Chặn IP* → hoặc *Cô lập máy*.
+  - Tab **Diễn biến**: "Upload file đáng ngờ" + SHA-256, "Thực thi file vừa upload", "Kết nối điều khiển ngược".
+- **Hỏi AI** (tất cả Tier-1, tất định, < 0,5 giây — hỏi live thoải mái):
+  - *"đây là loại tấn công gì?"* → "Command injection, Reverse shell".
+  - *"chuỗi tiến trình nào đáng ngờ?"* → liệt kê `app.py → sh → python(backdoor.py) → bash`, chỉ đúng PID giữ socket `→ 192.168.0.128:4444`.
+  - *"có thực thi mã hoặc kết nối ra ngoài (reverse shell) không?"* → nêu kết nối ra `192.168.0.128:4444` và PID giữ socket.
+  - *"vì sao mức CRITICAL?"* → phân rã điểm: Upload (+10) + Command Injection (+20) + web sinh shell (+25) + thực thi file upload (+25) + reverse shell/C2 (+30) + chạy root (+15) = 125 → trần 100.
+  - *"rule nào đã khớp?"* → 6 luật thành phần của chuỗi web.
+- **Khắc phục:** Trợ lý ứng phó AI, duyệt theo thứ tự:
+  1. **Dừng tiến trình** `python backdoor.py` (hệ thống kiểm lại PID + thời điểm khởi tạo trước khi diệt → không diệt nhầm PID tái dùng).
+  2. **Chặn IP** `192.168.0.128`, và/hoặc **Cô lập máy** nếu nghi đã bị chiếm sâu.
 
-## Màn 4 — SYN flood (DDoS) phát hiện bằng Random Forest
+## Màn 4 — SYN flood (DDoS) — phát hiện bằng Random Forest
 
-- Điều kiện: đã chạy `--syn-demo` và bật luật `ddos_syn_flood_ml` (mục 0).
-- Lệnh: `hping3 -S -p 5000 --rand-source -i u200 -I ens36 172.16.212.4`, bắn ~25s rồi tự dừng.
-  **KHÔNG dùng `--flood`** (treo máy nạn nhân nhân cũ); `-i u200` (~5000 gói/s) đủ để mô hình bắt.
-- **Xem:** sự cố `Ddos syn flood` (**85đ, CRITICAL**, bỏ qua EMA): mô hình `prob≈1.0`, MITRE **T1499.001**.
-  Tab Phân tích AI: 9 đặc trưng cửa sổ (syn_recv_max, listen_drops_rate…) + nhãn "tấn công".
-- **Hỏi AI:**
-  - *"vì sao sự cố này là SYN flood, dựa trên đặc trưng nào?"*
-  - *"lưu lượng SYN đến từ một IP hay nhiều IP (giả nguồn)?"*
-- **Ứng phó:** phê duyệt **`syn_protect`** trên máy nạn nhân (bật tcp_syncookies + giới hạn tốc độ SYN, tự gỡ sau 600s).
-  Sau đó **bắn lại một đợt** để hội đồng thấy số gói lọt vào giảm hẳn.
-
-## Màn 5 — Dịch vụ mạng sinh shell (UnrealIRCd backdoor)
-
-- Bật luật `shell-from-network-daemon-parent` (monitoring) trước, rồi chạy exploit msf.
-- **Xem:** rule khớp shell do `ircd` sinh ra (sống <1s vẫn bắt được vì chạy trên sự kiện exec).
-- **Demo Rule Assistant:** sinh lại rule từ mô tả tiếng Việt → validator đạt + dry-run 24h ra số lần khớp thật.
-
-## Màn 6 — Quét lỗ hổng CVE (trên Dashboard)
-
-- Threat Intelligence / CVE → *Thu thập inventory* → *Kiểm tra lỗ hổng ngay*.
-- Chỉ ra `proftpd 1.3.5` và `unrealircd 3.2.8.1` (có bằng chứng file) — đúng dịch vụ vừa khai thác.
+- **Tấn công:** bắn vào **đúng cổng demo** (máy này = **80**, cổng có luật chống dội ngược):
+  ```bash
+  SYN_PORT=80 bash scripts/demo_committee.sh 4
+  ```
+  Script tự tiền kiểm cổng mở; nếu đóng sẽ cảnh báo. Lệnh thực: `hping3 -S -p 80 --rand-source -i u200 -I ens36 172.16.212.4`, ~25s. **KHÔNG dùng `--flood`.**
+  > Cổng mặc định của script là 5000; phải đổi về cổng `vps_up.sh` đã chọn (xem `/etc/larp-agent/syn_demo.port`). Bắn nhầm 5000 có thể rò gói giả nguồn ra ngoài lab và tín hiệu không đẹp.
+- **Theo dõi mô hình chấm điểm trực tiếp** (cửa sổ log đã mở ở mục 0d):
+  ```
+  state=NORMAL → SUSPECT → DEFENDING   prob≈0.70   listen_drops_rate ~2900/s   action=ENABLE_DEFENSE
+  ```
+- **Phát hiện:** sự cố `Ddos syn flood` (**85đ, CRITICAL**, bỏ qua EMA), MITRE **T1499.001**; bằng chứng: `detector=random_forest`, `model_confidence`, 9 đặc trưng cửa sổ (nổi bật `listen_drops_rate`).
+- **Hỏi AI** (tức thì):
+  - *"đây là kiểu tấn công gì?"*
+  - *"vì sao incident này có điểm này?"*
+- **Khắc phục:** Trợ lý ứng phó AI → duyệt **`syn_protect`** trên máy nạn nhân (bật `tcp_syncookies` + giới hạn tốc độ SYN, tự gỡ sau 600s). Sau đó **bắn lại một đợt** để hội đồng thấy số gói lọt vào giảm hẳn.
 
 ---
 
-## Dọn dẹp sau demo (trên máy nạn nhân)
+## 5. Demo ỨNG PHÓ TỰ ĐỘNG (Full Auto) — làm sau cùng
+
+Cho hội đồng thấy hệ thống **tự chặn không cần người**:
+1. Trang **Settings** → chọn chế độ **Auto (Full Auto)** → **Save** (ghi `auto_response_enabled=true`).
+2. Chạy lại brute force: `bash scripts/demo_committee.sh 2` (hoặc `BRUTE_DELAY=2 …` cho chậm, rõ hơn).
+3. Giữa chừng LARP EDR **tự chặn IP** `192.168.0.128`; các request sau không kết nối được → script in:
+   ```
+   🛑 BỊ CHẶN sau N lần thử: LARP EDR (Full Auto) đã chặn IP 192.168.0.128 — KHÔNG lấy được mật khẩu "admin123".
+   ```
+   → Chứng minh: chặn có hiệu lực, **kẻ tấn công không dò ra mật khẩu**. Chặn tự gỡ sau 30 phút (hoặc gỡ tay ở Trợ lý ứng phó).
+
+> Nếu script vẫn dò ra `admin123` (không bị chặn) ⇒ **Full Auto chưa được Save**, hoặc chặn chậm hơn tốc độ dò → tăng `BRUTE_DELAY`.
+
+---
+
+## 6. Demo AI TẠO RULE (Rule Assistant)
+
+Vào **Rule Assistant / Detection Studio → Tạo rule bằng mô tả**, dán nguyên văn (tiếng Việt):
+
+> **Cảnh báo mức cao khi một tiến trình dịch vụ web trên Linux (app.py, apache2, nginx, httpd) sinh ra tiến trình con là shell (sh, bash, dash).**
+
+- **AI hiểu ra (xem lại được trước khi lưu):** Nền tảng `Linux` · Tiến trình cha kết thúc bằng `app.py`/`apache2`/`nginx`/`httpd` · Tiến trình con kết thúc bằng `sh`/`bash`/`dash` · Mức `high`.
+- **Kiểm chứng:** validator đạt (Precision/Recall/FPR trên bộ mẫu), **dry-run 24h** khớp đúng chuỗi web→shell ở Màn 3.
+- Chốt **Tạo rule & bắt đầu giám sát**.
+
+Prompt dự phòng (nếu muốn bám sát ví dụ gợi ý sẵn): *"báo khi nginx sinh shell chạy whoami"*.
+
+---
+
+## Dọn dẹp sau demo (máy nạn nhân)
 
 ```bash
-sudo bash vps_up.sh --syn-demo-down     # trả rp_filter + tcp_syncookies, gỡ chain SYN
+sudo bash vps_up.sh --syn-demo-down     # trả tcp_syncookies + rp_filter, gỡ chain SYN
 # nếu đã mở tường lửa demo:
 iptables-restore < /etc/larp-agent/iptables.before-open.v4
 ```
+Trên Dashboard: gỡ chặn IP `192.168.0.128` (nếu còn), đưa Settings về chế độ mong muốn.
 
-## Biến môi trường của script (có thể chỉnh)
+## Biến môi trường của script
 
 | Biến | Mặc định | Ý nghĩa |
 | --- | --- | --- |
 | `VICTIM` | `192.168.0.135` | máy nạn nhân (web/quản lý) |
-| `ATTACKER` | tự suy ra | IP máy tấn công (listener reverse shell) |
+| `ATTACKER` | tự suy ra | IP máy tấn công |
 | `WEB_PORT` | `5000` | cổng web nạn nhân |
-| `SYN_TARGET` | `172.16.212.4` | đích SYN flood (eth1, mạng VM-to-VM) |
+| `BRUTE_DELAY` | `1` | giây giữa hai lần thử mật khẩu (Màn 2) |
+| `SYN_TARGET` | `172.16.212.4` | đích SYN flood (eth1) |
 | `SYN_IFACE` | `ens36` | card mạng tấn công |
-| `SYN_PORT` | `=WEB_PORT` | cổng đích SYN flood |
+| `SYN_PORT` | `=WEB_PORT` | cổng đích SYN — **đặt = cổng `--syn-demo` đã chọn (máy này: `SYN_PORT=80`)** |
 | `SYN_SECS` | `25` | thời lượng mỗi đợt SYN |
 
-## Nếu một màn không ra sự cố
+## Nếu một màn không ra sự cố / không chặn
 
-- **SYN flood không tạo sự cố:** chưa chạy `--syn-demo` (rp_filter còn =1 → gói bị loại), hoặc chưa bật luật `ddos_syn_flood_ml`, hoặc hping3 chọn nhầm card (phải thấy `-I ens36`, không phải `lo`).
-- **Brute web không báo:** web chưa sống ở cổng 5000, hoặc dò ra mật khẩu quá nhanh (giữ khoảng cách 1 giây/lần như script đã làm).
-- **Reverse shell không về:** listener `nc` chưa bind kịp — script đợi 2 giây; nếu mạng chậm, tăng `sleep` trong 3.3.
+- **Full Auto không chặn:** chưa **Save** chế độ Auto ở trang **Settings** (khác với "kích hoạt rule" ở Detection Studio — đó chỉ là phát hiện). Kiểm: Dashboard hiển thị sự cố = phát hiện OK; chặn hay không là do **chế độ phản ứng**.
+- **SYN flood không tạo sự cố:** chưa chạy `--syn-demo` (còn syncookies/rp_filter), chưa bật luật `ddos_syn_flood_ml`, hoặc **bắn nhầm cổng** (phải trùng `/etc/larp-agent/syn_demo.port`). Xem log `grep synflood`: `syn_recv_max` và `listen_drops_rate` đều 0 lúc bắn = tín hiệu không tới (sai cổng/card).
+- **Brute web không báo:** web chưa sống ở cổng 5000; hoặc dò ra quá nhanh (giữ `BRUTE_DELAY≥1`).
+- **Reverse shell không về:** listener `nc` chưa bind kịp — script đợi 2 giây; mạng chậm thì tăng `sleep` trong 3.3.
