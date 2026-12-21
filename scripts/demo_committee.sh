@@ -3,7 +3,7 @@
 # LARP EDR — kịch bản demo cho hội đồng (chạy ở MÁY TẤN CÔNG).
 #
 #   bash scripts/demo_committee.sh                 # chạy tuần tự, dừng chờ Enter
-#   VICTIM_IP=172.16.212.4 ATTACKER_IP=172.16.212.3 bash scripts/demo_committee.sh  # ghi đè IP (mặc định đã là mạng lab)
+#   VICTIM=172.16.212.4 ATTACKER=172.16.212.3 bash scripts/demo_committee.sh  # ghi đè IP (mặc định đã là mạng lab)
 #   bash scripts/demo_committee.sh 4               # bắt đầu thẳng từ Màn 4 (SYN flood)
 #
 # Chuỗi tấn công (đúng kịch bản): nmap dò cổng web → brute mật khẩu admin web
@@ -22,10 +22,10 @@
 # ==============================================================================
 set -u
 
-# IP mạng lab (ghi đè bằng biến môi trường cùng tên). Mặc định đều thuộc 172.16.212.0/24.
-VICTIM_IP="${VICTIM_IP:-172.16.212.4}"        # máy nạn nhân: web/dịch vụ + đích SYN flood
-ATTACKER_IP="${ATTACKER_IP:-172.16.212.3}"    # máy tấn công: listener reverse shell
-VICTIM="$VICTIM_IP"; ATTACKER="$ATTACKER_IP"  # alias nội bộ — giữ nguyên thân các màn tấn công
+# IP mạng lab (ghi đè bằng biến môi trường). Mặc định đều thuộc 172.16.212.0/24.
+VICTIM_IP="${VICTIM_IP:-${VICTIM:-172.16.212.4}}"        # máy nạn nhân (đè bằng VICTIM hoặc VICTIM_IP)
+ATTACKER_IP="${ATTACKER_IP:-${ATTACKER:-172.16.212.3}}"  # máy tấn công (đè bằng ATTACKER hoặc ATTACKER_IP)
+VICTIM="$VICTIM_IP"; ATTACKER="$ATTACKER_IP"             # alias nội bộ — giữ nguyên thân các màn tấn công
 
 WEB_PORT="${WEB_PORT:-5000}"
 IRC_PORT="${IRC_PORT:-6667}"
