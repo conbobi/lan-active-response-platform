@@ -78,9 +78,16 @@ def queue_wait_seconds() -> float | None:
     return time_limit("AI_TRIAGE_QUEUE_WAIT_SECONDS")
 
 
-def triage_timeout_seconds() -> float | None:
-    """How long a Triage waits for the model's answer (AI_TRIAGE_TIMEOUT_SECONDS, default: no limit)."""
-    return time_limit("AI_TRIAGE_TIMEOUT_SECONDS")
+def triage_timeout_seconds(manual: bool = False) -> float | None:
+    """How long a Triage waits for the model's answer (env AI_TRIAGE_TIMEOUT_SECONDS).
+
+    Auto triage defaults to 45s: on the CPU model a cold scenario inference takes ~minutes, so without a
+    cap the demo would hang; at 45s it falls back to a rule-based verdict (the UI labels it as such) while
+    an already-seeded scenario still returns from Threat Memory well under the cap. Manual/regenerate runs
+    (and the pre-demo warm-up) are uncapped so the model can finish once and seed Threat Memory. Set the
+    env empty/"none"/0 to disable the cap entirely, or to a number to override either path.
+    """
+    return time_limit("AI_TRIAGE_TIMEOUT_SECONDS", None if manual else 45.0)
 
 
 def _at(started: float, seconds: float | None, reserve: float = 0.0) -> float | None:
@@ -350,7 +357,7 @@ class AITriageService:
                 await slot.acquire()
                 acquired = True
                 logger.info("Triage incident=%s manager_queue_wait_ms=%.2f", incident_id, (asyncio.get_running_loop().time() - started) * 1000)
-            async with asyncio.timeout_at(_at(started, triage_timeout_seconds(), PERSIST_RESERVE_SECONDS)):
+            async with asyncio.timeout_at(_at(started, triage_timeout_seconds(manual), PERSIST_RESERVE_SECONDS)):
                 async with AsyncSessionLocal() as session:
                     incident = await session.get(Incident, incident_id)
                     if incident is None:
@@ -478,7 +485,7 @@ class AITriageService:
                         )
                 else:
                     async with asyncio.timeout_at(
-                        _at(started, triage_timeout_seconds(), PERSIST_RESERVE_SECONDS)
+                        _at(started, triage_timeout_seconds(manual), PERSIST_RESERVE_SECONDS)
                     ):
                         flight = threat_memory.single_flight(fp.value) if fp else _NoFlight()
                         async with flight:
@@ -613,7 +620,7 @@ class AITriageService:
                     error_code="OLLAMA_TIMEOUT",
                     source_type="AI_INFERENCE",
                     summary=f"Mô hình {ai_client.model} vượt ngưỡng thời gian chờ; chuyển sang bước fallback xác định.",
-                    safe_result={"timeout_seconds": triage_timeout_seconds() or queue_wait_seconds()},
+                    safe_result={"timeout_seconds": triage_timeout_seconds(manual) or queue_wait_seconds()},
                 )
         except VerdictSchemaError:
             status = "schema_invalid"

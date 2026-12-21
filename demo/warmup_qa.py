@@ -28,6 +28,7 @@ from sqlalchemy import desc, select
 from app.core.database import AsyncSessionLocal
 from app.models.incident import Incident
 from app.services.ai.ai_client import OLLAMA_URL, ai_client
+from app.services.ai.ai_triage_service import AITriageService
 from app.services.ai.alert_context_projector import evidence_version
 from app.services.ai.decision_trace import trace_broker
 from app.services.ai.risk_analyst import answer_question
@@ -85,6 +86,20 @@ async def warm_model():
         return {"ok": False, "error": type(exc).__name__, "seconds": round(time.perf_counter() - t0, 1)}
 
 
+async def warm_triage(incident):
+    """Seed Threat Memory for the "Phân tích AI" (triage) box. manual=True is uncapped, so the CPU
+    model can finish and a verified verdict is stored under this scenario's (now stable) fingerprint;
+    at demo an identical scenario then returns from Threat Memory (EXACT) in well under a second."""
+    t0 = time.perf_counter()
+    try:
+        ana = await AITriageService().analyze_incident(incident.id, manual=True)
+        return {"ok": True, "seconds": round(time.perf_counter() - t0, 1),
+                "model_name": getattr(ana, "model_name", None)}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "seconds": round(time.perf_counter() - t0, 1),
+                "error": type(exc).__name__, "detail": str(exc)[:160]}
+
+
 async def ask(incident, question):
     async with AsyncSessionLocal() as s:
         run = await trace_broker.create_task_run(
@@ -137,6 +152,8 @@ async def main():
         block["incident"] = {"id": inc.id, "severity": _sev(inc), "risk_score": float(inc.risk_score or 0),
                              "rule_id": _rule_id(inc), "title": (inc.title or "")[:80]}
         print(f"\n### {sc['label']}  ->  {inc.id} [{_sev(inc)} {inc.risk_score}]  rule={_rule_id(inc)}", flush=True)
+        block["triage_warm"] = await warm_triage(inc)
+        print(f"  [seed triage] {block['triage_warm']}", flush=True)
         block["answers"] = []
         for q in sc["questions"]:
             print(f"  • hỏi: {q!r} ...", flush=True)

@@ -281,3 +281,59 @@ def test_escalating_chain_changes_the_fingerprint():
     critical = chain_incident(["auth_bypass", "suspicious_upload", "command_injection", "web_spawned_shell",
                                "outbound_connection"])
     assert fingerprint(medium).value != fingerprint(critical).value
+
+
+# ── chain fingerprint stability (shell-from-daemon) ───────────────────────────────────────────
+def _daemon_shell_incident(ident, *, anchor_name="python", anchor_exe="/opt/app/python",
+                           shell_name="bash", shell_exe="/bin/bash", session_noise=()):
+    """A daemon→shell chain. `session_noise` are post-exploitation commands run UNDER the shell
+    (children of the shell, not the anchor) — they must not change the fingerprint."""
+    from app.models.incident import Incident
+    anchor = {"id": "p_anchor", "pid": 100, "name": anchor_name, "exe": anchor_exe, "euid": 0}
+    procs = [
+        {"id": "p_anchor", "pid": 100, "parent_pid": 1, "name": anchor_name, "exe": anchor_exe,
+         "euid": 0, "cmdline": f"{anchor_exe} serve"},
+        {"id": "p_shell", "pid": 200, "parent_pid": 100, "name": shell_name, "exe": shell_exe,
+         "euid": 0, "cmdline": f"{shell_name} -i"},
+    ]
+    for i, nm in enumerate(session_noise):  # children of the shell (pid 200), i.e. session noise
+        procs.append({"id": f"p_noise{i}", "pid": 300 + i, "parent_pid": 200, "name": nm,
+                      "exe": f"/usr/bin/{nm}", "euid": 0, "cmdline": nm})
+    return Incident(id=ident, agent_id="agent-a", title="chain", description="", risk_score=85, status="open",
+                    detection_evidence={"rule_id": "web_compromise_chain", "rule_version": "chain:1", "chain": {
+                        "anchor": anchor,
+                        "conditions": [{"id": s, "status": "OBSERVED"} for s in ("web_spawned_shell", "root_execution")],
+                        "process_tree": procs, "network": []}})
+
+
+def test_chain_fingerprint_ignores_session_noise_under_the_shell():
+    """Same web→bash attack: the fingerprint must be identical whether or not the captured snapshot
+    also contains the interactive session's children (dircolors/groups/ping/whoami/sudo/dash)."""
+    clean = fingerprint(_daemon_shell_incident("c-clean"))
+    noisy = fingerprint(_daemon_shell_incident(
+        "c-noisy", session_noise=("dircolors", "groups", "ping", "whoami", "sudo", "dash")))
+    assert clean.value == noisy.value
+    assert clean.features["behavior"]["chain"]["spawned"] == ["bash"]  # only the daemon's direct child
+    assert not any(n in json.dumps(clean.features) for n in ("dircolors", "groups", "ping", "whoami"))
+
+
+def test_chain_fingerprint_keeps_distinct_daemons_apart():
+    """Different daemon→shell chains (web-app vs ircd vs apache) must NOT collapse to one fingerprint."""
+    web = fingerprint(_daemon_shell_incident("c-web", anchor_name="python", anchor_exe="/opt/app/python"))
+    ircd = fingerprint(_daemon_shell_incident("c-ircd", anchor_name="ircd", anchor_exe="/usr/sbin/ircd",
+                                              shell_name="sh", shell_exe="/bin/sh"))
+    apache = fingerprint(_daemon_shell_incident("c-apa", anchor_name="apache2", anchor_exe="/usr/sbin/apache2"))
+    values = [web.value, ircd.value, apache.value]
+    assert len(set(values)) == 3  # no merge across distinct attack chains
+
+
+# ── auto-triage timeout cap (demo safety) vs manual/warm-up (seeds Threat Memory) ─────────────
+def test_triage_timeout_caps_auto_but_not_manual(monkeypatch):
+    monkeypatch.delenv("AI_TRIAGE_TIMEOUT_SECONDS", raising=False)
+    assert ai_triage_service.triage_timeout_seconds() == 45.0           # auto: capped so demo never hangs
+    assert ai_triage_service.triage_timeout_seconds(manual=True) is None  # manual/warm-up: uncapped, can seed
+    monkeypatch.setenv("AI_TRIAGE_TIMEOUT_SECONDS", "0")                 # operator disables the cap
+    assert ai_triage_service.triage_timeout_seconds() is None
+    monkeypatch.setenv("AI_TRIAGE_TIMEOUT_SECONDS", "90")               # operator overrides both paths
+    assert ai_triage_service.triage_timeout_seconds() == 90.0
+    assert ai_triage_service.triage_timeout_seconds(manual=True) == 90.0

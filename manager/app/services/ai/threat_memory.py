@@ -166,14 +166,27 @@ def behavior_features(evidence: Dict[str, Any]) -> Dict[str, Any]:
     if chain:
         stages = {c["id"]: c["status"] for c in chain.get("conditions") or [] if c.get("status") in ("OBSERVED", "CORRELATED")}
         processes = chain.get("process_tree") or []
-        anchor = (chain.get("anchor") or {}).get("id")
+        anchor_node = chain.get("anchor") or {}
+        anchor = anchor_node.get("id")
+        anchor_pid = next((p.get("pid") for p in processes if p.get("id") == anchor), anchor_node.get("pid"))
+        # Attack signature = the shell(s) the web/daemon (anchor) spawned DIRECTLY. Deeper descendants
+        # (dircolors, groups, ping, whoami, sudo, lesspipe…) are post-exploitation session noise that
+        # varies per snapshot; keeping the whole captured tree made the fingerprint differ every incident,
+        # so Threat Memory could never reuse a verdict (triage always re-ran the ~minute-long model).
+        # Keep only the anchor's direct children; fall back to all non-anchor if the pid linkage is absent.
+        defining = ([p for p in processes if p.get("id") != anchor and p.get("parent_pid") == anchor_pid]
+                    if anchor_pid is not None else [])
+        if not defining:
+            defining = [p for p in processes if p.get("id") != anchor]
         out["chain"] = {
+            # anchor class keeps distinct daemon→shell chains apart (e.g. ircd vs apache vs web-app)
+            "anchor": _base(anchor_node.get("exe") or anchor_node.get("name")),
             "stages": stages,
-            "spawned": sorted({_base(p.get("exe") or p.get("name")) for p in processes if p.get("id") != anchor}),
-            "cmd": cmd_features(*[p.get("cmdline") for p in processes if p.get("id") != anchor]),
+            "spawned": sorted({_base(p.get("exe") or p.get("name")) for p in defining}),
+            "cmd": cmd_features(*[p.get("cmdline") for p in defining]),
             "network": sorted({f"{'stdio' if n.get('socket_stdio') else 'socket'}:{n.get('direction') or 'unknown'}:"
                                f"{port_class(str(n.get('dst', '')).rsplit(':', 1)[-1])}" for n in chain.get("network") or []}),
-            "privileged": any(p.get("euid") == 0 for p in processes if p.get("id") != anchor),
+            "privileged": any(p.get("euid") == 0 for p in defining),
         }
     behavior = evidence.get("behavior") or {}
     if behavior.get("classification"):
@@ -222,6 +235,28 @@ def _flatten(value, prefix=""):
         yield f"{prefix.rstrip('.')}={value}"
 
 
+def _stable_roles(role_values, evidence) -> set:
+    """Roles that enter the fingerprint DIGEST. For a daemon→shell chain, drop process roles of deep
+    session-noise children (whose parent is not the anchor, e.g. dircolors<bash, groups<bash): the
+    captured session subtree varies per snapshot and made the fingerprint differ every incident, so
+    Threat Memory could never reuse a verdict. Keep the anchor and its DIRECT children (the attack's
+    first hop) plus all non-process roles. Non-chain incidents, and the fp.roles map used for template
+    rebinding, are unchanged."""
+    anchor_node = (evidence.get("chain") or {}).get("anchor") or {}
+    anchor_base = _base(anchor_node.get("exe") or anchor_node.get("name")) if anchor_node else None
+    if not anchor_base:
+        return set(role_values)
+    kept = set()
+    for role in role_values:
+        if not role.startswith("process:"):
+            kept.add(role)
+            continue
+        name, _, parent = role.split(":", 1)[1].partition("<")
+        if name == anchor_base or parent in (anchor_base, "∅", ""):
+            kept.add(role)
+    return kept
+
+
 def build_fingerprint(incident, context) -> Fingerprint:
     roles = {item["id"]: evidence_role(item, context) for item in context.by_id.values()}
     evidence = incident.detection_evidence or {}
@@ -232,7 +267,7 @@ def build_fingerprint(incident, context) -> Fingerprint:
         "fingerprint_version": FINGERPRINT_VERSION, "telemetry_schema_version": TELEMETRY_SCHEMA_VERSION,
         "platform": platform, "rule_ids": rule_ids,
         "rule_version": str(metadata.get("rule_version") or evidence.get("rule_version") or ""),
-        "roles": sorted(set(roles.values())), "mapped_techniques": sorted(getattr(context, "mapped_techniques", ()) or ()),
+        "roles": sorted(_stable_roles(roles.values(), evidence)), "mapped_techniques": sorted(getattr(context, "mapped_techniques", ()) or ()),
         "verified_shell": bool(getattr(context, "verified_shell", None)), "conflict": bool(getattr(context, "conflict", False)),
         "missing": sorted(set(getattr(context, "missing", []) or [])),
         "behavior": behavior_features(evidence),
