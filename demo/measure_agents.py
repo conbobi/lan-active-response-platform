@@ -48,7 +48,7 @@ async def main():
             view = await ct.overview(db, inc2)
         steps = ct.plan(view)
         dt = time.perf_counter() - t0
-        kinds = [(s.get("kind") or s.get("label")) for s in (steps or []) if isinstance(s, dict)]
+        kinds = [(s.get("title") or s.get("id")) for s in (steps or []) if isinstance(s, dict)]
         print(f"[a-response] Đề xuất (tất định): {dt:6.2f}s | {len(kinds)} đề xuất: {kinds}")
     except Exception as e:
         print(f"[a-response] LỖI: {type(e).__name__}: {str(e)[:110]}")

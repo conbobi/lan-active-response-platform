@@ -25,5 +25,5 @@ docker compose exec -T \
   -e SCENARIO="SYN flood (DDoS)" \
   -e QUESTIONS="đây là kiểu tấn công gì|vì sao incident này có điểm này|đã phản ứng gì chưa" \
   -e RULE_DESC="" \
-  -w /app manager python demo/measure_agents.py 2>&1 \
+  -w /app manager python - < demo/measure_agents.py 2>&1 \
   | grep -vE "Deprecat|Warning|warn|INFO|sqlalchemy|PydanticDep|httpx"
