@@ -168,10 +168,15 @@ class HarvestService:
             return await raw_generate(self.ollama_url, self.model, system, user, schema, temperature=0.3)
         cache_key = rule_extract_cache.make_key(self.model, system, schema, user)
         cached = rule_extract_cache.get(cache_key)
+        if cached is None:  # RAM miss: try the persistent layer before the model
+            cached = await rule_extract_cache.get_persistent(self.model, system, schema, user)
+            if cached is not None:
+                rule_extract_cache.put(cache_key, cached)
         if cached is not None:
             return cached
         result = await raw_generate(self.ollama_url, self.model, system, user, schema, temperature=0.1)
         rule_extract_cache.put(cache_key, result)
+        await rule_extract_cache.put_persistent(self.model, system, schema, user, result)
         return result
 
     def _extract_and_validate_yaml(self, raw_text, cti_text):

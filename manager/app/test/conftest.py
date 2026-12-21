@@ -4,11 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.fixture(autouse=True)
-def _reset_rule_extract_cache():
-    """The rule-generation reuse cache is process-local module state. Tests stub the model to
-    return different output for the same request text, so clear it around each test to keep them
-    isolated; production reuse (same input -> same model output) is unaffected."""
+def _reset_rule_extract_cache(monkeypatch):
+    """The rule-generation reuse cache is process-local module state, and its persistent layer writes
+    to the shared ai_analysis_cache table. Tests stub the model to return different output for the same
+    request text, so clear the RAM layer around each test and disable the persistent layer, keeping
+    cases isolated and DB-independent; production reuse (same input -> same model output) is unaffected."""
     from app.services.ai import rule_extract_cache
+    monkeypatch.setenv("AI_RULE_CACHE_PERSIST", "false")
     rule_extract_cache.clear()
     yield
     rule_extract_cache.clear()

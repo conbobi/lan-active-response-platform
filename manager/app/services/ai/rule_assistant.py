@@ -478,10 +478,15 @@ async def extract_grounded(text: str, intent: Dict[str, Any], *, context: str = 
         user += "\n\n" + rule_grounding.prompt_block(reference)
     cache_key = rule_extract_cache.make_key(model, SYSTEM, INTENT_SCHEMA, user)
     data = rule_extract_cache.get(cache_key)
+    if data is None:  # RAM miss: try the persistent layer (survives restart) before the model
+        data = await rule_extract_cache.get_persistent(model, SYSTEM, INTENT_SCHEMA, user)
+        if data is not None:
+            rule_extract_cache.put(cache_key, data)
     if data is None:
         data = await generate_json(url, model, SYSTEM, user, INTENT_SCHEMA, num_predict=320,
                                    timeout_env="ASSISTANT_TIMEOUT_SECONDS", default_timeout=120.0)
         rule_extract_cache.put(cache_key, data)
+        await rule_extract_cache.put_persistent(model, SYSTEM, INTENT_SCHEMA, user, data)
     fresh, notices = sanitize(data)
     proposed = {k: list(fresh[k]) for k in rule_grounding.SLOTS}
     notices += ground(fresh, f"{context}\n{text}")

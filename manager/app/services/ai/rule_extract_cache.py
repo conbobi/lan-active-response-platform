@@ -35,6 +35,12 @@ def enabled() -> bool:
     return os.getenv("AI_RULE_CACHE", "true").strip().lower() != "false"
 
 
+def _persist_enabled() -> bool:
+    """Persistent (DB) layer, on by default; AI_RULE_CACHE_PERSIST=false keeps only the RAM layer.
+    Tests disable it so the shared ai_analysis_cache table does not leak state between cases."""
+    return enabled() and os.getenv("AI_RULE_CACHE_PERSIST", "true").strip().lower() != "false"
+
+
 def make_key(model: str, system: str, schema: Any, prompt: str) -> str:
     blob = json.dumps({"m": model, "s": system, "schema": schema, "p": prompt},
                       sort_keys=True, ensure_ascii=False)
@@ -72,3 +78,60 @@ def clear() -> None:
     global hits, misses
     _store.clear()
     hits = misses = 0
+
+
+# ── persistent L2 (survives restart), backed by the existing ai_analysis_cache table ──────────────
+# The RAM layer above is a within-process speedup; it is empty after a restart. For the demo the same
+# rule description is regenerated after a full down/up, so the model output is also stored in
+# ai_analysis_cache keyed by content + model. Safe because a rule draft is never auto-used: it always
+# goes through Agent B statistical validation and human approval, so a reused draft is still reviewed.
+
+import hashlib as _hashlib  # noqa: E402  (local alias to avoid shadowing)
+
+_DETECTION_TYPE = "rule_extract"
+
+
+def _analysis_key(model: str, system: str, schema: Any, prompt: str):
+    from app.services.ai.analysis_cache import AnalysisKey
+    import os as _os
+    short = lambda s: _hashlib.sha256(json.dumps(s, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+    return AnalysisKey(
+        evidence=prompt, detection_type=_DETECTION_TYPE, model_name=model,
+        model_version=_os.getenv("AI_RESPONSE_MODEL_VERSION") or "unpinned",
+        prompt_version=short(system), schema_version=short(schema), knowledge_version="n/a",
+    )
+
+
+async def get_persistent(model: str, system: str, schema: Any, prompt: str) -> Any | None:
+    """Look up a persisted model output for identical input. Never raises: a cache fault returns None."""
+    if not _persist_enabled():
+        return None
+    try:
+        from app.core.database import AsyncSessionLocal
+        from app.services.ai.analysis_cache import analysis_cache
+        async with AsyncSessionLocal() as session:
+            cached = await analysis_cache.get(session, _analysis_key(model, system, schema, prompt))
+        if cached is None:
+            return None
+        out = cached.output
+        return out["__value__"] if isinstance(out, dict) and set(out) == {"__value__"} else out
+    except Exception:
+        return None
+
+
+async def put_persistent(model: str, system: str, schema: Any, prompt: str, value: Any) -> None:
+    """Persist a model output. Never raises: a cache fault is swallowed so generation still succeeds."""
+    if not _persist_enabled():
+        return
+    try:
+        from datetime import timedelta
+        from app.core.database import AsyncSessionLocal
+        from app.services.ai.analysis_cache import analysis_cache
+        stored = value if isinstance(value, dict) else {"__value__": value}
+        async with AsyncSessionLocal() as session:
+            ok = await analysis_cache.put(session, _analysis_key(model, system, schema, prompt), stored,
+                                          ttl=timedelta(seconds=_TTL_SECONDS))
+            if ok:
+                await session.commit()
+    except Exception:
+        return

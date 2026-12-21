@@ -63,5 +63,36 @@ def test_extract_reuses_identical_request_but_not_a_different_one(monkeypatch):
     assert a["parent"] == b["parent"] == ["nginx"]  # cached output identical
 
 
+def test_persistent_layer_is_consulted_on_ram_miss_so_restart_stays_fast(monkeypatch):
+    rule_extract_cache.clear()
+    disk = {}
+    calls = {"model": 0}
+
+    async def fake_get_persistent(model, system, schema, prompt):
+        return disk.get(prompt)
+
+    async def fake_put_persistent(model, system, schema, prompt, value):
+        disk[prompt] = value
+
+    async def fake_generate_json(url, model, system, user, schema, **kwargs):
+        calls["model"] += 1
+        return {"platform": "linux", "parent": ["nginx"], "child": ["sh"],
+                "command": ["whoami"], "severity": "medium"}
+
+    monkeypatch.setattr(rule_extract_cache, "get_persistent", fake_get_persistent)
+    monkeypatch.setattr(rule_extract_cache, "put_persistent", fake_put_persistent)
+    monkeypatch.setattr(rule_assistant, "generate_json", fake_generate_json)
+
+    async def run():
+        intent = rule_assistant.blank_intent()
+        await rule_assistant.extract_grounded("báo khi nginx sinh shell", intent)  # model(1) + persist
+        rule_extract_cache.clear()  # simulate a restart: the RAM layer is gone
+        await rule_assistant.extract_grounded("báo khi nginx sinh shell", intent)  # persist hit, no model
+
+    asyncio.run(run())
+    assert calls["model"] == 1, "after restart the persisted output must be reused, not regenerated"
+    assert disk, "model output should have been persisted"
+
+
 if __name__ == "__main__":  # allow running directly
     raise SystemExit(pytest.main([__file__, "-q"]))
