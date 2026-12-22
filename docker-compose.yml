@@ -60,6 +60,11 @@ services:
       - NVD_API_KEY
       - GEMINI_API_KEY
       - GOOGLE_API_KEY
+      # Telegram alert bot (off by default; see .env.example). Secrets stay in .env, values never hardcoded here.
+      - TELEGRAM_ALERT_ENABLED
+      - TELEGRAM_BOT_TOKEN
+      - TELEGRAM_ADMIN_CHAT_ID
+      - TELEGRAM_POLL_INTERVAL_SECONDS
       - NETWORK_AGENT_TOKENS
       - NETWORK_OPERATORS
       - OPERATOR_SESSION_KEY

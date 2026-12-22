@@ -94,6 +94,13 @@ async def lifespan(app: FastAPI):
         register_cve_agent(scheduler, _CveSessions)
     except Exception as e:  # noqa: BLE001 - a dormant feature must never block startup
         logger.warning(f"[STARTUP] CVE agent scheduler not started: {e}")
+    # Telegram incident-alert bot: new-incident alerts + inline buttons (no-op unless TELEGRAM_ALERT_ENABLED).
+    try:
+        from app.core.database import AsyncSessionLocal as _TgSessions
+        from app.services.telegram.scheduler import register as register_telegram
+        register_telegram(scheduler, _TgSessions)
+    except Exception as e:  # noqa: BLE001 - a dormant feature must never block startup
+        logger.warning(f"[STARTUP] Telegram alert bot not started: {e}")
     # Load the AI model into RAM now (one-token request, background, failures only logged).
     from app.services.ai.ollama_json import start_warmup
     app.state.ai_warmup = start_warmup()

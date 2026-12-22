@@ -43,6 +43,7 @@ from app.models.network_allowlist import NetworkAllowlistEntry, NetworkAllowlist
 from app.models.config_audit_log import ConfigAuditLog
 from app.models.qa_answer import QaAnswerCache, QaAnswerLog
 from app.models.cve_agent import CveCache, KevCache, CveAgentRule
+from app.models.telegram import TelegramSentIncident, TelegramRuntime
 
 __all__ = [
     "Base",
@@ -101,6 +102,8 @@ __all__ = [
     "CveCache",
     "KevCache",
     "CveAgentRule",
+    "TelegramSentIncident",
+    "TelegramRuntime",
 ]
 from app.models.vuln_intel import (HostInventory, InventoryPackage, IntelRecord, PackageQueryCache, KevEntry,
                                    VulnFinding, VulnFindingHistory, IntelSyncRun, IntelSettings, IntelAuditLog,

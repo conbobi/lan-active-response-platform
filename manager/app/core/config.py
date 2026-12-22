@@ -101,6 +101,14 @@ class Settings(BaseSettings):
     AI_CVE_AGENT_MAX_TOOL_CALLS: int = Field(default=6, ge=1, le=20)
     AI_CVE_AGENT_DEADLINE_SECONDS: int = Field(default=60, ge=10, le=600)
 
+    # Telegram incident alert bot (off by default so pushing to main does not touch the running demo).
+    # Secrets come from .env and are marked repr=False so they never appear in a Settings repr or a log line.
+    TELEGRAM_ALERT_ENABLED: bool = False
+    TELEGRAM_BOT_TOKEN: str | None = Field(default=None, repr=False)
+    TELEGRAM_ADMIN_CHAT_ID: str | None = Field(default=None, repr=False)
+    # Long-poll + new-incident poll cadence, seconds. Small = responsive buttons; the loop runs in one asyncio task.
+    TELEGRAM_POLL_INTERVAL_SECONDS: int = Field(default=5, ge=2, le=60)
+
     @model_validator(mode="after")
     def distinct_network_tokens(self):
         from pathlib import Path
