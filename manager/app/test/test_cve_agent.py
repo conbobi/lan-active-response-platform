@@ -251,3 +251,161 @@ def test_router_gated_by_flag(monkeypatch):
     assert ei.value.status_code == 404
     monkeypatch.setattr(settings, "AI_CVE_AGENT_ENABLED", True)
     assert _enabled() is None
+
+
+# ── PHẦN 4: chat SSE (gather + streaming + citations) ────────────────────────────────────────────
+import os as _os
+import app.services.cve_agent.model as CM
+from app.routers.v1.cve_agent_router import chat_event_stream
+
+
+async def _collect(agen):
+    return [x async for x in agen]
+
+
+async def test_gather_evidence_grounds_and_cites(db):
+    await _seed_cves(db, 6)
+    ev = await A.gather_evidence(db, "openssl có lỗ hổng gì mới")
+    assert ev["rows"] > 0 and ev["sufficient"] is True
+    assert ev["citations"] and all(u.startswith("https://nvd.nist.gov/") for u in ev["citations"])
+    assert "openssl" in ev["grounding"].lower()
+
+
+async def test_gather_evidence_reports_missing_when_empty(db):
+    await _seed_one_fresh(db)  # fresh row so no network; keyword will not match
+    ev = await A.gather_evidence(db, "CVE-2099-7777 chi tiết")
+    assert ev["rows"] == 0 and ev["sufficient"] is False and ev["missing"]
+
+
+async def test_chat_event_stream_emits_tokens_then_citations():
+    ev = {"rows": 2, "sufficient": True, "missing": [],
+          "citations": ["https://nvd.nist.gov/vuln/detail/CVE-2026-9999"],
+          "observations": [], "grounding": "[]"}
+
+    async def fake_streamer(messages):
+        for piece in ("CVE-2026-9999 ", "là lỗi nghiêm trọng."):
+            yield piece
+
+    events = await _collect(chat_event_stream(ev, [{"role": "user", "content": "x"}], streamer=fake_streamer))
+    text = "".join(events)
+    assert text.startswith("event: meta")
+    assert "event: token" in text and "nghiêm trọng" in text
+    # citations block carries only the code-attached tool link, then a terminal done event
+    assert "event: citations" in text and "CVE-2026-9999" in text and text.rstrip().endswith("data: {}")
+
+
+async def test_chat_event_stream_no_data_reports_missing():
+    ev = {"rows": 0, "sufficient": False, "missing": ["mã CVE"], "citations": [], "observations": [], "grounding": "[]"}
+
+    async def fake_streamer(messages):
+        if False:
+            yield ""  # pragma: no cover
+        raise AssertionError("streamer must not be called when there is no data")
+
+    events = await _collect(chat_event_stream(ev, [], streamer=fake_streamer))
+    joined = "".join(events)
+    assert "Chưa tìm thấy" in joined and "mã CVE" in joined
+
+
+async def test_chat_event_stream_model_unavailable_falls_back():
+    ev = {"rows": 1, "sufficient": True, "missing": [], "citations": [],
+          "observations": [{"results": [{"cve_id": "CVE-2026-1", "severity": "HIGH",
+                                          "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-1"}]}],
+          "grounding": "[]"}
+
+    async def dead_streamer(messages):
+        from app.services.cve_agent.model import ModelUnavailable
+        raise ModelUnavailable("no key")
+        yield ""  # pragma: no cover
+
+    events = "".join(await _collect(chat_event_stream(ev, [], streamer=dead_streamer)))
+    assert "CVE-2026-1" in events and "event: done" in events
+
+
+async def test_model_stream_local_parses_ollama_ndjson():
+    body = b'{"message":{"content":"Xin "}}\n{"message":{"content":"chao"},"done":true}\n'
+    transport = httpx.MockTransport(lambda req: httpx.Response(200, content=body))
+    chunks = await _collect(CM.stream([{"role": "user", "content": "hi"}], model="sec-q5:latest", transport=transport))
+    assert "".join(chunks) == "Xin chao"
+
+
+async def test_model_stream_gemini_parses_sse(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    sse = (b'data: {"candidates":[{"content":{"parts":[{"text":"Hello "}]}}]}\n\n'
+           b'data: {"candidates":[{"content":{"parts":[{"text":"world"}]}}]}\n\n')
+    transport = httpx.MockTransport(lambda req: httpx.Response(200, content=sse))
+    chunks = await _collect(CM.stream([{"role": "user", "content": "hi"}], model="gemini-2.0-flash",
+                                      transport=transport))
+    assert "".join(chunks) == "Hello world"
+
+
+# ── PHẦN 5: draft Sigma from conversation (never persisted) ──────────────────────────────────────
+def _fake_intent():
+    return {"platform": "linux", "parent": ["proftpd"], "parent_hint": None, "child": ["sh"],
+            "command": [], "chaining": False, "severity": "high", "mitre": ["T1059"],
+            "title": "Shell spawned by proftpd"}
+
+
+async def _fake_extractor(text, base):
+    return _fake_intent(), [], {}
+
+
+async def test_draft_confirm_then_emit_draft_with_code_attached_citations():
+    from app.services.cve_agent import rule_draft as RD
+    import yaml as _yaml
+    t1 = await RD.draft_turn("proftpd sinh shell", confirm=False, extractor=_fake_extractor)
+    assert t1["stage"] == "confirm" and "proftpd" in t1["paraphrase"]
+    cites = ["https://nvd.nist.gov/vuln/detail/CVE-2021-0001", "https://evil.example.com/x"]
+    t2 = await RD.draft_turn("proftpd sinh shell", state=t1["intent"], confirm=True,
+                             citations=cites, extractor=_fake_extractor)
+    assert t2["stage"] == "draft" and t2["persisted"] is False
+    rule = _yaml.safe_load(t2["draft_yaml"])
+    assert isinstance(rule.get("detection"), dict)                       # valid Sigma skeleton
+    assert "https://nvd.nist.gov/vuln/detail/CVE-2021-0001" in rule.get("references", [])
+    assert "https://evil.example.com/x" not in rule.get("references", [])  # invented/off-allowlist link dropped
+    assert t2["citations"] == ["https://nvd.nist.gov/vuln/detail/CVE-2021-0001"]
+
+
+async def test_draft_needs_input_when_intent_incomplete():
+    from app.services.cve_agent import rule_draft as RD
+
+    async def empty_extractor(text, base):
+        from app.services.ai import rule_assistant as RA
+        return RA.blank_intent(), [], {}
+
+    t = await RD.draft_turn("mơ hồ", confirm=True, extractor=empty_extractor)
+    assert t["stage"] in ("need_input", "error") and t["persisted"] is False
+
+
+async def test_draft_and_validate_do_not_touch_detection_rules(db):
+    from app.models.detection_rule import DetectionRule
+    from app.services.cve_agent import rule_draft as RD
+    from app.services.ai.validation_service import ValidationService
+    before = await db.scalar(select(func.count()).select_from(DetectionRule))
+    t = await RD.draft_turn("proftpd sinh shell", confirm=True, extractor=_fake_extractor)
+    await ValidationService().validate_rule(t["draft_yaml"])
+    after = await db.scalar(select(func.count()).select_from(DetectionRule))
+    assert before == after == 0        # draft + Agent B never create a detection rule
+
+
+# ── PHẦN 6: Agent B validation (reused ValidationService) ─────────────────────────────────────────
+async def test_agentb_rejects_bad_yaml_with_reason():
+    from app.services.ai.validation_service import ValidationService
+    res = await ValidationService().validate_rule("this: is: not: valid: sigma: :")
+    assert res["verdict"] == "FAILED" and res["reason"]
+
+
+async def test_agentb_handles_wellformed_rule_without_enabling():
+    from app.services.ai.validation_service import ValidationService
+    good = (
+        "title: Shell spawned by proftpd\n"
+        "id: 11111111-1111-1111-1111-111111111111\n"
+        "status: experimental\n"
+        "logsource:\n  category: process_creation\n  product: linux\n"
+        "detection:\n  selection:\n    ParentImage|endswith:\n      - /proftpd\n"
+        "    Image|endswith:\n      - /sh\n  condition: selection\n"
+        "level: high\n"
+    )
+    res = await ValidationService().validate_rule(good)
+    assert "verdict" in res and res["verdict"] in ("PASSED", "FAILED", "INCONCLUSIVE", "UNSUPPORTED_BY_ENGINE")
+    assert "engine_supported" in res  # Agent B judged it; nothing here enables the rule
