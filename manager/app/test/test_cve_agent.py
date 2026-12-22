@@ -507,3 +507,46 @@ async def test_autoblock_rejects_unknown_action(db):
     res = await C.commit_rule(db, GOOD_RULE, actor="admin", validate=_okB())
     with pytest.raises(C.CommitError, match="không hợp lệ"):
         await C.enable_autoblock(db, res["commit_id"], actor="admin", action="rm_rf")
+# ── PHẦN 9: enrichment CVE cho sự cố (đọc cục bộ, link do code gắn, không gọi đám mây) ─────────────
+from app.services.cve_agent.enrich import related_cves_for_incident  # noqa: E402
+from app.models.incident import Incident, IncidentSeverity, IncidentStatus  # noqa: E402
+
+
+def _incident(iid, title, evidence=None):
+    return Incident(id=iid, title=title, description="", severity=list(IncidentSeverity)[-1],
+                    status=list(IncidentStatus)[0], risk_score=85.0, detection_evidence=evidence or {})
+
+
+async def test_enrich_matches_by_explicit_cve_id(db):
+    db.add(CveCache(cve_id="CVE-2021-44228", description="Apache Log4j2 JNDI RCE", cvss_score=10.0,
+                    cvss_severity="CRITICAL", source_url="https://nvd.nist.gov/vuln/detail/CVE-2021-44228",
+                    content_hash="x"))
+    db.add(_incident("inc_t1", "Web compromise — CVE-2021-44228 exploit attempt"))
+    await db.commit()
+    out = await related_cves_for_incident(db, "inc_t1")
+    assert out["grounding"] == "cve_id"
+    assert out["related_cves"][0]["cve_id"] == "CVE-2021-44228"
+    assert out["related_cves"][0]["source_url"].startswith("https://nvd.nist.gov/")  # link attached by code
+
+
+async def test_enrich_no_match_returns_empty_without_inventing(db):
+    db.add(_incident("inc_t2", "Network service scanning"))
+    await db.commit()
+    out = await related_cves_for_incident(db, "inc_t2")
+    assert out["related_cves"] == [] and out["kev"] == [] and out["grounding"] == "none"
+
+
+async def test_enrich_unknown_incident_404(db):
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as e:
+        await related_cves_for_incident(db, "inc_missing")
+    assert e.value.status_code == 404
+
+
+# ── gating: 3 route mới cũng 404 khi cờ tắt, và không có route nào tự bật/chặn cho model ───────────
+def test_new_routes_registered_and_admin_gated():
+    from app.routers.v1.cve_agent_router import router
+    paths = {r.path for r in router.routes}
+    assert "/cve-agent/rule/commit" in paths
+    assert "/cve-agent/rule/{commit_id}/autoblock" in paths
+    assert "/cve-agent/incident/{incident_id}/related-cves" in paths

@@ -196,3 +196,16 @@ async def rule_autoblock(commit_id: str, body: AutoblockBody,
         return await enable_autoblock(db, commit_id, actor=actor, action=body.action)
     except CommitError as exc:
         raise HTTPException(404 if "Không tìm thấy" in exc.reason else 422, exc.reason)
+
+
+@router.get("/incident/{incident_id}/related-cves")
+async def incident_related_cves(incident_id: str,
+                                authorization: Optional[str] = Header(None), db=Depends(get_db)):
+    """PHẦN 9: grounded CVE enrichment for an incident — local DB reads, code-attached links, no cloud call.
+
+    Optional, flag-gated; does not touch the triage flow. Returns related CVE/KEV + committed CVE-agent rules.
+    """
+    _enabled()
+    await authenticate_operator_request(authorization, db, write=False)
+    from app.services.cve_agent.enrich import related_cves_for_incident
+    return await related_cves_for_incident(db, incident_id)
