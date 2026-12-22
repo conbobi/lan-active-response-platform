@@ -486,3 +486,24 @@ async def test_commit_rolls_back_on_mid_transaction_error(db):
     assert await db.scalar(select(func.count()).select_from(ResponsePolicy)) == 0
     assert await db.scalar(select(func.count()).select_from(CveAgentRule)) == 0
 
+
+# ── PHẦN 8: cảnh báo trước, tự chặn là thao tác admin riêng ───────────────────────────────────────
+async def test_autoblock_is_a_separate_admin_step(db):
+    res = await C.commit_rule(db, GOOD_RULE, actor="admin", validate=_okB())
+    cid = res["commit_id"]
+    mp = await db.get(CveAgentRule, cid)
+    assert mp.mode == "alert_only"                        # default is alert-only
+    out = await C.enable_autoblock(db, cid, actor="admin", action="block_ip")
+    assert out["status"] == "AUTOBLOCK_ENABLED" and out["action_type"] == "block_ip"
+    mp = await db.get(CveAgentRule, cid)
+    pol = await db.get(ResponsePolicy, mp.policy_id)
+    assert mp.mode == "auto_block" and pol.action_type == "block_ip"   # only now does it block
+    # idempotent second enable
+    again = await C.enable_autoblock(db, cid, actor="admin", action="block_ip")
+    assert again["status"] == "ALREADY_AUTOBLOCK"
+
+
+async def test_autoblock_rejects_unknown_action(db):
+    res = await C.commit_rule(db, GOOD_RULE, actor="admin", validate=_okB())
+    with pytest.raises(C.CommitError, match="không hợp lệ"):
+        await C.enable_autoblock(db, res["commit_id"], actor="admin", action="rm_rf")

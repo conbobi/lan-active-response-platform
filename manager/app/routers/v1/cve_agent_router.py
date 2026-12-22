@@ -55,6 +55,10 @@ class CommitBody(BaseModel):
     citations: Optional[List[str]] = Field(default=None, max_length=20)
 
 
+class AutoblockBody(BaseModel):
+    action: str = Field(default="block_ip", max_length=16)   # block_ip | isolate
+
+
 def _enabled() -> None:
     if not settings.AI_CVE_AGENT_ENABLED:
         raise HTTPException(404, "CVE agent đang tắt (AI_CVE_AGENT_ENABLED=false)")
@@ -179,3 +183,16 @@ async def rule_commit(body: CommitBody, authorization: Optional[str] = Header(No
         return await commit_rule(db, body.draft_yaml, actor=actor, citations=body.citations)
     except CommitError as exc:
         raise HTTPException(422, exc.reason)
+
+
+@router.post("/rule/{commit_id}/autoblock")
+async def rule_autoblock(commit_id: str, body: AutoblockBody,
+                         authorization: Optional[str] = Header(None), db=Depends(get_db)):
+    """PHẦN 8c: a SEPARATE admin action turns a committed alert-only rule into auto-block (edits the Policy only)."""
+    _enabled()
+    actor = await _admin(db, authorization)
+    from app.services.cve_agent.commit import enable_autoblock, CommitError
+    try:
+        return await enable_autoblock(db, commit_id, actor=actor, action=body.action)
+    except CommitError as exc:
+        raise HTTPException(404 if "Không tìm thấy" in exc.reason else 422, exc.reason)

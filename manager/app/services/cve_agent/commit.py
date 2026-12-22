@@ -29,6 +29,7 @@ logger = logging.getLogger("larp.cve_agent.commit")
 
 # Severity -> alert policy lower bound (LARP incident thresholds: 50 create, 70 high, 85 critical).
 _SCORE_BAND = {"low": 50.0, "medium": 50.0, "high": 70.0, "critical": 85.0}
+AUTOBLOCK_ACTIONS = ("block_ip", "isolate")
 
 
 class CommitError(Exception):
@@ -135,3 +136,26 @@ async def commit_rule(db, draft_yaml: str, *, actor: str, citations: Any = None,
             "policy_id": policy.id, "rule_name": title, "mode": "alert_only", "source_links": links,
             "verdict": verdict.get("verdict"), "engine_supported": True,
             "message": "Đã chốt: rule hiện ở AI Harvest (active, chỉ cảnh báo) và Policies (alert)."}
+
+
+async def enable_autoblock(db, commit_id: str, *, actor: str, action: str = "block_ip") -> Dict[str, Any]:
+    """PHẦN 8c: a separate admin action turns a committed rule from alert-only to auto-block (edits the Policy only)."""
+    if action not in AUTOBLOCK_ACTIONS:
+        raise CommitError(f"Hành động tự chặn không hợp lệ: {action} (cho phép: {', '.join(AUTOBLOCK_ACTIONS)})")
+    mapping = await db.get(CveAgentRule, commit_id)
+    if mapping is None:
+        raise CommitError("Không tìm thấy rule đã chốt")
+    if mapping.mode == "auto_block":
+        return {"status": "ALREADY_AUTOBLOCK", "commit_id": commit_id, "mode": mapping.mode}
+    policy = await db.get(ResponsePolicy, mapping.policy_id) if mapping.policy_id else None
+    if policy is None:
+        raise CommitError("Không tìm thấy policy liên kết")
+    policy.action_type = action                    # config only; block_ip execution code is untouched
+    policy.auto_rollback_seconds = policy.auto_rollback_seconds or 1800
+    mapping.mode = "auto_block"
+    mapping.autoblock_by = actor
+    mapping.autoblock_at = _now()
+    await db.commit()
+    return {"status": "AUTOBLOCK_ENABLED", "commit_id": commit_id, "mode": mapping.mode,
+            "policy_id": policy.id, "action_type": action,
+            "message": "Đã bật tự chặn cho rule (thao tác admin riêng). Thực thi vẫn qua chế độ phản ứng/phê duyệt."}
