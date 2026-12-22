@@ -151,6 +151,7 @@ OWN_AUTHORIZATION = [re.compile(p) for p in (
     rf"{_V1}/access-control/.*",
     rf"{_V1}/ai/.*",
     rf"{_V1}/containment/.*",
+    rf"{_V1}/cve-agent/.*",   # each CVE-agent route self-authorizes (read for chat/draft/validate; admin for sync)
 )]
 # Only these candidate mutations grant write access to scoped SOC operators.
 _AI_RULES = r"/api/(?:v1/)?rules"
