@@ -409,3 +409,80 @@ async def test_agentb_handles_wellformed_rule_without_enabling():
     res = await ValidationService().validate_rule(good)
     assert "verdict" in res and res["verdict"] in ("PASSED", "FAILED", "INCONCLUSIVE", "UNSUPPORTED_BY_ENGINE")
     assert "engine_supported" in res  # Agent B judged it; nothing here enables the rule
+
+
+# ── PHẦN 7: chốt rule (AI Harvest + Policies, một giao dịch, idempotent) ──────────────────────────
+from app.services.cve_agent import commit as C          # noqa: E402
+from app.models.rule_candidate import RuleCandidate      # noqa: E402
+from app.models.response_policy import ResponsePolicy    # noqa: E402
+from app.models.cve_agent import CveAgentRule            # noqa: E402
+
+GOOD_RULE = """title: Log4Shell JNDI lookup in web logs
+id: 11111111-1111-1111-1111-111111111111
+status: experimental
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: 'jndi:ldap'
+  condition: sel
+level: high
+references:
+  - https://nvd.nist.gov/vuln/detail/CVE-2021-44228
+"""
+
+
+def _okB(*, verdict="INCONCLUSIVE", engine=True):
+    async def _v(_yaml):
+        return {"engine_supported": engine, "verdict": verdict, "reason": "0 match in old logs",
+                "fpr": 0.0, "precision": None, "recall": None}
+    return _v
+
+
+async def test_commit_zero_match_creates_candidate_policy_and_mapping(db):
+    """Preventive commit: 0-match (INCONCLUSIVE) + a source link -> active candidate + alert policy + mapping."""
+    res = await C.commit_rule(db, GOOD_RULE, actor="admin", validate=_okB())
+    assert res["status"] == "COMMITTED" and res["mode"] == "alert_only"
+    assert res["source_links"] == ["https://nvd.nist.gov/vuln/detail/CVE-2021-44228"]
+    cand = await db.get(RuleCandidate, __import__("uuid").UUID(res["rule_candidate_id"]))
+    assert cand is not None and cand.source == "cve_agent" and cand.status == "active"  # raises incidents = alert
+    pol = await db.get(ResponsePolicy, res["policy_id"])
+    assert pol is not None and pol.action_type == "alert" and pol.is_active  # PHẦN 8 default: chỉ cảnh báo
+
+
+async def test_commit_requires_a_source_link(db):
+    no_ref = GOOD_RULE.replace("references:\n  - https://nvd.nist.gov/vuln/detail/CVE-2021-44228\n", "")
+    with pytest.raises(C.CommitError, match="thiếu link nguồn"):
+        await C.commit_rule(db, no_ref, actor="admin", validate=_okB())
+    assert await db.scalar(select(func.count()).select_from(CveAgentRule)) == 0
+
+
+async def test_commit_rejects_when_engine_cannot_translate(db):
+    with pytest.raises(C.CommitError, match="không dịch được"):
+        await C.commit_rule(db, GOOD_RULE, actor="admin", validate=_okB(engine=False))
+    assert await db.scalar(select(func.count()).select_from(RuleCandidate)) == 0
+
+
+async def test_commit_is_idempotent(db):
+    r1 = await C.commit_rule(db, GOOD_RULE, actor="admin", validate=_okB())
+    r2 = await C.commit_rule(db, GOOD_RULE, actor="admin", validate=_okB())
+    assert r1["status"] == "COMMITTED" and r2["status"] == "ALREADY_COMMITTED"
+    assert r2["commit_id"] == r1["commit_id"]
+    assert await db.scalar(select(func.count()).select_from(CveAgentRule)) == 1      # no duplicate
+    assert await db.scalar(select(func.count()).select_from(ResponsePolicy)) == 1
+
+
+async def test_commit_rolls_back_on_mid_transaction_error(db):
+    """A failure before/at commit leaves nothing half-written in AI Harvest or Policies."""
+    orig = db.commit
+    async def boom():
+        raise RuntimeError("simulated mid-transaction failure")
+    db.commit = boom
+    with pytest.raises(RuntimeError):
+        await C.commit_rule(db, GOOD_RULE, actor="admin", validate=_okB())
+    db.commit = orig
+    assert await db.scalar(select(func.count()).select_from(RuleCandidate)) == 0
+    assert await db.scalar(select(func.count()).select_from(ResponsePolicy)) == 0
+    assert await db.scalar(select(func.count()).select_from(CveAgentRule)) == 0
+

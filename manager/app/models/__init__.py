@@ -42,7 +42,7 @@ from app.models.decision_trace import AIAnalysisRun, AIDecisionTraceEvent
 from app.models.network_allowlist import NetworkAllowlistEntry, NetworkAllowlistHit
 from app.models.config_audit_log import ConfigAuditLog
 from app.models.qa_answer import QaAnswerCache, QaAnswerLog
-from app.models.cve_agent import CveCache, KevCache
+from app.models.cve_agent import CveCache, KevCache, CveAgentRule
 
 __all__ = [
     "Base",
@@ -100,6 +100,7 @@ __all__ = [
     "QaAnswerCache",
     "CveCache",
     "KevCache",
+    "CveAgentRule",
 ]
 from app.models.vuln_intel import (HostInventory, InventoryPackage, IntelRecord, PackageQueryCache, KevEntry,
                                    VulnFinding, VulnFindingHistory, IntelSyncRun, IntelSettings, IntelAuditLog,

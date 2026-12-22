@@ -50,6 +50,11 @@ class ValidateBody(BaseModel):
     draft_yaml: str = Field(min_length=10, max_length=20000)
 
 
+class CommitBody(BaseModel):
+    draft_yaml: str = Field(min_length=10, max_length=20000)
+    citations: Optional[List[str]] = Field(default=None, max_length=20)
+
+
 def _enabled() -> None:
     if not settings.AI_CVE_AGENT_ENABLED:
         raise HTTPException(404, "CVE agent đang tắt (AI_CVE_AGENT_ENABLED=false)")
@@ -158,3 +163,19 @@ async def rule_validate(body: ValidateBody, authorization: Optional[str] = Heade
     result["persisted"] = False      # Agent B only judges; this endpoint never writes or enables a rule.
     result["enabled"] = False
     return result
+
+
+@router.post("/rule/commit", status_code=201)
+async def rule_commit(body: CommitBody, authorization: Optional[str] = Header(None), db=Depends(get_db)):
+    """PHẦN 7: ADMIN chốt a draft into AI Harvest + Policies in one transaction (alert-only, idempotent).
+
+    Commits even with 0 matches in old logs (preventive). Requires Agent B engine-supported + ≥1 source link.
+    The model never calls this — only an admin action does. The rule is created ALERT-ONLY (no auto-block).
+    """
+    _enabled()
+    actor = await _admin(db, authorization)
+    from app.services.cve_agent.commit import commit_rule, CommitError
+    try:
+        return await commit_rule(db, body.draft_yaml, actor=actor, citations=body.citations)
+    except CommitError as exc:
+        raise HTTPException(422, exc.reason)
