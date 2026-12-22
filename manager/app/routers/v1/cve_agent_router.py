@@ -5,10 +5,12 @@ rule, blocks an IP or changes a host. Every route returns 404 while the feature 
 """
 from __future__ import annotations
 
+import json
 import time
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
@@ -18,13 +20,34 @@ from app.core.network_security import authenticate_operator_request
 from app.models.cve_agent import CveCache, KevCache
 from app.services.ai.decision_trace import app_session_factory
 from app.services.cve_agent import agent as cve_agent
+from app.services.cve_agent import model as cve_model
 from app.services.cve_agent import sync as cve_sync
 
 router = APIRouter(prefix="/cve-agent", tags=["CVE Lookup Agent"])
 
+_SSE_HEADERS = {"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"}
+CHAT_SYSTEM = ("Bạn là trợ lý tra cứu CVE cho SOC. CHỈ giải thích dựa trên DỮ LIỆU công cụ được cung cấp. "
+               "KHÔNG nêu CVE nào ngoài dữ liệu đó. KHÔNG tự viết URL trong phần giải thích — nguồn sẽ được hệ "
+               "thống đính kèm riêng. Trả lời ngắn gọn bằng tiếng Việt. Nếu dữ liệu thiếu, nói thẳng là thiếu.")
+
+
+def _sse(event: str, data: Dict[str, Any]) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
 
 class AskBody(BaseModel):
     question: str = Field(min_length=3, max_length=500)
+
+
+class DraftBody(BaseModel):
+    description: str = Field(default="", max_length=2000)
+    state: Optional[Dict[str, Any]] = None       # previous intent, carried by the client (stateless server)
+    confirm: bool = False
+    citations: Optional[List[str]] = Field(default=None, max_length=20)
+
+
+class ValidateBody(BaseModel):
+    draft_yaml: str = Field(min_length=10, max_length=20000)
 
 
 def _enabled() -> None:
@@ -70,3 +93,68 @@ async def ask(body: AskBody, authorization: Optional[str] = Header(None), db=Dep
     _enabled()
     await authenticate_operator_request(authorization, db, write=False)
     return await cve_agent.answer_question(db, body.question, now=time.monotonic())
+
+
+@router.post("/chat")
+async def chat(body: AskBody, authorization: Optional[str] = Header(None), db=Depends(get_db)):
+    """PHẦN 4: SSE chat. Only the explanation text streams; citations are structured and code-attached.
+
+    Works with either AI_CHAT_MODEL (cloud Gemini stream or local Ollama stream); no cloud key -> local model.
+    """
+    _enabled()
+    await authenticate_operator_request(authorization, db, write=False)
+    ev = await cve_agent.gather_evidence(db, body.question)   # fast DB reads, before streaming starts
+    messages = [{"role": "system", "content": CHAT_SYSTEM},
+                {"role": "user", "content": f"Câu hỏi: {body.question}\n\nDỮ LIỆU công cụ (JSON — chỉ dùng cái "
+                 f"này, không thêm CVE/URL nào khác):\n{ev['grounding']}"}]
+    return StreamingResponse(chat_event_stream(ev, messages), media_type="text/event-stream", headers=_SSE_HEADERS)
+
+
+async def chat_event_stream(ev: Dict[str, Any], messages, streamer=None):
+    """SSE events for the chat: meta -> token* -> citations -> done. Only explanation text streams (4a/4b).
+
+    ``streamer`` is injectable for tests; defaults to the model streamer (cloud or local per AI_CHAT_MODEL).
+    """
+    streamer = streamer or cve_model.stream
+    yield _sse("meta", {"rows": ev["rows"], "sufficient": ev["sufficient"]})
+    if ev["rows"] == 0:
+        yield _sse("token", {"text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. "})
+        yield _sse("citations", {"citations": [], "missing": ev["missing"]})
+        yield _sse("done", {})
+        return
+    streamed = False
+    try:
+        async for chunk in streamer(messages):
+            streamed = True
+            yield _sse("token", {"text": chunk})
+    except cve_model.ModelUnavailable as exc:
+        if not streamed:
+            yield _sse("token", {"text": cve_agent._grounded_summary(ev["observations"])})
+        yield _sse("error", {"detail": str(exc)[:160]})
+    if not streamed:
+        yield _sse("token", {"text": cve_agent._grounded_summary(ev["observations"])})
+    # 4b: citations are DATA attached by code (only links the tools returned); never from the model's prose.
+    yield _sse("citations", {"citations": ev["citations"], "missing": [] if ev["sufficient"] else ev["missing"]})
+    yield _sse("done", {})
+
+
+@router.post("/rule/draft")
+async def rule_draft_turn(body: DraftBody, authorization: Optional[str] = Header(None), db=Depends(get_db)):
+    """PHẦN 5: paraphrase -> confirm -> DRAFT Sigma. Never written to detection_rules/policies; never enabled."""
+    _enabled()
+    await authenticate_operator_request(authorization, db, write=False)
+    from app.services.cve_agent import rule_draft
+    return await rule_draft.draft_turn(body.description, state=body.state, confirm=body.confirm,
+                                       citations=body.citations)
+
+
+@router.post("/rule/validate")
+async def rule_validate(body: ValidateBody, authorization: Optional[str] = Header(None), db=Depends(get_db)):
+    """PHẦN 6: validate a DRAFT via the existing Agent B (ValidationService). Never enables the rule."""
+    _enabled()
+    await authenticate_operator_request(authorization, db, write=False)
+    from app.services.ai.validation_service import ValidationService
+    result = await ValidationService().validate_rule(body.draft_yaml)
+    result["persisted"] = False      # Agent B only judges; this endpoint never writes or enables a rule.
+    result["enabled"] = False
+    return result

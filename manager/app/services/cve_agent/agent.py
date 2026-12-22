@@ -117,6 +117,23 @@ def _parse(reply: str) -> Dict[str, Any]:
         return {}
 
 
+async def gather_evidence(db, question: str) -> Dict[str, Any]:
+    """Collect public CVE/KEV evidence for a question WITHOUT the model (fast DB reads) — for the chat endpoint.
+
+    Returns observations, the code-attached citations, a grounding text block, and whether it is sufficient.
+    """
+    question = str(question or "").strip()[:500]
+    observations: List[Dict[str, Any]] = []
+    if _wants_kev(question):
+        observations.append(await T.get_kev(db, limit=10))
+    observations.append(await T.search_cve(db, keyword=_seed_keyword(question), limit=10))
+    rows = [r for obs in observations for r in (obs.get("results", []) or [])]
+    grounding = json.dumps([{k: r.get(k) for k in ("cve_id", "severity", "cvss_score", "description",
+                             "required_action", "source_url")} for r in rows[:12]], ensure_ascii=False)
+    return {"observations": observations, "citations": _citations(observations), "grounding": grounding,
+            "sufficient": _sufficient(question, observations), "missing": _missing(observations), "rows": len(rows)}
+
+
 async def answer_question(db, question: str, *, now: float,
                           completer: Optional[Callable[..., Awaitable[str]]] = None) -> Dict[str, Any]:
     """Run the loop for one public question. ``now`` is a monotonic start stamp (passed in; clocks are injectable)."""
