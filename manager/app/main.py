@@ -87,6 +87,13 @@ async def lifespan(app: FastAPI):
     # ── STEP 3: Background tasks ─────────────────────────────
     logger.info("[STARTUP] Starting background tasks...")
     scheduler = await start_background_tasks()
+    # CVE lookup agent: periodic public CVE/KEV load (no-op unless AI_CVE_AGENT_ENABLED).
+    try:
+        from app.core.database import AsyncSessionLocal as _CveSessions
+        from app.services.cve_agent.scheduler import register as register_cve_agent
+        register_cve_agent(scheduler, _CveSessions)
+    except Exception as e:  # noqa: BLE001 - a dormant feature must never block startup
+        logger.warning(f"[STARTUP] CVE agent scheduler not started: {e}")
     # Load the AI model into RAM now (one-token request, background, failures only logged).
     from app.services.ai.ollama_json import start_warmup
     app.state.ai_warmup = start_warmup()

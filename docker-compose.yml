@@ -49,6 +49,17 @@ services:
       - AI_TRIAGE_TIMEOUT_SECONDS
       - AI_TRIAGE_QUEUE_WAIT_SECONDS
       - AI_TRIAGE_ENABLE_SKIP
+      # CVE lookup agent (off by default; see .env.example). Secrets stay in .env, values never hardcoded here.
+      - AI_CVE_AGENT_ENABLED
+      - AI_CVE_SYNC_INTERVAL_HOURS
+      - AI_CVE_INITIAL_DAYS
+      - AI_CHAT_MODEL
+      - AI_CVE_ADVISORY_EXTRA_HOSTS
+      - AI_CVE_AGENT_MAX_TOOL_CALLS
+      - AI_CVE_AGENT_DEADLINE_SECONDS
+      - NVD_API_KEY
+      - GEMINI_API_KEY
+      - GOOGLE_API_KEY
       - NETWORK_AGENT_TOKENS
       - NETWORK_OPERATORS
       - OPERATOR_SESSION_KEY

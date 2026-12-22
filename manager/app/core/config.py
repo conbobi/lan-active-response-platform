@@ -89,6 +89,18 @@ class Settings(BaseSettings):
     NETWORK_ALLOWLIST_CACHE_TTL_SECONDS: int = 60
     NETWORK_ALLOWLIST_SWEEP_INTERVAL_SECONDS: int = 300
 
+    # CVE lookup agent (off by default so pushing to main does not touch the running demo).
+    # A dormant feature: loads public CVE/KEV data, read-only tools, a bounded agent loop.
+    AI_CVE_AGENT_ENABLED: bool = False
+    AI_CVE_SYNC_INTERVAL_HOURS: int = Field(default=2, ge=1, le=168)
+    AI_CVE_INITIAL_DAYS: int = Field(default=7, ge=1, le=120)   # first load reaches back this many days
+    # Model for the agent loop (agent A). Not hardcoded; cloud by default. Foundation-Sec stays on AI_MODEL (agent C).
+    AI_CHAT_MODEL: str = "gemini-2.0-flash"
+    # Extra advisory hosts the fetch_advisory tool may read (nvd.nist.gov + cisa.gov are always allowed).
+    AI_CVE_ADVISORY_EXTRA_HOSTS: str = ""
+    AI_CVE_AGENT_MAX_TOOL_CALLS: int = Field(default=6, ge=1, le=20)
+    AI_CVE_AGENT_DEADLINE_SECONDS: int = Field(default=60, ge=10, le=600)
+
     @model_validator(mode="after")
     def distinct_network_tokens(self):
         from pathlib import Path
