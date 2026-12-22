@@ -285,6 +285,19 @@ def test_safe_err_never_contains_token():
     assert out == "HTTPStatusError (HTTP 400)"
 
 
+def test_httpx_request_log_for_telegram_is_dropped(caplog):
+    # httpx logs every request URL at INFO; the Telegram URL embeds the token. The guard must drop those lines
+    # while leaving other httpx request logs (e.g. ollama) intact.
+    from app.services.telegram.bot import _install_token_log_guard
+    _install_token_log_guard()
+    httpx_logger = logging.getLogger("httpx")
+    with caplog.at_level(logging.INFO, logger="httpx"):
+        httpx_logger.info('HTTP Request: POST https://api.telegram.org/bot%s/getUpdates "HTTP/1.1 200 OK"' % FAKE_TOKEN)
+        httpx_logger.info('HTTP Request: GET http://ollama:11434/api/tags "HTTP/1.1 200 OK"')
+    assert "SEKRET123" not in caplog.text and "api.telegram.org" not in caplog.text
+    assert "ollama" in caplog.text  # unrelated httpx logging is preserved
+
+
 async def test_token_not_logged_on_getupdates_failure(sf, caplog):
     fake = FakeTelegram()
     fake.raise_exc = True

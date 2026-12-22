@@ -14,6 +14,30 @@ import httpx
 logger = logging.getLogger("larp.telegram")
 
 
+class _RedactTelegramURL(logging.Filter):
+    """Drop httpx's own request log lines for api.telegram.org — their URL embeds the bot token.
+
+    httpx logs every request at INFO as 'HTTP Request: POST https://api.telegram.org/bot<token>/...'. Our
+    own code never logs a URL (see _safe_err), but httpx's does, so the token would reach the log without this.
+    The filter removes only Telegram lines; all other httpx logging is untouched.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            return "api.telegram.org" not in record.getMessage()
+        except Exception:  # noqa: BLE001 - never let logging raise
+            return True
+
+
+def _install_token_log_guard() -> None:
+    httpx_logger = logging.getLogger("httpx")
+    if not any(isinstance(f, _RedactTelegramURL) for f in httpx_logger.filters):
+        httpx_logger.addFilter(_RedactTelegramURL())
+
+
+_install_token_log_guard()  # active as soon as this module is imported (i.e. only when the bot is enabled)
+
+
 def _safe_err(exc: BaseException) -> str:
     """A log-safe description of an httpx error that can never contain the token-bearing URL."""
     name = type(exc).__name__
