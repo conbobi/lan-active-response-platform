@@ -16,6 +16,7 @@ from app.routers.v1.whitelist_router import router as whitelist_router
 from app.routers.v1.risk_router import router as risk_router
 from app.routers.v1.threat_intel_router import router as threat_intel_router
 from app.routers.v1.vuln_intel_router import router as vuln_intel_router
+from app.routers.v1.cve_agent_router import router as cve_agent_router
 from app.routers.v1.process_router import router as process_router
 from app.routers.v1.setting_router import router as setting_router
 from app.routers.v1.docker_router import router as docker_router
@@ -61,6 +62,7 @@ api_router.include_router(network_router)
 api_router.include_router(access_control_router)
 api_router.include_router(threat_memory_router)
 api_router.include_router(vuln_intel_router)
+api_router.include_router(cve_agent_router)
 api_router.include_router(containment_router)
 api_router.include_router(network_allowlist_router, prefix="/allowlist/network", tags=["Network Allowlist"])
 
