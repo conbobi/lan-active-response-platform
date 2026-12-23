@@ -271,10 +271,15 @@ async def test_gather_evidence_grounds_and_cites(db):
     assert "openssl" in ev["grounding"].lower()
 
 
-async def test_gather_evidence_reports_missing_when_empty(db):
-    await _seed_one_fresh(db)  # fresh row so no network; keyword will not match
+async def test_gather_evidence_reports_missing_when_empty(db, monkeypatch):
+    await _seed_one_fresh(db)  # fresh row so search_cve won't top up; the typed CVE itself is absent
+    from app.services.vuln_intel import connectors as _c
+    async def _no_nvd(client, cid, *, api_key=None):   # a typed CVE now triggers a by-id NVD lookup — keep it offline
+        return None
+    monkeypatch.setattr(_c, "lookup_cve", _no_nvd)
     ev = await A.gather_evidence(db, "CVE-2099-7777 chi tiết")
     assert ev["rows"] == 0 and ev["sufficient"] is False and ev["missing"]
+    assert "CVE-2099-7777" in ev["note"] and ev["grounding"] == "[]"   # honest "not found", no substitution
 
 
 async def _seed_recent_and_trojan(db):
@@ -591,3 +596,129 @@ def test_new_routes_registered_and_admin_gated():
     assert "/cve-agent/rule/commit" in paths
     assert "/cve-agent/rule/{commit_id}/autoblock" in paths
     assert "/cve-agent/incident/{incident_id}/related-cves" in paths
+
+
+# ── VIỆC 1: a typed CVE id is the PRIMARY target (not switched, not a host dump) ───────────────────
+# ── VIỆC 3: host findings ranked by on-host evidence, version-only matches labelled low-confidence ─
+from app.models.agent import Agent                       # noqa: E402
+from app.models.vuln_intel import VulnFinding            # noqa: E402
+from app.services.cve_agent import host as HOST          # noqa: E402
+
+
+def _finding(**kw):
+    """A VulnFinding row with the non-null columns filled; override any field via kwargs."""
+    row = dict(dedup_key=kw["cve_id"] + ":" + kw.get("package", "pkg"), agent_id="victim-01",
+               package="pkg", source_package="pkg", installed_version="1.0",
+               classification="CONFIRMED_AFFECTED", version_state="installed 1.0", method="cpe_upstream")
+    row.update(kw)
+    return VulnFinding(**row)
+
+
+async def _seed_cve(db, cve_id, desc, score=9.8, sev="CRITICAL"):
+    now = datetime.now(timezone.utc)
+    db.add(CveCache(cve_id=cve_id, description=desc, cvss_score=score, cvss_severity=sev,
+                    source_url=f"https://nvd.nist.gov/vuln/detail/{cve_id}",
+                    content_hash=cve_id, modified_at=now, fetched_at=now))
+
+
+async def test_gather_evidence_honors_typed_cve_not_a_host_dump(db):
+    await _seed_cve(db, "CVE-2014-6271", "GNU Bash Shellshock remote code execution")
+    await _seed_cve(db, "CVE-2026-9000", "unrelated openssl decoy", 9.9)   # must NOT leak in
+    await db.commit()
+    ev = await A.gather_evidence(db, "Phân tích CVE-2014-6271 trên máy metasploitable3")
+    assert "CVE-2014-6271" in ev["grounding"] and "CVE-2026-9000" not in ev["grounding"]
+    assert ev["rows"] == 1 and "answer" not in ev            # model answers over the one CVE, not a host table
+    assert ev["citations"] == ["https://nvd.nist.gov/vuln/detail/CVE-2014-6271"]
+
+
+async def test_gather_evidence_unknown_cve_says_not_found_no_switch(db, monkeypatch):
+    from app.services.vuln_intel import connectors as _c
+    async def _no_nvd(client, cid, *, api_key=None):
+        return None
+    monkeypatch.setattr(_c, "lookup_cve", _no_nvd)
+    await _seed_recent_and_trojan(db)                        # other CVEs exist; must not be substituted
+    ev = await A.gather_evidence(db, "Phân tích CVE-1999-0001 giúp tôi")
+    assert ev["rows"] == 0 and ev["grounding"] == "[]" and ev["citations"] == []
+    assert "CVE-1999-0001" in ev["note"] and "CVE-2026-7002" not in ev["note"]
+
+
+async def test_cve_focus_adds_one_host_line_when_host_named(db):
+    await _seed_cve(db, "CVE-2010-2075", "UnrealIRCd backdoor", 7.5, "HIGH")
+    db.add(Agent(id="victim-01", hostname="metasploitable3-ub1404", ip_address="10.0.0.5",
+                 mac_address="aa:bb:cc:dd:ee:ff"))
+    db.add(_finding(cve_id="CVE-2010-2075", package="unrealircd", exposure="LISTENING"))
+    await db.commit()
+    ev = await A.gather_evidence(db, "CVE-2010-2075 trên máy metasploitable3-ub1404 ra sao")
+    assert "CVE này trên máy victim-01: CÓ" in ev["note"]     # one host line, not the full 9k-row table
+    assert ev["rows"] == 1 and "CVE-2010-2075" in ev["grounding"]
+
+
+async def test_host_cve_status_absent_is_honest(db):
+    assert "KHÔNG" in await HOST.host_cve_status(db, "victim-01", "CVE-2010-2075")
+
+
+async def test_host_answer_ranks_evidence_above_higher_cvss_version_match(db):
+    # real evidence: lower CVSS, but a modified-build binary that is listening on the host
+    db.add(_finding(cve_id="CVE-2010-2075", package="unrealircd", cvss_score=7.5, severity="HIGH",
+                    exposure="LISTENING", verification="MODIFIED_BUILD_VERIFIED", priority=50.0))
+    # false-positive shape: higher CVSS, but only a CPE version-range match, not running
+    db.add(_finding(cve_id="CVE-2026-55555", package="linux-image-generic", cvss_score=9.8, severity="CRITICAL",
+                    classification="LIKELY_AFFECTED", exposure="INSTALLED_ONLY", verification="VERSION_MATCH",
+                    priority=5.0))
+    await db.commit()
+    host = {"id": "victim-01", "hostname": "victim-01", "tokens": {"victim-01"}}
+    ev = await HOST.host_answer(db, host, [], wants_kev=False)
+    ans = ev["answer"]
+    assert ans.index("CVE-2010-2075") < ans.index("CVE-2026-55555")   # evidence outranks raw CVSS
+    evi_line = next(l for l in ans.splitlines() if "CVE-2010-2075" in l)
+    fp_line = next(l for l in ans.splitlines() if "CVE-2026-55555" in l)
+    assert "bằng chứng" in evi_line and "độ tin cậy thấp" not in evi_line
+    assert "độ tin cậy thấp" in fp_line                               # version-only match flagged honestly
+    assert "chưa phải bằng chứng máy đã bị khai thác" in ans          # existing honest warning kept
+
+
+# ── VIỆC 2: "create a rule" intent → ASK to confirm → push to AI Harvest (model never auto-creates) ─
+async def test_rule_intent_asks_confirmation_and_emits_action_without_creating(db):
+    await _seed_cve(db, "CVE-2010-2075", "UnrealIRCd 3.2.8.1 contains a Trojan Horse backdoor", 7.5, "HIGH")
+    await db.commit()
+    ev = await A.gather_evidence(db, "gợi ý rule phòng thủ cho CVE-2010-2075")
+    assert ev.get("answer") and "CVE-2010-2075" in ev["answer"] and "AI Harvest" in ev["answer"]
+    assert ev["action"]["type"] == "rule_confirm" and ev["action"]["cve_id"] == "CVE-2010-2075"
+    assert ev["action"]["citations"] == ["https://nvd.nist.gov/vuln/detail/CVE-2010-2075"]
+    from app.models.rule_candidate import RuleCandidate
+    from app.models.cve_agent import CveAgentRule
+    assert await db.scalar(select(func.count()).select_from(RuleCandidate)) == 0   # asking is not creating
+    assert await db.scalar(select(func.count()).select_from(CveAgentRule)) == 0
+
+
+async def test_rule_intent_without_cve_asks_which_cve(db):
+    ev = await A.gather_evidence(db, "tạo rule phòng thủ giúp tôi")
+    assert ev.get("answer") and "CVE nào" in ev["answer"] and "action" not in ev
+
+
+async def test_chat_stream_emits_action_event_for_rule_confirm():
+    ev = {"rows": 1, "sufficient": True, "missing": [],
+          "citations": ["https://nvd.nist.gov/vuln/detail/CVE-2010-2075"],
+          "observations": [], "grounding": "[]",
+          "answer": "Bạn có muốn tôi tạo rule phát hiện cho CVE-2010-2075 và đẩy sang AI Harvest không?",
+          "action": {"type": "rule_confirm", "cve_id": "CVE-2010-2075",
+                     "citations": ["https://nvd.nist.gov/vuln/detail/CVE-2010-2075"]}}
+
+    async def fake_streamer(messages):
+        raise AssertionError("a confirm prompt must not call the model")
+        yield ""  # pragma: no cover
+
+    events = "".join(await _collect(chat_event_stream(ev, [], streamer=fake_streamer)))
+    assert "event: action" in events and "rule_confirm" in events and "CVE-2010-2075" in events
+    assert events.count("event: done") == 1
+
+
+async def test_answer_question_rule_intent_returns_action_without_model(db):
+    await _seed_cve(db, "CVE-2010-2075", "UnrealIRCd backdoor", 7.5, "HIGH")
+    await db.commit()
+
+    async def forbidden_complete(messages):
+        raise AssertionError("rule-intent must not call the model")
+
+    out = await A.answer_question(db, "tạo rule phát hiện cho CVE-2010-2075", now=0, completer=forbidden_complete)
+    assert out["action"]["cve_id"] == "CVE-2010-2075" and "AI Harvest" in out["answer"]

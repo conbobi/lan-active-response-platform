@@ -126,6 +126,14 @@ export default function CveAgentChat({
     [findings]
   );
 
+  const pendingRuleMsg = useMemo(
+    () =>
+      [...messages]
+        .reverse()
+        .find((m) => m.role === 'assistant' && m.action?.type === 'rule_confirm' && !m.actionResolved),
+    [messages]
+  );
+
   const handleStop = () => {
     abortRef.current?.abort();
     setStreaming(false);
@@ -134,7 +142,16 @@ export default function CveAgentChat({
   const handleAsk = async (e, presetText) => {
     if (e) e.preventDefault();
     const q = (presetText ?? question).trim();
-    if (q.length < 3 || streaming) return;
+    if (streaming || q.length === 0) return;
+    // VIỆC 2: a short "có"/"ok" right after a rule-confirm prompt means "yes, create the draft"
+    const affirmed = /^(có|co|ok|oke|okay|đồng ý|dong y|tạo đi|tao di|duyệt|duyet|yes|y)[\s.!]*$/i.test(q);
+    if (affirmed && pendingRuleMsg) {
+      setMessages((prev) => [...prev, { id: `u_${Date.now()}`, role: 'user', text: q, sentAt: nowHHMM() }]);
+      if (!presetText) setQuestion('');
+      await confirmRuleFromAction(pendingRuleMsg);
+      return;
+    }
+    if (q.length < 3) return;
 
     const assistantId = `msg_${Date.now()}`;
     const sentAt = nowHHMM();
@@ -173,6 +190,9 @@ export default function CveAgentChat({
                   : m
               )
             );
+          },
+          onAction: (payload) => {
+            setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, action: payload } : m)));
           },
           onError: (detail) => {
             setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, error: detail } : m)));
@@ -228,6 +248,38 @@ export default function CveAgentChat({
     } finally {
       setCreatingJobKey(null);
     }
+  };
+
+  const confirmRuleFromAction = async (msg) => {
+    const action = msg?.action;
+    if (!action?.cve_id) return;
+    const jobKey = `confirm_${msg.id}`;
+    setCreatingJobKey(jobKey);
+    try {
+      const job = await createRuleJob({
+        cve_id: action.cve_id,
+        input_text: action.input_text || undefined,
+        citations: Array.isArray(action.citations) ? action.citations : [],
+      });
+      setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, actionResolved: 'created' } : m)));
+      toast.success(`Đã tạo bản nháp rule cho ${action.cve_id} (chỉ cảnh báo) — mở AI Harvest để duyệt`);
+      navigate(`/ai-dashboard/harvest?job_id=${encodeURIComponent(job.job_id)}`);
+    } catch (err) {
+      if (err?.status === 404 || err?.response?.status === 404) {
+        toast.error('CVE Agent đang tắt (AI_CVE_AGENT_ENABLED=false) — mở trang Harvest thủ công');
+        navigate(`/ai-dashboard/harvest?cve=${encodeURIComponent(action.cve_id)}`, {
+          state: { cveCitations: action.citations || [] },
+        });
+      } else {
+        toast.error(err?.message || 'Không thể tạo job soạn Rule từ CVE này');
+      }
+    } finally {
+      setCreatingJobKey(null);
+    }
+  };
+
+  const declineRuleFromAction = (msg) => {
+    setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, actionResolved: 'declined' } : m)));
   };
 
   const renderFindingCard = (f, extraCitations = []) => {
@@ -606,6 +658,40 @@ export default function CveAgentChat({
                 {m.error && (
                   <div style={{ fontSize: '0.76rem', color: 'var(--sev-critical-fg)' }}>
                     Lưu ý: {m.error}
+                  </div>
+                )}
+
+                {m.action?.type === 'rule_confirm' && !m.actionResolved && (
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', padding: '0.55rem 0.7rem', borderRadius: '10px', background: 'var(--sev-info-bg)', border: '1px solid var(--sev-info-border)' }}>
+                    <span style={{ fontSize: '0.76rem', color: 'var(--sev-info-fg)', fontWeight: 600, marginRight: 'auto' }}>
+                      Tạo rule nháp cho {m.action.cve_id}? (chỉ cảnh báo · bạn duyệt bật ở AI Harvest)
+                    </span>
+                    <button
+                      type="button"
+                      disabled={creatingJobKey === `confirm_${m.id}`}
+                      onClick={() => confirmRuleFromAction(m)}
+                      style={{ background: 'var(--btn-primary-bg)', color: '#FFFFFF', border: 'none', borderRadius: '8px', padding: '0.3rem 0.7rem', fontSize: '0.75rem', fontWeight: 700, cursor: creatingJobKey === `confirm_${m.id}` ? 'wait' : 'pointer' }}
+                    >
+                      {creatingJobKey === `confirm_${m.id}` ? 'Đang tạo…' : 'Có, tạo bản nháp'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={creatingJobKey === `confirm_${m.id}`}
+                      onClick={() => declineRuleFromAction(m)}
+                      style={{ background: 'var(--bg-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-strong)', borderRadius: '8px', padding: '0.3rem 0.7rem', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
+                    >
+                      Không
+                    </button>
+                  </div>
+                )}
+                {m.actionResolved === 'created' && (
+                  <div style={{ fontSize: '0.76rem', color: 'var(--sev-info-fg)' }}>
+                    ✓ Đã tạo bản nháp rule (chỉ cảnh báo). Mở AI Harvest để xem các bước và duyệt kích hoạt.
+                  </div>
+                )}
+                {m.actionResolved === 'declined' && (
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                    Đã bỏ qua — không tạo rule.
                   </div>
                 )}
 

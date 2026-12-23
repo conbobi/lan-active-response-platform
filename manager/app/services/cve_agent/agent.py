@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional
@@ -201,12 +202,104 @@ def _parse(reply: str) -> Dict[str, Any]:
         return {}
 
 
+_RULE_INTENT = ("tạo rule", "tao rule", "gợi ý rule", "goi y rule", "rule phòng thủ", "rule phong thu",
+                "viết rule", "viet rule", "soạn rule", "soan rule", "sinh rule", "tạo luật", "tao luat",
+                "detection rule", "làm sao phát hiện", "lam sao phat hien", "làm sao chặn", "lam sao chan",
+                "cách phát hiện", "cach phat hien", "cách chặn", "cach chan")
+
+
+def _wants_rule(question: str) -> bool:
+    """True when the user asks to CREATE a detection rule (VIỆC 2). The agent then asks to confirm — it never
+    drafts or activates a rule on its own; the user confirms and the existing /rule/job flow does the real work."""
+    low = (question or "").lower()
+    return any(k in low for k in _RULE_INTENT)
+
+
+async def _rule_confirm(db, question: str) -> Dict[str, Any]:
+    """Ask (do NOT create). If a CVE is named and known, offer to draft an alert-only rule for it via AI Harvest."""
+    m = CVE_RE.search(question)
+    if not m:
+        return {"observations": [], "citations": [], "grounding": "[]", "sufficient": False,
+                "missing": ["mã CVE để tạo rule"], "rows": 1,
+                "answer": "Bạn muốn tôi tạo rule phát hiện cho CVE nào? Nêu rõ mã CVE (ví dụ CVE-2010-2075) để tôi "
+                          "soạn một bản nháp — chỉ cảnh báo, chờ bạn duyệt bên AI Harvest."}
+    cid = m.group(0).upper()
+    rows = await _ensure_cve(db, cid)
+    if not rows:
+        return {"observations": [], "citations": [], "grounding": "[]", "sufficient": False,
+                "missing": [f"dữ liệu cho {cid}"], "rows": 1,
+                "answer": f"Chưa tra được {cid} trong dữ liệu nên chưa soạn rule được — hãy kiểm tra lại mã CVE. "
+                          f"Tôi không tự bịa nội dung rule."}
+    cite = rows[0].get("source_url")
+    citations = [cite] if cite else []
+    answer = (f"Bạn có muốn tôi tạo rule phát hiện cho {cid} và đẩy sang AI Harvest không? Bấm \"Có, tạo bản "
+              f"nháp\" bên dưới (hoặc trả lời \"có\"). Tôi sẽ soạn bản nháp Sigma từ dữ liệu {cid}, cho Agent B "
+              f"kiểm lại, rồi tạo một ứng viên rule ở chế độ CHỈ CẢNH BÁO. Tôi không tự kích hoạt — bạn duyệt bật "
+              f"bên AI Harvest.")
+    return {"observations": [], "citations": citations, "grounding": "[]", "sufficient": True, "missing": [],
+            "rows": 1, "answer": answer,
+            "action": {"type": "rule_confirm", "cve_id": cid, "citations": citations,
+                       "input_text": f"Phát hiện hành vi khai thác hoặc hậu quả liên quan đến {cid}"}}
+
+
+async def _ensure_cve(db, cid: str) -> List[Dict[str, Any]]:
+    """The one cached CVE row for ``cid`` (as a search_cve result), fetched from NVD by id if missing. [] if truly absent."""
+    def _exact(results):
+        return [r for r in results if (r.get("cve_id") or "").upper() == cid]
+    rows = _exact((await T.search_cve(db, keyword=cid, limit=5))["results"])
+    if rows:
+        return rows
+    try:
+        from app.services.vuln_intel import connectors as _c
+        from app.services.vuln_intel.http import IntelHttpClient
+        from app.services.cve_agent import sync as _sync
+        from app.models.cve_agent import CveCache
+        async with IntelHttpClient() as client:
+            rec = await _c.lookup_cve(client, cid, api_key=os.getenv("NVD_API_KEY") or None)
+        if rec:
+            await _sync.upsert(db, CveCache, [_sync.cve_row(rec)])
+            await db.commit()
+            rows = _exact((await T.search_cve(db, keyword=cid, limit=5))["results"])
+    except Exception as exc:  # noqa: BLE001 - a failed by-id lookup still lets the caller report "not found"
+        logger.warning("CVE-focus by-id lookup failed for %s: %s", cid, type(exc).__name__)
+    return rows
+
+
+async def _cve_focus(db, question: str, cid: str) -> Dict[str, Any]:
+    """Answer ABOUT the exact CVE the user named: that CVE's data becomes the model context; a named host adds ONE
+    line. If the CVE cannot be found, say so and do NOT fall through to other CVEs."""
+    rows = await _ensure_cve(db, cid)
+    if not rows:
+        return {"observations": [], "citations": [], "grounding": "[]", "sufficient": False,
+                "missing": [f"dữ liệu cho {cid}"], "rows": 0,
+                "note": f"Chưa tra được {cid}: không có trong cache và NVD cũng không trả về bản ghi. "
+                        f"Không suy đoán hay đổi sang CVE khác."}
+    obs = [{"tool": "search_cve", "results": rows[:1]}]
+    grounding = json.dumps([{k: r.get(k) for k in ("cve_id", "severity", "cvss_score", "published",
+                             "description", "required_action", "source_url")} for r in rows[:1]], ensure_ascii=False)
+    note = ""
+    host = await H.find_host(db, question)
+    if host:
+        note = await H.host_cve_status(db, host["id"], cid)
+    return {"observations": obs, "citations": _citations(obs), "grounding": grounding,
+            "sufficient": _sufficient(question, obs), "missing": _missing(obs),
+            "rows": len(obs[0]["results"]), "note": note}
+
+
 async def gather_evidence(db, question: str) -> Dict[str, Any]:
     """Collect public CVE/KEV evidence for a question WITHOUT the model (fast DB reads) — for the chat endpoint.
 
     Returns observations, the code-attached citations, a grounding text block, and whether it is sufficient.
     """
     question = str(question or "").strip()[:500]
+    if _wants_rule(question):
+        # "Create a rule" intent (VIỆC 2): ASK first, create nothing. On confirmation the frontend calls the
+        # existing /rule/job flow, which drafts + validates (Agent B) + files an alert-only candidate in AI Harvest.
+        return await _rule_confirm(db, question)
+    m = CVE_RE.search(question)
+    if m:
+        # A typed CVE id is the PRIMARY target: answer about THAT CVE (cache-first, else NVD by id), not a host dump.
+        return await _cve_focus(db, question, m.group(0).upper())
     host = await H.find_host(db, question)
     if host:
         # Host data is internal: answered by code from the DB, never passed to the (possibly cloud) model.
@@ -265,7 +358,23 @@ async def answer_question(db, question: str, *, now: float,
     if not question:
         return {"status": "ERROR", "error": "câu hỏi trống"}
 
-    if await H.find_host(db, question):   # internal data: code answers, the model is not called
+    if _wants_rule(question):   # VIỆC 2: ask to confirm; never auto-create a rule here
+        ev = await _rule_confirm(db, question)
+        out = {"question": question, "tool_calls": 0, "trace": [{"event": "rule_intent"}],
+               "citations": ev["citations"], "status": "OK" if ev["sufficient"] else "PARTIAL",
+               "answer": ev["answer"]}
+        if ev.get("action"):
+            out["action"] = ev["action"]
+        if ev["missing"]:
+            out["missing"] = ev["missing"]
+        return out
+
+    cve_m = CVE_RE.search(question)
+    if cve_m:
+        # A typed CVE id is the PRIMARY target — make sure it is cached, and let the model answer about it below
+        # (do NOT short-circuit to the host inventory, which would ignore the CVE the user asked about).
+        await _ensure_cve(db, cve_m.group(0).upper())
+    elif await H.find_host(db, question):   # internal data: code answers, the model is not called
         ev = await gather_evidence(db, question)
         return {"question": question, "tool_calls": 0, "trace": [{"event": "host_inventory"}],
                 "citations": ev["citations"], "status": "OK" if ev["sufficient"] else "PARTIAL",

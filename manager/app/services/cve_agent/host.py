@@ -5,6 +5,7 @@ findings are internal data that must not leave the Manager. Nothing is guessed; 
 """
 from __future__ import annotations
 
+import os
 import re
 from typing import Any, Dict, List, Optional
 
@@ -40,12 +41,65 @@ def _like(columns, terms: List[str]):
     return or_(*(col.ilike(f"%{t[:80]}%") for col in columns for t in terms))
 
 
-def _label(row) -> str:
-    finding, score, severity = row
+_LOW_URGENCY = {"unimportant", "end-of-life", "negligible", "low"}
+# Display-order hint for the demo (CVEs of the victim-lab services). NOT a status claim — each row still shows its
+# real classification and exposure. Override or extend with the env var AI_CVE_DEMO_RELEVANT (comma-separated).
+_DEMO_RELEVANT_DEFAULT = ("CVE-2010-2075", "CVE-2011-2523", "CVE-2007-2447", "CVE-2017-7494",
+                          "CVE-2015-3306", "CVE-2004-2687", "CVE-2024-3094")
+
+
+def _demo_relevant() -> set:
+    extra = {c.strip().upper() for c in (os.getenv("AI_CVE_DEMO_RELEVANT") or "").split(",") if c.strip()}
+    return {c.upper() for c in _DEMO_RELEVANT_DEFAULT} | extra
+
+
+def _rank(finding, score, severity) -> Dict[str, Any]:
+    """Honest priority tier + low-confidence flag for a host finding, so real evidence outranks a bare CPE match."""
+    cls = finding.classification or ""
+    exp = finding.exposure or ""
+    ver = finding.verification or ""
+    kev = bool(finding.kev)
+    if ver == "MODIFIED_BUILD_VERIFIED":
+        tier, tlabel = 10, "bằng chứng: binary đã bị sửa, đang trên máy"
+    elif ver == "PRECONDITIONS_VERIFIED":
+        tier, tlabel = 11, "bằng chứng: đủ điều kiện khai thác trên máy"
+    elif exp == "LISTENING":
+        tier, tlabel = 12, "bằng chứng: dịch vụ đang lắng nghe trên máy"
+    elif exp == "RUNNING":
+        tier, tlabel = 13, "quan sát: tiến trình đang chạy trên máy"
+    elif kev:
+        tier, tlabel = 20, "CISA KEV: bị khai thác ngoài thực tế"
+    elif finding.cve_id in _demo_relevant():
+        tier, tlabel = 30, "liên quan kịch bản demo"
+    elif cls == "CONFIRMED_AFFECTED" and score is not None:
+        tier, tlabel = 40, ""
+    else:
+        tier, tlabel = 50, ""
+    weak = (cls == "LIKELY_AFFECTED" or exp == "INSTALLED_ONLY" or ver == "VERSION_MATCH"
+            or score is None or (finding.distro_urgency or "").lower() in _LOW_URGENCY)
+    # LIKELY / INSTALLED_ONLY / version-only / unscored are ALWAYS flagged low-confidence (VIỆC 3); a CISA-KEV hit
+    # stays trustworthy. The tier still decides the display order — low_conf only sinks ties within a tier.
+    low_conf = weak and not kev
+    key = (tier, 1 if low_conf else 0, 0 if kev else 1,
+           -(score if score is not None else -1.0), -(finding.priority or 0.0), finding.cve_id or "")
+    return {"finding": finding, "score": score, "severity": severity,
+            "tier": tier, "tier_label": tlabel, "low_conf": low_conf, "key": key}
+
+
+def _label(e) -> str:
+    finding, score, severity = e["finding"], e["score"], e["severity"]
     grade = f"CVSS {score} {severity or ''}".strip() if score is not None else "chưa có điểm CVSS trong dữ liệu"
     packages = finding.package if len(finding.package) <= 50 else finding.package[:50] + "…"
+    tags = []
+    if e["tier_label"]:
+        tags.append(e["tier_label"])
+    if finding.kev and "KEV" not in e["tier_label"]:
+        tags.append("CISA KEV")
+    if e["low_conf"]:
+        tags.append("⚠ độ tin cậy thấp: chỉ đối chiếu phiên bản")
+    suffix = (" · " + " · ".join(tags)) if tags else ""
     return (f"- {finding.cve_id} — {packages} {finding.installed_version} · {finding.classification} · {grade} · "
-            f"{finding.exposure}{' · CISA KEV' if finding.kev else ''}")
+            f"{finding.exposure}{suffix}")
 
 
 async def _component_cves(db, component) -> List[CveCache]:
@@ -56,6 +110,16 @@ async def _component_cves(db, component) -> List[CveCache]:
     rows = (await db.scalars(select(CveCache).where(CveCache.description.ilike(f"%{needle}%")).limit(20))).all()
     exact = re.compile(re.escape(needle) + r"(?![\w]|\.\d)", re.I)
     return [r for r in rows if exact.search(r.description or "")]
+
+
+async def host_cve_status(db, aid: str, cve_id: str) -> str:
+    """One honest line: whether this host's package inventory records cve_id (version match, not exploitation proof)."""
+    n = await db.scalar(select(func.count()).select_from(VulnFinding).where(
+        VulnFinding.agent_id == aid, VulnFinding.cve_id == cve_id, VulnFinding.resolved_at.is_(None)))
+    if n:
+        return ("CVE này trên máy " + aid + ": CÓ trong kiểm kê gói "
+                "(đối chiếu phiên bản, chưa phải bằng chứng đã bị khai thác).")
+    return "CVE này trên máy " + aid + ": KHÔNG thấy trong dữ liệu kiểm kê gói của máy."
 
 
 async def host_answer(db, host: Dict[str, Any], terms: List[str], *, wants_kev: bool) -> Dict[str, Any]:
@@ -109,20 +173,31 @@ async def host_answer(db, host: Dict[str, Any], terms: List[str], *, wants_kev: 
     total = await db.scalar(select(func.count()).select_from(VulnFinding).where(*base)) or 0
     score = func.coalesce(VulnFinding.cvss_score, CveCache.cvss_score)
     severity = func.coalesce(VulnFinding.severity, CveCache.cvss_severity)
-    findings = (await db.execute(
+    # Fetch wider than TOP, then re-rank in Python by honest priority tiers (on-host evidence > CISA KEV >
+    # demo-relevant > CONFIRMED+scored > rest) before slicing. The old SQL .limit(TOP) ordered by CVSS first, so a
+    # recent kernel CVE matched only by a CPE version range could outrank a lower-CVSS finding with real evidence.
+    fetched = (await db.execute(
         select(VulnFinding, score, severity).outerjoin(CveCache, CveCache.cve_id == VulnFinding.cve_id).where(*base)
-        .order_by(score.desc().nullslast(), VulnFinding.priority.desc(), VulnFinding.cve_id).limit(TOP))).all()
+        .order_by(VulnFinding.kev.desc(), VulnFinding.priority.desc(), score.desc().nullslast(),
+                  VulnFinding.cve_id).limit(max(TOP * 24, 200)))).all()
+    ranked = sorted((_rank(f, sc, sv) for f, sc, sv in fetched), key=lambda e: e["key"])
+    findings = ranked[:TOP]
     if findings:
         rows += len(findings)
-        cves += [f.cve_id for f, _, _ in findings]
-        lines += ["", f"CVE theo gói đã cài: {total} kết quả, {len(findings)} mục xếp đầu theo điểm CVSS:",
-                  *(_label(r) for r in findings)]
+        cves += [e["finding"].cve_id for e in findings]
+        low_n = sum(1 for e in findings if e["low_conf"])
+        lines += ["", f"CVE theo gói đã cài: {total} kết quả, {len(findings)} mục xếp đầu — ưu tiên bằng chứng trên "
+                      f"máy → CISA KEV → liên quan demo → CONFIRMED có điểm CVSS; mục chỉ khớp phiên bản xếp cuối:",
+                  *(_label(e) for e in findings)]
         unscored = await db.scalar(select(func.count()).select_from(VulnFinding)
                                    .outerjoin(CveCache, CveCache.cve_id == VulnFinding.cve_id)
                                    .where(*base, score.is_(None))) or 0
         if unscored:
-            lines.append(f"Lưu ý: {unscored}/{total} kết quả chưa có điểm CVSS, nên thứ tự trên chỉ xếp trong phần đã có điểm.")
+            lines.append(f"Lưu ý: {unscored}/{total} kết quả chưa có điểm CVSS; các mục này được coi là độ tin cậy thấp.")
             missing.append(f"điểm CVSS của {unscored} kết quả")
+        if low_n:
+            lines.append(f"Lưu ý: {low_n}/{len(findings)} mục ở trên chỉ là đối chiếu dải phiên bản (CPE), độ tin "
+                         f"cậy thấp — chưa phải bằng chứng máy đang chạy bản dính lỗi.")
 
     if wants_kev:
         catalog = (await db.scalar(select(func.count()).select_from(KevEntry)) or 0) \

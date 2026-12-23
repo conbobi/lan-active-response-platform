@@ -29,7 +29,10 @@ router = APIRouter(prefix="/cve-agent", tags=["CVE Lookup Agent"])
 _SSE_HEADERS = {"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"}
 CHAT_SYSTEM = ("Bạn là trợ lý tra cứu CVE cho SOC. CHỈ giải thích dựa trên DỮ LIỆU công cụ được cung cấp. "
                "KHÔNG nêu CVE nào ngoài dữ liệu đó. KHÔNG tự viết URL trong phần giải thích — nguồn sẽ được hệ "
-               "thống đính kèm riêng. Trả lời ngắn gọn bằng tiếng Việt. Nếu dữ liệu thiếu, nói thẳng là thiếu.")
+               "thống đính kèm riêng. Nếu người dùng hỏi về một mã CVE cụ thể, trả lời ĐÚNG về CVE đó: tóm tắt "
+               "lỗ hổng, chuỗi/tiến trình khai thác điển hình, dấu hiệu nhận biết (IOC), nguồn log và sự kiện cần "
+               "giám sát, sản phẩm/phiên bản bị ảnh hưởng và mức độ (CVSS). Trả lời ngắn gọn bằng tiếng Việt. "
+               "Nếu dữ liệu thiếu, nói thẳng là thiếu.")
 
 
 def _sse(event: str, data: Dict[str, Any]) -> str:
@@ -143,8 +146,10 @@ async def chat_event_stream(ev: Dict[str, Any], messages, streamer=None):
     """
     streamer = streamer or cve_model.stream
     yield _sse("meta", {"rows": ev["rows"], "sufficient": ev["sufficient"]})
-    if ev.get("answer"):     # built by code from internal host data: no model call
+    if ev.get("answer"):     # built by code from internal data (host inventory or a rule-intent prompt): no model
         yield _sse("token", {"text": ev["answer"]})
+        if ev.get("action"):     # e.g. rule_confirm: the frontend renders a Có/Không affordance from this payload
+            yield _sse("action", ev["action"])
         yield _sse("citations", {"citations": ev["citations"], "missing": ev["missing"]})
         yield _sse("done", {})
         return
