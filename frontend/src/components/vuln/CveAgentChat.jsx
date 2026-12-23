@@ -14,7 +14,8 @@ import {
   FiCpu,
 } from 'react-icons/fi';
 import Button from '../ui/Button';
-import { getCveAgentStatus, streamCveAgentChat } from '../../api/cveAgent';
+import toast from 'react-hot-toast';
+import { createRuleJob, getCveAgentStatus, streamCveAgentChat } from '../../api/cveAgent';
 import { PATCH_LABELS } from '../../api/vulnIntel';
 
 function nowHHMM() {
@@ -198,17 +199,35 @@ export default function CveAgentChat({
     }
   };
 
-  const openRuleDrafterForFinding = (f, extraCitations = []) => {
+  const [creatingJobKey, setCreatingJobKey] = useState(null);
+
+  const openRuleDrafterForFinding = async (f, extraCitations = []) => {
+    const key = f?.id || f?.cve_id;
     const urls = [
       ...extraCitations,
       ...(f?.cve_id ? [`https://nvd.nist.gov/vuln/detail/${f.cve_id}`] : []),
     ].filter(Boolean);
-    navigate('/ai-dashboard/harvest?mode=cve-draft', {
-      state: {
-        cveCitations: urls,
-        seedPrompt: `Phát hiện khai thác hoặc hành vi bất thường liên quan đến ${f.cve_id} trên gói ${f.source_package} (${f.installed_version}) tại máy ${f.agent_id}`,
-      },
-    });
+    const seedText = `Phát hiện khai thác hoặc hành vi bất thường liên quan đến ${f.cve_id} trên gói ${f.source_package} (${f.installed_version}) tại máy ${f.agent_id}`;
+    setCreatingJobKey(key);
+    try {
+      const job = await createRuleJob({
+        cve_id: f.cve_id,
+        input_text: seedText,
+        citations: urls,
+      });
+      navigate(`/ai-dashboard/harvest?job_id=${encodeURIComponent(job.job_id)}`);
+    } catch (err) {
+      if (err?.status === 404 || err?.response?.status === 404) {
+        toast.error('CVE Agent đang tắt (AI_CVE_AGENT_ENABLED=false) — mở trang Harvest thủ công');
+        navigate(`/ai-dashboard/harvest?cve=${encodeURIComponent(f.cve_id || '')}`, {
+          state: { cveCitations: urls, seedPrompt: seedText },
+        });
+      } else {
+        toast.error(err?.message || 'Không thể tạo job soạn Rule từ CVE này');
+      }
+    } finally {
+      setCreatingJobKey(null);
+    }
   };
 
   const renderFindingCard = (f, extraCitations = []) => {
@@ -280,6 +299,7 @@ export default function CveAgentChat({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.15rem' }}>
           <button
             type="button"
+            disabled={creatingJobKey === (f?.id || f?.cve_id)}
             onClick={() => openRuleDrafterForFinding(f, extraCitations)}
             style={{
               display: 'inline-flex',
@@ -292,10 +312,11 @@ export default function CveAgentChat({
               padding: '0.32rem 0.7rem',
               fontSize: '0.75rem',
               fontWeight: 600,
-              cursor: 'pointer',
+              cursor: creatingJobKey === (f?.id || f?.cve_id) ? 'wait' : 'pointer',
+              opacity: creatingJobKey === (f?.id || f?.cve_id) ? 0.7 : 1,
             }}
           >
-            <FiShield size={12} /> Tạo Rule ngăn chặn
+            <FiShield size={12} /> {creatingJobKey === (f?.id || f?.cve_id) ? 'Đang tạo job...' : 'Soạn Rule từ CVE này'}
           </button>
           <button
             type="button"

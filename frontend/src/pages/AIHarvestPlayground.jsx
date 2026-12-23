@@ -1,479 +1,763 @@
-import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   FiArrowLeft,
-  FiCpu,
-  FiPlay,
-  FiSave,
-  FiCopy,
-  FiCheck,
-  FiRefreshCw,
-  FiAlertTriangle,
-  FiLayers,
-  FiCode,
-  FiEdit3,
   FiCheckCircle,
-  FiExternalLink
+  FiClock,
+  FiCpu,
+  FiEdit3,
+  FiExternalLink,
+  FiEye,
+  FiPlay,
+  FiRefreshCw,
+  FiSend,
+  FiShield,
+  FiXCircle,
+  FiAlertCircle,
+  FiLoader,
 } from 'react-icons/fi';
-
-import api from '../api/api';
-import { harvestRule } from '../api/rules';
-import ValidationResultPanel from '../components/ai/ValidationResultPanel';
-import RuleAssistant from '../components/ai/RuleAssistant';
-import CveRuleDraftPanel from '../components/ai/CveRuleDraftPanel';
+import {
+  approveRuleJob,
+  createRuleJob,
+  getCveAgentStatus,
+  listRuleJobs,
+  rejectRuleJob,
+  streamRuleJob,
+  updateRuleJobDraft,
+} from '../api/cveAgent';
+import Button from '../components/ui/Button';
 import CodeViewer from '../components/ui/CodeViewer';
+import ValidationResultPanel from '../components/ai/ValidationResultPanel';
 import './AIHarvestPlayground.css';
 
-const SAMPLE_CTI_REPORTS = [
+const QUICK_SAMPLES = [
   {
-    name: 'FIN7 PowerShell Memory Scraper',
-    text: `Threat Actor FIN7 (Carbanak) conducts targeted intrusions using PowerShell execution.
-The actor executes obfuscated PowerShell with -ExecutionPolicy Bypass and -nop switches,
-downloading second-stage payloads via DownloadString or Invoke-WebRequest from external IP addresses.
-Culprit commands frequently invoke IEX(New-Object Net.WebClient).DownloadString to load reflective DLLs.`
+    label: 'Web Python sinh shell nối lệnh (Linux)',
+    cve: '',
+    text: 'Báo động mức cao khi ứng dụng web Python (vulnerable_web/app.py) trên Linux sinh ra tiến trình shell sh, bash hoặc dash có nối lệnh (;, |, &&, $()).',
   },
   {
-    name: 'Ransomware Shadow Copy Deletion',
-    text: `Before deploying disk encryption routines, modern ransomware operators (LockBit, BlackCat)
-inhibit system recovery by executing vssadmin.exe delete shadows /all /quiet
-or wmic.exe shadowcopy delete /nointeractive to permanently purge volume shadow copies.`
+    label: 'Dán báo cáo CTI — Web Server Spawning Shell',
+    cve: '',
+    text: 'Adversaries exploit web application vulnerabilities (RCE, command injection) on Linux web servers (python3, nginx, apache2) to spawn interactive shells (/bin/sh, /bin/bash) executing whoami, id, or curl.',
   },
   {
-    name: 'LSASS Credential Dumping (Mimikatz)',
-    text: `Adversaries utilize Mimikatz or procdump to dump credentials from Local Security Authority Subsystem Service (LSASS).
-Typical execution involves running mimikatz.exe with arguments 'privilege::debug' 'sekurlsa::logonpasswords'
-or procdump.exe -ma lsass.exe to extract cleartext passwords and NTLM hashes.`
+    label: 'CVE-2021-44228 (Log4Shell)',
+    cve: 'CVE-2021-44228',
+    text: 'Phát hiện tiến trình Java/web sinh shell bất thường liên quan khai thác CVE-2021-44228 trên Linux.',
   },
-  {
-    name: 'Web Server Spawning Shell (T1059.004)',
-    text: `Adversaries exploit web application vulnerabilities (RCE, command injection) on web servers
-(python3 app.py, nginx, apache2, gunicorn, uwsgi) to spawn interactive command shells (/bin/sh, /bin/bash, /bin/dash, zsh).
-The resulting child shell executes reconnaissance commands like whoami, id, or curl to retrieve second-stage payloads.`
-  },
-  {
-    name: 'Web Shell File Upload Execution',
-    text: `Threat actors upload malicious webshell scripts (.php, .py, .sh, .jsp) into public web upload directories
-(/home/webuser/vulnerable_web/uploads, /var/www/uploads, /tmp).
-The web server subsequently executes the uploaded file or invokes bash/sh to execute commands passed via HTTP parameters.`
-  }
 ];
+
+const JOB_STATUS_META = {
+  queued: { label: 'Đang chờ xử lý (queued)', pct: 12, tone: 'info' },
+  drafting: { label: 'Đang phân tích & soạn nháp (drafting)', pct: 45, tone: 'info' },
+  validating: { label: 'Agent B đang kiểm định (validating)', pct: 78, tone: 'medium' },
+  needs_review: { label: 'Chờ duyệt (needs_review · Draft-only)', pct: 92, tone: 'medium' },
+  approved: { label: 'Đang ghi rule & policy (approved)', pct: 96, tone: 'info' },
+  active: { label: 'Đã duyệt & kích hoạt (active · Alert-only)', pct: 100, tone: 'success' },
+  rejected: { label: 'Đã từ chối (rejected)', pct: 100, tone: 'neutral' },
+  failed: { label: 'Thất bại (failed)', pct: 100, tone: 'critical' },
+};
+
+function statusBadgeStyle(tone) {
+  if (tone === 'success') return { bg: 'var(--sev-success-bg)', border: 'var(--sev-success-border)', fg: 'var(--sev-success-fg)' };
+  if (tone === 'critical') return { bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)', fg: 'var(--sev-critical-fg)' };
+  if (tone === 'medium') return { bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)', fg: 'var(--sev-medium-fg)' };
+  if (tone === 'info') return { bg: 'var(--sev-info-bg)', border: 'var(--sev-info-border)', fg: 'var(--sev-info-fg)' };
+  return { bg: 'var(--sev-neutral-bg)', border: 'var(--sev-neutral-border)', fg: 'var(--sev-neutral-fg)' };
+}
 
 export default function AIHarvestPlayground() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const urlMode = searchParams.get('mode');
-  const [mode, setMode] = useState(
-    urlMode === 'cti' ? 'cti' : urlMode === 'cve-draft' ? 'cve-draft' : 'assistant'
+  const urlJobId = searchParams.get('job_id') || '';
+  const [agentStatus, setAgentStatus] = useState(null);
+  const [cveIdInput, setCveIdInput] = useState(searchParams.get('cve') || '');
+  const [inputText, setInputText] = useState(
+    searchParams.get('prompt') || location.state?.seedPrompt || ''
   );
-  const [ctiText, setCtiText] = useState(searchParams.get('prompt') || '');
-  const [analystId, setAnalystId] = useState('soc_analyst');
-  const [generating, setGenerating] = useState(false);
-  const [generatedYaml, setGeneratedYaml] = useState('');
-  const [ruleCandidateId, setRuleCandidateId] = useState(null);
-  const [ruleName, setRuleName] = useState('');
-  const [ruleStatus, setRuleStatus] = useState('pending');
-  const [ruleSeverity, setRuleSeverity] = useState('medium');
-  const [validationResult, setValidationResult] = useState(null);
-  const [validating, setValidating] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [activating, setActivating] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [attachedCitations] = useState(
+    Array.isArray(location.state?.cveCitations) ? location.state.cveCitations : []
+  );
 
-  // 1. Generate Rule from CTI (Agent A)
-  const handleGenerate = async () => {
-    if (!ctiText.trim()) {
-      toast.error('Please enter a CTI report or threat intelligence text');
-      return;
+  const [submitting, setSubmitting] = useState(false);
+  const [recentJobs, setRecentJobs] = useState([]);
+  const [job, setJob] = useState(null);
+  const [steps, setSteps] = useState([]);
+  const [streaming, setStreaming] = useState(false);
+  const [streamError, setStreamError] = useState('');
+
+  // Editable draft YAML state
+  const [editableYaml, setEditableYaml] = useState('');
+  const [previewMode, setPreviewMode] = useState(false);
+  const [revalidating, setRevalidating] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
+
+  const streamAbortRef = useRef(null);
+
+  const loadRecentJobs = useCallback(() => {
+    listRuleJobs(20)
+      .then((items) => setRecentJobs(items))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    getCveAgentStatus()
+      .then(setAgentStatus)
+      .catch(() => setAgentStatus({ enabled: false }));
+    loadRecentJobs();
+  }, [loadRecentJobs]);
+
+  // Subscribe to SSE whenever urlJobId changes (survives reload / leaving & returning!)
+  useEffect(() => {
+    streamAbortRef.current?.abort();
+    setStreamError('');
+
+    if (!urlJobId) {
+      setJob(null);
+      setSteps([]);
+      setEditableYaml('');
+      setStreaming(false);
+      return undefined;
     }
 
-    try {
-      setGenerating(true);
-      setValidationResult(null);
-      setGeneratedYaml('');
-      setRuleCandidateId(null);
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
+    setStreaming(true);
 
-      const data = await harvestRule({ cti_text: ctiText.trim(), analyst_id: analystId });
-      if (data.error) {
-        toast.error(data.error);
-      } else {
-        setGeneratedYaml(data.rule_yaml || '');
-        setRuleCandidateId(data.rule_id);
-        setRuleName(data.rule_name || 'AI Harvested Rule');
-        setRuleStatus(data.status || 'pending');
-        setRuleSeverity(data.severity || 'medium');
-        toast.success(`Agent A: Generated Sigma rule '${data.rule_name}'`);
+    streamRuleJob(
+      urlJobId,
+      {
+        onSnapshot: (snap) => {
+          setJob(snap);
+          if (Array.isArray(snap.steps)) setSteps(snap.steps);
+          if (snap.draft_yaml) setEditableYaml(snap.draft_yaml);
+          if (snap.source_cve_id) setCveIdInput(snap.source_cve_id);
+          if (snap.input_text) setInputText(snap.input_text);
+        },
+        onStep: (entry) => {
+          setSteps((prev) => {
+            const idx = prev.findIndex((s) => s.step === entry.step);
+            if (idx >= 0) {
+              const next = [...prev];
+              next[idx] = entry;
+              return next;
+            }
+            return [...prev, entry];
+          });
+        },
+        onStatus: (st) => {
+          setJob((prev) =>
+            prev
+              ? { ...prev, status: st.status, error_message: st.error_message ?? prev.error_message }
+              : { job_id: st.job_id, status: st.status, error_message: st.error_message }
+          );
+        },
+        onDraft: (d) => {
+          setJob((prev) =>
+            prev
+              ? { ...prev, rule_name: d.rule_name, draft_yaml: d.draft_yaml, source_links: d.source_links || prev.source_links }
+              : prev
+          );
+          if (d.draft_yaml) setEditableYaml(d.draft_yaml);
+        },
+        onValidation: (v) => {
+          setJob((prev) => (prev ? { ...prev, validation_result: v } : prev));
+        },
+        onError: (detail) => {
+          setStreamError(detail);
+        },
+        onDone: (finalSnap) => {
+          if (finalSnap?.job_id) {
+            setJob(finalSnap);
+            if (Array.isArray(finalSnap.steps)) setSteps(finalSnap.steps);
+            if (finalSnap.draft_yaml) setEditableYaml(finalSnap.draft_yaml);
+          }
+          setStreaming(false);
+          loadRecentJobs();
+        },
+      },
+      controller.signal
+    ).catch((err) => {
+      if (err?.name !== 'AbortError') {
+        setStreamError(err?.message || 'Không kết nối được luồng tiến trình job');
+        setStreaming(false);
       }
-    } catch (err) {
-      toast.error(`Harvest request failed: ${err.message || 'Network error'}`);
-    } finally {
-      setGenerating(false);
-    }
-  };
+    });
 
-  // 2. Save Edited YAML
-  const handleSaveYaml = async () => {
-    if (!ruleCandidateId) {
-      toast.error('No rule candidate loaded to save');
+    return () => {
+      controller.abort();
+    };
+  }, [urlJobId, loadRecentJobs]);
+
+  const handleStartJob = async (e) => {
+    if (e) e.preventDefault();
+    const cve = cveIdInput.trim().toUpperCase();
+    const txt = inputText.trim();
+    if (!cve && !txt) {
+      toast.error('Vui lòng nhập mô tả hành vi/CTI hoặc mã CVE');
       return;
     }
-
+    setSubmitting(true);
+    setStreamError('');
     try {
-      setSaving(true);
-      const data = await api.put(`/rules/${ruleCandidateId}`, {
-        rule_yaml: generatedYaml,
-        analyst_id: analystId,
+      const created = await createRuleJob({
+        cve_id: cve || null,
+        input_text: txt || null,
+        citations: attachedCitations.length > 0 ? attachedCitations : null,
       });
-      if (data.error) {
-        toast.error(data.error);
+      if (created.deduplicated) {
+        toast('Đã tìm thấy job trùng khớp — mở lại trạng thái hiện tại', { icon: 'ℹ️' });
       } else {
-        toast.success('Rule YAML updated and new version saved');
-        setIsEditing(false);
+        toast.success('Đã tạo job phân tích & soạn Rule nháp');
       }
+      setSearchParams({ job_id: created.job_id });
+      loadRecentJobs();
     } catch (err) {
-      toast.error(err.message || 'Failed to save rule changes');
+      toast.error(err?.message || 'Không thể tạo job (kiểm tra cờ AI_CVE_AGENT_ENABLED)');
     } finally {
-      setSaving(false);
+      setSubmitting(false);
     }
   };
 
-  // 3. Validate Generated Rule (Agent B)
-  const handleValidate = async () => {
-    if (!ruleCandidateId) {
-      toast.error('Please generate or save a rule candidate first');
-      return;
-    }
-
+  const handleSaveAndRevalidate = async () => {
+    if (!job?.job_id || !editableYaml.trim()) return;
+    setRevalidating(true);
     try {
-      setValidating(true);
-      const data = await api.post(`/rules/${ruleCandidateId}/validate`, {
-        fpr_threshold: 0.05,
-        precision_threshold: 0.95,
+      const updated = await updateRuleJobDraft(job.job_id, editableYaml);
+      setJob(updated);
+      setSteps(updated.steps || []);
+      toast.success('Đã lưu nháp và chạy lại Agent B thành công');
+      loadRecentJobs();
+    } catch (err) {
+      toast.error(err?.message || 'Không thể kiểm định lại nháp');
+    } finally {
+      setRevalidating(false);
+    }
+  };
+
+  const handleApprove = async () => {
+    if (!job?.job_id) return;
+    setApproving(true);
+    try {
+      const res = await approveRuleJob(job.job_id, {
+        draft_yaml: editableYaml || job.draft_yaml,
+        citations: job.source_links || [],
       });
-      if (data.error) {
-        toast.error(data.error);
-      } else {
-        setValidationResult(data.validation_result);
-        setRuleStatus(data.status);
-        if (data.validation_result?.passed) {
-          toast.success('Agent B: Rule PASSED statistical validation!');
-        } else {
-          toast.error(data.validation_result?.reason || 'Validation did not pass');
-        }
+      if (res?.job) {
+        setJob(res.job);
+        setSteps(res.job.steps || []);
       }
+      toast.success(res?.message || 'Đã duyệt rule và đồng bộ sang Policies (chế độ chỉ cảnh báo)!');
+      loadRecentJobs();
     } catch (err) {
-      toast.error(err.message || 'Validation request failed');
+      toast.error(err?.message || 'Không thể duyệt rule (yêu cầu quyền admin và Agent B hỗ trợ engine)');
     } finally {
-      setValidating(false);
+      setApproving(false);
     }
   };
 
-  // 4. Activate Rule
-  const handleActivate = async () => {
-    if (!ruleCandidateId) return;
-
+  const handleReject = async () => {
+    if (!job?.job_id) return;
+    setRejecting(true);
     try {
-      setActivating(true);
-      const data = await api.post(`/rules/${ruleCandidateId}/activate`, { analyst_id: analystId });
-      if (data.error) {
-        toast.error(data.error);
-      } else {
-        setRuleStatus('active');
-        toast.success('Rule successfully activated into detection pipeline!');
-      }
+      const updated = await rejectRuleJob(job.job_id);
+      setJob(updated);
+      toast('Đã từ chối rule nháp (không ghi vào detection_rules / Policies)');
+      loadRecentJobs();
     } catch (err) {
-      toast.error(err.message || 'Failed to activate rule');
+      toast.error(err?.message || 'Không thể từ chối job');
     } finally {
-      setActivating(false);
+      setRejecting(false);
     }
   };
 
-  const handleCopyYaml = () => {
-    if (!generatedYaml) return;
-    navigator.clipboard.writeText(generatedYaml);
-    setCopied(true);
-    toast.success('YAML copied to clipboard');
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const statusMeta = JOB_STATUS_META[job?.status] || { label: job?.status || 'Chưa chạy', pct: 0, tone: 'neutral' };
+  const badgeStyle = statusBadgeStyle(statusMeta.tone);
+  const progressPct = useMemo(() => {
+    if (!job) return 0;
+    if (['active', 'rejected', 'failed'].includes(job.status)) return 100;
+    if (job.status === 'needs_review') return 92;
+    const completedSteps = steps.filter((s) => s.status === 'completed').length;
+    return Math.max(statusMeta.pct, Math.min(88, completedSteps * 18));
+  }, [job, steps, statusMeta]);
 
-  const handleGoToRule = () => {
-    if (ruleCandidateId) {
-      navigate(`/ai-dashboard/rules/${ruleCandidateId}`);
-    }
-  };
+  const yamlChanged = Boolean(job?.draft_yaml && editableYaml !== job.draft_yaml);
 
   return (
-    <div className="harvest-playground-root">
-      {/* ── HEADER ──────────────────────────────────────────────────────── */}
-      <div className="harvest-header">
-        <button
-          onClick={() => navigate('/ai-dashboard')}
-          className="harvest-back-btn"
-        >
-          <FiArrowLeft size={13} /> Back to AI Dashboard
+    <div className="harvest-playground-root" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingBottom: '2.5rem' }}>
+      {/* Header */}
+      <div className="harvest-header" style={{ marginBottom: 0 }}>
+        <button onClick={() => navigate('/ai-dashboard')} className="harvest-back-btn">
+          <FiArrowLeft size={13} /> Back to AI SOC Studio
         </button>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <h1 className="harvest-title">
               <FiCpu className="harvest-title-icon" />
-              AI Harvest Playground
+              AI Rule Harvest — Hợp nhất Soạn Rule &amp; Kiểm định Agent B
             </h1>
             <p className="harvest-subtitle">
-              Synthesize production-grade Sigma detection rules from Cyber Threat Intelligence with Agent A,
-              and statistically validate against historical baseline telemetry with Agent B.
+              Một luồng duy nhất từ CVE hoặc mô tả / báo cáo CTI → tiến trình backend thật theo từng bước → sửa YAML nháp → Agent B kiểm định → Duyệt sang Policies (mặc định chỉ cảnh báo).
             </p>
           </div>
-          {ruleCandidateId && (
-            <button
-              onClick={handleGoToRule}
-              className="harvest-btn-secondary"
-            >
-              <span>Candidate Detail #{ruleCandidateId.slice(0, 8)}</span>
-              <FiExternalLink size={12} />
-            </button>
-          )}
+          <Button variant="secondary" size="sm" iconLeft={<FiShield size={13} />} onClick={() => navigate('/policies')}>
+            Mở Response Policies
+          </Button>
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '0.5rem', margin: '0 0 1rem', flexWrap: 'wrap' }}>
-        {[
-          ['assistant', 'Trợ lý tạo rule (ngôn ngữ tự nhiên)'],
-          ['cve-draft', 'Soạn Rule từ CVE (Draft → Agent B → Policies)'],
-          ['cti', 'Sigma từ báo cáo CTI (nâng cao)'],
-        ].map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => setMode(key)}
-            className={`filter-tab ${mode === key ? 'active' : ''}`}
-            style={mode === key ? { background: 'var(--tab-primary-active-bg, var(--primary))', color: '#FFFFFF', borderColor: 'transparent' } : undefined}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {agentStatus && agentStatus.enabled === false && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.55rem',
+            padding: '0.75rem 1rem',
+            borderRadius: '10px',
+            background: 'var(--sev-medium-bg)',
+            border: '1px solid var(--sev-medium-border)',
+            color: 'var(--sev-medium-fg)',
+            fontSize: '0.82rem',
+          }}
+        >
+          <FiAlertCircle size={16} style={{ flexShrink: 0 }} />
+          <span>
+            Tính năng Harvest Job đang tắt trên backend (<code>AI_CVE_AGENT_ENABLED=false</code>). Hãy bật cờ này trong cấu hình Manager để chạy pipeline streaming job.
+          </span>
+        </div>
+      )}
 
-      {mode === 'assistant' && <RuleAssistant />}
-      {mode === 'cve-draft' && <CveRuleDraftPanel />}
-
-      {/* ── MAIN 2-COLUMN PLAYGROUND ────────────────────────────────────── */}
-      {mode === 'cti' && (
-      <div className="harvest-grid">
-        {/* Left Column: CTI Input */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div className="harvest-card">
-            <div className="harvest-card-header">
-              <div className="harvest-card-title">
-                <FiLayers color="#c084fc" />
-                Raw CTI / Threat Report
-              </div>
-              <span className="harvest-agent-badge">Agent A: harvest-q6</span>
-            </div>
-
-            {/* Quick Templates */}
-            <div className="harvest-templates-box">
-              <span className="harvest-templates-label">Load sample threat report:</span>
-              <div className="harvest-templates-list">
-                {SAMPLE_CTI_REPORTS.map((sample, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setCtiText(sample.text)}
-                    className="harvest-template-pill"
-                  >
-                    {sample.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <textarea
-              rows={12}
-              value={ctiText}
-              onChange={(e) => setCtiText(e.target.value)}
-              placeholder="Paste CTI report, threat advisory, blog post excerpt, or list of adversary techniques here..."
-              className="harvest-textarea"
-            />
-
-            <div className="harvest-bottom-bar">
-              <div className="harvest-analyst-input-group">
-                <span>Analyst:</span>
-                <input
-                  type="text"
-                  value={analystId}
-                  onChange={(e) => setAnalystId(e.target.value)}
-                  className="harvest-analyst-input"
-                />
-              </div>
-
+      {/* Unified Single Input Card (Text/CTI OR CVE ID) */}
+      <form
+        onSubmit={handleStartJob}
+        className="card"
+        style={{ padding: '1.1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <strong style={{ fontSize: '0.92rem', color: 'var(--text-primary)' }}>
+            Nhập mô tả hành vi / dán CTI hoặc đính kèm mã CVE
+          </strong>
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            {QUICK_SAMPLES.map((s) => (
               <button
-                onClick={handleGenerate}
-                disabled={generating || !ctiText.trim()}
-                className="harvest-btn-generate"
+                key={s.label}
+                type="button"
+                onClick={() => {
+                  setCveIdInput(s.cve);
+                  setInputText(s.text);
+                }}
+                style={{
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-strong)',
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.73rem',
+                  fontWeight: 600,
+                  padding: '0.26rem 0.6rem',
+                  borderRadius: '999px',
+                  cursor: 'pointer',
+                }}
               >
-                {generating ? (
-                  <>
-                    <FiRefreshCw size={14} className="animate-spin" />
-                    Synthesizing Sigma Rule...
-                  </>
-                ) : (
-                  <>
-                    <FiCpu size={15} />
-                    Generate Sigma Rule
-                  </>
-                )}
+                {s.label}
               </button>
-            </div>
+            ))}
           </div>
         </div>
 
-        {/* Right Column: Generated Rule & Validation */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {/* YAML Output Panel */}
-          <div className="harvest-yaml-container">
-            <div className="harvest-yaml-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                <FiCode color="var(--sev-success-fg)" />
-                <span>Generated Sigma Rule</span>
-                {ruleStatus && (
-                  <span style={{
-                    fontSize: '0.6875rem',
+        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <label htmlFor="harvest-cve-input" style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+              Đính kèm CVE (tuỳ chọn):
+            </label>
+            <input
+              id="harvest-cve-input"
+              type="text"
+              value={cveIdInput}
+              onChange={(e) => setCveIdInput(e.target.value)}
+              placeholder="CVE-2021-44228"
+              maxLength={32}
+              style={{
+                width: 175,
+                background: 'var(--bg-input)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-strong)',
+                borderRadius: '8px',
+                padding: '0.42rem 0.65rem',
+                fontSize: '0.82rem',
+                fontFamily: 'var(--font-mono)',
+              }}
+            />
+          </div>
+          {attachedCitations.length > 0 && (
+            <span
+              style={{
+                fontSize: '0.73rem',
+                fontWeight: 600,
+                padding: '3px 9px',
+                borderRadius: '999px',
+                background: 'var(--sev-info-bg)',
+                color: 'var(--sev-info-fg)',
+                border: '1px solid var(--sev-info-border)',
+              }}
+            >
+              +{attachedCitations.length} trích dẫn từ Threat Intel
+            </span>
+          )}
+        </div>
+
+        <textarea
+          rows={3}
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+          placeholder="Mô tả bằng tiếng Việt hành vi cần phát hiện HOẶC dán đoạn báo cáo CTI..."
+          style={{
+            width: '100%',
+            background: 'var(--bg-input)',
+            color: 'var(--text-primary)',
+            border: '1px solid var(--border-strong)',
+            borderRadius: '10px',
+            padding: '0.65rem 0.85rem',
+            fontSize: '0.84rem',
+            resize: 'vertical',
+          }}
+        />
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            An toàn Draft-only: Job không ghi vào <code>detection_rules</code> hay <code>response_policies</code> cho đến khi quản trị viên bấm <strong>Duyệt</strong>.
+          </span>
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+            disabled={submitting || agentStatus?.enabled === false}
+            iconLeft={<FiSend size={13} />}
+          >
+            {submitting ? 'Đang tạo job...' : 'Phân tích & Soạn Rule nháp'}
+          </Button>
+        </div>
+      </form>
+
+      {/* Recent Jobs Quick Bar (resume any durable job) */}
+      {recentJobs.length > 0 && (
+        <div className="card" style={{ padding: '0.7rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <FiClock size={13} /> Job gần đây:
+          </span>
+          {recentJobs.slice(0, 8).map((rj) => {
+            const active = rj.job_id === urlJobId;
+            const m = JOB_STATUS_META[rj.status] || { tone: 'neutral' };
+            const st = statusBadgeStyle(m.tone);
+            return (
+              <button
+                key={rj.job_id}
+                type="button"
+                onClick={() => setSearchParams({ job_id: rj.job_id })}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '0.26rem 0.65rem',
+                  borderRadius: '8px',
+                  fontSize: '0.74rem',
+                  fontWeight: active ? 700 : 500,
+                  cursor: 'pointer',
+                  background: active ? 'var(--primary)' : 'var(--bg-subtle)',
+                  color: active ? '#FFFFFF' : 'var(--text-primary)',
+                  border: `1px solid ${active ? 'var(--primary)' : 'var(--border-strong)'}`,
+                }}
+              >
+                <span>{rj.source_cve_id || (rj.rule_name || 'Job').slice(0, 28)}</span>
+                <span
+                  style={{
+                    fontSize: '0.66rem',
                     fontWeight: 700,
-                    textTransform: 'uppercase',
-                    padding: '0.15rem 0.5rem',
-                    borderRadius: '0.25rem',
-                    background: ruleStatus === 'active' ? 'var(--sev-success-bg)' : ruleStatus === 'validated' ? 'var(--sev-info-bg)' : 'var(--sev-medium-bg)',
-                    border: `1px solid ${ruleStatus === 'active' ? 'var(--sev-success-border)' : ruleStatus === 'validated' ? 'var(--sev-info-border)' : 'var(--sev-medium-border)'}`,
-                    color: ruleStatus === 'active' ? 'var(--sev-success-fg)' : ruleStatus === 'validated' ? 'var(--sev-info-fg)' : 'var(--sev-medium-fg)'
-                  }}>
-                    {ruleStatus}
+                    padding: '1px 6px',
+                    borderRadius: '999px',
+                    background: active ? 'rgba(255,255,255,0.22)' : st.bg,
+                    color: active ? '#FFFFFF' : st.fg,
+                  }}
+                >
+                  {rj.status}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Active Job Workspace: Real Step Stream + Editable Draft + Agent B + Approve */}
+      {job && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {/* Progress & Real Backend Steps Card */}
+          <div className="card" style={{ padding: '1rem 1.2rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: '0.92rem', color: 'var(--text-primary)' }}>
+                  Tiến trình xử lý Job #{job.job_id?.slice(0, 8)}
+                </strong>
+                {job.source_cve_id && (
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 700, padding: '2px 7px', borderRadius: '6px', background: 'var(--sev-critical-bg)', color: 'var(--sev-critical-fg)', border: '1px solid var(--sev-critical-border)' }}>
+                    {job.source_cve_id}
                   </span>
                 )}
+                <span
+                  style={{
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    padding: '2px 9px',
+                    borderRadius: '999px',
+                    background: badgeStyle.bg,
+                    color: badgeStyle.fg,
+                    border: `1px solid ${badgeStyle.border}`,
+                  }}
+                >
+                  {statusMeta.label}
+                </span>
               </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                {generatedYaml && (
-                  <>
-                    <button
-                      onClick={() => setIsEditing(!isEditing)}
-                      className="harvest-btn-secondary"
-                      title={isEditing ? 'Switch to View mode' : 'Edit Rule YAML'}
-                    >
-                      <FiEdit3 size={12} />
-                      <span>{isEditing ? 'Preview' : 'Edit'}</span>
-                    </button>
-
-                    {isEditing && (
-                      <button
-                        onClick={handleSaveYaml}
-                        disabled={saving}
-                        className="harvest-btn-secondary"
-                        style={{ borderColor: '#34d399', color: '#34d399' }}
-                      >
-                        <FiSave size={12} />
-                        <span>{saving ? 'Saving...' : 'Save'}</span>
-                      </button>
-                    )}
-
-                    <button
-                      onClick={handleCopyYaml}
-                      className="harvest-btn-secondary"
-                    >
-                      {copied ? <FiCheck size={12} color="#34d399" /> : <FiCopy size={12} />}
-                      <span>{copied ? 'Copied' : 'Copy'}</span>
-                    </button>
-                  </>
-                )}
-              </div>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
+                {progressPct}%
+              </span>
             </div>
 
-            <div className="harvest-yaml-content">
-              {generating ? (
-                <div className="harvest-loading-state">
-                  <FiRefreshCw size={28} className="animate-spin" />
-                  <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      Agent A is analyzing CTI threat indicators...
-                    </div>
-                    <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                      Synthesizing Sigma YAML detection criteria & mapping MITRE ATT&CK techniques
-                    </div>
-                  </div>
-                </div>
-              ) : generatedYaml ? (
-                isEditing ? (
-                  <textarea
-                    value={generatedYaml}
-                    onChange={(e) => setGeneratedYaml(e.target.value)}
-                    className="harvest-yaml-editor"
-                    spellCheck="false"
-                  />
-                ) : (
-                  <CodeViewer code={generatedYaml} language="yaml" style={{ border: 'none', padding: 0, background: 'transparent' }} />
-                )
-              ) : (
-                <div className="harvest-empty-state">
-                  <FiCpu size={36} color="var(--text-disabled)" />
-                  <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                    Select a sample report on the left or paste threat advisory text, then click{' '}
-                    <strong style={{ color: 'var(--sev-ai-fg)' }}>"Generate Sigma Rule"</strong> to start.
-                  </div>
+            {/* Progress Bar */}
+            <div style={{ width: '100%', height: 8, borderRadius: 999, background: 'var(--bg-muted)', overflow: 'hidden' }}>
+              <div
+                style={{
+                  width: `${progressPct}%`,
+                  height: '100%',
+                  background: job.status === 'failed' ? '#DC2626' : job.status === 'active' ? '#047857' : 'var(--primary)',
+                  transition: 'width 250ms ease',
+                }}
+              />
+            </div>
+
+            {(streamError || job.error_message) && (
+              <div style={{ padding: '0.6rem 0.85rem', borderRadius: '8px', background: 'var(--sev-critical-bg)', border: '1px solid var(--sev-critical-border)', color: 'var(--sev-critical-fg)', fontSize: '0.8rem' }}>
+                {streamError || job.error_message}
+              </div>
+            )}
+
+            {/* Real Backend Step Rows */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              {steps.length === 0 && streaming && (
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <FiLoader size={14} className="animate-spin" /> Đang kết nối luồng sự kiện từ backend...
                 </div>
               )}
+              {steps.map((st) => {
+                const isDone = st.status === 'completed';
+                const isFail = st.status === 'failed';
+                return (
+                  <div
+                    key={st.step}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      gap: '0.75rem',
+                      padding: '0.6rem 0.8rem',
+                      borderRadius: '10px',
+                      background: 'var(--bg-subtle)',
+                      border: `1px solid ${isDone ? 'var(--sev-success-border)' : isFail ? 'var(--sev-critical-border)' : 'var(--border-strong)'}`,
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        {isDone ? (
+                          <FiCheckCircle size={14} color="#047857" />
+                        ) : isFail ? (
+                          <FiXCircle size={14} color="#DC2626" />
+                        ) : (
+                          <FiRefreshCw size={14} color="var(--primary)" className="animate-spin" />
+                        )}
+                        <strong style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>
+                          {st.seq}. {st.label}
+                        </strong>
+                        <span
+                          style={{
+                            fontSize: '0.69rem',
+                            fontFamily: 'var(--font-mono)',
+                            padding: '1px 6px',
+                            borderRadius: '5px',
+                            background: 'var(--bg-surface)',
+                            border: '1px solid var(--border-subtle)',
+                            color: 'var(--text-muted)',
+                          }}
+                        >
+                          {st.source}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', paddingLeft: '1.35rem' }}>
+                        {st.detail}
+                      </div>
+                    </div>
+                    {st.duration_ms != null && (
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
+                        {st.duration_ms} ms
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
+          </div>
 
-            {/* Validation & Activation Action Bar */}
-            {generatedYaml && (
-              <div className="harvest-yaml-actions-bar">
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  Rule status:{' '}
-                  <strong style={{
-                    color: ruleStatus === 'active' ? 'var(--sev-success-fg)' : ruleStatus === 'validated' ? 'var(--sev-info-fg)' : 'var(--sev-medium-fg)'
-                  }}>
-                    {ruleStatus}
-                  </strong>
+          {/* Editable Draft YAML + Agent B + Approve -> Policies */}
+          {(editableYaml || job.draft_yaml) && (
+            <div className="card" style={{ padding: '1rem 1.2rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '0.94rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    Rule Nháp (Sigma YAML) — {job.rule_name || 'Draft'}
+                  </h2>
+                  {Array.isArray(job.source_links) && job.source_links.length > 0 && (
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
+                      {job.source_links.map((url) => (
+                        <a
+                          key={url}
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '0.72rem',
+                            fontWeight: 600,
+                            padding: '2px 8px',
+                            borderRadius: '6px',
+                            background: 'var(--sev-info-bg)',
+                            border: '1px solid var(--sev-info-border)',
+                            color: 'var(--sev-info-fg)',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          <span>{url}</span>
+                          <FiExternalLink size={11} />
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-                  <button
-                    onClick={handleValidate}
-                    disabled={validating}
-                    className="harvest-btn-validate"
+                <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    iconLeft={previewMode ? <FiEdit3 size={13} /> : <FiEye size={13} />}
+                    onClick={() => setPreviewMode((v) => !v)}
                   >
-                    <FiPlay size={13} />
-                    {validating ? 'Running Agent B Validation...' : 'Validate on Historical Logs'}
-                  </button>
-
-                  {ruleStatus === 'validated' && (
-                    <button
-                      onClick={handleActivate}
-                      disabled={activating}
-                      className="harvest-btn-activate"
+                    {previewMode ? 'Chỉnh sửa tay' : 'Xem Highlight'}
+                  </Button>
+                  {job.status !== 'active' && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={revalidating}
+                      iconLeft={<FiPlay size={13} />}
+                      onClick={handleSaveAndRevalidate}
                     >
-                      <FiCheckCircle size={13} />
-                      {activating ? 'Activating...' : 'Activate Rule'}
-                    </button>
+                      {revalidating ? 'Agent B đang kiểm...' : yamlChanged ? 'Lưu sửa & kiểm định lại (Agent B)' : 'Kiểm định lại (Agent B)'}
+                    </Button>
+                  )}
+                  {job.status === 'needs_review' && (
+                    <>
+                      <Button
+                        variant="success"
+                        size="sm"
+                        disabled={approving}
+                        iconLeft={<FiCheckCircle size={13} />}
+                        onClick={handleApprove}
+                      >
+                        {approving ? 'Đang duyệt...' : 'Duyệt → Policies'}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        disabled={rejecting}
+                        iconLeft={<FiXCircle size={13} />}
+                        onClick={handleReject}
+                      >
+                        Từ chối
+                      </Button>
+                    </>
+                  )}
+                  {job.status === 'active' && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      iconRight={<FiExternalLink size={13} />}
+                      onClick={() => navigate('/policies')}
+                    >
+                      Xem trong Policies
+                    </Button>
                   )}
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Validation Results Panel */}
-          {validationResult && (
-            <div className="harvest-card">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h3 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <FiPlay color="var(--primary)" />
-                  Statistical Benchmark (Agent B Evaluation)
-                </h3>
-              </div>
-              <ValidationResultPanel result={validationResult} />
+              {previewMode || job.status === 'active' ? (
+                <CodeViewer code={editableYaml || job.draft_yaml} language="yaml" />
+              ) : (
+                <textarea
+                  rows={14}
+                  value={editableYaml}
+                  onChange={(e) => setEditableYaml(e.target.value)}
+                  spellCheck={false}
+                  style={{
+                    width: '100%',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '0.8rem',
+                    lineHeight: 1.55,
+                    background: 'var(--code-bg)',
+                    color: 'var(--code-fg)',
+                    border: '1px solid var(--code-border)',
+                    borderRadius: '10px',
+                    padding: '0.8rem 0.95rem',
+                    resize: 'vertical',
+                  }}
+                />
+              )}
+
+              {job.status === 'active' && (
+                <div
+                  style={{
+                    padding: '0.75rem 0.95rem',
+                    borderRadius: '10px',
+                    background: 'var(--sev-success-bg)',
+                    border: '1px solid var(--sev-success-border)',
+                    color: 'var(--sev-success-fg)',
+                    fontSize: '0.82rem',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '0.5rem',
+                  }}
+                >
+                  <span>
+                    ✓ Rule đã được duyệt và đồng bộ: <strong>RuleCandidate</strong> ({job.rule_candidate_id?.slice(0, 8)}) &amp;{' '}
+                    <strong>ResponsePolicy</strong> ({job.policy_id}) ở chế độ mặc định <code>alert_only</code>.
+                  </span>
+                  <Button variant="primary" size="sm" onClick={() => navigate('/policies')}>
+                    Mở Response Policies →
+                  </Button>
+                </div>
+              )}
+
+              {/* Agent B Validation Result Card */}
+              {job.validation_result && (
+                <div>
+                  <ValidationResultPanel result={job.validation_result} />
+                </div>
+              )}
             </div>
           )}
         </div>
-      </div>
       )}
     </div>
   );

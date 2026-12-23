@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   FiAlertTriangle,
@@ -22,7 +22,7 @@ import {
   EXPOSURE_LABELS,
   PATCH_LABELS,
 } from '../api/vulnIntel';
-import { triggerCveAgentSync } from '../api/cveAgent';
+import { createRuleJob, triggerCveAgentSync } from '../api/cveAgent';
 import { useRole } from '../components/access/useAccessControl';
 import { formatTime } from '../components/access/format';
 import Button from '../components/ui/Button';
@@ -66,6 +66,25 @@ export default function CveMonitoring() {
   const [exporting, setExporting] = useState(false);
   const [version, setVersion] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [creatingJobForFinding, setCreatingJobForFinding] = useState(false);
+
+  const handleDraftRuleFromSelectedFinding = async (finding) => {
+    if (!finding?.cve_id) return;
+    setCreatingJobForFinding(true);
+    try {
+      const job = await createRuleJob({
+        cve_id: finding.cve_id,
+        input_text: `Phát hiện khai thác hoặc hành vi bất thường liên quan ${finding.cve_id} trên gói ${finding.source_package} (${finding.installed_version}) tại máy ${finding.agent_id}`,
+        citations: [`https://nvd.nist.gov/vuln/detail/${finding.cve_id}`],
+      });
+      navigate(`/ai-dashboard/harvest?job_id=${encodeURIComponent(job.job_id)}`);
+    } catch (err) {
+      toast.error(err?.message || 'Không thể tạo job soạn Rule từ CVE này');
+    } finally {
+      setCreatingJobForFinding(false);
+    }
+  };
 
   const loadOverview = useCallback(
     () =>
@@ -735,24 +754,35 @@ export default function CveMonitoring() {
             <strong style={{ fontSize: '0.92rem', color: 'var(--text-primary)' }}>
               Chi tiết bằng chứng lỗ hổng: {currentFinding.cve_id} ({currentFinding.source_package})
             </strong>
-            <button
-              type="button"
-              onClick={() => setSelectedFindingId(null)}
-              style={{
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-strong)',
-                borderRadius: '6px',
-                padding: '0.25rem 0.5rem',
-                color: 'var(--text-secondary)',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                fontSize: '0.75rem',
-              }}
-            >
-              <FiX size={13} /> Đóng
-            </button>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={creatingJobForFinding}
+                iconLeft={<FiShield size={13} />}
+                onClick={() => handleDraftRuleFromSelectedFinding(currentFinding)}
+              >
+                {creatingJobForFinding ? 'Đang tạo job...' : 'Soạn Rule từ CVE này'}
+              </Button>
+              <button
+                type="button"
+                onClick={() => setSelectedFindingId(null)}
+                style={{
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-strong)',
+                  borderRadius: '6px',
+                  padding: '0.25rem 0.5rem',
+                  color: 'var(--text-secondary)',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  fontSize: '0.75rem',
+                }}
+              >
+                <FiX size={13} /> Đóng
+              </button>
+            </div>
           </div>
           <FindingDetail findingId={currentFinding.id} />
           <VulnAnalysis agentId={currentFinding.agent_id} findingId={currentFinding.id} />

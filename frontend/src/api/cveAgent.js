@@ -1,5 +1,5 @@
 /**
- * CVE Lookup Agent API Client (Tasks 1–6).
+ * CVE Lookup Agent & Harvest Job API Client.
  * Backed by manager/app/routers/v1/cve_agent_router.py (/api/v1/cve-agent/*).
  * Handles dormant state (HTTP 404 when AI_CVE_AGENT_ENABLED=false) gracefully.
  */
@@ -38,53 +38,55 @@ export function validateDraftRule(draftYaml) {
   return api.post('/cve-agent/rule/validate', { draft_yaml: draftYaml });
 }
 
-/**
- * Stream SSE chat from POST /api/v1/cve-agent/chat.
- * Backend emits: event: meta | token | citations | error | done.
- */
-export async function streamCveAgentChat(question, handlers = {}, signal = undefined) {
-  const doFetch = async (token) =>
-    fetch(`${BASE_URL}/cve-agent/chat`, {
-      method: 'POST',
-      credentials: 'include',
-      signal,
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ question }),
-    });
+// ── Phase B/C: Unified Harvest Job API ──────────────────────────────────
 
-  let response = await doFetch(readSession());
-  if (response.status === 401) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) response = await doFetch(refreshed);
-  }
+export function createRuleJob({ cve_id = null, input_text = null, citations = null }) {
+  return api.post('/cve-agent/rule/job', {
+    ...(cve_id ? { cve_id } : {}),
+    ...(input_text ? { input_text } : {}),
+    ...(citations && citations.length > 0 ? { citations } : {}),
+  });
+}
 
-  if (!response.ok) {
-    let detail = `HTTP ${response.status}`;
-    try {
-      const json = await response.json();
-      detail = json?.detail || json?.message || detail;
-    } catch {
-      // ignore parse failure
-    }
-    const err = new Error(detail);
-    err.status = response.status;
+export async function listRuleJobs(limit = 25) {
+  try {
+    const res = await api.get('/cve-agent/rule/jobs', { params: { limit } });
+    return Array.isArray(res?.items) ? res.items : [];
+  } catch (err) {
+    if (err?.status === 404 || err?.response?.status === 404) return [];
     throw err;
   }
+}
 
+export function getRuleJob(jobId) {
+  return api.get(`/cve-agent/rule/job/${encodeURIComponent(jobId)}`);
+}
+
+export function updateRuleJobDraft(jobId, draftYaml) {
+  return api.put(`/cve-agent/rule/job/${encodeURIComponent(jobId)}/draft`, { draft_yaml: draftYaml });
+}
+
+export function approveRuleJob(jobId, { draft_yaml = null, citations = null } = {}) {
+  return api.post(`/cve-agent/rule/job/${encodeURIComponent(jobId)}/approve`, {
+    ...(draft_yaml ? { draft_yaml } : {}),
+    ...(citations ? { citations } : {}),
+  });
+}
+
+export function rejectRuleJob(jobId) {
+  return api.post(`/cve-agent/rule/job/${encodeURIComponent(jobId)}/reject`, {});
+}
+
+async function consumeSseResponse(response, handlers) {
   if (!response.body) {
     throw new Error('Trình duyệt không hỗ trợ SSE streaming');
   }
-
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8');
   let buffer = '';
 
   const dispatchBlock = (block) => {
-    if (!block.trim()) return;
+    if (!block.trim() || block.trim().startsWith(':')) return;
     let eventName = 'message';
     const dataLines = [];
     for (const line of block.split(/\r?\n/)) {
@@ -101,11 +103,8 @@ export async function streamCveAgentChat(question, handlers = {}, signal = undef
     } catch {
       payload = { raw: dataLines.join('\n') };
     }
-    if (eventName === 'meta' && handlers.onMeta) handlers.onMeta(payload);
-    else if (eventName === 'token' && handlers.onToken) handlers.onToken(payload.text || '');
-    else if (eventName === 'citations' && handlers.onCitations) handlers.onCitations(payload);
-    else if (eventName === 'error' && handlers.onError) handlers.onError(payload.detail || 'Stream error');
-    else if (eventName === 'done' && handlers.onDone) handlers.onDone(payload);
+    const cb = handlers[eventName];
+    if (cb) cb(payload);
   };
 
   while (true) {
@@ -119,3 +118,76 @@ export async function streamCveAgentChat(question, handlers = {}, signal = undef
   if (buffer.trim()) dispatchBlock(buffer);
 }
 
+async function fetchWithAuthRetry(url, init, signal) {
+  const run = (token) =>
+    fetch(url, {
+      ...init,
+      credentials: 'include',
+      signal,
+      headers: {
+        ...(init.headers || {}),
+        Accept: 'text/event-stream',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+  let res = await run(readSession());
+  if (res.status === 401) {
+    const next = await refreshAccessToken();
+    if (next) res = await run(next);
+  }
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const json = await res.json();
+      detail = json?.detail || json?.message || detail;
+    } catch {
+      // ignore
+    }
+    const err = new Error(detail);
+    err.status = res.status;
+    throw err;
+  }
+  return res;
+}
+
+/**
+ * Stream SSE chat from POST /api/v1/cve-agent/chat.
+ */
+export async function streamCveAgentChat(question, handlers = {}, signal = undefined) {
+  const response = await fetchWithAuthRetry(
+    `${BASE_URL}/cve-agent/chat`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question }),
+    },
+    signal
+  );
+  await consumeSseResponse(response, {
+    meta: handlers.onMeta,
+    token: (p) => handlers.onToken && handlers.onToken(p.text || ''),
+    citations: handlers.onCitations,
+    error: (p) => handlers.onError && handlers.onError(p.detail || 'Stream error'),
+    done: handlers.onDone,
+  });
+}
+
+/**
+ * Stream real backend steps for a harvest job from GET /api/v1/cve-agent/rule/job/{id}/stream.
+ */
+export async function streamRuleJob(jobId, handlers = {}, signal = undefined) {
+  const response = await fetchWithAuthRetry(
+    `${BASE_URL}/cve-agent/rule/job/${encodeURIComponent(jobId)}/stream`,
+    { method: 'GET' },
+    signal
+  );
+  await consumeSseResponse(response, {
+    snapshot: handlers.onSnapshot,
+    step: handlers.onStep,
+    status: handlers.onStatus,
+    draft: handlers.onDraft,
+    validation: handlers.onValidation,
+    error: (p) => handlers.onError && handlers.onError(p.detail || 'Stream error'),
+    done: handlers.onDone,
+  });
+}
