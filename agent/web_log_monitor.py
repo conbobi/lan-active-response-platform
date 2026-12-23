@@ -4,7 +4,7 @@ import json
 import logging
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, Optional, Callable
 
 try:
@@ -42,6 +42,11 @@ class WebLogMonitor:
         "/var/log/cloudflared.log",
         "/tmp/cloudflared.log",
         "/var/log/nginx/access.log",
+        # Apache (httpd) combined/common access + vhost logs, and error log (tailed; non-request error
+        # lines have no method/path so the Manager drops them — only request lines become telemetry).
+        "/var/log/apache2/access.log",
+        "/var/log/apache2/other_vhosts_access.log",
+        "/var/log/apache2/error.log",
     ]
 
     # Regex patterns for unstructured text log extraction
@@ -81,9 +86,80 @@ class WebLogMonitor:
         re.IGNORECASE
     )
 
+    # Apache (httpd) / NGINX combined & common access-log format (file tail of access.log). The client IP is the
+    # FIRST field, which none of the key/value patterns above capture, so this format is parsed explicitly.
+    RE_COMBINED_ACCESS = re.compile(
+        r'^(?P<ip>[0-9a-fA-F.:]+)\s+\S+\s+\S+\s+'
+        r'\[(?P<ts>[^\]]+)\]\s+'
+        r'"(?P<method>[A-Z]+)\s+(?P<path>[^"\s]+)(?:\s+HTTP/[0-9.]+)?"\s+'
+        r'(?P<status>\d{3})\s+\S+'
+        r'(?:\s+"(?P<referer>[^"]*)"\s+"(?P<ua>[^"]*)")?'
+    )
+    # Apache writes month names in English regardless of host locale; map them without strptime (locale-safe).
+    _CLF_MONTHS = {m: i for i, m in enumerate(
+        ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), start=1)}
+    _RE_CLF_TIME = re.compile(r"(\d{1,2})/([A-Za-z]{3})/(\d{4}):(\d{2}):(\d{2}):(\d{2})\s*([+-]\d{4})?")
+
     def __init__(self, agent_id: Optional[str] = None):
         self.agent_id = agent_id or AGENT_ID
         self.is_running = False
+
+    @staticmethod
+    def _parse_clf_time(ts: str) -> Optional[str]:
+        """Parse an Apache CLF timestamp ('23/Dec/2026:04:38:05 +0000') to ISO-8601 UTC; None if unparseable."""
+        m = WebLogMonitor._RE_CLF_TIME.match(ts.strip()) if isinstance(ts, str) else None
+        if not m:
+            return None
+        day, mon, year, hh, mm, ss, tz = m.groups()
+        month = WebLogMonitor._CLF_MONTHS.get(mon)
+        if not month:
+            return None
+        try:
+            if tz:
+                sign = 1 if tz[0] == "+" else -1
+                offset = timezone(sign * timedelta(hours=int(tz[1:3]), minutes=int(tz[3:5])))
+            else:
+                offset = timezone.utc
+            when = datetime(int(year), month, int(day), int(hh), int(mm), int(ss), tzinfo=offset)
+            return when.astimezone(timezone.utc).isoformat()
+        except (ValueError, OverflowError):
+            return None
+
+    @classmethod
+    def _parse_combined_access_line(cls, line: str) -> Optional[Dict[str, Any]]:
+        """Parse one Apache/NGINX combined or common access-log line into the same HTTP telemetry dict the
+        structured parser returns. None if the line is not a well-formed access-log request record."""
+        m = cls.RE_COMBINED_ACCESS.match(line.strip())
+        if not m:
+            return None
+        method = m.group("method").upper()
+        if method not in {"GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS", "PATCH"}:
+            return None
+        path, indicators = safe_http_target(m.group("path"))
+        if not path:
+            return None
+        user_agent = (m.group("ua") or "").strip()
+        if user_agent == "-":
+            user_agent = ""
+        try:
+            status_code = int(m.group("status"))
+        except (TypeError, ValueError):
+            status_code = None
+        stamp = cls._parse_clf_time(m.group("ts"))
+        now_iso = datetime.now(timezone.utc).isoformat()
+        return {
+            "src_ip": m.group("ip").strip(),
+            "host": "",
+            "path": path,
+            "http_method": method,
+            "user_agent": user_agent[:256],
+            "status_code": status_code,
+            "timestamp": stamp or now_iso,
+            "timestamp_source": "log" if stamp else "agent_receipt",
+            "payload_indicators": sorted(indicators),
+            # Combined logs carry no journal cursor; hash the raw line so a resend after reconnect dedupes.
+            "request_id": hashlib.sha256(line.strip().encode("utf-8", "replace")).hexdigest(),
+        }
 
     @classmethod
     def parse_raw_log_line(cls, line: str) -> Optional[Dict[str, Any]]:
@@ -194,6 +270,12 @@ class WebLogMonitor:
         # them, so forwarding it from the journal only added a second, "unknown"-source copy of every request.
         if journal_unit.split(".")[0] in WEB_APP_UNITS and cls.RE_WERKZEUG_LINE.match(message_body):
             return None
+
+        # Apache/NGINX combined or common access-log line (file tail). Parsed before the loose key/value
+        # fallback below, which cannot read the leading client-IP field of this format.
+        combined = cls._parse_combined_access_line(message_body)
+        if combined:
+            return combined
 
         # 3. Unstructured / Semi-structured text parsing (Regex fallback)
         # Must contain signs of an HTTP request or cloudflared proxy event

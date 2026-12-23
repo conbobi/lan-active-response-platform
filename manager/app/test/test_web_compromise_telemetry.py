@@ -258,3 +258,26 @@ async def test_manager_stores_validated_app_observation(tmp_path):
     assert command["execution_result"] == "timeout" and command["child_pid"] == 154105
     assert auth.details["suspected_auth_bypass"] is True and auth.details["credential_match"] is False
     await engine.dispose()
+
+
+def test_apache_combined_access_line_is_parsed_with_client_ip(monkeypatch):
+    """Apache (and nginx) combined/common access logs put the client IP first; the loose key/value fallback
+    never read it, so a dedicated parser extracts IP, method, path, status and User-Agent. error.log lines
+    without a request are not forced into a fake HTTP record (metasploitable3-ub1404, 23/12/2026)."""
+    monitor = load_agent_module("web_log_monitor", monkeypatch)
+    parse = monitor.WebLogMonitor.parse_raw_log_line
+    combined = ('172.16.212.3 - - [23/Dec/2026:04:38:05 +0000] '
+                '"GET /drupal/?q=user/password HTTP/1.1" 200 1542 "-" "curl/7.81.0"')
+    r = parse(combined)
+    assert r["src_ip"] == "172.16.212.3" and r["http_method"] == "GET"
+    assert r["path"] == "/drupal/" and r["status_code"] == 200
+    assert r["user_agent"] == "curl/7.81.0" and r["timestamp_source"] == "log"
+    assert r["timestamp"].startswith("2026-12-23T04:38:05")
+    common = '10.0.0.9 - - [23/Dec/2026:05:00:01 +0700] "POST /drupal/user/login HTTP/1.1" 302 0'
+    rc = parse(common)
+    assert rc["src_ip"] == "10.0.0.9" and rc["http_method"] == "POST" and rc["status_code"] == 302
+    assert rc["timestamp"].startswith("2026-12-22T22:00:01")  # +07:00 normalised to UTC
+    err = '[Wed Dec 23 05:01:02 2026] [php7:warn] [pid 7] [client 172.16.212.3:51000] PHP Warning: x'
+    assert parse(err) is None
+    paths = monitor.WebLogMonitor.FALLBACK_LOG_PATHS
+    assert "/var/log/apache2/access.log" in paths and "/var/log/apache2/error.log" in paths
