@@ -4,11 +4,13 @@ New-incident alerts are found by polling the DB (decoupled from the WebSocket in
 call never blocks agent telemetry). The two buttons call the Manager's existing capabilities IN-PROCESS:
 
   • Phân tích  -> reads the stored triage AIAnalysis (the same row GET /ai-analysis serves). No model re-run on a tap.
-  • Chặn IP    -> access_control.request_block(): creates a PENDING_APPROVAL block for the incident's attributed
-                  source IP (from access_control.suggestions). The admin still approves it in the Dashboard — no
-                  approval step is removed, and the block_ip execution code is untouched.
+  • Chặn IP    -> asks the admin to confirm; the Xác nhận press runs access_control.request_block() +
+                  approve_block() — the admin's confirmation IS the approval (human-in-the-loop) — dispatching the
+                  real block for the incident's attributed source IP. A Gỡ chặn button runs request_unblock() +
+                  approve_unblock(). The block_ip execution code itself is never modified, only called.
 
-Only callback presses whose chat id equals TELEGRAM_ADMIN_CHAT_ID are acted on; anything else is ignored.
+Admin text messages are routed to telegram.qa.answer_incident_question() about the latest alerted incident.
+Only presses/messages whose chat id equals TELEGRAM_ADMIN_CHAT_ID are acted on; anything else is ignored.
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ from app.models.incident import Incident
 from app.models.telegram import TelegramRuntime, TelegramSentIncident
 from app.services.response import access_control as ac
 from app.services.telegram.bot import TelegramBot
+from app.services.telegram.qa import answer_incident_question
 
 logger = logging.getLogger("larp.telegram")
 
@@ -52,6 +55,18 @@ def keyboard(incident_id: str) -> Dict[str, Any]:
         {"text": "🔍 Phân tích", "callback_data": f"a:{incident_id}"},
         {"text": "🚫 Chặn IP", "callback_data": f"b:{incident_id}"},
     ]]}
+
+
+def confirm_block_keyboard(incident_id: str, ip: str) -> Dict[str, Any]:
+    """Two buttons shown after 'Chặn IP': confirm (runs the real block) or cancel. callback_data stays <64 bytes."""
+    return {"inline_keyboard": [[
+        {"text": f"✅ Xác nhận chặn {ip}", "callback_data": f"bc:{incident_id}"},
+        {"text": "✖️ Hủy", "callback_data": f"bx:{incident_id}"},
+    ]]}
+
+
+def unblock_keyboard(block_id: str) -> Dict[str, Any]:
+    return {"inline_keyboard": [[{"text": "♻️ Gỡ chặn", "callback_data": f"u:{block_id}"}]]}
 
 
 async def _primary_source_ip(db, incident: Incident) -> Optional[str]:
@@ -178,7 +193,20 @@ async def _handle_analyze(session_factory, bot, cq, admin_chat_id, incident_id) 
     await bot.send_message(admin_chat_id, text)
 
 
+async def _blockable_ip(db, incident):
+    """(ip, basis, blocked_reason) for the incident's attributed source IP via existing suggestion logic."""
+    items = await ac.suggestions(db, incident)
+    allowed = [i for i in items if i.get("allowed") and i.get("ip")]
+    if allowed:
+        pick = allowed[0]
+        basis = (pick.get("basis") or ["nguồn tấn công trong sự cố"])[0]
+        return pick["ip"], basis, None
+    reason = next((i.get("protected_reason") for i in items if i.get("protected_reason")), None)
+    return None, None, (reason or "Sự cố này không có IP nguồn hợp lệ để chặn")
+
+
 async def _handle_block(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
+    """Step 1 of the block: ask the admin to confirm. Creates NOTHING — the real block waits for Xác nhận."""
     async with session_factory() as db:
         incident = await db.get(Incident, incident_id)
         if incident is None:
@@ -187,34 +215,78 @@ async def _handle_block(session_factory, bot, cq, admin_chat_id, incident_id) ->
         if not incident.agent_id:
             await bot.answer_callback(cq["id"], "Sự cố không gắn Agent — không thể chặn", show_alert=True)
             return
-        items = await ac.suggestions(db, incident)
-        allowed = [i for i in items if i.get("allowed") and i.get("ip")]
-        if not allowed:
-            blocked_reason = next((i.get("protected_reason") for i in items if i.get("protected_reason")), None)
-            msg = blocked_reason or "Sự cố này không có IP nguồn hợp lệ để chặn"
-            await bot.answer_callback(cq["id"], msg[:190], show_alert=True)
-            await bot.send_message(admin_chat_id, f"🚫 <b>Chặn IP</b>\n{_esc(msg)}\nMã: <code>{_esc(incident_id)}</code>")
+        ip, basis, blocked_reason = await _blockable_ip(db, incident)
+    if ip is None:
+        await bot.answer_callback(cq["id"], blocked_reason[:190], show_alert=True)
+        await bot.send_message(admin_chat_id,
+                               f"🚫 <b>Chặn IP</b>\n{_esc(blocked_reason)}\nMã: <code>{_esc(incident_id)}</code>")
+        return
+    await bot.answer_callback(cq["id"], f"Xác nhận chặn {ip}?")
+    await bot.send_message(
+        admin_chat_id,
+        (f"⚠️ <b>Xác nhận chặn IP</b> <code>{_esc(ip)}</code>?\n"
+         f"Cơ sở: {_esc(basis)}\n"
+         f"Bấm <b>Xác nhận</b> để chặn ngay (lệnh gửi thẳng tới Agent), hoặc <b>Hủy</b>.\n"
+         f"Mã sự cố: <code>{_esc(incident_id)}</code>"),
+        reply_markup=confirm_block_keyboard(incident_id, ip))
+
+
+async def _handle_block_confirm(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
+    """Step 2: the admin's Xác nhận IS the approval. Runs request_block() + approve_block() -> real block dispatched."""
+    async with session_factory() as db:
+        incident = await db.get(Incident, incident_id)
+        if incident is None or not incident.agent_id:
+            await bot.answer_callback(cq["id"], "Không tìm thấy sự cố", show_alert=True)
             return
-        pick = allowed[0]
-        ip = pick["ip"]
-        basis = (pick.get("basis") or ["nguồn tấn công trong sự cố"])[0]
-        reason = f"Chặn qua Telegram — {basis}"[:2000]
+        ip, basis, blocked_reason = await _blockable_ip(db, incident)
+        if ip is None:
+            await bot.answer_callback(cq["id"], blocked_reason[:190], show_alert=True)
+            return
+        reason = f"Chặn qua Telegram (admin xác nhận) — {basis}"[:2000]
         try:
             block = await ac.request_block(db, incident.agent_id, ip, incident.id, reason, _ACTOR)
+            block = await ac.approve_block(db, block.id, _ACTOR)
+            block_id, status = block.id, getattr(block, "status", "DISPATCHED")
             await db.commit()
         except Exception as exc:  # noqa: BLE001 - surface the service's own message, do not crash the loop
             await db.rollback()
             detail = getattr(exc, "detail", None) or type(exc).__name__
             await bot.answer_callback(cq["id"], str(detail)[:190], show_alert=True)
+            await bot.send_message(admin_chat_id,
+                                   f"🚫 <b>Chưa chặn được</b> <code>{_esc(ip)}</code>\n{_esc(detail)}")
             return
-    status = getattr(block, "status", "PENDING_APPROVAL")
-    await bot.answer_callback(cq["id"], f"Đã tạo yêu cầu chặn {ip} (chờ duyệt)")
+    await bot.answer_callback(cq["id"], f"Đã gửi lệnh chặn {ip}")
     await bot.send_message(
         admin_chat_id,
-        (f"⏳ <b>Đã tạo yêu cầu chặn IP</b> <code>{_esc(ip)}</code>\n"
-         f"Trạng thái: {_esc(status)} — cần duyệt.\n"
-         f"Vào Dashboard → Access Control để <b>Duyệt</b> hoặc <b>Từ chối</b>.\n"
-         f"Mã sự cố: <code>{_esc(incident_id)}</code>"))
+        (f"🚫 <b>Đã chặn IP</b> <code>{_esc(ip)}</code>\n"
+         f"Trạng thái: {_esc(status)} (lệnh đã gửi tới Agent).\n"
+         f"Bấm <b>Gỡ chặn</b> để thu hồi khi đã an toàn."),
+        reply_markup=unblock_keyboard(block_id))
+
+
+async def _handle_block_cancel(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
+    await bot.answer_callback(cq["id"], "Đã hủy")
+    await bot.send_message(admin_chat_id,
+                           f"✖️ <b>Đã hủy</b> — không chặn IP cho sự cố <code>{_esc(incident_id)}</code>.")
+
+
+async def _handle_unblock(session_factory, bot, cq, admin_chat_id, block_id) -> None:
+    """Gỡ chặn: request_unblock() + approve_unblock() on the existing block. block_ip execution code untouched."""
+    async with session_factory() as db:
+        try:
+            unblock = await ac.request_unblock(db, block_id, "Gỡ chặn qua Telegram (admin xác nhận)", _ACTOR)
+            unblock = await ac.approve_unblock(db, unblock.id, _ACTOR)
+            ip = getattr(unblock, "target_ip", "") or ""
+            await db.commit()
+        except Exception as exc:  # noqa: BLE001
+            await db.rollback()
+            detail = getattr(exc, "detail", None) or type(exc).__name__
+            await bot.answer_callback(cq["id"], str(detail)[:190], show_alert=True)
+            await bot.send_message(admin_chat_id, f"♻️ <b>Chưa gỡ chặn được</b>\n{_esc(detail)}")
+            return
+    await bot.answer_callback(cq["id"], f"Đã gửi lệnh gỡ chặn {ip}")
+    await bot.send_message(admin_chat_id,
+                           f"♻️ <b>Đã gửi lệnh gỡ chặn</b> <code>{_esc(ip)}</code> (chờ Agent xác nhận).")
 
 
 async def handle_callback(session_factory, bot: TelegramBot, cq: Dict[str, Any], admin_chat_id: str) -> bool:
@@ -223,14 +295,33 @@ async def handle_callback(session_factory, bot: TelegramBot, cq: Dict[str, Any],
         logger.info("Telegram: ignoring callback from a non-admin chat")
         return False
     data = cq.get("data") or ""
-    action, _, incident_id = data.partition(":")
-    if not incident_id or action not in ("a", "b"):
+    action, _, arg = data.partition(":")
+    if not arg or action not in ("a", "b", "bc", "bx", "u"):
         await bot.answer_callback(cq.get("id", ""), "")
         return False
     if action == "a":
-        await _handle_analyze(session_factory, bot, cq, admin_chat_id, incident_id)
-    else:
-        await _handle_block(session_factory, bot, cq, admin_chat_id, incident_id)
+        await _handle_analyze(session_factory, bot, cq, admin_chat_id, arg)
+    elif action == "b":
+        await _handle_block(session_factory, bot, cq, admin_chat_id, arg)
+    elif action == "bc":
+        await _handle_block_confirm(session_factory, bot, cq, admin_chat_id, arg)
+    elif action == "bx":
+        await _handle_block_cancel(session_factory, bot, cq, admin_chat_id, arg)
+    else:  # "u" — unblock by block id
+        await _handle_unblock(session_factory, bot, cq, admin_chat_id, arg)
+    return True
+
+
+async def handle_message(session_factory, bot: TelegramBot, msg: Dict[str, Any], admin_chat_id: str) -> bool:
+    """Answer an admin's free-text message about the latest alerted incident. Non-admin / non-text is ignored."""
+    chat_id = (msg.get("chat") or {}).get("id")
+    if chat_id is None or str(chat_id) != str(admin_chat_id):
+        return False
+    text = (msg.get("text") or "").strip()
+    if not text or text.startswith("/"):
+        return False  # slash-commands and non-text messages are not incident questions
+    answer = await answer_incident_question(session_factory, text)
+    await bot.send_message(admin_chat_id, _esc(answer))
     return True
 
 
@@ -253,7 +344,13 @@ async def process_updates(session_factory, bot: TelegramBot, admin_chat_id: str)
                     handled += 1
             except Exception:  # noqa: BLE001 - one bad update must not drop the whole batch / offset advance
                 logger.exception("Telegram: callback handling failed")
-        # plain messages are consumed (offset advances) but otherwise ignored
+        elif upd.get("message"):
+            try:
+                if await handle_message(session_factory, bot, upd["message"], admin_chat_id):
+                    handled += 1
+            except Exception:  # noqa: BLE001 - one bad update must not drop the whole batch / offset advance
+                logger.exception("Telegram: message handling failed")
+        # anything else is consumed (offset advances) but otherwise ignored
 
     if updates:
         async with session_factory() as db:

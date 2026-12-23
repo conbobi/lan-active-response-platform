@@ -21,7 +21,7 @@ from app.models.base import Base
 from app.models.agent import Agent
 from app.models.incident import Incident
 from app.models.ai_analysis import AIAnalysis
-from app.models.ip_block import IpBlock
+from app.models.ip_block import IpBlock, IpUnblock
 from app.models.telegram import TelegramRuntime, TelegramSentIncident
 from app.schemas.enums import IncidentSeverity, IncidentStatus
 from app.services.response import access_control as ac
@@ -192,7 +192,18 @@ async def test_analyze_button_returns_stored_analysis(sf):
     assert "Phân tích AI" in text and "brute force" in text and "T1110" in text
 
 
-async def test_block_button_creates_pending_request_via_existing_path(sf):
+def _online(monkeypatch):
+    """Treat the agent as connected and make command dispatch a no-op (no real WebSocket in tests)."""
+    monkeypatch.setattr(ac, "online", lambda agent_id: True)
+
+    async def _noop(*a, **k):
+        return None
+
+    monkeypatch.setattr(ac.command_dispatcher, "push_command", _noop)
+
+
+async def test_block_button_shows_confirmation_and_creates_no_block(sf):
+    # Step 1 (🚫 Chặn IP): the admin is asked to confirm; NOTHING is blocked yet.
     await _seed_agent(sf)
     await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
     fake = FakeTelegram()
@@ -201,29 +212,61 @@ async def test_block_button_creates_pending_request_via_existing_path(sf):
 
     assert ok is True
     async with sf() as s:
+        assert await s.scalar(select(func.count()).select_from(IpBlock)) == 0  # no block created at step 1
+    assert len(fake.sent) == 1
+    buttons = fake.sent[0]["reply_markup"]["inline_keyboard"][0]
+    assert [b["callback_data"] for b in buttons] == ["bc:inc_b", "bx:inc_b"]
+    assert any("Xác nhận" in b["text"] for b in buttons) and "192.168.0.128" in fake.sent[0]["text"]
+
+
+async def test_block_confirm_dispatches_real_block_via_existing_path(sf, monkeypatch):
+    # Step 2 (✅ Xác nhận): the admin's confirmation IS the approval -> request_block + approve_block -> dispatched.
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
+    _online(monkeypatch)
+    fake = FakeTelegram()
+
+    ok = await alerts.handle_callback(sf, fake.bot(), _callback("inc_b", ADMIN, action="bc"), ADMIN)
+
+    assert ok is True
+    async with sf() as s:
         blocks = list((await s.scalars(select(IpBlock))).all())
     assert len(blocks) == 1
     b = blocks[0]
-    assert b.target_ip == "192.168.0.128"
-    assert b.status == "PENDING_APPROVAL"           # confirmation step kept: still needs admin approval
-    assert b.requested_by == "telegram:admin"
-    assert b.incident_id == "inc_b"
-    assert fake.answered and "chờ duyệt" in " ".join(a.get("text", "") for a in fake.answered)
-    assert any("Duyệt" in m["text"] for m in fake.sent)
+    assert b.target_ip == "192.168.0.128" and b.incident_id == "inc_b"
+    assert b.status == "DISPATCHED"                         # real block sent, not just pending
+    assert b.requested_by == "telegram:admin" and b.approved_by == "telegram:admin"
+    assert any("Đã chặn" in m["text"] for m in fake.sent)
+    unblock_btn = fake.sent[-1]["reply_markup"]["inline_keyboard"][0][0]
+    assert unblock_btn["callback_data"] == f"u:{b.id}"      # Gỡ chặn offered
 
 
-async def test_block_button_idempotent_no_second_block(sf):
+async def test_block_cancel_creates_nothing(sf):
     await _seed_agent(sf)
     await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
     fake = FakeTelegram()
+
+    ok = await alerts.handle_callback(sf, fake.bot(), _callback("inc_b", ADMIN, action="bx"), ADMIN)
+
+    assert ok is True
+    async with sf() as s:
+        assert await s.scalar(select(func.count()).select_from(IpBlock)) == 0
+    assert any("hủy" in m["text"].lower() for m in fake.sent)
+
+
+async def test_block_confirm_idempotent_no_second_block(sf, monkeypatch):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
+    _online(monkeypatch)
+    fake = FakeTelegram()
     bot = fake.bot()
 
-    await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="b", cq_id="c1"), ADMIN)
-    await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="b", cq_id="c2"), ADMIN)
+    await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="bc", cq_id="c1"), ADMIN)
+    await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="bc", cq_id="c2"), ADMIN)
 
     async with sf() as s:
         count = await s.scalar(select(func.count()).select_from(IpBlock))
-    assert count == 1  # request_block returns the existing pending block, no duplicate
+    assert count == 1  # request_block de-dups on Agent+IP; approve_block replay is a no-op
 
 
 async def test_block_button_no_valid_ip_reports_and_creates_nothing(sf):
@@ -252,6 +295,124 @@ async def test_callback_from_non_admin_is_ignored(sf):
         count = await s.scalar(select(func.count()).select_from(IpBlock))
     assert count == 0               # no block created
     assert fake.sent == [] and fake.answered == []  # nothing acted on
+
+
+async def test_unblock_button_dispatches_unblock(sf, monkeypatch):
+    # ♻️ Gỡ chặn: request_unblock + approve_unblock on an already-effective block. Allowed once state is BLOCKED.
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
+    _online(monkeypatch)
+    async with sf() as s:
+        b = await ac.request_block(s, "victim", "192.168.0.128", "inc_b", "seed block for unblock test", "telegram:admin")
+        b = await ac.approve_block(s, b.id, "telegram:admin")
+        b.effective_state = "BLOCKED"   # simulate the Agent's confirm/verify so unblock is permitted
+        await s.commit()
+        block_id = b.id
+
+    fake = FakeTelegram()
+    ok = await alerts.handle_callback(sf, fake.bot(), _callback(block_id, ADMIN, action="u"), ADMIN)
+
+    assert ok is True
+    async with sf() as s:
+        unblocks = list((await s.scalars(select(IpUnblock))).all())
+    assert len(unblocks) == 1 and unblocks[0].status == "DISPATCHED"
+    assert any("gỡ chặn" in m["text"].lower() for m in fake.sent)
+
+
+# ── Incident Q&A over admin text messages (A2) ──────────────────────────────────────────────────
+
+def _message(text, chat_id, *, msg_id=11):
+    return {"message_id": msg_id, "chat": {"id": int(chat_id)}, "from": {"id": int(chat_id)}, "text": text}
+
+
+async def test_admin_text_message_answered_from_latest_incident(sf, monkeypatch):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_q", source_ip="172.16.212.3")
+    async with sf() as s:
+        s.add(TelegramSentIncident(incident_id="inc_q", sent_at=_now(), message_id=5))
+        await s.commit()
+
+    captured = {}
+
+    async def fake_complete(messages, **kw):
+        captured["messages"] = messages
+        return "Đây là sự cố thật: chuỗi tiến trình bất thường."
+
+    from app.services.telegram import qa as tqa
+    monkeypatch.setattr(tqa, "complete", fake_complete)
+
+    fake = FakeTelegram()
+    fake.updates = [{"update_id": 7, "message": _message("sự cố này là gì, có thật không?", ADMIN)}]
+
+    handled = await alerts.process_updates(sf, fake.bot(), ADMIN)
+
+    assert handled == 1
+    assert any("sự cố thật" in m["text"] for m in fake.sent)                 # answer sent to admin
+    user_msg = [m for m in captured["messages"] if m["role"] == "user"][0]["content"]
+    assert "inc_q" in user_msg and "CÂU HỎI" in user_msg                     # model saw the incident + question
+    async with sf() as s:
+        rt = await s.get(TelegramRuntime, 1)
+    assert rt.update_offset == 8                                            # offset advanced
+
+
+async def test_text_from_non_admin_is_ignored(sf, monkeypatch):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_q")
+    async with sf() as s:
+        s.add(TelegramSentIncident(incident_id="inc_q", sent_at=_now(), message_id=5))
+        await s.commit()
+
+    called = {"n": 0}
+
+    async def fake_complete(messages, **kw):
+        called["n"] += 1
+        return "x"
+
+    from app.services.telegram import qa as tqa
+    monkeypatch.setattr(tqa, "complete", fake_complete)
+
+    fake = FakeTelegram()
+    fake.updates = [{"update_id": 8, "message": _message("gì vậy", OTHER)}]
+
+    handled = await alerts.process_updates(sf, fake.bot(), ADMIN)
+
+    assert handled == 0 and fake.sent == [] and called["n"] == 0            # not answered, model not called
+    async with sf() as s:
+        rt = await s.get(TelegramRuntime, 1)
+    assert rt.update_offset == 9                                            # offset still advances past it
+
+
+async def test_text_qa_without_incident_returns_notice_and_skips_model(sf, monkeypatch):
+    called = {"n": 0}
+
+    async def fake_complete(messages, **kw):
+        called["n"] += 1
+        return "x"
+
+    from app.services.telegram import qa as tqa
+    monkeypatch.setattr(tqa, "complete", fake_complete)
+
+    from app.services.telegram.qa import answer_incident_question
+    out = await answer_incident_question(sf, "sự cố là gì")
+
+    assert "chưa có sự cố" in out.lower() and called["n"] == 0               # no incident -> no model call
+
+
+async def test_qa_model_unavailable_falls_back_to_grounded_summary(sf):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_q", source_ip="172.16.212.3")
+    async with sf() as s:
+        s.add(TelegramSentIncident(incident_id="inc_q", sent_at=_now(), message_id=5))
+        await s.commit()
+
+    from app.services.telegram.qa import answer_incident_question
+    from app.services.cve_agent.model import ModelUnavailable
+
+    async def boom(messages, **kw):
+        raise ModelUnavailable("no key")
+
+    out = await answer_incident_question(sf, "hacker chạy lệnh gì", completer=boom)
+    assert "inc_q" in out and "tóm tắt" in out.lower()                       # grounded fallback, not a crash
 
 
 # ── Update polling / offset ─────────────────────────────────────────────────────────────────────
