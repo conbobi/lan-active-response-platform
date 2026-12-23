@@ -98,8 +98,12 @@ async def _topup_nvd(db, keyword: Optional[str], client_factory: Optional[Callab
 
 
 async def search_cve(db, *, keyword: Optional[str] = None, severity: Optional[str] = None,
-                     since: Any = None, limit: Any = 10, client_factory: Optional[Callable] = None) -> Dict[str, Any]:
-    """CVEs from the cache by keyword / severity / modified-since. Tops up from NVD when empty or stale."""
+                     since: Any = None, limit: Any = 10, client_factory: Optional[Callable] = None,
+                     all_of: Optional[List[List[str]]] = None) -> Dict[str, Any]:
+    """CVEs from the cache by keyword / severity / modified-since. Tops up from NVD when empty or stale.
+
+    ``all_of`` is a list of synonym groups: a CVE must name at least one word of EVERY group.
+    """
     limit = _cap(limit)
     sev = severity.upper() if isinstance(severity, str) and severity.upper() in SEVERITIES else None
     since_dt = _since(since)
@@ -112,6 +116,8 @@ async def search_cve(db, *, keyword: Optional[str] = None, severity: Optional[st
     if keyword:
         like = f"%{str(keyword)[:80]}%"
         stmt = stmt.where(or_(CveCache.description.ilike(like), CveCache.cve_id.ilike(like)))
+    for group in all_of or []:
+        stmt = stmt.where(or_(*(CveCache.description.ilike(f"%{str(word)[:80]}%") for word in group)))
     if sev:
         stmt = stmt.where(CveCache.cvss_severity == sev)
     if since_dt:
@@ -119,7 +125,7 @@ async def search_cve(db, *, keyword: Optional[str] = None, severity: Optional[st
     stmt = stmt.order_by(CveCache.cvss_score.desc().nullslast(), CveCache.modified_at.desc()).limit(limit)
     rows = (await db.scalars(stmt)).all()
     return {"tool": "search_cve", "count": len(rows), "limit": limit,
-            "filters": {"keyword": keyword, "severity": sev, "since": _iso(since_dt)},
+            "filters": {"keyword": keyword, "all_of": all_of, "severity": sev, "since": _iso(since_dt)},
             "results": [_cve_out(r) for r in rows]}
 
 

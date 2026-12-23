@@ -131,7 +131,8 @@ async def chat(body: AskBody, authorization: Optional[str] = Header(None), db=De
     ev = await cve_agent.gather_evidence(db, body.question)   # fast DB reads, before streaming starts
     messages = [{"role": "system", "content": CHAT_SYSTEM},
                 {"role": "user", "content": f"Câu hỏi: {body.question}\n\nDỮ LIỆU công cụ (JSON — chỉ dùng cái "
-                 f"này, không thêm CVE/URL nào khác):\n{ev['grounding']}"}]
+                 f"này, không thêm CVE/URL nào khác):\n{ev['grounding']}"
+                 + (f"\n\nĐã hiển thị cho người dùng, không lặp lại: {ev['note']}" if ev.get("note") else "")}]
     return StreamingResponse(chat_event_stream(ev, messages), media_type="text/event-stream", headers=_SSE_HEADERS)
 
 
@@ -142,6 +143,13 @@ async def chat_event_stream(ev: Dict[str, Any], messages, streamer=None):
     """
     streamer = streamer or cve_model.stream
     yield _sse("meta", {"rows": ev["rows"], "sufficient": ev["sufficient"]})
+    if ev.get("answer"):     # built by code from internal host data: no model call
+        yield _sse("token", {"text": ev["answer"]})
+        yield _sse("citations", {"citations": ev["citations"], "missing": ev["missing"]})
+        yield _sse("done", {})
+        return
+    if ev.get("note"):
+        yield _sse("token", {"text": ev["note"] + "\n\n"})
     if ev["rows"] == 0:
         yield _sse("token", {"text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. "})
         yield _sse("citations", {"citations": [], "missing": ev["missing"]})
