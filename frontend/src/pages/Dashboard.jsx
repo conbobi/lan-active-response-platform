@@ -386,32 +386,33 @@ export default function Dashboard() {
             justifyContent: 'space-between',
             gap: '1rem',
             flexWrap: 'wrap',
-            padding: '0.75rem 1.1rem',
+            padding: '0.85rem 1.15rem',
             borderRadius: 'var(--radius-md)',
             background: 'var(--sev-critical-bg)',
             border: '1px solid var(--sev-critical-border)',
+            borderLeft: '4px solid var(--sev-critical-solid)',
             boxShadow: 'var(--shadow-sm)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
-            <FiAlertTriangle size={18} color={isDark ? '#FCA5A5' : '#DC2626'} style={{ flexShrink: 0 }} />
-            <div style={{ fontSize: '0.86rem', color: 'var(--sev-critical-fg)', lineHeight: 1.4 }}>
-              <strong style={{ letterSpacing: '0.02em' }}>LIVE CRITICAL INCIDENT:</strong>{' '}
-              <span>{liveCriticalIncident.title}</span>{' '}
-              <span style={{ opacity: 0.9 }}>
-                (Score: {Math.round(liveCriticalIncident.risk_score || 0)}) ·{' '}
-                {liveCriticalIncident.detection_activity === 'active' ? 'Active' : liveCriticalIncident.status || 'Open'} ·{' '}
+            <FiAlertTriangle size={20} color={isDark ? '#FCA5A5' : '#DC2626'} style={{ flexShrink: 0 }} />
+            <div style={{ fontSize: '0.88rem', color: 'var(--sev-critical-fg)', lineHeight: 1.4 }}>
+              <strong style={{ letterSpacing: '0.02em' }}>SỰ CỐ NGHIÊM TRỌNG ĐANG MỞ:</strong>{' '}
+              <span style={{ fontWeight: 700 }}>{liveCriticalIncident.title}</span>{' '}
+              <span style={{ opacity: 0.9, fontSize: '0.8rem' }}>
+                (Điểm: {Math.round(liveCriticalIncident.risk_score || 0)}) ·{' '}
+                {liveCriticalIncident.detection_activity === 'active' ? 'Đang diễn ra' : liveCriticalIncident.status || 'Open'} ·{' '}
                 {formatRelative(liveCriticalIncident.updated_at || liveCriticalIncident.created_at, now)}
               </span>
             </div>
           </div>
           <Button
-            variant="primary"
+            variant="danger"
             size="sm"
             onClick={() => setSelectedIncident(liveCriticalIncident)}
-            style={{ flexShrink: 0 }}
+            style={{ flexShrink: 0, fontWeight: 700 }}
           >
-            Investigate
+            Điều tra ngay
           </Button>
         </div>
       )}
@@ -419,13 +420,13 @@ export default function Dashboard() {
       {/* Row 1: 4 KPI Cards */}
       <div className="soc-kpi-grid">
         {/* 1. Endpoints Fleet */}
-        <div className="card" style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+        <div className="card" style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', borderTop: '3px solid var(--primary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em', color: 'var(--text-muted)' }}>
             <FiMonitor size={15} color="var(--primary)" />
             <span>Endpoints Fleet</span>
           </div>
-          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
-            {onlineCount} / {totalAgents} <span style={{ fontSize: '1.05rem', fontWeight: 700 }}>Online</span>
+          <div style={{ fontSize: '1.9rem', fontWeight: 800, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.025em', lineHeight: 1.1 }}>
+            {onlineCount} / {totalAgents} <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--sev-success-fg)' }}>Online</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
             <span>
@@ -444,13 +445,13 @@ export default function Dashboard() {
         <div
           className="card"
           onClick={() => navigate('/incidents')}
-          style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.55rem', cursor: 'pointer' }}
+          style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', cursor: 'pointer', borderTop: '3px solid var(--sev-critical-solid)' }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em', color: 'var(--text-muted)' }}>
             <FiAlertTriangle size={15} color="#EA580C" />
             <span>Active Incidents</span>
           </div>
-          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.9rem', fontWeight: 800, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.025em', lineHeight: 1.1 }}>
             {activeQueueCount}
           </div>
           <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
@@ -497,14 +498,14 @@ export default function Dashboard() {
         </div>
 
         {/* 3. Alerts (Past 24h) */}
-        <div className="card" style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-            <FiBell size={15} color="#D97706" />
+        <div className="card" style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', borderTop: '3px solid var(--ai-primary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em', color: 'var(--text-muted)' }}>
+            <FiBell size={15} color="var(--ai-primary)" />
             <span>Alerts (Past 24h)</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '0.5rem' }}>
             <div>
-              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ fontSize: '1.9rem', fontWeight: 800, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.025em', lineHeight: 1.1 }}>
                 {alerts24h}
               </div>
               <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
@@ -535,12 +536,12 @@ export default function Dashboard() {
         {/* 4. Active Responses */}
         <div
           className="card"
-          onClick={() => navigate('/access-control')}
-          style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.55rem', cursor: 'pointer' }}
+          onClick={() => navigate('/actions?tab=blocks')}
+          style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', cursor: 'pointer', borderTop: '3px solid var(--sev-success-solid)' }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-              <FiZap size={15} color="#047857" />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em', color: 'var(--text-muted)' }}>
+              <FiZap size={15} color="var(--sev-success-solid)" />
               <span>Active Responses</span>
             </span>
             <span

@@ -95,10 +95,9 @@ export default function Header({ sessionControl }) {
           </span>
         </div>
         <div className="header-right">
-          {sessionControl}
           <button
             className="header-icon-btn"
-            title="Global Search (Ctrl+K)"
+            title="Tìm nhanh (Ctrl+K)"
             onClick={() => setSearchOpen(true)}
             style={{
               display: 'flex',
@@ -107,7 +106,7 @@ export default function Header({ sessionControl }) {
               gap: '0.6rem',
               padding: '0.4rem 0.75rem',
               width: '260px',
-              maxWidth: '34vw',
+              maxWidth: '30vw',
               borderRadius: '10px',
               background: 'var(--bg-subtle)',
               border: '1px solid var(--border-strong)',
@@ -117,7 +116,7 @@ export default function Header({ sessionControl }) {
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
               <FiSearch size={15} />
-              <span>Search incidents, endpoints, CVEs...</span>
+              <span>Tìm sự cố, máy trạm, CVE…</span>
             </span>
             <span style={{ fontSize: '0.68rem', fontWeight: 600, border: '1px solid var(--border-strong)', borderRadius: '4px', padding: '1px 5px', flexShrink: 0 }}>Ctrl+K</span>
           </button>
@@ -172,12 +171,13 @@ export default function Header({ sessionControl }) {
           </button>
           <button
             className="header-icon-btn"
-            title="SOC Settings"
+            title="Cài đặt SOC"
             onClick={() => navigate('/settings')}
           >
             <FiSettings size={16} />
           </button>
-          <div className="header-avatar" title="SOC Analyst Tier 1/2 · LARP Platform">SA</div>
+          <div style={{ width: '1px', height: '22px', background: 'var(--border-subtle)', margin: '0 0.15rem' }} />
+          {sessionControl}
         </div>
       </header>
 

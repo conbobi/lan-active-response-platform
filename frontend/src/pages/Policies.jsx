@@ -23,11 +23,11 @@ import {
 } from 'react-icons/fi';
 
 const TABS = [
-  { value: 'all', label: 'All Policies' },
-  { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Inactive' },
-  { value: 'agent', label: 'Agent Scope' },
-  { value: 'group', label: 'Group Scope' },
+  { value: 'all', label: 'Tất cả chính sách' },
+  { value: 'active', label: 'Đang bật' },
+  { value: 'inactive', label: 'Đang tắt' },
+  { value: 'agent', label: 'Theo máy trạm' },
+  { value: 'group', label: 'Theo nhóm' },
 ];
 
 export default function Policies() {
@@ -215,10 +215,10 @@ export default function Policies() {
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <FiShield className="text-primary" /> Response Policies
+            <FiShield className="text-primary" /> Chính sách phản ứng (Response Policies)
           </h1>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-            Tự động phản ứng (Alert · Block IP · Isolate) theo dải điểm rủi ro &amp; phạm vi.
+          <p className="page-subtitle">
+            Kiểm soát phản ứng theo dải điểm rủi ro với 3 mức an toàn: Monitor (chỉ cảnh báo) · Semi-Auto (chờ duyệt) · Full-Auto (tự động).
           </p>
         </div>
 
@@ -239,7 +239,7 @@ export default function Policies() {
             onClick={handleOpenCreate}
             iconLeft={<FiPlus size={14} />}
           >
-            Create Policy
+            Tạo chính sách mới
           </Button>
         </div>
       </div>

@@ -93,16 +93,16 @@ export default function PolicyTable({
                 letterSpacing: '0.04em',
               }}
             >
-              <th style={{ padding: '0.75rem 1rem', width: '76px' }}>Priority</th>
-              <th style={{ padding: '0.75rem 1rem', minWidth: '180px' }}>Policy Name</th>
-              <th style={{ padding: '0.75rem 1rem', minWidth: '140px' }}>Risk Range</th>
-              <th style={{ padding: '0.75rem 1rem', width: '105px' }}>Action</th>
-              <th style={{ padding: '0.75rem 1rem', minWidth: '175px' }}>Chế độ (Mode)</th>
-              <th style={{ padding: '0.75rem 1rem', width: '100px' }}>Scope</th>
-              <th style={{ padding: '0.75rem 1rem', minWidth: '210px' }}>Kích hoạt &amp; Kết quả</th>
-              <th style={{ padding: '0.75rem 1rem', minWidth: '150px' }}>Chạy gần nhất</th>
-              <th style={{ padding: '0.75rem 1rem', width: '80px', textAlign: 'center' }}>Active</th>
-              <th style={{ padding: '0.75rem 1rem', width: '125px', textAlign: 'right' }}>Actions</th>
+              <th style={{ padding: '0.75rem 0.9rem', width: '68px' }}>Ưu tiên</th>
+              <th style={{ padding: '0.75rem 0.9rem', minWidth: '185px' }}>Tên chính sách</th>
+              <th style={{ padding: '0.75rem 0.9rem', minWidth: '130px' }}>Dải điểm</th>
+              <th style={{ padding: '0.75rem 0.9rem', width: '105px' }}>Hành động</th>
+              <th style={{ padding: '0.75rem 0.9rem', minWidth: '210px' }}>Chế độ phản ứng</th>
+              <th style={{ padding: '0.75rem 0.9rem', width: '95px' }}>Phạm vi</th>
+              <th style={{ padding: '0.75rem 0.9rem', minWidth: '195px' }}>Kích hoạt &amp; Kết quả</th>
+              <th style={{ padding: '0.75rem 0.9rem', minWidth: '135px' }}>Gần nhất</th>
+              <th style={{ padding: '0.75rem 0.9rem', width: '74px', textAlign: 'center' }}>Bật</th>
+              <th style={{ padding: '0.75rem 0.9rem', width: '120px', textAlign: 'right' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -244,7 +244,7 @@ export default function PolicyTable({
                               key={opt.value}
                               type="button"
                               title={opt.desc}
-                              className={`soc-mode-btn ${currentMode === opt.value ? 'is-active' : ''}`}
+                              className={`soc-mode-btn mode-${opt.value} ${currentMode === opt.value ? 'is-active' : ''}`}
                               onClick={() => onChangeMode && onChangeMode(p, opt.value)}
                             >
                               {opt.short}

@@ -107,6 +107,12 @@ export default function Incidents() {
   const [customDate, setCustomDate] = useState('');
   const [criticalityFilter, setCriticalityFilter] = useState('all');
   const [sortByCriticality, setSortByCriticality] = useState(false);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const activeAdvancedCount =
+    (agentFilter !== 'all' ? 1 : 0) +
+    (criticalityFilter !== 'all' ? 1 : 0) +
+    (timeFilter !== 'all' ? 1 : 0) +
+    (sortByCriticality ? 1 : 0);
   const [selectedIds, setSelectedIds] = useState([]);
   const [isBulkActing, setIsBulkActing] = useState(false);
   const [deleteModal, setDeleteModal] = useState({
@@ -578,12 +584,12 @@ export default function Incidents() {
       {/* Header */}
       <div className="page-header">
         <div>
-          <h1 className="page-title">Incident Management & SOC Response</h1>
-          <p className="page-subtitle">Track, triage, investigate, and orchestrate automated response actions across security incidents</p>
+          <h1 className="page-title">Quản lý Sự cố &amp; Phản ứng SOC</h1>
+          <p className="page-subtitle">Theo dõi, ưu tiên theo điểm rủi ro, điều tra nguyên nhân và kích hoạt ứng phó trên máy trạm</p>
         </div>
         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
           <Button variant="outline" iconLeft={<FiRotateCw size={15} />} onClick={refreshIncidents} disabled={loading}>
-            Refresh
+            Làm mới
           </Button>
         </div>
       </div>
@@ -610,7 +616,7 @@ export default function Incidents() {
             }}
           >
             <FiShield size={15} />
-            Security Incidents
+            Sự cố bảo mật
             <span style={{
               padding: '0.1rem 0.45rem',
               borderRadius: '999px',
@@ -640,7 +646,7 @@ export default function Incidents() {
             }}
           >
             <FiActivity size={15} />
-            Raw Telemetry Alerts
+            Cảnh báo telemetry thô
             <span style={{
               padding: '0.1rem 0.45rem',
               borderRadius: '999px',
@@ -660,7 +666,7 @@ export default function Incidents() {
             iconLeft={<FiTrendingUp size={14} />}
             onClick={() => setShowChart(!showChart)}
           >
-            {showChart ? 'Hide Trends Chart' : 'Show 7-Day Trend Chart'}
+            {showChart ? 'Ẩn biểu đồ xu hướng' : 'Xem biểu đồ 7 ngày'}
           </Button>
         )}
       </div>
@@ -721,99 +727,82 @@ export default function Incidents() {
             </div>
           )}
 
-      {/* Filter Tabs & Advanced Filters */}
-      <div className="card" style={{ marginBottom: '1.5rem', padding: '1rem' }}>
-        <div style={{ marginBottom: '1rem' }}>
+      {/* Compact Primary Filter Bar + Collapsible Advanced Filters */}
+      <div className="card" style={{ marginBottom: '1.15rem', padding: '0.9rem 1rem' }}>
+        <div style={{ marginBottom: '0.75rem' }}>
           <FilterTabs tabs={statusTabs} activeTab={statusFilter} onChange={(tab) => { setStatusFilter(tab); setCurrentPage(1); }} />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', gap: '0.75rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
           {/* Search Input */}
-          <div style={{ position: 'relative' }}>
+          <div style={{ position: 'relative', flex: '1 1 260px', minWidth: '220px' }}>
             <FiSearch style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-tertiary)' }} />
             <input
               type="text"
-              placeholder="Search by ID, title, agent, or details..."
+              placeholder="Tìm theo mã sự cố, tiêu đề, máy trạm…"
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
               style={{
                 width: '100%',
-                paddingLeft: '2.4rem',
+                paddingLeft: '2.35rem',
                 paddingRight: '0.75rem',
-                paddingTop: '0.55rem',
-                paddingBottom: '0.55rem',
-                background: 'var(--bg-secondary)',
-                border: '1px solid var(--border)',
+                paddingTop: '0.52rem',
+                paddingBottom: '0.52rem',
+                background: 'var(--bg-input)',
+                border: '1px solid var(--border-strong)',
                 borderRadius: 'var(--radius-sm)',
                 color: 'var(--text-primary)',
-                fontSize: '0.875rem',
+                fontSize: '0.85rem',
               }}
             />
           </div>
 
           {/* Severity Dropdown */}
-          <Dropdown
-            options={severityOptions}
-            value={severityFilter}
-            onChange={(val) => { setSeverityFilter(val); setCurrentPage(1); }}
-          />
+          <div style={{ minWidth: '155px' }}>
+            <Dropdown
+              options={severityOptions}
+              value={severityFilter}
+              onChange={(val) => { setSeverityFilter(val); setCurrentPage(1); }}
+            />
+          </div>
 
-          {/* Agent Dropdown */}
-          <Dropdown
-            options={agentOptions}
-            value={agentFilter}
-            onChange={(val) => { setAgentFilter(val); setCurrentPage(1); }}
-          />
-
-          {/* Criticality Dropdown (Feature A — mức quan trọng của máy) */}
-          <Dropdown
-            options={criticalityOptions}
-            value={criticalityFilter}
-            onChange={(val) => { setCriticalityFilter(val); setCurrentPage(1); }}
-          />
-
-          {/* Timeframe Dropdown */}
-          <Dropdown
-            options={timeOptions}
-            value={timeFilter}
-            onChange={(val) => { setTimeFilter(val); setCurrentPage(1); }}
-          />
-
+          {/* Toggle Advanced Filters */}
           <button
             type="button"
-            onClick={() => setSortByCriticality((prev) => !prev)}
+            onClick={() => setShowAdvancedFilters((prev) => !prev)}
             style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
               fontSize: '0.8rem',
-              padding: '0.5rem 0.75rem',
-              background: sortByCriticality ? 'rgba(56, 189, 248, 0.15)' : 'var(--bg-secondary)',
-              border: sortByCriticality ? '1px solid rgba(56, 189, 248, 0.4)' : '1px solid var(--border)',
+              fontWeight: 600,
+              padding: '0.5rem 0.85rem',
+              background: showAdvancedFilters || activeAdvancedCount > 0 ? 'var(--primary-light)' : 'var(--bg-subtle)',
+              border: `1px solid ${showAdvancedFilters || activeAdvancedCount > 0 ? 'var(--primary)' : 'var(--border-strong)'}`,
               borderRadius: 'var(--radius-sm)',
-              color: sortByCriticality ? 'var(--primary)' : 'var(--text-secondary)',
+              color: showAdvancedFilters || activeAdvancedCount > 0 ? 'var(--primary)' : 'var(--text-secondary)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
             }}
           >
-            Sắp xếp theo mức quan trọng
-          </button>
-
-          {/* Specific Date Picker when 'custom' is selected */}
-          {timeFilter === 'custom' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <input
-                type="date"
-                value={customDate}
-                onChange={(e) => { setCustomDate(e.target.value); setCurrentPage(1); }}
+            <FiFilter size={13} />
+            Bộ lọc nâng cao
+            {activeAdvancedCount > 0 && (
+              <span
                 style={{
-                  padding: '0.45rem 0.65rem',
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 'var(--radius-sm)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.85rem',
+                  background: 'var(--primary)',
+                  color: '#fff',
+                  fontSize: '0.68rem',
+                  fontWeight: 800,
+                  padding: '0 6px',
+                  borderRadius: '999px',
+                  lineHeight: 1.5,
                 }}
-              />
-            </div>
-          )}
+              >
+                {activeAdvancedCount}
+              </span>
+            )}
+          </button>
 
           {filteredIncidents.length > 0 && (
             <button
@@ -821,11 +810,11 @@ export default function Incidents() {
               onClick={selectAllFiltered}
               style={{
                 fontSize: '0.8rem',
-                padding: '0.5rem 0.75rem',
-                background: 'rgba(56, 189, 248, 0.1)',
-                border: '1px solid rgba(56, 189, 248, 0.3)',
+                padding: '0.5rem 0.78rem',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border-strong)',
                 borderRadius: 'var(--radius-sm)',
-                color: 'var(--primary)',
+                color: 'var(--text-secondary)',
                 cursor: 'pointer',
                 fontWeight: 600,
                 display: 'inline-flex',
@@ -839,6 +828,69 @@ export default function Incidents() {
             </button>
           )}
         </div>
+
+        {/* Collapsible Secondary Filters */}
+        {showAdvancedFilters && (
+          <div
+            style={{
+              marginTop: '0.75rem',
+              paddingTop: '0.75rem',
+              borderTop: '1px dashed var(--border-subtle)',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: '0.65rem',
+              alignItems: 'center',
+            }}
+          >
+            <Dropdown
+              options={agentOptions}
+              value={agentFilter}
+              onChange={(val) => { setAgentFilter(val); setCurrentPage(1); }}
+            />
+            <Dropdown
+              options={criticalityOptions}
+              value={criticalityFilter}
+              onChange={(val) => { setCriticalityFilter(val); setCurrentPage(1); }}
+            />
+            <Dropdown
+              options={timeOptions}
+              value={timeFilter}
+              onChange={(val) => { setTimeFilter(val); setCurrentPage(1); }}
+            />
+            {timeFilter === 'custom' && (
+              <input
+                type="date"
+                value={customDate}
+                onChange={(e) => { setCustomDate(e.target.value); setCurrentPage(1); }}
+                style={{
+                  padding: '0.45rem 0.65rem',
+                  background: 'var(--bg-input)',
+                  border: '1px solid var(--border-strong)',
+                  borderRadius: 'var(--radius-sm)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.84rem',
+                }}
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => setSortByCriticality((prev) => !prev)}
+              style={{
+                fontSize: '0.79rem',
+                fontWeight: 600,
+                padding: '0.5rem 0.75rem',
+                background: sortByCriticality ? 'var(--primary-light)' : 'var(--bg-subtle)',
+                border: `1px solid ${sortByCriticality ? 'var(--primary)' : 'var(--border-strong)'}`,
+                borderRadius: 'var(--radius-sm)',
+                color: sortByCriticality ? 'var(--primary)' : 'var(--text-secondary)',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {sortByCriticality ? '✓ Ưu tiên theo độ quan trọng' : 'Sắp xếp theo độ quan trọng'}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Bulk Actions Bar */}
@@ -930,15 +982,15 @@ export default function Incidents() {
                   title="Chọn tất cả sự cố trên trang này"
                 />
               </th>
-              <th>Incident ID</th>
-              <th>Title & Telemetry Summary</th>
-              <th>Severity</th>
-              <th>Mức quan trọng</th>
-              <th>Status</th>
-              <th>Assigned To</th>
-              <th>Risk Score</th>
-              <th>Created At</th>
-              <th style={{ textAlign: 'right' }}>Actions</th>
+              <th>Điểm rủi ro</th>
+              <th>Sự cố &amp; Ngữ cảnh</th>
+              <th>Mức độ</th>
+              <th>Độ quan trọng</th>
+              <th>Trạng thái</th>
+              <th>Phụ trách</th>
+              <th>Mã sự cố</th>
+              <th>Thời gian</th>
+              <th style={{ textAlign: 'right' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -973,12 +1025,26 @@ export default function Incidents() {
                       style={{ cursor: 'pointer', width: '16px', height: '16px' }}
                     />
                   </td>
-                  <td style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--primary)' }}>
-                    {inc.id}
+                  <td>
+                    <InfoTooltip {...TOOLTIPS.RiskScore}>
+                      <span
+                        className={`soc-score-pill ${
+                          inc.riskScore >= 85
+                            ? 'score-critical'
+                            : inc.riskScore >= 70
+                            ? 'score-high'
+                            : inc.riskScore >= 50
+                            ? 'score-medium'
+                            : 'score-low'
+                        }`}
+                      >
+                        {inc.riskScore}
+                      </span>
+                    </InfoTooltip>
                   </td>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                      <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.875rem' }}>
+                      <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.9rem' }}>
                         {inc.title}
                       </span>
                       {inc.detection_evidence?.behavior?.compromise_suspected === true && (
@@ -1000,11 +1066,11 @@ export default function Incidents() {
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', display: 'flex', gap: '0.75rem', alignItems: 'center', marginTop: '0.2rem' }}>
-                      <span>Agent: <strong>{inc.agentId}</strong></span>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', gap: '0.7rem', alignItems: 'center', marginTop: '0.2rem' }}>
+                      <span>Máy trạm: <strong style={{ color: 'var(--text-secondary)' }}>{inc.agentId}</strong></span>
                       <span style={{ color: 'var(--error, #ef4444)' }}>
                         <InfoTooltip term="Detection Rules" definition="Có các rule phát hiện hành vi bất thường kích hoạt trên agent.">
-                          ⚡ {inc.rules_count || inc.rules?.length || 3} rules triggered
+                          ⚡ {inc.rules_count || inc.rules?.length || 3} rules
                         </InfoTooltip>
                       </span>
                     </div>
@@ -1012,30 +1078,20 @@ export default function Incidents() {
                   <td>{renderSeverityBadge(inc.severity)}</td>
                   <td><CriticalityBadge level={inc.criticality_level || 'normal'} /></td>
                   <td>{renderStatusBadge(inc.status)}</td>
-                  <td style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  <td style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                     {inc.assignedTo !== 'Unassigned' ? (
                       <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--primary)', fontWeight: 600 }}>
                         <FiUser size={13} /> {inc.assignedTo}
                       </span>
                     ) : (
-                      <span style={{ color: 'var(--text-tertiary)', fontStyle: 'italic' }}>Unassigned</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.76rem' }}>Chưa giao</span>
                     )}
                   </td>
-                  <td>
-                    <InfoTooltip {...TOOLTIPS.RiskScore}>
-                      <span
-                        style={{
-                          fontWeight: 700,
-                          fontFamily: 'monospace',
-                          color: inc.riskScore >= 80 ? 'var(--error)' : inc.riskScore >= 50 ? 'var(--warning)' : 'var(--success)',
-                        }}
-                      >
-                        {inc.riskScore} / 100
-                      </span>
-                    </InfoTooltip>
+                  <td style={{ fontFamily: 'monospace', fontSize: '0.74rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                    {inc.id}
                   </td>
-                  <td style={{ fontSize: '0.8rem', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>
-                    {new Date(inc.createdAt).toLocaleString()}
+                  <td style={{ fontSize: '0.76rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                    {new Date(inc.createdAt).toLocaleString('vi-VN')}
                   </td>
                   <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.4rem' }}>

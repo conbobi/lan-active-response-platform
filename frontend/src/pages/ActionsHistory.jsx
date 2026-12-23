@@ -13,6 +13,7 @@ import {
   FiServer,
   FiUsers,
   FiTerminal,
+  FiLock,
 } from 'react-icons/fi';
 import Button from '../components/ui/Button';
 import KpiCard from '../components/ui/KpiCard';
@@ -26,6 +27,7 @@ import BulkUndoConfirmModal from '../components/actions/BulkUndoConfirmModal';
 import RollbackConfirmModal from '../components/actions/RollbackConfirmModal';
 import AuditLogModal from '../components/actions/AuditLogModal';
 import Commands from './Commands';
+import AccessControl from './AccessControl';
 
 import useActions from '../hooks/useActions';
 import { getAgents } from '../api/agents';
@@ -382,16 +384,16 @@ export default function ActionsHistory({ initialTab }) {
             className="page-title"
             style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}
           >
-            <FiClock className="text-primary" /> Response Actions History
+            <FiClock className="text-primary" /> Lịch sử ứng phó &amp; Chặn IP
           </h1>
           <p
             style={{
-              fontSize: '0.85rem',
+              fontSize: '0.84rem',
               color: 'var(--text-secondary)',
               marginTop: '0.25rem',
             }}
           >
-            Lịch sử toàn bộ phản ứng cô lập, chặn IP, diệt process và hoàn nguyên (Undo / Auto-Rollback)
+            Theo dõi hành động đã thực thi, rule chặn IP đang hiệu lực (Chờ duyệt / Đã chặn) và hàng đợi lệnh.
           </p>
         </div>
 
@@ -414,7 +416,7 @@ export default function ActionsHistory({ initialTab }) {
       </div>
 
       {/* Top Tabs */}
-      <div style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem', marginBottom: '1.25rem' }}>
+      <div style={{ display: 'flex', gap: '0.45rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.55rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
         <button
           type="button"
           onClick={() => switchMainTab('actions')}
@@ -422,10 +424,10 @@ export default function ActionsHistory({ initialTab }) {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.5rem',
-            padding: '0.55rem 1.1rem',
+            padding: '0.55rem 1.05rem',
             borderRadius: 'var(--radius-sm)',
-            fontSize: '0.875rem',
-            fontWeight: 600,
+            fontSize: '0.85rem',
+            fontWeight: 700,
             cursor: 'pointer',
             border: 'none',
             background: activeMainTab === 'actions' ? 'var(--primary)' : 'transparent',
@@ -434,16 +436,38 @@ export default function ActionsHistory({ initialTab }) {
           }}
         >
           <FiActivity size={15} />
-          Executed Actions & Rollback
+          Lịch sử hành động &amp; Hoàn tác
           <span style={{
-            padding: '0.1rem 0.45rem',
+            padding: '0.1rem 0.48rem',
             borderRadius: '999px',
-            fontSize: '0.75rem',
-            background: activeMainTab === 'actions' ? 'rgba(255,255,255,0.2)' : 'var(--bg-secondary)',
-            color: activeMainTab === 'actions' ? '#fff' : 'var(--text-tertiary)',
+            fontSize: '0.73rem',
+            background: activeMainTab === 'actions' ? 'rgba(255,255,255,0.22)' : 'var(--bg-muted)',
+            color: activeMainTab === 'actions' ? '#fff' : 'var(--text-secondary)',
           }}>
             {totalActions}
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => switchMainTab('blocks')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            padding: '0.55rem 1.05rem',
+            borderRadius: 'var(--radius-sm)',
+            fontSize: '0.85rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            border: 'none',
+            background: activeMainTab === 'blocks' ? 'var(--primary)' : 'transparent',
+            color: activeMainTab === 'blocks' ? '#fff' : 'var(--text-secondary)',
+            transition: 'all 0.15s ease',
+          }}
+        >
+          <FiLock size={15} />
+          Chặn IP đang hiệu lực
         </button>
 
         <button
@@ -453,10 +477,10 @@ export default function ActionsHistory({ initialTab }) {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.5rem',
-            padding: '0.55rem 1.1rem',
+            padding: '0.55rem 1.05rem',
             borderRadius: 'var(--radius-sm)',
-            fontSize: '0.875rem',
-            fontWeight: 600,
+            fontSize: '0.85rem',
+            fontWeight: 700,
             cursor: 'pointer',
             border: 'none',
             background: activeMainTab === 'commands' ? 'var(--primary)' : 'transparent',
@@ -465,11 +489,13 @@ export default function ActionsHistory({ initialTab }) {
           }}
         >
           <FiTerminal size={15} />
-          Live Command Queue
+          Hàng đợi lệnh trực tiếp
         </button>
       </div>
 
-      {activeMainTab === 'commands' ? (
+      {activeMainTab === 'blocks' ? (
+        <AccessControl embedded={true} />
+      ) : activeMainTab === 'commands' ? (
         <Commands embedded={true} />
       ) : (
         <>

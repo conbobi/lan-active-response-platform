@@ -69,3 +69,4 @@ def downgrade() -> None:
     for name, _, _ in reversed(_NEW_COLS):
         if name in existing:
             op.drop_column("cve_agent_rules", name)
+

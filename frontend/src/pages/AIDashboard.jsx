@@ -217,7 +217,25 @@ export default function AIDashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3" style={{ flexWrap: 'wrap' }}>
+          <button
+            onClick={() => navigate('/detection')}
+            className="btn btn-secondary"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.375rem',
+              padding: '0.5rem 0.8rem',
+              fontSize: '0.76rem',
+              fontWeight: 600,
+              borderRadius: '0.5rem',
+              cursor: 'pointer'
+            }}
+            title="Mở kho luật Process Chain & YARA (Detection Studio)"
+          >
+            <FiSliders size={13} />
+            Detection Studio (YARA &amp; Chains)
+          </button>
           <button
             onClick={fetchData}
             className="btn btn-secondary"
@@ -226,7 +244,7 @@ export default function AIDashboard() {
               alignItems: 'center',
               gap: '0.375rem',
               padding: '0.5rem 0.75rem',
-              fontSize: '0.75rem',
+              fontSize: '0.76rem',
               fontWeight: 600,
               borderRadius: '0.5rem',
               cursor: 'pointer'
@@ -237,24 +255,20 @@ export default function AIDashboard() {
           </button>
           <button
             onClick={() => navigate('/ai-dashboard/harvest')}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-purple-600 hover:bg-purple-500 text-white shadow-lg shadow-purple-600/20 transition"
+            className="btn-ai"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.375rem',
-              padding: '0.5rem 1rem',
-              fontSize: '0.75rem',
+              gap: '0.4rem',
+              padding: '0.55rem 1.05rem',
+              fontSize: '0.78rem',
               fontWeight: 700,
-              borderRadius: '0.5rem',
-              backgroundColor: '#9333ea',
-              color: '#ffffff',
-              border: 'none',
+              borderRadius: '0.55rem',
               cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(147, 51, 234, 0.35)'
             }}
           >
             <FiPlus size={14} />
-            Tạo rule từ CTI
+            Soạn Rule AI mới
           </button>
         </div>
       </div>

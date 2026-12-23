@@ -335,8 +335,8 @@ export default function AIHarvestPlayground() {
       {/* Unified Single Input Card (Text/CTI OR CVE ID) */}
       <form
         onSubmit={handleStartJob}
-        className="card"
-        style={{ padding: '1.1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}
+        className="ai-surface-card"
+        style={{ padding: '1.15rem 1.3rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
           <strong style={{ fontSize: '0.92rem', color: 'var(--text-primary)' }}>
@@ -430,23 +430,44 @@ export default function AIHarvestPlayground() {
           <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
             An toàn Draft-only: Job không ghi vào <code>detection_rules</code> hay <code>response_policies</code> cho đến khi quản trị viên bấm <strong>Duyệt</strong>.
           </span>
-          <Button
+          <button
             type="submit"
-            variant="primary"
-            size="sm"
+            className="btn-ai"
             disabled={submitting || agentStatus?.enabled === false}
-            iconLeft={<FiSend size={13} />}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.56rem 1.15rem',
+              borderRadius: '9px',
+              fontSize: '0.83rem',
+              fontWeight: 700,
+              cursor: submitting || agentStatus?.enabled === false ? 'not-allowed' : 'pointer',
+              opacity: submitting || agentStatus?.enabled === false ? 0.55 : 1,
+            }}
           >
+            <FiSend size={14} />
             {submitting ? 'Đang tạo job...' : 'Phân tích & Soạn Rule nháp'}
-          </Button>
+          </button>
         </div>
       </form>
 
-      {/* Recent Jobs Quick Bar (resume any durable job) */}
+      {/* Recent Jobs Quick Bar (compact & subordinate) */}
       {recentJobs.length > 0 && (
-        <div className="card" style={{ padding: '0.7rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <FiClock size={13} /> Job gần đây:
+        <div
+          style={{
+            padding: '0.5rem 0.85rem',
+            borderRadius: '10px',
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--border-subtle)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <FiClock size={12} /> Gần đây:
           </span>
           {recentJobs.slice(0, 8).map((rj) => {
             const active = rj.job_id === urlJobId;
@@ -494,7 +515,7 @@ export default function AIHarvestPlayground() {
       {job && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {/* Progress & Real Backend Steps Card */}
-          <div className="card" style={{ padding: '1rem 1.2rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div className="ai-surface-card" style={{ padding: '1.05rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
                 <strong style={{ fontSize: '0.92rem', color: 'var(--text-primary)' }}>
@@ -525,12 +546,12 @@ export default function AIHarvestPlayground() {
             </div>
 
             {/* Progress Bar */}
-            <div style={{ width: '100%', height: 8, borderRadius: 999, background: 'var(--bg-muted)', overflow: 'hidden' }}>
+            <div style={{ width: '100%', height: 9, borderRadius: 999, background: 'var(--bg-muted)', overflow: 'hidden' }}>
               <div
                 style={{
                   width: `${progressPct}%`,
                   height: '100%',
-                  background: job.status === 'failed' ? '#DC2626' : job.status === 'active' ? '#047857' : 'var(--primary)',
+                  background: job.status === 'failed' ? '#DC2626' : job.status === 'active' ? '#047857' : 'var(--ai-gradient)',
                   transition: 'width 250ms ease',
                 }}
               />

@@ -299,19 +299,17 @@ export default function CveAgentChat({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.15rem' }}>
           <button
             type="button"
+            className="btn-ai"
             disabled={creatingJobKey === (f?.id || f?.cve_id)}
             onClick={() => openRuleDrafterForFinding(f, extraCitations)}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '5px',
-              background: '#EA580C',
-              color: '#FFFFFF',
-              border: 'none',
-              borderRadius: '7px',
-              padding: '0.32rem 0.7rem',
-              fontSize: '0.75rem',
-              fontWeight: 600,
+              borderRadius: '8px',
+              padding: '0.36rem 0.78rem',
+              fontSize: '0.76rem',
+              fontWeight: 700,
               cursor: creatingJobKey === (f?.id || f?.cve_id) ? 'wait' : 'pointer',
               opacity: creatingJobKey === (f?.id || f?.cve_id) ? 0.7 : 1,
             }}
@@ -384,21 +382,22 @@ export default function CveAgentChat({
       </h2>
 
       <div
-        className="card"
+        className="ai-surface-card"
         style={{
           padding: 0,
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
           minHeight: 560,
+          borderTop: 'none',
         }}
       >
         {/* Top Banner inside Assistant Card */}
         <div
           style={{
-            background: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)',
+            background: 'var(--ai-gradient)',
             color: '#FFFFFF',
-            padding: '0.75rem 1rem',
+            padding: '0.82rem 1.05rem',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',

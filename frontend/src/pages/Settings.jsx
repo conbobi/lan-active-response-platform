@@ -32,28 +32,42 @@ import {
 } from 'react-icons/fi';
 
 const SETTINGS_TABS = [
-  { id: 'thresholds', label: 'Thresholds & Automation', icon: FiSliders },
-  { id: 'whitelist', label: 'Process & IP Exclusions', icon: FiCheckSquare },
-  { id: 'network_allowlist', label: 'IP được phép', icon: FiShield },
-  { id: 'notifications', label: 'Alert Channels & Webhooks', icon: FiBell },
-  { id: 'reports', label: 'Executive Reports', icon: FiFileText },
-  { id: 'system', label: 'System & Docker Health', icon: FiActivity },
-  { id: 'qa_stats', label: 'Thống kê hỏi–đáp', icon: FiMessageSquare, adminOnly: true },
+  { id: 'thresholds', label: 'Ngưỡng & Tự động hóa', icon: FiSliders },
+  { id: 'exclusions', label: 'Loại trừ & IP được phép', icon: FiShield },
+  { id: 'notifications', label: 'Cảnh báo & Webhook', icon: FiBell },
+  { id: 'reports', label: 'Báo cáo tổng hợp', icon: FiFileText },
+  { id: 'system', label: 'Hệ thống & Quản trị', icon: FiActivity },
 ];
+
+function normalizeMainTab(raw) {
+  if (raw === 'whitelist' || raw === 'network_allowlist') return 'exclusions';
+  if (raw === 'qa_stats') return 'system';
+  return raw || 'thresholds';
+}
 
 export default function Settings({ initialTab }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const queryTab = searchParams.get('tab') || initialTab || 'thresholds';
-  const [activeTab, setActiveTab] = useState(queryTab);
+  const rawQueryTab = searchParams.get('tab') || initialTab || 'thresholds';
+  const [activeTab, setActiveTab] = useState(() => normalizeMainTab(rawQueryTab));
+  const [exclusionSubTab, setExclusionSubTab] = useState(
+    rawQueryTab === 'network_allowlist' ? 'network_allowlist' : 'whitelist'
+  );
+  const [systemSubTab, setSystemSubTab] = useState(
+    rawQueryTab === 'qa_stats' ? 'qa_stats' : 'docker'
+  );
   const user = useSyncExternalStore(subscribeSession, readUser);
   const isAdmin = user?.role === 'admin';
   const { theme, setTheme } = useTheme();
 
   useEffect(() => {
-    if (queryTab && queryTab !== activeTab) {
-      setActiveTab(queryTab);
+    const normalized = normalizeMainTab(rawQueryTab);
+    if (normalized !== activeTab) {
+      setActiveTab(normalized);
     }
-  }, [queryTab]);
+    if (rawQueryTab === 'network_allowlist') setExclusionSubTab('network_allowlist');
+    else if (rawQueryTab === 'whitelist') setExclusionSubTab('whitelist');
+    if (rawQueryTab === 'qa_stats') setSystemSubTab('qa_stats');
+  }, [rawQueryTab]);
 
   const switchTab = (tabId) => {
     setActiveTab(tabId);
@@ -255,9 +269,9 @@ export default function Settings({ initialTab }) {
         }}
       >
         <div>
-          <h1 className="page-title">Platform Settings & Administration</h1>
+          <h1 className="page-title">Cài đặt &amp; Quản trị hệ thống</h1>
           <p className="page-subtitle">
-            Cấu hình chế độ phản ứng tự động, ngưỡng rủi ro, danh sách loại trừ và hạ tầng giám sát
+            Cấu hình chế độ phản ứng tự động, ngưỡng rủi ro, danh sách loại trừ, kênh cảnh báo và hạ tầng giám sát
           </p>
         </div>
         {activeTab === 'thresholds' && (
@@ -268,7 +282,7 @@ export default function Settings({ initialTab }) {
             onClick={handleSaveAll}
             disabled={saving}
           >
-            {saving ? 'Saving...' : savedSuccess ? '✓ Settings Saved' : 'Save Changes'}
+            {saving ? 'Đang lưu...' : savedSuccess ? '✓ Đã lưu thay đổi' : 'Lưu cấu hình'}
           </Button>
         )}
       </div>
@@ -843,44 +857,113 @@ export default function Settings({ initialTab }) {
         </div>
       )}
 
-      {activeTab === 'whitelist' && <Whitelist embedded={true} />}
-
-      {activeTab === 'network_allowlist' && <NetworkAllowlist embedded={true} />}
-
-      {activeTab === 'qa_stats' && isAdmin && <QaStatistics />}
+      {activeTab === 'exclusions' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div style={{ display: 'inline-flex', gap: '0.35rem', padding: '0.25rem', background: 'var(--tab-track-bg)', borderRadius: '10px', width: 'fit-content', border: '1px solid var(--border-subtle)' }}>
+            <button
+              type="button"
+              onClick={() => setExclusionSubTab('whitelist')}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                padding: '0.42rem 0.85rem', borderRadius: '7px', border: 'none', cursor: 'pointer',
+                fontSize: '0.8rem', fontWeight: 700,
+                background: exclusionSubTab === 'whitelist' ? 'var(--bg-surface)' : 'transparent',
+                color: exclusionSubTab === 'whitelist' ? 'var(--primary)' : 'var(--text-secondary)',
+                boxShadow: exclusionSubTab === 'whitelist' ? 'var(--shadow-sm)' : 'none',
+              }}
+            >
+              <FiCheckSquare size={13} /> Loại trừ Process &amp; IP
+            </button>
+            <button
+              type="button"
+              onClick={() => setExclusionSubTab('network_allowlist')}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                padding: '0.42rem 0.85rem', borderRadius: '7px', border: 'none', cursor: 'pointer',
+                fontSize: '0.8rem', fontWeight: 700,
+                background: exclusionSubTab === 'network_allowlist' ? 'var(--bg-surface)' : 'transparent',
+                color: exclusionSubTab === 'network_allowlist' ? 'var(--primary)' : 'var(--text-secondary)',
+                boxShadow: exclusionSubTab === 'network_allowlist' ? 'var(--shadow-sm)' : 'none',
+              }}
+            >
+              <FiShield size={13} /> IP được phép (Network Allowlist)
+            </button>
+          </div>
+          {exclusionSubTab === 'whitelist' ? <Whitelist embedded={true} /> : <NetworkAllowlist embedded={true} />}
+        </div>
+      )}
 
       {activeTab === 'notifications' && <Notifications embedded={true} />}
 
       {activeTab === 'reports' && <Reports embedded={true} />}
 
       {activeTab === 'system' && (
-        <div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '1rem',
-            }}
-          >
-            <span style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-              Backend Microservices & Docker Infrastructure Telemetry
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              iconLeft={<FiRotateCw size={14} className={dockerLoading ? 'spin' : ''} />}
-              onClick={fetchDocker}
-            >
-              Refresh Containers
-            </Button>
-          </div>
-          <DockerMonitorTable
-            containers={dockerContainers}
-            loading={dockerLoading}
-            error={dockerError}
-            onRefresh={fetchDocker}
-          />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {isAdmin && (
+            <div style={{ display: 'inline-flex', gap: '0.35rem', padding: '0.25rem', background: 'var(--tab-track-bg)', borderRadius: '10px', width: 'fit-content', border: '1px solid var(--border-subtle)' }}>
+              <button
+                type="button"
+                onClick={() => setSystemSubTab('docker')}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                  padding: '0.42rem 0.85rem', borderRadius: '7px', border: 'none', cursor: 'pointer',
+                  fontSize: '0.8rem', fontWeight: 700,
+                  background: systemSubTab === 'docker' ? 'var(--bg-surface)' : 'transparent',
+                  color: systemSubTab === 'docker' ? 'var(--primary)' : 'var(--text-secondary)',
+                  boxShadow: systemSubTab === 'docker' ? 'var(--shadow-sm)' : 'none',
+                }}
+              >
+                <FiActivity size={13} /> Hạ tầng &amp; Docker Health
+              </button>
+              <button
+                type="button"
+                onClick={() => setSystemSubTab('qa_stats')}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                  padding: '0.42rem 0.85rem', borderRadius: '7px', border: 'none', cursor: 'pointer',
+                  fontSize: '0.8rem', fontWeight: 700,
+                  background: systemSubTab === 'qa_stats' ? 'var(--bg-surface)' : 'transparent',
+                  color: systemSubTab === 'qa_stats' ? 'var(--ai-primary)' : 'var(--text-secondary)',
+                  boxShadow: systemSubTab === 'qa_stats' ? 'var(--shadow-sm)' : 'none',
+                }}
+              >
+                <FiMessageSquare size={13} /> Thống kê hỏi–đáp AI
+              </button>
+            </div>
+          )}
+
+          {systemSubTab === 'qa_stats' && isAdmin ? (
+            <QaStatistics />
+          ) : (
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '1rem',
+                }}
+              >
+                <span style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                  Trạng thái các dịch vụ Backend &amp; Docker Container
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  iconLeft={<FiRotateCw size={14} className={dockerLoading ? 'spin' : ''} />}
+                  onClick={fetchDocker}
+                >
+                  Làm mới
+                </Button>
+              </div>
+              <DockerMonitorTable
+                containers={dockerContainers}
+                loading={dockerLoading}
+                error={dockerError}
+                onRefresh={fetchDocker}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -41,7 +41,7 @@ function SourceBadge({ block }) {
 }
 
 // "Chặn đang hiệu lực": tách rõ mục Chờ phê duyệt và Đang chặn & xác minh (cả Thủ công lẫn Policy).
-export default function AccessControl() {
+export default function AccessControl({ embedded = false } = {}) {
   const role = useRole();
   const [agentId, setAgentId] = useState('');
   const [state, setState] = useState('active');
@@ -123,27 +123,29 @@ export default function AccessControl() {
   };
 
   return (
-    <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+    <div style={{ padding: embedded ? '0.25rem 0' : '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div>
-          <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <FiShield className="text-primary" /> Chặn đang hiệu lực
-          </h1>
-          <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-            Theo dõi yêu cầu chờ phê duyệt và các rule chặn IP đang thực thi (cả Thủ công lẫn Policy).
-          </p>
+      {!embedded && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div>
+            <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <FiShield className="text-primary" /> Chặn đang hiệu lực
+            </h1>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
+              Theo dõi yêu cầu chờ phê duyệt và các rule chặn IP đang thực thi (cả Thủ công lẫn Policy).
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={reload}
+            disabled={loading}
+            iconLeft={<FiRefreshCw size={13} className={loading ? 'animate-spin' : ''} />}
+          >
+            Làm mới
+          </Button>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={reload}
-          disabled={loading}
-          iconLeft={<FiRefreshCw size={13} className={loading ? 'animate-spin' : ''} />}
-        >
-          Làm mới
-        </Button>
-      </div>
+      )}
 
       {/* Filters */}
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>

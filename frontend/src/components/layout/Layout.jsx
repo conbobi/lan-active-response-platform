@@ -70,15 +70,50 @@ export default function Layout() {
     );
   }
 
+  const initials = (user?.username || 'SA').slice(0, 2).toUpperCase();
   const sessionControl = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
       {user?.username && (
-        <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-          <strong>{user.username}</strong> ({user.role})
-        </span>
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.2rem 0.6rem 0.2rem 0.25rem',
+            borderRadius: '999px',
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--border-subtle)',
+          }}
+        >
+          <span
+            className="header-avatar"
+            style={{ width: 26, height: 26, fontSize: '0.7rem' }}
+            title={`${user.username} (${user.role})`}
+          >
+            {initials}
+          </span>
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-primary)', fontWeight: 600 }}>
+            {user.username}
+          </span>
+          <span
+            style={{
+              fontSize: '0.66rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              padding: '1px 6px',
+              borderRadius: '999px',
+              background: 'var(--ai-surface)',
+              color: 'var(--ai-fg)',
+              border: '1px solid var(--ai-border)',
+            }}
+          >
+            {user.role}
+          </span>
+        </div>
       )}
       <button
         className="btn btn-secondary"
+        style={{ padding: '0.35rem 0.7rem', fontSize: '0.76rem', fontWeight: 600 }}
         onClick={async () => {
           await logoutSession();
           setReason('');
