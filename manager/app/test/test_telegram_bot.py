@@ -466,3 +466,119 @@ async def test_token_not_logged_on_getupdates_failure(sf, caplog):
         updates = await fake.bot().get_updates(0)
     assert updates == []
     assert "SEKRET123" not in caplog.text and "AAH-never-log-me" not in caplog.text
+
+
+# ── Formatting, Quick Q&A, Agent Commands & Slash Menu ──────────────────────────────────────────
+
+def test_markdown_to_telegram_html_renders_cleanly_and_escapes_xss():
+    from app.services.telegram.formatting import md_to_telegram_html
+
+    raw = (
+        "### Nhận định\n"
+        "- **Sự cố thật:** phát hiện `python3 /tmp/backdoor.py` từ IP `172.16.212.3`.\n"
+        "- *Cảnh báo:* payload chứa `<script>alert(1)</script>`.\n"
+        "```bash\nwhoami && id\n```"
+    )
+    out = md_to_telegram_html(raw)
+    assert "<b>Nhận định</b>" in out
+    assert "• <b>Sự cố thật:</b>" in out
+    assert "<code>python3 /tmp/backdoor.py</code>" in out
+    assert "<code>172.16.212.3</code>" in out
+    assert "<i>Cảnh báo:</i>" in out
+    assert "<script>" not in out and "&lt;script&gt;alert(1)&lt;/script&gt;" in out
+    assert "<pre><code>whoami &amp;&amp; id</code></pre>" in out
+    assert "**" not in out
+
+
+async def test_qa_markdown_answer_is_converted_to_telegram_html(sf, monkeypatch):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_fmt", source_ip="172.16.212.3")
+    async with sf() as s:
+        s.add(TelegramSentIncident(incident_id="inc_fmt", sent_at=_now(), message_id=9))
+        await s.commit()
+
+    async def fake_complete(messages, **kw):
+        return "- **Nhận định:** Tấn công thật.\n- **Chi tiết:** IP `172.16.212.3` chạy `id`."
+
+    from app.services.telegram import qa as tqa
+    monkeypatch.setattr(tqa, "complete", fake_complete)
+
+    fake = FakeTelegram()
+    ok = await alerts.handle_callback(sf, fake.bot(), _callback("inc_fmt", ADMIN, action="q2"), ADMIN)
+    assert ok is True
+    assert len(fake.sent) == 1
+    msg = fake.sent[0]
+    assert "<b>Nhận định:</b>" in msg["text"]
+    assert "<code>172.16.212.3</code>" in msg["text"]
+    assert "<blockquote>" in msg["text"]
+    assert "**" not in msg["text"]
+    assert msg["reply_markup"]["inline_keyboard"]  # follow-up buttons attached
+
+
+async def test_alert_keyboard_includes_qa_and_agent_command_buttons(sf):
+    await _seed_agent(sf)
+    await _set_runtime(sf, alert_since=_now() - timedelta(hours=1))
+    await _seed_incident(sf, "inc_btns")
+    fake = FakeTelegram()
+
+    await alerts.send_new_incident_alerts(sf, fake.bot(), ADMIN)
+    kb = fake.sent[0]["reply_markup"]["inline_keyboard"]
+    assert [b["callback_data"] for b in kb[0]] == ["a:inc_btns", "b:inc_btns"]
+    assert [b["callback_data"] for b in kb[1]] == ["qm:inc_btns", "cm:inc_btns"]
+
+
+async def test_agent_command_yara_scan_dispatches_real_command(sf):
+    from app.models.command import Command
+
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_yara")
+    fake = FakeTelegram()
+
+    ok = await alerts.handle_callback(sf, fake.bot(), _callback("inc_yara", ADMIN, action="yara"), ADMIN)
+    assert ok is True
+    async with sf() as s:
+        cmds = list((await s.scalars(select(Command))).all())
+    assert len(cmds) == 1 and cmds[0].action == "yara_scan" and cmds[0].agent_id == "victim"
+    assert "Quét YARA" in fake.sent[0]["text"]
+
+
+async def test_isolate_requires_confirmation_before_creating_action(sf):
+    from app.models.response_action import ResponseAction
+
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_iso", source_ip=None)
+    fake = FakeTelegram()
+
+    ok = await alerts.handle_callback(sf, fake.bot(), _callback("inc_iso", ADMIN, action="iso"), ADMIN)
+    assert ok is True
+    async with sf() as s:
+        assert await s.scalar(select(func.count()).select_from(ResponseAction)) == 0
+    buttons = fake.sent[0]["reply_markup"]["inline_keyboard"][0]
+    assert [b["callback_data"] for b in buttons] == ["isoc:inc_iso", "isox:inc_iso"]
+
+    ok2 = await alerts.handle_callback(sf, fake.bot(), _callback("inc_iso", ADMIN, action="isoc", cq_id="cq2"), ADMIN)
+    assert ok2 is True
+    async with sf() as s:
+        acts = list((await s.scalars(select(ResponseAction))).all())
+    assert len(acts) == 1 and acts[0].action_type == "isolate"
+    assert fake.sent[-1]["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "uiso:victim"
+
+
+async def test_slash_commands_work_for_admin_and_ignore_others(sf):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_slash")
+    fake = FakeTelegram()
+    bot = fake.bot()
+
+    assert await alerts.handle_message(sf, bot, _message("/menu", OTHER), ADMIN) is False
+    assert fake.sent == []
+
+    assert await alerts.handle_message(sf, bot, _message("/menu", ADMIN), ADMIN) is True
+    assert "LARP SOC Bot" in fake.sent[-1]["text"]
+
+    assert await alerts.handle_message(sf, bot, _message("/status", ADMIN), ADMIN) is True
+    assert "Tổng quan trạng thái" in fake.sent[-1]["text"]
+
+    assert await alerts.handle_message(sf, bot, _message("/incidents", ADMIN), ADMIN) is True
+    assert "inc_slash" in fake.sent[-1]["text"]
+

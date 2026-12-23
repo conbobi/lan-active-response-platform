@@ -35,6 +35,10 @@ def register(scheduler, session_factory: Callable) -> Optional[asyncio.Task]:
 
     async def loop():
         await asyncio.sleep(10)  # let startup settle
+        try:
+            await bot.set_my_commands(alerts.BOT_COMMANDS)
+        except Exception:  # noqa: BLE001
+            pass
         logger.info("Telegram alert bot started (poll every %ss).", interval)
         while True:
             try:

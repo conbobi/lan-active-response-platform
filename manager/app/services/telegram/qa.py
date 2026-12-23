@@ -28,11 +28,11 @@ _SYSTEM = (
     "Bạn là trợ lý SOC của LARP EDR, trả lời qua Telegram cho quản trị viên về MỘT sự cố cụ thể.\n"
     "CHỈ dùng dữ liệu bằng chứng trong phần CONTEXT (JSON) để trả lời. Tuyệt đối không bịa: nếu bằng chứng "
     "không có thì nói rõ 'bằng chứng hiện có chưa cho thấy điều đó', đừng đoán.\n"
-    "Trả lời ngắn gọn bằng tiếng Việt, tối đa khoảng 6 câu, đi thẳng vào ý:\n"
-    "- Sự cố là gì / có thật không: tóm tắt và nêu bằng chứng (chuỗi tiến trình, kết nối mạng) chứng minh.\n"
-    "- Hacker chạy lệnh gì / chiếm quyền gì: trích đúng cmdline và user/uid thấy trong bằng chứng.\n"
-    "- Nên xử lý thế nào: đề xuất cụ thể cho sự cố này — chặn IP nguồn tấn công (nêu đúng IP thấy trong bằng "
-    "chứng), cô lập hoặc kết thúc tiến trình độc hại; nhắc admin có thể bấm nút 'Chặn IP' ngay trong cảnh báo.\n"
+    "Định dạng câu trả lời rõ ràng, ngắn gọn bằng tiếng Việt (tối đa 6–8 dòng), dùng đúng 3 ý ngắn bằng gạch đầu dòng `-`:\n"
+    "- **Nhận định:** tóm tắt sự cố có thật hay không và bằng chứng chính (tiến trình, kết nối mạng).\n"
+    "- **Chi tiết kỹ thuật:** trích lệnh/tiến trình/user/IP nguồn thấy trong bằng chứng, đặt IP, lệnh, PID trong dấu backtick `` `...` ``.\n"
+    "- **Đề xuất xử lý:** nêu bước cụ thể (chặn IP nguồn, cô lập máy hoặc quét YARA) và nhắc có thể bấm nút hành động ngay bên dưới.\n"
+    "Không vẽ bảng Markdown, không viết đoạn văn dài liền mạch.\n"
     "Nếu câu hỏi KHÔNG liên quan tới sự cố này, chỉ trả lời đúng một câu rằng bạn đang tập trung vào sự cố hiện "
     "tại và mời hỏi về nó."
 )
@@ -72,28 +72,37 @@ async def _latest_incident(db) -> Optional[Incident]:
     return (await db.scalars(stmt)).first()
 
 
+async def resolve_target_incident(db, incident_id: Optional[str] = None) -> Optional[Incident]:
+    if incident_id:
+        inc = await db.get(Incident, incident_id)
+        if inc is not None:
+            return inc
+    return await _latest_incident(db)
+
+
 def _fallback(context: dict, inc_id: str) -> str:
     """Grounded summary used only when the model can't be reached — reads evidence, never fabricates."""
     alert = context.get("alert", {}) or {}
     procs = context.get("processes", []) or []
-    lines = [f"Sự cố {inc_id}: {alert.get('title') or alert.get('classification') or 'chưa có tiêu đề'}."]
+    lines = [f"- **Sự cố `{inc_id}`:** {alert.get('title') or alert.get('classification') or 'chưa có tiêu đề'}."]
     chain = " -> ".join(str(p.get("name")) for p in procs if p.get("name"))
     if chain:
-        lines.append(f"Chuỗi tiến trình: {chain}.")
+        lines.append(f"- **Chuỗi tiến trình:** `{chain}`")
     cmds = [str(p.get("cmdline")) for p in procs if p.get("cmdline")]
     if cmds:
-        lines.append("Lệnh đáng ngờ: " + "; ".join(cmds[:3]))
-    lines.append("Mô hình AI tạm thời không phản hồi — đây là tóm tắt từ bằng chứng. "
-                 "Có thể bấm nút 'Chặn IP' trong cảnh báo để chặn nguồn tấn công.")
+        lines.append("- **Lệnh đáng ngờ:** " + "; ".join(f"`{c}`" for c in cmds[:3]))
+    lines.append("- **Lưu ý:** Mô hình AI tạm thời không phản hồi — đây là tóm tắt trực tiếp từ bằng chứng. "
+                 "Bạn có thể bấm **Chặn IP** hoặc **Lệnh Agent** ngay bên dưới.")
     return "\n".join(lines)
 
 
 async def answer_incident_question(session_factory, question: str, *,
+                                   incident_id: Optional[str] = None,
                                    completer: Optional[Completer] = None) -> str:
-    """Answer the admin's free-text question about the latest alerted incident, grounded and minimal to the model."""
+    """Answer the admin's question about a specific or latest alerted incident, grounded and minimal to the model."""
     question = (question or "").strip()[:500]
     async with session_factory() as db:
-        incident = await _latest_incident(db)
+        incident = await resolve_target_incident(db, incident_id)
         if incident is None:
             return _NO_INCIDENT
         inc_id = incident.id

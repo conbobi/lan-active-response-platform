@@ -1,38 +1,69 @@
-"""Alert composition + button handling.
+"""Alert composition + interactive button handling + SOC slash commands.
 
 New-incident alerts are found by polling the DB (decoupled from the WebSocket ingest loop, so a slow Telegram
-call never blocks agent telemetry). The two buttons call the Manager's existing capabilities IN-PROCESS:
+call never blocks agent telemetry). All buttons invoke the Manager's existing capabilities IN-PROCESS:
 
-  • Phân tích  -> reads the stored triage AIAnalysis (the same row GET /ai-analysis serves). No model re-run on a tap.
-  • Chặn IP    -> asks the admin to confirm; the Xác nhận press runs access_control.request_block() +
-                  approve_block() — the admin's confirmation IS the approval (human-in-the-loop) — dispatching the
-                  real block for the incident's attributed source IP. A Gỡ chặn button runs request_unblock() +
-                  approve_unblock(). The block_ip execution code itself is never modified, only called.
+  • Phân tích AI  -> reads stored triage AIAnalysis and renders structured Telegram HTML.
+  • Chặn IP       -> asks admin to confirm; Xác nhận runs access_control.request_block() + approve_block().
+  • Hỏi nhanh AI  -> offers 1-tap SOC questions (or free-text chat) grounded on incident evidence.
+  • Lệnh Agent    -> real Agent operations: Isolate / Unisolate (with confirmation via ResponseActionService),
+                     YARA scan (yara_scan), Package Inventory refresh (collect_package_inventory), Live Status.
+  • Slash Menu    -> /menu, /status, /incidents, /agents, /blocks, /help.
 
-Admin text messages are routed to telegram.qa.answer_incident_question() about the latest alerted incident.
 Only presses/messages whose chat id equals TELEGRAM_ADMIN_CHAT_ID are acted on; anything else is ignored.
 """
 from __future__ import annotations
 
 import logging
+import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
+from app.models.agent import Agent
 from app.models.ai_analysis import AIAnalysis
 from app.models.incident import Incident
+from app.models.ip_block import IpBlock
 from app.models.telegram import TelegramRuntime, TelegramSentIncident
+from app.schemas.command import CommandCreate
+from app.schemas.enums import IncidentSeverity, IncidentStatus
+from app.services.agent.command_service import CommandService
 from app.services.response import access_control as ac
+from app.services.response.response_action_service import ResponseActionService
 from app.services.telegram.bot import TelegramBot
-from app.services.telegram.qa import answer_incident_question
+from app.services.telegram.formatting import (
+    esc,
+    format_alert_card,
+    format_analysis_card,
+    format_help_card,
+    format_qa_card,
+    format_status_card,
+    severity_badge,
+)
+from app.services.telegram.qa import answer_incident_question, resolve_target_incident
 
 logger = logging.getLogger("larp.telegram")
 
 MAX_BATCH = 5  # cap alerts sent per poll so a backlog trickles instead of blasting
 _ACTOR = "telegram:admin"
+_DIVIDER = "━━━━━━━━━━━━━━━━━━━━"
 
-_SEV_LABEL = {"low": "🟢 Thấp", "medium": "🟡 Trung bình", "high": "🟠 Cao", "critical": "🔴 Nghiêm trọng"}
+BOT_COMMANDS: List[Dict[str, str]] = [
+    {"command": "menu", "description": "Mở bảng điều khiển nhanh LARP SOC"},
+    {"command": "status", "description": "Tổng quan Agent, sự cố và IP đang chặn"},
+    {"command": "incidents", "description": "Danh sách sự cố đang mở gần nhất"},
+    {"command": "agents", "description": "Trạng thái máy trạm & tài nguyên"},
+    {"command": "blocks", "description": "Xem & gỡ các IP đang bị chặn"},
+    {"command": "help", "description": "Hướng dẫn sử dụng bot & hỏi đáp AI"},
+]
+
+_QUICK_QUESTIONS: Dict[str, tuple[str, str]] = {
+    "q1": ("❓ Sự cố có thật không?", "Sự cố này là gì, có phải tấn công thật không và bằng chứng chính là gì?"),
+    "q2": ("💻 Hacker chạy lệnh gì?", "Kẻ tấn công đã chạy lệnh gì, tiến trình nào và chiếm quyền user/uid nào?"),
+    "q3": ("🛡️ Nên xử lý thế nào?", "Tôi nên xử lý sự cố này theo thứ tự các bước nào để an toàn nhất?"),
+    "q4": ("🌐 IP & kết nối mạng", "Kiểm tra các kết nối mạng và địa chỉ IP nguồn liên quan sự cố này."),
+}
 
 
 def _now() -> datetime:
@@ -40,34 +71,128 @@ def _now() -> datetime:
 
 
 def _esc(value: Any) -> str:
-    """HTML-escape untrusted strings (titles/agent ids can carry attacker-controlled fragments)."""
-    return (str(value if value is not None else "")
-            .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+    return esc(value)
 
 
-def _sev(incident: Incident) -> str:
-    raw = getattr(incident.severity, "value", None) or getattr(incident.severity, "name", None) or incident.severity
-    return _SEV_LABEL.get(str(raw).lower(), f"⚪ {_esc(raw)}")
-
+# ── Inline Keyboards ─────────────────────────────────────────────────────────────────────────────
 
 def keyboard(incident_id: str) -> Dict[str, Any]:
-    return {"inline_keyboard": [[
-        {"text": "🔍 Phân tích", "callback_data": f"a:{incident_id}"},
-        {"text": "🚫 Chặn IP", "callback_data": f"b:{incident_id}"},
-    ]]}
+    """Primary alert keyboard. Row 0 keeps [a:{id}, b:{id}] for compatibility."""
+    return {
+        "inline_keyboard": [
+            [
+                {"text": "🔍 Phân tích AI", "callback_data": f"a:{incident_id}"},
+                {"text": "🚫 Chặn IP", "callback_data": f"b:{incident_id}"},
+            ],
+            [
+                {"text": "💬 Hỏi nhanh AI", "callback_data": f"qm:{incident_id}"},
+                {"text": "⚡ Lệnh Agent", "callback_data": f"cm:{incident_id}"},
+            ],
+        ]
+    }
+
+
+def qa_menu_keyboard(incident_id: str) -> Dict[str, Any]:
+    return {
+        "inline_keyboard": [
+            [
+                {"text": _QUICK_QUESTIONS["q1"][0], "callback_data": f"q1:{incident_id}"},
+                {"text": _QUICK_QUESTIONS["q2"][0], "callback_data": f"q2:{incident_id}"},
+            ],
+            [
+                {"text": _QUICK_QUESTIONS["q3"][0], "callback_data": f"q3:{incident_id}"},
+                {"text": _QUICK_QUESTIONS["q4"][0], "callback_data": f"q4:{incident_id}"},
+            ],
+            [
+                {"text": "🚫 Chặn IP", "callback_data": f"b:{incident_id}"},
+                {"text": "⚡ Lệnh Agent", "callback_data": f"cm:{incident_id}"},
+            ],
+        ]
+    }
+
+
+def qa_followup_keyboard(incident_id: Optional[str]) -> Dict[str, Any]:
+    if not incident_id:
+        return main_menu_keyboard()
+    return {
+        "inline_keyboard": [
+            [
+                {"text": "💬 Hỏi câu khác", "callback_data": f"qm:{incident_id}"},
+                {"text": "🔍 Phân tích AI", "callback_data": f"a:{incident_id}"},
+            ],
+            [
+                {"text": "🚫 Chặn IP", "callback_data": f"b:{incident_id}"},
+                {"text": "⚡ Lệnh Agent", "callback_data": f"cm:{incident_id}"},
+            ],
+        ]
+    }
+
+
+def agent_cmd_keyboard(incident_id: str, *, is_isolated: bool = False, agent_id: str = "") -> Dict[str, Any]:
+    rows = [
+        [
+            {"text": "🧪 Quét YARA", "callback_data": f"yara:{incident_id}"},
+            {"text": "📦 Cập nhật gói CVE", "callback_data": f"inv:{incident_id}"},
+        ],
+        [
+            {"text": "📊 Trạng thái máy", "callback_data": f"ast:{incident_id}"},
+            {"text": "🚫 Chặn IP", "callback_data": f"b:{incident_id}"},
+        ],
+    ]
+    if is_isolated and agent_id:
+        rows.append([{"text": "🔓 Gỡ cô lập máy", "callback_data": f"uiso:{agent_id[:50]}"}])
+    else:
+        rows.append([{"text": "🔒 Cô lập máy (Isolate)", "callback_data": f"iso:{incident_id}"}])
+    return {"inline_keyboard": rows}
 
 
 def confirm_block_keyboard(incident_id: str, ip: str) -> Dict[str, Any]:
     """Two buttons shown after 'Chặn IP': confirm (runs the real block) or cancel. callback_data stays <64 bytes."""
-    return {"inline_keyboard": [[
-        {"text": f"✅ Xác nhận chặn {ip}", "callback_data": f"bc:{incident_id}"},
-        {"text": "✖️ Hủy", "callback_data": f"bx:{incident_id}"},
-    ]]}
+    return {
+        "inline_keyboard": [[
+            {"text": f"✅ Xác nhận chặn {ip}", "callback_data": f"bc:{incident_id}"},
+            {"text": "✖️ Hủy", "callback_data": f"bx:{incident_id}"},
+        ]]
+    }
+
+
+def confirm_isolate_keyboard(incident_id: str, agent_label: str) -> Dict[str, Any]:
+    return {
+        "inline_keyboard": [[
+            {"text": f"✅ Xác nhận cô lập {agent_label[:20]}", "callback_data": f"isoc:{incident_id}"},
+            {"text": "✖️ Hủy", "callback_data": f"isox:{incident_id}"},
+        ]]
+    }
 
 
 def unblock_keyboard(block_id: str) -> Dict[str, Any]:
     return {"inline_keyboard": [[{"text": "♻️ Gỡ chặn", "callback_data": f"u:{block_id}"}]]}
 
+
+def unisolate_keyboard(agent_id: str) -> Dict[str, Any]:
+    return {"inline_keyboard": [[{"text": "🔓 Gỡ cô lập máy", "callback_data": f"uiso:{agent_id[:50]}"}]]}
+
+
+def main_menu_keyboard() -> Dict[str, Any]:
+    return {
+        "inline_keyboard": [
+            [
+                {"text": "📊 Tổng quan SOC", "callback_data": "m:status"},
+                {"text": "🚨 Sự cố đang mở", "callback_data": "m:incidents"},
+            ],
+            [
+                {"text": "🖥️ Máy trạm", "callback_data": "m:agents"},
+                {"text": "🚫 IP đang chặn", "callback_data": "m:blocks"},
+            ],
+            [
+                {"text": "💬 Hỏi AI sự cố mới nhất", "callback_data": "m:qa"},
+                {"text": "❓ Hướng dẫn", "callback_data": "m:help"},
+            ],
+        ]
+    }
+
+
+# ── Formatting helpers ───────────────────────────────────────────────────────────────────────────
 
 async def _primary_source_ip(db, incident: Incident) -> Optional[str]:
     """The IP the Detection Engine attributed to this incident (first allowed one), via existing logic."""
@@ -87,15 +212,15 @@ def alert_text(incident: Incident, source_ip: Optional[str]) -> str:
             when = incident.created_at.strftime("%H:%M:%S %d/%m")
         except Exception:  # noqa: BLE001
             when = ""
-    lines = [
-        f"🚨 <b>Sự cố mới</b> — {_sev(incident)}",
-        f"<b>{_esc(incident.title)}</b>",
-        f"Agent: <code>{_esc(incident.agent_id)}</code> · Điểm: {incident.risk_score:.0f}",
-    ]
-    if source_ip:
-        lines.append(f"Nguồn: <code>{_esc(source_ip)}</code>")
-    lines.append(f"Mã: <code>{_esc(incident.id)}</code>" + (f" · {when}" if when else ""))
-    return "\n".join(lines)
+    return format_alert_card(
+        incident_id=incident.id,
+        title=incident.title,
+        severity=incident.severity,
+        agent_id=incident.agent_id,
+        risk_score=float(incident.risk_score or 0),
+        source_ip=source_ip,
+        created_at_str=when,
+    )
 
 
 # ── New-incident alerts ────────────────────────────────────────────────────────────────────────────
@@ -145,7 +270,7 @@ async def send_new_incident_alerts(session_factory, bot: TelegramBot, admin_chat
     return sent_count
 
 
-# ── Button handling ──────────────────────────────────────────────────────────────────────────────
+# ── Button & Command Handlers ────────────────────────────────────────────────────────────────────
 
 def _callback_chat_id(cq: Dict[str, Any]) -> Optional[str]:
     msg = cq.get("message") or {}
@@ -155,31 +280,37 @@ def _callback_chat_id(cq: Dict[str, Any]) -> Optional[str]:
     return None if chat_id is None else str(chat_id)
 
 
-async def _analysis_text(db, incident_id: str) -> str:
+async def _analysis_text(db, incident: Incident) -> str:
     stmt = (select(AIAnalysis)
-            .where(AIAnalysis.incident_id == incident_id, AIAnalysis.analysis_type == "triage")
+            .where(AIAnalysis.incident_id == incident.id, AIAnalysis.analysis_type == "triage")
             .order_by(AIAnalysis.created_at.desc())
             .limit(1))
     a = (await db.scalars(stmt)).first()
     if a is None:
-        return ("🔍 <b>Phân tích</b>\nChưa có phân tích AI cho sự cố này (triage có thể đang chạy).\n"
-                "Mở Dashboard để xem hoặc chạy lại phân tích.")
-    parts = ["🔍 <b>Phân tích AI</b>"]
-    if a.summary:
-        parts.append(_esc(a.summary.strip())[:700])
-    if a.root_cause:
-        parts.append(f"<b>Nguyên nhân gốc:</b> {_esc(a.root_cause.strip())[:300]}")
+        return (
+            f"🔍 <b>Phân tích AI</b> · <code>{_esc(incident.id)}</code>\n"
+            f"{_DIVIDER}\n"
+            "Chưa có kết quả AI Triage cho sự cố này (có thể đang chạy nền).\n"
+            "Bạn có thể bấm <b>💬 Hỏi nhanh AI</b> bên dưới hoặc mở Dashboard để xem chi tiết."
+        )
     techniques = a.mitre_techniques or []
-    if techniques:
-        labels = []
-        for t in techniques[:4]:
-            if isinstance(t, dict):
-                labels.append(_esc(t.get("id") or t.get("technique_id") or t.get("name") or ""))
-        labels = [x for x in labels if x]
-        if labels:
-            parts.append("<b>MITRE:</b> " + ", ".join(labels))
-    parts.append(f"<i>Độ tin cậy: {a.confidence:.0%} · {_esc(a.model_name or 'n/a')}</i>")
-    return "\n".join(parts)
+    labels = []
+    for t in techniques[:5]:
+        if isinstance(t, dict):
+            tid = t.get("id") or t.get("technique_id") or t.get("name") or ""
+            if tid:
+                labels.append(str(tid))
+        elif isinstance(t, str) and t.strip():
+            labels.append(t.strip())
+    return format_analysis_card(
+        incident_id=incident.id,
+        incident_title=incident.title,
+        summary=a.summary,
+        root_cause=a.root_cause,
+        mitre_labels=labels,
+        confidence=a.confidence,
+        model_name=a.model_name,
+    )
 
 
 async def _handle_analyze(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
@@ -188,9 +319,236 @@ async def _handle_analyze(session_factory, bot, cq, admin_chat_id, incident_id) 
         if incident is None:
             await bot.answer_callback(cq["id"], "Không tìm thấy sự cố", show_alert=True)
             return
-        text = await _analysis_text(db, incident_id)
-    await bot.answer_callback(cq["id"], "Đã gửi phân tích")
-    await bot.send_message(admin_chat_id, text)
+        text = await _analysis_text(db, incident)
+    await bot.answer_callback(cq["id"], "Đã gửi phân tích AI")
+    await bot.send_message(admin_chat_id, text, reply_markup=qa_followup_keyboard(incident_id))
+
+
+async def _handle_qa_menu(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
+    async with session_factory() as db:
+        incident = await resolve_target_incident(db, incident_id if incident_id != "latest" else None)
+    if incident is None:
+        await bot.answer_callback(cq["id"], "Chưa có sự cố nào để hỏi", show_alert=True)
+        await bot.send_message(admin_chat_id, "ℹ️ Hiện chưa có sự cố nào được cảnh báo để hỏi đáp AI.", reply_markup=main_menu_keyboard())
+        return
+    await bot.answer_callback(cq["id"], "Chọn câu hỏi nhanh")
+    text = (
+        f"💬 <b>Hỏi nhanh AI về sự cố</b> · <code>{_esc(incident.id)}</code>\n"
+        f"{_DIVIDER}\n"
+        f"📌 <b>{_esc(incident.title)}</b>\n\n"
+        "Chọn 1 câu hỏi gợi ý bên dưới, hoặc <b>nhắn trực tiếp câu hỏi bất kỳ</b> vào khung chat."
+    )
+    await bot.send_message(admin_chat_id, text, reply_markup=qa_menu_keyboard(incident.id))
+
+
+async def _handle_quick_question(session_factory, bot, cq, admin_chat_id, action: str, incident_id: str) -> None:
+    label, prompt = _QUICK_QUESTIONS[action]
+    await bot.answer_callback(cq["id"], f"Đang hỏi AI: {label}")
+    await bot.send_chat_action(admin_chat_id, "typing")
+    async with session_factory() as db:
+        incident = await resolve_target_incident(db, incident_id)
+        inc_id = incident.id if incident else None
+        inc_title = incident.title if incident else None
+    answer = await answer_incident_question(session_factory, prompt, incident_id=inc_id)
+    card = format_qa_card(question=prompt, answer=answer, incident_id=inc_id, incident_title=inc_title)
+    await bot.send_message(admin_chat_id, card, reply_markup=qa_followup_keyboard(inc_id))
+
+
+async def _handle_cmd_menu(session_factory, bot, cq, admin_chat_id, incident_id: str) -> None:
+    async with session_factory() as db:
+        incident = await db.get(Incident, incident_id)
+        if incident is None:
+            await bot.answer_callback(cq["id"], "Không tìm thấy sự cố", show_alert=True)
+            return
+        agent = await db.get(Agent, incident.agent_id) if incident.agent_id else None
+    if agent is None:
+        await bot.answer_callback(cq["id"], "Sự cố chưa gắn máy trạm", show_alert=True)
+        return
+    status_val = getattr(agent.status, "value", str(agent.status))
+    is_isolated = str(status_val).lower() == "isolated"
+    is_online = ac.online(agent.id)
+    await bot.answer_callback(cq["id"], f"Bảng lệnh Agent {agent.hostname or agent.id}")
+    text = (
+        f"⚡ <b>Điều khiển Agent</b> · <code>{_esc(agent.hostname or agent.id)}</code>\n"
+        f"{_DIVIDER}\n"
+        f"• <b>Kết nối:</b> {'🟢 Online' if is_online else '⚪ Offline'}\n"
+        f"• <b>IP nội bộ:</b> <code>{_esc(agent.ip_address or '—')}</code>\n"
+        f"• <b>Trạng thái:</b> <code>{_esc(status_val)}</code>\n"
+        f"• <b>Sự cố liên quan:</b> <code>{_esc(incident.id)}</code>\n\n"
+        "<i>Chọn thao tác muốn gửi tới Agent (các lệnh có rủi ro sẽ yêu cầu xác nhận trước):</i>"
+    )
+    await bot.send_message(
+        admin_chat_id,
+        text,
+        reply_markup=agent_cmd_keyboard(incident.id, is_isolated=is_isolated, agent_id=agent.id),
+    )
+
+
+async def _handle_agent_status(session_factory, bot, cq, admin_chat_id, incident_id: str) -> None:
+    async with session_factory() as db:
+        incident = await db.get(Incident, incident_id)
+        if incident is None or not incident.agent_id:
+            await bot.answer_callback(cq["id"], "Không tìm thấy máy trạm", show_alert=True)
+            return
+        agent = await db.get(Agent, incident.agent_id)
+        if agent is None:
+            await bot.answer_callback(cq["id"], "Không tìm thấy máy trạm", show_alert=True)
+            return
+        open_inc = await db.scalar(
+            select(func.count()).select_from(Incident).where(
+                Incident.agent_id == agent.id,
+                Incident.status == IncidentStatus.OPEN,
+            )
+        ) or 0
+        active_blk = await db.scalar(
+            select(func.count()).select_from(IpBlock).where(
+                IpBlock.agent_id == agent.id,
+                IpBlock.effective_state == "BLOCKED",
+            )
+        ) or 0
+    is_online = ac.online(agent.id)
+    status_val = getattr(agent.status, "value", str(agent.status))
+    cpu = f"{agent.cpu_usage:.1f}%" if getattr(agent, "cpu_usage", None) is not None else "—"
+    ram = f"{agent.ram_usage:.1f}%" if getattr(agent, "ram_usage", None) is not None else "—"
+    disk = f"{agent.disk_usage:.1f}%" if getattr(agent, "disk_usage", None) is not None else "—"
+    await bot.answer_callback(cq["id"], "Đã tải trạng thái Agent")
+    text = (
+        f"📊 <b>Trạng thái máy trạm</b> · <code>{_esc(agent.hostname or agent.id)}</code>\n"
+        f"{_DIVIDER}\n"
+        f"• <b>Kết nối:</b> {'🟢 Online' if is_online else '⚪ Offline'}\n"
+        f"• <b>Trạng thái:</b> <code>{_esc(status_val)}</code>\n"
+        f"• <b>Địa chỉ IP:</b> <code>{_esc(agent.ip_address or '—')}</code>\n"
+        f"• <b>Tài nguyên:</b> CPU <code>{cpu}</code> · RAM <code>{ram}</code> · Disk <code>{disk}</code>\n"
+        f"• <b>Sự cố đang mở:</b> <b>{open_inc}</b> · <b>IP đang chặn:</b> <b>{active_blk}</b>"
+    )
+    await bot.send_message(
+        admin_chat_id,
+        text,
+        reply_markup=agent_cmd_keyboard(incident_id, is_isolated=str(status_val).lower() == "isolated", agent_id=agent.id),
+    )
+
+
+async def _handle_safe_agent_command(
+    session_factory, bot, cq, admin_chat_id, incident_id: str, *, action: str, title: str, payload: Dict[str, Any]
+) -> None:
+    """Dispatch a read-only / non-destructive command (yara_scan, collect_package_inventory) via CommandService."""
+    async with session_factory() as db:
+        incident = await db.get(Incident, incident_id)
+        if incident is None or not incident.agent_id:
+            await bot.answer_callback(cq["id"], "Không tìm thấy sự cố hoặc Agent", show_alert=True)
+            return
+        agent_id = incident.agent_id
+        cmd_id = f"tg_{uuid.uuid4().hex[:10]}"
+        try:
+            svc = CommandService(db)
+            await svc.issue_command(CommandCreate(id=cmd_id, agent_id=agent_id, action=action, payload=payload))
+            await db.commit()
+        except Exception as exc:  # noqa: BLE001
+            await db.rollback()
+            detail = getattr(exc, "detail", None) or getattr(exc, "message", None) or type(exc).__name__
+            await bot.answer_callback(cq["id"], str(detail)[:180], show_alert=True)
+            await bot.send_message(admin_chat_id, f"❌ <b>Không gửi được lệnh {_esc(title)}</b>\n{_esc(detail)}")
+            return
+    online_note = "Agent đang Online — sẽ thực thi trong nhịp kế tiếp (~5s)." if ac.online(agent_id) else "Agent hiện đang Offline — lệnh đã xếp hàng chờ."
+    await bot.answer_callback(cq["id"], f"Đã gửi lệnh {title}")
+    await bot.send_message(
+        admin_chat_id,
+        (
+            f"✅ <b>Đã gửi lệnh: {_esc(title)}</b>\n"
+            f"{_DIVIDER}\n"
+            f"• <b>Máy trạm:</b> <code>{_esc(agent_id)}</code>\n"
+            f"• <b>Lệnh:</b> <code>{_esc(action)}</code> (ID: <code>{_esc(cmd_id)}</code>)\n"
+            f"• <b>Trạng thái:</b> {online_note}"
+        ),
+    )
+
+
+async def _handle_isolate_prompt(session_factory, bot, cq, admin_chat_id, incident_id: str) -> None:
+    async with session_factory() as db:
+        incident = await db.get(Incident, incident_id)
+        if incident is None or not incident.agent_id:
+            await bot.answer_callback(cq["id"], "Không tìm thấy máy trạm", show_alert=True)
+            return
+        agent = await db.get(Agent, incident.agent_id)
+        label = (agent.hostname if agent and agent.hostname else incident.agent_id)
+    await bot.answer_callback(cq["id"], f"Xác nhận cô lập {label}?")
+    await bot.send_message(
+        admin_chat_id,
+        (
+            f"⚠️ <b>Xác nhận cô lập máy trạm</b> <code>{_esc(label)}</code>?\n"
+            f"{_DIVIDER}\n"
+            "Cô lập mạng sẽ chặn kết nối ra/vào của máy (vẫn giữ kênh quản trị về Manager) và có cơ chế tự hoàn nguyên.\n"
+            f"• <b>Sự cố:</b> <code>{_esc(incident_id)}</code>\n"
+            "Bấm <b>Xác nhận cô lập</b> để thực thi, hoặc <b>Hủy</b>."
+        ),
+        reply_markup=confirm_isolate_keyboard(incident_id, label),
+    )
+
+
+async def _handle_isolate_confirm(session_factory, bot, cq, admin_chat_id, incident_id: str) -> None:
+    async with session_factory() as db:
+        incident = await db.get(Incident, incident_id)
+        if incident is None or not incident.agent_id:
+            await bot.answer_callback(cq["id"], "Không tìm thấy sự cố", show_alert=True)
+            return
+        agent_id = incident.agent_id
+        try:
+            svc = ResponseActionService(db)
+            act = await svc.create_and_apply_action(
+                agent_id=agent_id,
+                action_type="isolate",
+                action_params={"confirmed": True, "reason": "Cô lập qua Telegram (admin xác nhận)"},
+                incident_id=incident.id,
+                actor=_ACTOR,
+            )
+            act_id = act.id
+            await db.commit()
+        except Exception as exc:  # noqa: BLE001
+            await db.rollback()
+            detail = getattr(exc, "detail", None) or getattr(exc, "message", None) or str(exc) or type(exc).__name__
+            await bot.answer_callback(cq["id"], str(detail)[:180], show_alert=True)
+            await bot.send_message(
+                admin_chat_id,
+                f"🔒 <b>Chưa thể cô lập</b> <code>{_esc(agent_id)}</code>\n{_esc(detail)}",
+            )
+            return
+    await bot.answer_callback(cq["id"], f"Đã gửi lệnh cô lập {agent_id}")
+    await bot.send_message(
+        admin_chat_id,
+        (
+            f"🔒 <b>Đã gửi lệnh cô lập máy trạm</b> <code>{_esc(agent_id)}</code>\n"
+            f"{_DIVIDER}\n"
+            f"• <b>Action ID:</b> <code>{_esc(act_id)}</code>\n"
+            "• Lệnh đã xếp hàng gửi tới Agent. Bấm <b>Gỡ cô lập</b> khi cần khôi phục kết nối."
+        ),
+        reply_markup=unisolate_keyboard(agent_id),
+    )
+
+
+async def _handle_unisolate(session_factory, bot, cq, admin_chat_id, agent_id: str) -> None:
+    async with session_factory() as db:
+        try:
+            svc = ResponseActionService(db)
+            act = await svc.create_and_apply_action(
+                agent_id=agent_id,
+                action_type="unisolate",
+                action_params={"confirmed": True, "reason": "Gỡ cô lập qua Telegram (admin xác nhận)"},
+                incident_id=None,
+                actor=_ACTOR,
+            )
+            act_id = act.id
+            await db.commit()
+        except Exception as exc:  # noqa: BLE001
+            await db.rollback()
+            detail = getattr(exc, "detail", None) or getattr(exc, "message", None) or str(exc) or type(exc).__name__
+            await bot.answer_callback(cq["id"], str(detail)[:180], show_alert=True)
+            await bot.send_message(admin_chat_id, f"🔓 <b>Chưa gỡ cô lập được</b>\n{_esc(detail)}")
+            return
+    await bot.answer_callback(cq["id"], f"Đã gửi lệnh gỡ cô lập {agent_id}")
+    await bot.send_message(
+        admin_chat_id,
+        f"🔓 <b>Đã gửi lệnh gỡ cô lập</b> cho <code>{_esc(agent_id)}</code> (Action: <code>{_esc(act_id)}</code>).",
+    )
 
 
 async def _blockable_ip(db, incident):
@@ -224,11 +582,15 @@ async def _handle_block(session_factory, bot, cq, admin_chat_id, incident_id) ->
     await bot.answer_callback(cq["id"], f"Xác nhận chặn {ip}?")
     await bot.send_message(
         admin_chat_id,
-        (f"⚠️ <b>Xác nhận chặn IP</b> <code>{_esc(ip)}</code>?\n"
-         f"Cơ sở: {_esc(basis)}\n"
-         f"Bấm <b>Xác nhận</b> để chặn ngay (lệnh gửi thẳng tới Agent), hoặc <b>Hủy</b>.\n"
-         f"Mã sự cố: <code>{_esc(incident_id)}</code>"),
-        reply_markup=confirm_block_keyboard(incident_id, ip))
+        (
+            f"⚠️ <b>Xác nhận chặn IP</b> <code>{_esc(ip)}</code>?\n"
+            f"{_DIVIDER}\n"
+            f"• <b>Cơ sở:</b> {_esc(basis)}\n"
+            f"• <b>Sự cố:</b> <code>{_esc(incident_id)}</code>\n\n"
+            "Bấm <b>Xác nhận</b> để gửi lệnh chặn ngay tới Agent, hoặc <b>Hủy</b>."
+        ),
+        reply_markup=confirm_block_keyboard(incident_id, ip),
+    )
 
 
 async def _handle_block_confirm(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
@@ -258,10 +620,14 @@ async def _handle_block_confirm(session_factory, bot, cq, admin_chat_id, inciden
     await bot.answer_callback(cq["id"], f"Đã gửi lệnh chặn {ip}")
     await bot.send_message(
         admin_chat_id,
-        (f"🚫 <b>Đã chặn IP</b> <code>{_esc(ip)}</code>\n"
-         f"Trạng thái: {_esc(status)} (lệnh đã gửi tới Agent).\n"
-         f"Bấm <b>Gỡ chặn</b> để thu hồi khi đã an toàn."),
-        reply_markup=unblock_keyboard(block_id))
+        (
+            f"🚫 <b>Đã chặn IP</b> <code>{_esc(ip)}</code>\n"
+            f"{_DIVIDER}\n"
+            f"• <b>Trạng thái:</b> <code>{_esc(status)}</code> (đã gửi tới Agent)\n"
+            "• Bấm <b>♻️ Gỡ chặn</b> bên dưới khi cần thu hồi."
+        ),
+        reply_markup=unblock_keyboard(block_id),
+    )
 
 
 async def _handle_block_cancel(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
@@ -289,6 +655,147 @@ async def _handle_unblock(session_factory, bot, cq, admin_chat_id, block_id) -> 
                            f"♻️ <b>Đã gửi lệnh gỡ chặn</b> <code>{_esc(ip)}</code> (chờ Agent xác nhận).")
 
 
+# ── SOC Overview Views (Slash commands & Main Menu) ──────────────────────────────────────────────
+
+async def _send_status_view(session_factory, bot: TelegramBot, admin_chat_id: str) -> None:
+    async with session_factory() as db:
+        agents = list((await db.scalars(select(Agent))).all())
+        online_cnt = sum(1 for a in agents if ac.online(a.id))
+        open_cnt = await db.scalar(
+            select(func.count()).select_from(Incident).where(Incident.status == IncidentStatus.OPEN)
+        ) or 0
+        crit_cnt = await db.scalar(
+            select(func.count()).select_from(Incident).where(
+                Incident.status == IncidentStatus.OPEN,
+                Incident.severity == IncidentSeverity.CRITICAL,
+            )
+        ) or 0
+        blocks_cnt = await db.scalar(
+            select(func.count()).select_from(IpBlock).where(IpBlock.effective_state == "BLOCKED")
+        ) or 0
+        latest = await resolve_target_incident(db, None)
+    text = format_status_card(
+        online_agents=online_cnt,
+        total_agents=len(agents),
+        open_incidents=open_cnt,
+        critical_incidents=crit_cnt,
+        active_blocks=blocks_cnt,
+        latest_incident_id=latest.id if latest else None,
+        latest_incident_title=latest.title if latest else None,
+    )
+    await bot.send_message(admin_chat_id, text, reply_markup=main_menu_keyboard())
+
+
+async def _send_incidents_view(session_factory, bot: TelegramBot, admin_chat_id: str) -> None:
+    async with session_factory() as db:
+        stmt = (
+            select(Incident)
+            .where(Incident.status == IncidentStatus.OPEN)
+            .order_by(Incident.risk_score.desc(), Incident.created_at.desc())
+            .limit(5)
+        )
+        items = list((await db.scalars(stmt)).all())
+    if not items:
+        await bot.send_message(
+            admin_chat_id,
+            "✅ <b>Không có sự cố nào đang mở</b> — hệ thống hiện ổn định.",
+            reply_markup=main_menu_keyboard(),
+        )
+        return
+    lines = [f"🚨 <b>Top {len(items)} sự cố đang mở</b>", _DIVIDER]
+    btn_rows: List[List[Dict[str, str]]] = []
+    for idx, inc in enumerate(items, 1):
+        lines.append(
+            f"{idx}. {severity_badge(inc.severity)} · <b>{inc.risk_score:.0f}/100</b>\n"
+            f"   <b>{_esc(inc.title[:80])}</b>\n"
+            f"   Agent: <code>{_esc(inc.agent_id or '—')}</code> · Mã: <code>{_esc(inc.id)}</code>"
+        )
+        btn_rows.append([
+            {"text": f"🔍 #{idx} Phân tích", "callback_data": f"a:{inc.id}"},
+            {"text": f"💬 #{idx} Hỏi AI", "callback_data": f"qm:{inc.id}"},
+            {"text": f"⚡ #{idx} Lệnh", "callback_data": f"cm:{inc.id}"},
+        ])
+    await bot.send_message(admin_chat_id, "\n\n".join(lines), reply_markup={"inline_keyboard": btn_rows})
+
+
+async def _send_agents_view(session_factory, bot: TelegramBot, admin_chat_id: str) -> None:
+    async with session_factory() as db:
+        agents = list((await db.scalars(select(Agent).limit(10))).all())
+    if not agents:
+        await bot.send_message(admin_chat_id, "🖥️ Chưa có máy trạm nào đăng ký.", reply_markup=main_menu_keyboard())
+        return
+    lines = [f"🖥️ <b>Danh sách máy trạm ({len(agents)})</b>", _DIVIDER]
+    for a in agents:
+        on = ac.online(a.id)
+        dot = "🟢" if on else "⚪"
+        st = getattr(a.status, "value", str(a.status))
+        cpu = f"{a.cpu_usage:.0f}%" if getattr(a, "cpu_usage", None) is not None else "—"
+        ram = f"{a.ram_usage:.0f}%" if getattr(a, "ram_usage", None) is not None else "—"
+        lines.append(
+            f"{dot} <b>{_esc(a.hostname or a.id)}</b> (<code>{_esc(a.ip_address or '—')}</code>)\n"
+            f"   Trạng thái: <code>{_esc(st)}</code> · CPU <code>{cpu}</code> · RAM <code>{ram}</code>"
+        )
+    await bot.send_message(admin_chat_id, "\n\n".join(lines), reply_markup=main_menu_keyboard())
+
+
+async def _send_blocks_view(session_factory, bot: TelegramBot, admin_chat_id: str) -> None:
+    async with session_factory() as db:
+        stmt = (
+            select(IpBlock)
+            .where(IpBlock.effective_state == "BLOCKED")
+            .order_by(IpBlock.created_at.desc())
+            .limit(8)
+        )
+        blocks = list((await db.scalars(stmt)).all())
+    if not blocks:
+        await bot.send_message(
+            admin_chat_id,
+            "✅ <b>Không có địa chỉ IP nào đang bị chặn.</b>",
+            reply_markup=main_menu_keyboard(),
+        )
+        return
+    lines = [f"🚫 <b>IP đang bị chặn ({len(blocks)})</b>", _DIVIDER]
+    btn_rows: List[List[Dict[str, str]]] = []
+    for b in blocks:
+        lines.append(
+            f"• <code>{_esc(b.target_ip)}</code> trên <code>{_esc(b.agent_id)}</code>\n"
+            f"  <i>{_esc((b.reason or '')[:90])}</i>"
+        )
+        btn_rows.append([{"text": f"♻️ Gỡ chặn {b.target_ip}", "callback_data": f"u:{b.id}"}])
+    await bot.send_message(admin_chat_id, "\n\n".join(lines), reply_markup={"inline_keyboard": btn_rows})
+
+
+async def _handle_menu_callback(session_factory, bot: TelegramBot, cq: Dict[str, Any], admin_chat_id: str, view: str) -> None:
+    if view == "status":
+        await bot.answer_callback(cq["id"], "Đang tải tổng quan SOC")
+        await _send_status_view(session_factory, bot, admin_chat_id)
+    elif view == "incidents":
+        await bot.answer_callback(cq["id"], "Đang tải sự cố đang mở")
+        await _send_incidents_view(session_factory, bot, admin_chat_id)
+    elif view == "agents":
+        await bot.answer_callback(cq["id"], "Đang tải máy trạm")
+        await _send_agents_view(session_factory, bot, admin_chat_id)
+    elif view == "blocks":
+        await bot.answer_callback(cq["id"], "Đang tải danh sách IP đang chặn")
+        await _send_blocks_view(session_factory, bot, admin_chat_id)
+    elif view == "qa":
+        await _handle_qa_menu(session_factory, bot, cq, admin_chat_id, "latest")
+    else:
+        await bot.answer_callback(cq["id"], "Hướng dẫn bot")
+        await bot.send_message(admin_chat_id, format_help_card(), reply_markup=main_menu_keyboard())
+
+
+# ── Update Dispatchers ───────────────────────────────────────────────────────────────────────────
+
+_KNOWN_ACTIONS = {
+    "a", "b", "bc", "bx", "u",
+    "qm", "q1", "q2", "q3", "q4",
+    "cm", "ast", "yara", "inv",
+    "iso", "isoc", "isox", "uiso",
+    "m",
+}
+
+
 async def handle_callback(session_factory, bot: TelegramBot, cq: Dict[str, Any], admin_chat_id: str) -> bool:
     """Dispatch one callback_query. Returns True if it was ours to act on (admin + known action)."""
     if _callback_chat_id(cq) != str(admin_chat_id):
@@ -296,7 +803,7 @@ async def handle_callback(session_factory, bot: TelegramBot, cq: Dict[str, Any],
         return False
     data = cq.get("data") or ""
     action, _, arg = data.partition(":")
-    if not arg or action not in ("a", "b", "bc", "bx", "u"):
+    if not arg or action not in _KNOWN_ACTIONS:
         await bot.answer_callback(cq.get("id", ""), "")
         return False
     if action == "a":
@@ -307,21 +814,81 @@ async def handle_callback(session_factory, bot: TelegramBot, cq: Dict[str, Any],
         await _handle_block_confirm(session_factory, bot, cq, admin_chat_id, arg)
     elif action == "bx":
         await _handle_block_cancel(session_factory, bot, cq, admin_chat_id, arg)
-    else:  # "u" — unblock by block id
+    elif action == "u":
         await _handle_unblock(session_factory, bot, cq, admin_chat_id, arg)
+    elif action == "qm":
+        await _handle_qa_menu(session_factory, bot, cq, admin_chat_id, arg)
+    elif action in _QUICK_QUESTIONS:
+        await _handle_quick_question(session_factory, bot, cq, admin_chat_id, action, arg)
+    elif action == "cm":
+        await _handle_cmd_menu(session_factory, bot, cq, admin_chat_id, arg)
+    elif action == "ast":
+        await _handle_agent_status(session_factory, bot, cq, admin_chat_id, arg)
+    elif action == "yara":
+        await _handle_safe_agent_command(
+            session_factory, bot, cq, admin_chat_id, arg,
+            action="yara_scan", title="Quét YARA nhanh", payload={"path": "/tmp/uploads", "source": "telegram"},
+        )
+    elif action == "inv":
+        await _handle_safe_agent_command(
+            session_factory, bot, cq, admin_chat_id, arg,
+            action="collect_package_inventory", title="Cập nhật kho gói phần mềm (CVE)", payload={"source": "telegram"},
+        )
+    elif action == "iso":
+        await _handle_isolate_prompt(session_factory, bot, cq, admin_chat_id, arg)
+    elif action == "isoc":
+        await _handle_isolate_confirm(session_factory, bot, cq, admin_chat_id, arg)
+    elif action == "isox":
+        await bot.answer_callback(cq["id"], "Đã hủy")
+        await bot.send_message(admin_chat_id, f"✖️ <b>Đã hủy</b> — không cô lập máy cho sự cố <code>{_esc(arg)}</code>.")
+    elif action == "uiso":
+        await _handle_unisolate(session_factory, bot, cq, admin_chat_id, arg)
+    elif action == "m":
+        await _handle_menu_callback(session_factory, bot, cq, admin_chat_id, arg)
     return True
 
 
 async def handle_message(session_factory, bot: TelegramBot, msg: Dict[str, Any], admin_chat_id: str) -> bool:
-    """Answer an admin's free-text message about the latest alerted incident. Non-admin / non-text is ignored."""
+    """Handle admin slash commands and free-text incident Q&A. Non-admin / non-text is ignored."""
     chat_id = (msg.get("chat") or {}).get("id")
     if chat_id is None or str(chat_id) != str(admin_chat_id):
         return False
     text = (msg.get("text") or "").strip()
-    if not text or text.startswith("/"):
-        return False  # slash-commands and non-text messages are not incident questions
-    answer = await answer_incident_question(session_factory, text)
-    await bot.send_message(admin_chat_id, _esc(answer))
+    if not text:
+        return False
+
+    if text.startswith("/"):
+        cmd = text.split()[0].split("@")[0].lower()
+        if cmd in ("/start", "/menu", "/help"):
+            await bot.send_message(admin_chat_id, format_help_card(), reply_markup=main_menu_keyboard())
+            return True
+        if cmd == "/status":
+            await _send_status_view(session_factory, bot, admin_chat_id)
+            return True
+        if cmd == "/incidents":
+            await _send_incidents_view(session_factory, bot, admin_chat_id)
+            return True
+        if cmd == "/agents":
+            await _send_agents_view(session_factory, bot, admin_chat_id)
+            return True
+        if cmd == "/blocks":
+            await _send_blocks_view(session_factory, bot, admin_chat_id)
+            return True
+        await bot.send_message(
+            admin_chat_id,
+            f"ℹ️ Lệnh <code>{_esc(cmd)}</code> chưa hỗ trợ. Gõ /menu để mở bảng điều khiển.",
+            reply_markup=main_menu_keyboard(),
+        )
+        return True
+
+    await bot.send_chat_action(admin_chat_id, "typing")
+    async with session_factory() as db:
+        incident = await resolve_target_incident(db, None)
+        inc_id = incident.id if incident else None
+        inc_title = incident.title if incident else None
+    answer = await answer_incident_question(session_factory, text, incident_id=inc_id)
+    card = format_qa_card(question=text, answer=answer, incident_id=inc_id, incident_title=inc_title)
+    await bot.send_message(admin_chat_id, card, reply_markup=qa_followup_keyboard(inc_id))
     return True
 
 

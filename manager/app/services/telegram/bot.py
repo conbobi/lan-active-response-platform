@@ -11,6 +11,8 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
+from app.services.telegram.formatting import split_telegram_html, strip_html_tags
+
 logger = logging.getLogger("larp.telegram")
 
 
@@ -78,13 +80,42 @@ class TelegramBot:
     async def send_message(self, chat_id: str, text: str, *,
                            reply_markup: Optional[Dict[str, Any]] = None,
                            parse_mode: str = "HTML") -> Optional[int]:
-        """Send a message. Returns the Telegram message_id on success, else None."""
-        payload: Dict[str, Any] = {"chat_id": chat_id, "text": text, "parse_mode": parse_mode,
-                                   "disable_web_page_preview": True}
-        if reply_markup is not None:
-            payload["reply_markup"] = reply_markup
-        result = await self._call("sendMessage", payload, timeout=20.0)
-        return result.get("message_id") if isinstance(result, dict) else None
+        """Send a message (auto-chunked for Telegram's 4096-char limit, with plain-text fallback on HTML errors).
+        Returns the last Telegram message_id on success, else None."""
+        chunks = split_telegram_html(text) if parse_mode == "HTML" else [text]
+        last_id: Optional[int] = None
+        for idx, chunk in enumerate(chunks):
+            is_last = idx == len(chunks) - 1
+            payload: Dict[str, Any] = {
+                "chat_id": chat_id,
+                "text": chunk,
+                "parse_mode": parse_mode,
+                "disable_web_page_preview": True,
+            }
+            if is_last and reply_markup is not None:
+                payload["reply_markup"] = reply_markup
+            result = await self._call("sendMessage", payload, timeout=20.0)
+            if result is None and parse_mode == "HTML":
+                # Graceful fallback: strip HTML tags and retry without parse_mode so the admin never misses a reply.
+                fallback_payload: Dict[str, Any] = {
+                    "chat_id": chat_id,
+                    "text": strip_html_tags(chunk)[:4000],
+                    "disable_web_page_preview": True,
+                }
+                if is_last and reply_markup is not None:
+                    fallback_payload["reply_markup"] = reply_markup
+                result = await self._call("sendMessage", fallback_payload, timeout=20.0)
+            if isinstance(result, dict) and result.get("message_id") is not None:
+                last_id = result["message_id"]
+        return last_id
+
+    async def send_chat_action(self, chat_id: str, action: str = "typing") -> None:
+        """Show 'typing...' indicator while AI or Agent queries run. Best-effort."""
+        await self._call("sendChatAction", {"chat_id": chat_id, "action": action}, timeout=8.0)
+
+    async def set_my_commands(self, commands: List[Dict[str, str]]) -> None:
+        """Register native Telegram / command menu next to the chat input. Best-effort."""
+        await self._call("setMyCommands", {"commands": commands}, timeout=15.0)
 
     async def get_updates(self, offset: int, *, timeout: int = 5) -> List[Dict[str, Any]]:
         """Long-poll for updates. Only callback_query + message are requested. Returns [] on any error."""
