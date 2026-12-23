@@ -212,7 +212,7 @@
   --border-subtle: #E2E8F8;
   --border-primary: #E2E8F8;
   --border-strong: #C5D2F0;
-  --border-focus: #7C3AED;
+  --border-focus: #2563EB;
   --border: #E2E8F8;
 
   --radius-card: 16px;
@@ -252,55 +252,55 @@
   --topbar-border: #E2E8F8;
 
   /* Dropdown / List Active Highlight (on white surfaces) */
-  --menu-active-bg: #EEF2FF;
-  --menu-active-fg: #5B21B6;
-  --toggle-active-bg: #3B5BFF;
+  --menu-active-bg: #EFF6FF;
+  --menu-active-fg: #1D4ED8;
+  --toggle-active-bg: #2563EB;
 
-  /* Buttons — Signature Violet Gradient CTA + Emerald-Mint Success */
-  --btn-primary-bg: linear-gradient(135deg, #7C3AED 0%, #9333EA 100%);
-  --btn-primary-hover: linear-gradient(135deg, #6D28D9 0%, #7E22CE 100%);
+  /* Buttons — Unified Single Primary Accent (#2563EB, WCAG AA 5.17:1 with #FFFFFF) */
+  --btn-primary-bg: #2563EB;
+  --btn-primary-hover: #1D4ED8;
   --btn-primary-fg: #FFFFFF;
-  --btn-warm-bg: linear-gradient(135deg, #7C3AED 0%, #9333EA 100%);
-  --btn-warm-hover: linear-gradient(135deg, #6D28D9 0%, #7E22CE 100%);
+  --btn-warm-bg: #2563EB;
+  --btn-warm-hover: #1D4ED8;
   --btn-secondary-bg: #FFFFFF;
-  --btn-secondary-hover: #EEF2FF;
+  --btn-secondary-hover: #F1F5FF;
   --btn-secondary-border: #C5D2F0;
   --btn-secondary-fg: #1E2659;
-  --btn-danger-bg: linear-gradient(135deg, #DC2626 0%, #E11D48 100%);
-  --btn-danger-hover: linear-gradient(135deg, #B91C1C 0%, #BE123C 100%);
+  --btn-danger-bg: #DC2626;
+  --btn-danger-hover: #B91C1C;
   --btn-danger-fg: #FFFFFF;
-  --btn-danger-soft-bg: #FFE4E6;
-  --btn-danger-soft-hover: #FECDD3;
-  --btn-danger-soft-border: #FDA4AF;
-  --btn-danger-soft-fg: #9F1239;
-  --btn-success-bg: linear-gradient(135deg, #0E9F6E 0%, #10B981 60%, #14B8A6 100%);
-  --btn-success-hover: linear-gradient(135deg, #047857 0%, #0D9488 100%);
+  --btn-danger-soft-bg: #FEF2F2;
+  --btn-danger-soft-hover: #FEE2E2;
+  --btn-danger-soft-border: #FCA5A5;
+  --btn-danger-soft-fg: #991B1B;
+  --btn-success-bg: #047857;
+  --btn-success-hover: #065F46;
   --btn-success-fg: #FFFFFF;
-  --btn-success-soft-bg: #D1FAE5;
-  --btn-success-soft-hover: #A7F3D0;
+  --btn-success-soft-bg: #ECFDF5;
+  --btn-success-soft-hover: #D1FAE5;
   --btn-success-soft-border: #6EE7B7;
   --btn-success-soft-fg: #065F46;
 
-  /* Tabs */
+  /* Tabs — Unified Primary Accent */
   --tab-track-bg: #E5ECFA;
   --tab-track-border: #E2E8F8;
   --tab-inactive-fg: #455078;
   --tab-hover-fg: #11183C;
   --tab-active-bg: #FFFFFF;
-  --tab-active-border: #8B5CF6;
-  --tab-active-fg: #5B21B6;
-  --tab-primary-active-bg: linear-gradient(135deg, #1D63FF 0%, #4F46E5 100%);
+  --tab-active-border: #2563EB;
+  --tab-active-fg: #1D4ED8;
+  --tab-primary-active-bg: #2563EB;
   --tab-badge-bg: #DCE5F9;
   --tab-badge-fg: #1E2659;
-  --tab-badge-active-bg: #EDE9FE;
-  --tab-badge-active-fg: #5B21B6;
+  --tab-badge-active-bg: #DBEAFE;
+  --tab-badge-active-fg: #1D4ED8;
 
-  /* Accents & Semantic Severity (Crisp Pastel + WCAG AA 700-800 Text) */
-  --primary: #7C3AED;
-  --primary-hover: #6D28D9;
-  --primary-dim: #EDE9FE;
-  --primary-glow: rgba(124, 58, 237, 0.28);
-  --primary-light: #EDE9FE;
+  /* Accents & Semantic Severity (Single Primary Accent + Consistent Enum Severity) */
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --primary-dim: #DBEAFE;
+  --primary-glow: rgba(37, 99, 235, 0.25);
+  --primary-light: #EFF6FF;
 
   --info: #1E40AF;
   --info-dim: #DBEAFE;
@@ -556,7 +556,98 @@ body,
 }
 
 :root[data-theme="light"] .btn-primary {
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.30);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.26);
+}
+
+/* ============================================================================
+   SOC DASHBOARD REDESIGN LAYOUT & SHARED CONTROLS
+   ============================================================================ */
+.soc-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.soc-analytics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.soc-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.soc-cve-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.soc-mitre-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.6rem;
+}
+
+@media (max-width: 1280px) {
+  .soc-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .soc-analytics-grid {
+    grid-template-columns: 1fr;
+  }
+  .soc-bottom-grid,
+  .soc-cve-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .soc-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.soc-mode-group {
+  display: inline-flex;
+  align-items: center;
+  background: var(--tab-track-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.soc-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--tab-inactive-fg);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.24rem 0.52rem;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.soc-mode-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.soc-mode-btn.is-active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  box-shadow: var(--shadow-sm);
+}
+
+.soc-mode-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 :root[data-theme="light"] .btn-success {

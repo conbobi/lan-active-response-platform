@@ -21,6 +21,7 @@ import api from '../api/api';
 import { harvestRule } from '../api/rules';
 import ValidationResultPanel from '../components/ai/ValidationResultPanel';
 import RuleAssistant from '../components/ai/RuleAssistant';
+import CveRuleDraftPanel from '../components/ai/CveRuleDraftPanel';
 import CodeViewer from '../components/ui/CodeViewer';
 import './AIHarvestPlayground.css';
 
@@ -62,8 +63,10 @@ export default function AIHarvestPlayground() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  // ?mode=cti&prompt=... được điền sẵn khi bấm "Tạo rule cho Txxxx" trong tab Rule liên quan của sự cố.
-  const [mode, setMode] = useState(searchParams.get('mode') === 'cti' ? 'cti' : 'assistant');
+  const urlMode = searchParams.get('mode');
+  const [mode, setMode] = useState(
+    urlMode === 'cti' ? 'cti' : urlMode === 'cve-draft' ? 'cve-draft' : 'assistant'
+  );
   const [ctiText, setCtiText] = useState(searchParams.get('prompt') || '');
   const [analystId, setAnalystId] = useState('soc_analyst');
   const [generating, setGenerating] = useState(false);
@@ -234,8 +237,12 @@ export default function AIHarvestPlayground() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '0.5rem', margin: '0 0 1rem' }}>
-        {[['assistant', 'Trợ lý tạo rule (ngôn ngữ tự nhiên)'], ['cti', 'Sigma từ báo cáo CTI (nâng cao)']].map(([key, label]) => (
+      <div style={{ display: 'flex', gap: '0.5rem', margin: '0 0 1rem', flexWrap: 'wrap' }}>
+        {[
+          ['assistant', 'Trợ lý tạo rule (ngôn ngữ tự nhiên)'],
+          ['cve-draft', 'Soạn Rule từ CVE (Draft → Agent B → Policies)'],
+          ['cti', 'Sigma từ báo cáo CTI (nâng cao)'],
+        ].map(([key, label]) => (
           <button
             key={key}
             onClick={() => setMode(key)}
@@ -248,6 +255,7 @@ export default function AIHarvestPlayground() {
       </div>
 
       {mode === 'assistant' && <RuleAssistant />}
+      {mode === 'cve-draft' && <CveRuleDraftPanel />}
 
       {/* ── MAIN 2-COLUMN PLAYGROUND ────────────────────────────────────── */}
       {mode === 'cti' && (

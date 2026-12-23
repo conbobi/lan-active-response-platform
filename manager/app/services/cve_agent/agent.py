@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from app.core.config import settings
@@ -35,7 +36,21 @@ SYSTEM = ("You are a read-only CVE lookup assistant for a SOC. You may only read
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
 # ASCII tech tokens (product/tool/CVE ids) — Vietnamese words carry diacritics and are skipped on purpose.
 _TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+_\-]{2,}")
-_STOP = {"the", "and", "cve", "lookup", "vulnerability", "what", "which", "how", "about"}
+_STOP = {"the", "and", "cve", "lookup", "vulnerability", "what", "which", "how", "about",
+         "nay", "moi", "hom", "gi", "co", "cho", "cac", "la", "cua", "mot", "con",
+         "list", "show", "give", "nao"}
+
+RECENT_DAYS = 7
+# Recency intent — a "what's new" question searches by modified date instead of a keyword.
+_RECENT_WORDS = ("mới", "hôm nay", "gần đây", "mới nhất", "hôm qua", "tuần này",
+                 "latest", "recent", "newest", "today")
+# A small security-concept synonym set so e.g. "backdoor" also surfaces trojan / malicious-code CVEs.
+_SYNONYMS = (
+    ("backdoor", "trojan", "malicious code", "backdoored"),
+    ("remote code execution", "arbitrary code", "code execution", "rce"),
+    ("privilege escalation", "elevation of privilege", "lpe"),
+    ("denial of service", "denial-of-service", "dos"),
+)
 
 
 def _seed_keyword(question: str) -> str:
@@ -45,6 +60,34 @@ def _seed_keyword(question: str) -> str:
         return cve.group(0)
     tokens = [t for t in _TOKEN_RE.findall(question) if t.lower() not in _STOP]
     return max(tokens, key=len) if tokens else question[:60]
+
+
+def _wants_recent(question: str) -> bool:
+    q = question.lower()
+    return any(w in q for w in _RECENT_WORDS)
+
+
+def _recent_since() -> str:
+    """ISO date RECENT_DAYS ago (UTC) — the lower bound for a 'what's new' search."""
+    return (datetime.now(timezone.utc) - timedelta(days=RECENT_DAYS)).date().isoformat()
+
+
+def _search_keywords(question: str) -> List[str]:
+    """Search terms for a question: a CVE id if present; else the longest tech token, expanded with a
+    small synonym set. Empty when the question has no tech token (e.g. 'what is new today') — the caller
+    then searches by recency instead of forcing a meaningless keyword."""
+    cve = CVE_RE.search(question)
+    if cve:
+        return [cve.group(0)]
+    tokens = [t for t in _TOKEN_RE.findall(question) if t.lower() not in _STOP]
+    if not tokens:
+        return []
+    seed = max(tokens, key=len)
+    low = seed.lower()
+    for group in _SYNONYMS:
+        if low in group:
+            return list(group)
+    return [seed]
 
 
 def _wants_kev(question: str) -> bool:
@@ -126,8 +169,23 @@ async def gather_evidence(db, question: str) -> Dict[str, Any]:
     observations: List[Dict[str, Any]] = []
     if _wants_kev(question):
         observations.append(await T.get_kev(db, limit=10))
-    observations.append(await T.search_cve(db, keyword=_seed_keyword(question), limit=10))
-    rows = [r for obs in observations for r in (obs.get("results", []) or [])]
+    keywords = _search_keywords(question)
+    if keywords:
+        for kw in keywords:
+            observations.append(await T.search_cve(db, keyword=kw, limit=10))
+    elif _wants_recent(question):
+        observations.append(await T.search_cve(db, since=_recent_since(), limit=10))
+    else:
+        observations.append(await T.search_cve(db, keyword=_seed_keyword(question), limit=10))
+    rows, seen = [], set()
+    for obs in observations:
+        for r in (obs.get("results", []) or []):
+            cid = r.get("cve_id")
+            if cid and cid in seen:
+                continue
+            if cid:
+                seen.add(cid)
+            rows.append(r)
     grounding = json.dumps([{k: r.get(k) for k in ("cve_id", "severity", "cvss_score", "description",
                              "required_action", "source_url")} for r in rows[:12]], ensure_ascii=False)
     return {"observations": observations, "citations": _citations(observations), "grounding": grounding,
@@ -155,8 +213,17 @@ async def answer_question(db, question: str, *, now: float,
     trace: List[Dict[str, Any]] = []
 
     # Seed the first tool automatically so the loop always has grounded data even if the model stalls.
-    seed = ("get_kev" if _wants_kev(question) else "search_cve")
-    seed_args = {"limit": 10} if seed == "get_kev" else {"keyword": _seed_keyword(question), "limit": 10}
+    if _wants_kev(question):
+        seed, seed_args = "get_kev", {"limit": 10}
+    else:
+        seed = "search_cve"
+        _kws = _search_keywords(question)
+        if _kws:
+            seed_args = {"keyword": _kws[0], "limit": 10}
+        elif _wants_recent(question):
+            seed_args = {"since": _recent_since(), "limit": 10}
+        else:
+            seed_args = {"keyword": _seed_keyword(question), "limit": 10}
 
     while tool_calls < max_calls:
         if _t.monotonic() > deadline:

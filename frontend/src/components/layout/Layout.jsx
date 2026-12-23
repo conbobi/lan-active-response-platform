@@ -94,7 +94,7 @@ export default function Layout() {
     <div className="app">
       <Header sessionControl={sessionControl} />
       <div className="main-container">
-        <Sidebar />
+        <Sidebar userRole={user?.role} />
         <main className="content" key={pathname}>
           <div className="page-motion">
             <Outlet />

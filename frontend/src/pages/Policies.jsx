@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import usePolicies from '../hooks/usePolicies';
 import useDashboardSocket from '../hooks/useDashboardSocket';
@@ -41,6 +42,7 @@ export default function Policies() {
     toggleActive,
   } = usePolicies();
 
+  const location = useLocation();
   const [groups, setGroups] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('all');
@@ -50,6 +52,25 @@ export default function Policies() {
   const [editingPolicy, setEditingPolicy] = useState(null);
   const [testingPolicy, setTestingPolicy] = useState(null);
   const [dryRunModalOpen, setDryRunModalOpen] = useState(false);
+
+  // Task 7: Pre-open create modal when synced from AI Rule Harvest
+  useEffect(() => {
+    if (location.state?.fromRule) {
+      const fr = location.state.fromRule;
+      setEditingPolicy({
+        name: fr.name || '',
+        description: fr.description || '',
+        min_score: fr.min_score ?? 70,
+        max_score: fr.max_score ?? 100,
+        action_type: fr.action_type || 'block_ip',
+        scope: 'agent',
+        priority: 100,
+        is_active: false,
+        action_params: { response_mode: 'semi', source_rule_id: fr.rule_id || undefined },
+      });
+      setFormModalOpen(true);
+    }
+  }, [location.state]);
 
   // Fetch groups to map target_group_id to group name
   useEffect(() => {
@@ -159,6 +180,22 @@ export default function Policies() {
       toast.success(`${updated?.is_active ? 'Kích hoạt' : 'Tắt'} chính sách thành công`);
     } catch (err) {
       toast.error(err.response?.data?.detail || err.message || 'Không thể đổi trạng thái chính sách');
+    }
+  };
+
+  // Task 8: Per-policy mode switcher (monitor | semi | auto) persisted via PUT /policies/{id}
+  const handleChangeMode = async (policy, nextMode) => {
+    try {
+      const nextParams = { ...(policy.action_params || {}), response_mode: nextMode };
+      const shouldEnable = nextMode !== 'monitor';
+      await updatePolicy(policy.id, {
+        action_params: nextParams,
+        is_active: shouldEnable,
+      });
+      const label = nextMode === 'monitor' ? 'Monitor' : nextMode === 'semi' ? 'Semi-Auto' : 'Full-Auto';
+      toast.success(`Đã chuyển "${policy.name}" sang chế độ ${label}`);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || err.message || 'Không thể cập nhật chế độ chính sách');
     }
   };
 
@@ -291,6 +328,7 @@ export default function Policies() {
         onEdit={handleOpenEdit}
         onDelete={handleDelete}
         onToggleActive={handleToggle}
+        onChangeMode={handleChangeMode}
         onTest={handleOpenTest}
       />
 

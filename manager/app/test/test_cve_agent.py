@@ -277,6 +277,47 @@ async def test_gather_evidence_reports_missing_when_empty(db):
     assert ev["rows"] == 0 and ev["sufficient"] is False and ev["missing"]
 
 
+async def _seed_recent_and_trojan(db):
+    now = datetime.now(timezone.utc)
+    db.add(CveCache(cve_id="CVE-2026-7001", description="apache remote code execution", cvss_score=9.1,
+                    cvss_severity="CRITICAL", source_url="https://nvd.nist.gov/vuln/detail/CVE-2026-7001",
+                    content_hash="r1", modified_at=now, fetched_at=now))
+    db.add(CveCache(cve_id="CVE-2026-7002", description="web shell backdoor upload", cvss_score=9.8,
+                    cvss_severity="CRITICAL", source_url="https://nvd.nist.gov/vuln/detail/CVE-2026-7002",
+                    content_hash="r2", modified_at=now, fetched_at=now))
+    db.add(CveCache(cve_id="CVE-2026-7003", description="Trojan horse in the DEBUG macro allows remote commands",
+                    cvss_score=7.5, cvss_severity="HIGH",
+                    source_url="https://nvd.nist.gov/vuln/detail/CVE-2026-7003",
+                    content_hash="r3", modified_at=now, fetched_at=now))
+    await db.commit()
+
+
+def test_query_understanding_helpers():
+    assert A._wants_recent("hôm nay có lỗ hổng gì mới") is True
+    assert A._wants_recent("UnrealIRCd có lỗ hổng gì") is False
+    # a pure "what is new" question has no tech token -> empty, so the caller searches by recency
+    assert A._search_keywords("hôm nay có lỗ hổng gì mới") == []
+    assert A._search_keywords("UnrealIRCd có lỗ hổng gì") == ["UnrealIRCd"]
+    # "backdoor" expands to its synonyms so trojan CVEs surface too
+    kws = A._search_keywords("cho 5 CVE Linux nghiêm trọng dẫn đến backdoor")
+    assert "backdoor" in kws and "trojan" in kws
+
+
+async def test_gather_evidence_recent_returns_latest_without_keyword(db):
+    await _seed_recent_and_trojan(db)
+    ev = await A.gather_evidence(db, "hôm nay có lỗ hổng gì mới")
+    assert ev["rows"] > 0 and ev["sufficient"] is True
+    assert ev["citations"] and all(u.startswith("https://nvd.nist.gov/") for u in ev["citations"])
+
+
+async def test_gather_evidence_backdoor_synonym_surfaces_trojan(db):
+    await _seed_recent_and_trojan(db)
+    ev = await A.gather_evidence(db, "cho 5 CVE Linux nghiêm trọng dẫn đến backdoor")
+    # the literal "backdoor" CVE and the "Trojan horse" CVE both surface via synonym expansion
+    assert "CVE-2026-7002" in ev["grounding"] and "CVE-2026-7003" in ev["grounding"]
+    assert ev["rows"] >= 2
+
+
 async def test_chat_event_stream_emits_tokens_then_citations():
     ev = {"rows": 2, "sufficient": True, "missing": [],
           "citations": ["https://nvd.nist.gov/vuln/detail/CVE-2026-9999"],

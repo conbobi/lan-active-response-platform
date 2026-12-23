@@ -100,10 +100,26 @@ export default function Header({ sessionControl }) {
             className="header-icon-btn"
             title="Global Search (Ctrl+K)"
             onClick={() => setSearchOpen(true)}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.35rem 0.6rem', width: 'auto' }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.6rem',
+              padding: '0.4rem 0.75rem',
+              width: '260px',
+              maxWidth: '34vw',
+              borderRadius: '10px',
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-strong)',
+              color: 'var(--text-muted)',
+              fontSize: '0.8rem',
+            }}
           >
-            <FiSearch size={16} />
-            <span style={{ fontSize: '0.7rem', opacity: 0.75, border: '1px solid var(--border-primary)', borderRadius: '4px', padding: '1px 5px' }}>Ctrl+K</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+              <FiSearch size={15} />
+              <span>Search incidents, endpoints, CVEs...</span>
+            </span>
+            <span style={{ fontSize: '0.68rem', fontWeight: 600, border: '1px solid var(--border-strong)', borderRadius: '4px', padding: '1px 5px', flexShrink: 0 }}>Ctrl+K</span>
           </button>
           <button
             type="button"

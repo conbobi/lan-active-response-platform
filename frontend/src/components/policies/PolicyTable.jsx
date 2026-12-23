@@ -4,6 +4,7 @@ import Button from '../ui/Button';
 import Badge from '../ui/Badge';
 import EmptyState from '../ui/EmptyState';
 import { formatTime } from '../access/format';
+import { RESPONSE_MODE, RESPONSE_MODE_OPTIONS } from '../../constants/socEnums';
 import {
   FiEdit2,
   FiTrash2,
@@ -21,6 +22,7 @@ export default function PolicyTable({
   onEdit,
   onDelete,
   onToggleActive,
+  onChangeMode,
   onTest,
 }) {
   const getActionBadge = (actionType) => {
@@ -95,6 +97,7 @@ export default function PolicyTable({
               <th style={{ padding: '0.75rem 1rem', minWidth: '180px' }}>Policy Name</th>
               <th style={{ padding: '0.75rem 1rem', minWidth: '140px' }}>Risk Range</th>
               <th style={{ padding: '0.75rem 1rem', width: '105px' }}>Action</th>
+              <th style={{ padding: '0.75rem 1rem', minWidth: '175px' }}>Chế độ (Mode)</th>
               <th style={{ padding: '0.75rem 1rem', width: '100px' }}>Scope</th>
               <th style={{ padding: '0.75rem 1rem', minWidth: '210px' }}>Kích hoạt &amp; Kết quả</th>
               <th style={{ padding: '0.75rem 1rem', minWidth: '150px' }}>Chạy gần nhất</th>
@@ -228,6 +231,28 @@ export default function PolicyTable({
                   {/* Action Type */}
                   <td style={{ padding: '0.75rem 1rem' }}>
                     {getActionBadge(p.action_type)}
+                  </td>
+
+                  {/* Per-policy Response Mode Toggle (Task 8: Monitor / Semi / Full-Auto) */}
+                  <td style={{ padding: '0.75rem 1rem' }}>
+                    {(() => {
+                      const currentMode = p.action_params?.response_mode || (p.is_active ? RESPONSE_MODE.SEMI : RESPONSE_MODE.MONITOR);
+                      return (
+                        <div className="soc-mode-group" role="group" aria-label={`Chế độ phản ứng cho ${p.name}`}>
+                          {RESPONSE_MODE_OPTIONS.map((opt) => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              title={opt.desc}
+                              className={`soc-mode-btn ${currentMode === opt.value ? 'is-active' : ''}`}
+                              onClick={() => onChangeMode && onChangeMode(p, opt.value)}
+                            >
+                              {opt.short}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </td>
 
                   {/* Scope & Target Group */}
