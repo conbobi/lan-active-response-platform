@@ -60,10 +60,20 @@ def fingerprint(rule: Dict[str, Any]) -> str:
     return hashlib.sha256(norm.encode("utf-8")).hexdigest()
 
 
-async def commit_rule(db, draft_yaml: str, *, actor: str, citations: Any = None, validate=None) -> Dict[str, Any]:
+async def commit_rule(
+    db,
+    draft_yaml: str,
+    *,
+    actor: str,
+    citations: Any = None,
+    validate=None,
+    job: Optional[CveAgentRule] = None,
+    allow_without_links: bool = False,
+) -> Dict[str, Any]:
     """Admin commit. One transaction across RuleCandidate (AI Harvest) + ResponsePolicy (Policies) + mapping.
 
     ``validate`` is injectable for tests; by default it is the existing Agent B (ValidationService.validate_rule).
+    When ``job`` is supplied (from Phase B harvest job approval), updates that CveAgentRule row in place.
     """
     if validate is None:
         from app.services.ai.validation_service import ValidationService
@@ -84,12 +94,12 @@ async def commit_rule(db, draft_yaml: str, *, actor: str, citations: Any = None,
         raise CommitError(f"Agent B từ chối: {verdict.get('reason')}")
 
     links = rule_links(rule, citations)
-    if not links:
+    if not links and not allow_without_links:
         raise CommitError("Rule thiếu link nguồn (CVE/tài liệu) — không cho chốt.")
 
     fp = fingerprint(rule)
     existing = await db.scalar(select(CveAgentRule).where(CveAgentRule.fingerprint == fp))
-    if existing is not None:                       # 7c: idempotent — a second commit returns the first
+    if existing is not None and existing.rule_candidate_id and existing.status == "active":
         return {"status": "ALREADY_COMMITTED", "commit_id": existing.id,
                 "rule_candidate_id": existing.rule_candidate_id, "policy_id": existing.policy_id,
                 "mode": existing.mode, "source_links": existing.source_links}
@@ -97,6 +107,7 @@ async def commit_rule(db, draft_yaml: str, *, actor: str, citations: Any = None,
     now = _now()
     severity = str(rule.get("level") or "medium").lower()
     title = str(rule["title"])[:255]
+    source_note = ("Nguồn: " + ", ".join(links)) if links else "Mô tả trực tiếp từ SOC Analyst"
     try:
         candidate = RuleCandidate(
             id=uuid.uuid4(), rule_yaml=draft_yaml, rule_name=title, source="cve_agent", status="active",
@@ -105,22 +116,40 @@ async def commit_rule(db, draft_yaml: str, *, actor: str, citations: Any = None,
             mitre_techniques=[str(t).split(".", 1)[-1].upper() for t in rule.get("tags") or []
                               if str(t).lower().startswith("attack.t")],
             created_at=now, validated_at=now, activated_at=now, created_by=actor, approved_by=actor,
-            notes="Chốt từ CVE agent (phòng trước). Nguồn: " + ", ".join(links))
+            notes=f"Chốt từ CVE agent (phòng trước). {source_note}")
         db.add(candidate)
 
         policy = ResponsePolicy(
             id=f"pol_{uuid.uuid4().hex[:12]}",
             name=f"[CVE-agent] {title}"[:128],
-            description=f"Alert-only cho rule CVE agent. Nguồn: {links[0]}"[:256],
+            description=f"Alert-only cho rule CVE agent. {links[0] if links else source_note}"[:256],
             min_score=_SCORE_BAND.get(severity, 50.0), max_score=100.0,
             action_type="alert",                   # PHẦN 8 default: chỉ cảnh báo, không tự chặn
-            scope="agent", action_params={}, is_active=True, priority=0)
+            scope="agent", action_params={"response_mode": "monitor", "source_rule_id": str(candidate.id)},
+            is_active=True, priority=0)
         db.add(policy)
 
-        mapping = CveAgentRule(
-            id=uuid.uuid4().hex, fingerprint=fp, rule_candidate_id=str(candidate.id), policy_id=policy.id,
-            rule_name=title, source_links=links, mode="alert_only", committed_by=actor, committed_at=now)
-        db.add(mapping)
+        target_row = job or existing
+        if target_row is not None:
+            target_row.rule_candidate_id = str(candidate.id)
+            target_row.policy_id = policy.id
+            target_row.rule_name = title
+            target_row.source_links = links
+            target_row.draft_yaml = draft_yaml
+            target_row.validation_result = verdict
+            target_row.status = "active"
+            target_row.mode = "alert_only"
+            target_row.committed_by = actor
+            target_row.committed_at = now
+            target_row.updated_at = now
+            mapping = target_row
+        else:
+            mapping = CveAgentRule(
+                id=uuid.uuid4().hex, fingerprint=fp, rule_candidate_id=str(candidate.id), policy_id=policy.id,
+                rule_name=title, source_links=links, mode="alert_only", status="active",
+                draft_yaml=draft_yaml, validation_result=verdict,
+                committed_by=actor, committed_at=now, created_by=actor, created_at=now, updated_at=now)
+            db.add(mapping)
         await db.commit()                          # 7b: single transaction for both AI Harvest and Policies
     except Exception:
         await db.rollback()                        # any failure mid-transaction leaves nothing half-written

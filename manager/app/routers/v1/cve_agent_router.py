@@ -17,9 +17,10 @@ from sqlalchemy import func, select
 from app.core.config import settings
 from app.core.deps import get_db
 from app.core.network_security import authenticate_operator_request
-from app.models.cve_agent import CveCache, KevCache
+from app.models.cve_agent import CveAgentRule, CveCache, KevCache
 from app.services.ai.decision_trace import app_session_factory
 from app.services.cve_agent import agent as cve_agent
+from app.services.cve_agent import job_worker
 from app.services.cve_agent import model as cve_model
 from app.services.cve_agent import sync as cve_sync
 
@@ -57,6 +58,21 @@ class CommitBody(BaseModel):
 
 class AutoblockBody(BaseModel):
     action: str = Field(default="block_ip", max_length=16)   # block_ip | isolate
+
+
+class JobCreateBody(BaseModel):
+    cve_id: Optional[str] = Field(default=None, max_length=32)
+    input_text: Optional[str] = Field(default=None, max_length=4000)
+    citations: Optional[List[str]] = Field(default=None, max_length=20)
+
+
+class JobDraftUpdateBody(BaseModel):
+    draft_yaml: str = Field(min_length=10, max_length=20000)
+
+
+class JobApproveBody(BaseModel):
+    draft_yaml: Optional[str] = Field(default=None, max_length=20000)
+    citations: Optional[List[str]] = Field(default=None, max_length=20)
 
 
 def _enabled() -> None:
@@ -209,3 +225,167 @@ async def incident_related_cves(incident_id: str,
     await authenticate_operator_request(authorization, db, write=False)
     from app.services.cve_agent.enrich import related_cves_for_incident
     return await related_cves_for_incident(db, incident_id)
+
+
+# ── Phase B: Harvest Job Lifecycle + Real Step Streaming ───────────────────
+
+@router.post("/rule/job", status_code=201)
+async def create_rule_job(
+    request: Request,
+    body: JobCreateBody,
+    authorization: Optional[str] = Header(None),
+    db=Depends(get_db),
+):
+    """Create (or return idempotent existing) harvest rule job from cve_id or input_text."""
+    _enabled()
+    actor, _ = await authenticate_operator_request(authorization, db, write=False)
+    try:
+        job, deduplicated = await job_worker.create_or_get_job(
+            db,
+            cve_id=body.cve_id,
+            input_text=body.input_text,
+            citations=body.citations,
+            actor=actor,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+    if not deduplicated and job.status == "queued":
+        factory = app_session_factory(request.app)
+        job_worker.launch_job(factory, job.id)
+
+    payload = job_worker.serialize_job(job)
+    payload["deduplicated"] = deduplicated
+    return payload
+
+
+@router.get("/rule/jobs")
+async def list_rule_jobs(
+    limit: int = 25,
+    authorization: Optional[str] = Header(None),
+    db=Depends(get_db),
+):
+    """List recent harvest rule jobs ordered by latest update."""
+    _enabled()
+    await authenticate_operator_request(authorization, db, write=False)
+    rows = (
+        await db.scalars(
+            select(CveAgentRule)
+            .order_by(CveAgentRule.updated_at.desc(), CveAgentRule.committed_at.desc())
+            .limit(min(max(limit, 1), 100))
+        )
+    ).all()
+    return {"items": [job_worker.serialize_job(r) for r in rows]}
+
+
+@router.get("/rule/job/{job_id}")
+async def get_rule_job(
+    job_id: str,
+    authorization: Optional[str] = Header(None),
+    db=Depends(get_db),
+):
+    """Fetch durable snapshot of a harvest rule job (survives page leave/reload)."""
+    _enabled()
+    await authenticate_operator_request(authorization, db, write=False)
+    job = await db.get(CveAgentRule, job_id)
+    if job is None:
+        raise HTTPException(404, "Không tìm thấy job")
+    return job_worker.serialize_job(job)
+
+
+@router.get("/rule/job/{job_id}/stream")
+async def stream_rule_job(
+    request: Request,
+    job_id: str,
+    authorization: Optional[str] = Header(None),
+    db=Depends(get_db),
+):
+    """SSE stream of real backend steps & status transitions for a harvest rule job."""
+    _enabled()
+    await authenticate_operator_request(authorization, db, write=False)
+    job = await db.get(CveAgentRule, job_id)
+    if job is None:
+        raise HTTPException(404, "Không tìm thấy job")
+    factory = app_session_factory(request.app)
+    return StreamingResponse(
+        job_worker.stream_job_events(factory, job_id),
+        media_type="text/event-stream",
+        headers=_SSE_HEADERS,
+    )
+
+
+@router.put("/rule/job/{job_id}/draft")
+async def edit_rule_job_draft(
+    job_id: str,
+    body: JobDraftUpdateBody,
+    authorization: Optional[str] = Header(None),
+    db=Depends(get_db),
+):
+    """Analyst edits draft YAML manually -> re-validates with Agent B (stays draft-only)."""
+    _enabled()
+    await authenticate_operator_request(authorization, db, write=False)
+    try:
+        job = await job_worker.update_draft_and_revalidate(db, job_id, body.draft_yaml)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    return job_worker.serialize_job(job)
+
+
+@router.post("/rule/job/{job_id}/approve")
+async def approve_rule_job(
+    job_id: str,
+    body: Optional[JobApproveBody] = None,
+    authorization: Optional[str] = Header(None),
+    db=Depends(get_db),
+):
+    """Admin approves a reviewed draft job -> commits to RuleCandidate + ResponsePolicy (alert-only)."""
+    _enabled()
+    actor = await _admin(db, authorization)
+    job = await db.get(CveAgentRule, job_id)
+    if job is None:
+        raise HTTPException(404, "Không tìm thấy job")
+    draft_yaml = (body.draft_yaml if body and body.draft_yaml else job.draft_yaml) or ""
+    if not draft_yaml.strip():
+        raise HTTPException(422, "Job chưa có rule nháp để duyệt")
+    citations = (body.citations if body and body.citations else job.source_links) or []
+
+    from app.services.cve_agent.commit import commit_rule, CommitError
+    job.status = "approved"
+    await db.flush()
+    try:
+        res = await commit_rule(
+            db,
+            draft_yaml,
+            actor=actor,
+            citations=citations,
+            job=job,
+            allow_without_links=not bool(job.source_cve_id),
+        )
+    except CommitError as exc:
+        await db.rollback()
+        raise HTTPException(422, exc.reason)
+    await db.refresh(job)
+    return {**res, "job": job_worker.serialize_job(job)}
+
+
+@router.post("/rule/job/{job_id}/reject")
+async def reject_rule_job(
+    job_id: str,
+    authorization: Optional[str] = Header(None),
+    db=Depends(get_db),
+):
+    """Reject a draft job (never writes to detection_rules or response_policies)."""
+    _enabled()
+    await authenticate_operator_request(authorization, db, write=False)
+    job = await db.get(CveAgentRule, job_id)
+    if job is None:
+        raise HTTPException(404, "Không tìm thấy job")
+    if job.status == "active":
+        raise HTTPException(422, "Job đã kích hoạt, không thể từ chối")
+    job.status = "rejected"
+    job.updated_at = job_worker._utcnow()
+    await db.commit()
+    await db.refresh(job)
+    return job_worker.serialize_job(job)
