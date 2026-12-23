@@ -231,9 +231,32 @@ def _derive_fallback_intent(
         if pkg_candidates:
             intent["parent"] = pkg_candidates[:3]
         elif any(k in combined for k in ("web", "http", "apache", "nginx", "flask", "java", "log4j", "tomcat", "python")):
-            intent["parent"] = ["python3", "apache2", "nginx", "java"]
+            intent["parent"] = ["apache2", "nginx", "vulnerable_web/app.py"]
         else:
             intent["chaining"] = True
+
+    # Ensure compile_rule() preconditions pass cleanly (filter bare interpreters, narrow broad shells)
+    bare = RA._bare_parent(intent)
+    if bare:
+        bare_set = set(bare)
+        non_bare = [p for p in (intent.get("parent") or []) if p not in bare_set]
+        if not non_bare:
+            if kev_row and kev_row.product:
+                non_bare = [re.sub(r"\s+", "_", kev_row.product.strip().lower())]
+            elif intent.get("platform") == "windows":
+                non_bare = ["w3wp.exe", "httpd.exe"]
+            else:
+                non_bare = ["apache2", "nginx"]
+        intent["parent"] = non_bare
+
+    foreign = RA._foreign_children(intent)
+    if foreign:
+        f_set = set(foreign)
+        kept = [c for c in (intent.get("child") or []) if c not in f_set]
+        intent["child"] = kept or (["powershell.exe", "cmd.exe"] if intent["platform"] == "windows" else ["sh", "bash"])
+
+    if RA.questions(intent):
+        intent["chaining"] = True
 
     return intent
 
