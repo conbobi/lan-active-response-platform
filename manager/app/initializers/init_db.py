@@ -129,6 +129,8 @@ def ensure_cve_agent_job_schema(connection):
         ("draft_yaml", "TEXT"),
         ("intent", json_type),
         ("validation_result", json_type),
+        ("incident_id", "VARCHAR(64)"),
+        ("provenance", json_type),
         ("steps", json_type),
         ("error_message", "TEXT"),
         ("created_by", "VARCHAR(128)"),

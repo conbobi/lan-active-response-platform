@@ -66,6 +66,7 @@ class AutoblockBody(BaseModel):
 class JobCreateBody(BaseModel):
     cve_id: Optional[str] = Field(default=None, max_length=32)
     input_text: Optional[str] = Field(default=None, max_length=4000)
+    incident_id: Optional[str] = Field(default=None, max_length=64)
     citations: Optional[List[str]] = Field(default=None, max_length=20)
 
 
@@ -257,6 +258,7 @@ async def create_rule_job(
             db,
             cve_id=body.cve_id,
             input_text=body.input_text,
+            incident_id=body.incident_id,
             citations=body.citations,
             actor=actor,
         )

@@ -100,6 +100,10 @@ class CveAgentRule(Base):
     draft_yaml: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     intent: Mapped[Optional[Dict[str, Any]]] = mapped_column(J, nullable=True)
     validation_result: Mapped[Optional[Dict[str, Any]]] = mapped_column(J, nullable=True)
+    # PHASE 1: the incident a rule was bound to, plus the structured provenance table (each rule field ->
+    # artifact -> source) and the self-verification result. Additive & nullable; filled by the harvest job.
+    incident_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    provenance: Mapped[Optional[Dict[str, Any]]] = mapped_column(J, nullable=True)
     steps: Mapped[List[Dict[str, Any]]] = mapped_column(J, default=list)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_by: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)

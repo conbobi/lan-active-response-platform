@@ -350,7 +350,9 @@ def rule_id(intent: Dict[str, Any], description: str = "", reference: Optional[D
 
 
 def compile_rule(intent: Dict[str, Any], description: str = "",
-                 reference: Optional[Dict[str, Any]] = None) -> Tuple[str, Dict[str, Any]]:
+                 reference: Optional[Dict[str, Any]] = None, *,
+                 command_contains: Optional[List[str]] = None,
+                 falsepositives: Optional[List[str]] = None) -> Tuple[str, Dict[str, Any]]:
     """Intent → runnable Sigma (single selection). Pure function: no model, no clock, no randomness.
 
     ``reference`` is the SigmaHQ rule the intent was grounded on (id, author, url); the compiled rule then
@@ -377,6 +379,13 @@ def compile_rule(intent: Dict[str, Any], description: str = "",
     regex = _command_regex(intent)
     if regex:
         selection["CommandLine|re"] = regex
+    # PHASE 1: optional sig layer -- idiom tokens pulled from a real incident command line (already
+    # scrubbed of volatile IP/port). ANDed into the single selection, so the engine still runs it with
+    # condition: selection; the caller keeps the core-only rule as the broad default.
+    if command_contains:
+        toks = [str(t) for t in command_contains if str(t).strip()]
+        if toks:
+            selection["CommandLine|contains"] = toks
     if not selection:
         raise ValueError("Rule has no detection criteria")
     title = intent["title"] or _auto_title(intent)
@@ -393,6 +402,10 @@ def compile_rule(intent: Dict[str, Any], description: str = "",
     }
     if not rule["tags"]:
         del rule["tags"]
+    if falsepositives:
+        fps = [str(f) for f in falsepositives if str(f).strip()]
+        if fps:
+            rule["falsepositives"] = fps
     if reference and reference.get("id"):
         rule["related"] = [{"id": reference["id"], "type": "derived"}]
         if reference.get("author"):

@@ -24,6 +24,7 @@ from app.models.incident import Incident
 from app.models.process_info import ProcessInfo
 from app.models.vuln_intel import VulnFinding
 from app.services.ai import rule_assistant as RA
+from app.services.cve_agent import incident_binding as IB
 from app.services.cve_agent import rule_draft
 from app.services.cve_agent import tools as T
 
@@ -71,6 +72,8 @@ def serialize_job(job: CveAgentRule) -> Dict[str, Any]:
         "intent": job.intent,
         "draft_yaml": job.draft_yaml,
         "validation_result": job.validation_result,
+        "incident_id": job.incident_id,
+        "provenance": job.provenance,
         "source_links": list(job.source_links or []),
         "steps": list(job.steps or []),
         "rule_candidate_id": job.rule_candidate_id,
@@ -118,6 +121,7 @@ async def create_or_get_job(
     *,
     cve_id: Optional[str] = None,
     input_text: Optional[str] = None,
+    incident_id: Optional[str] = None,
     citations: Optional[List[str]] = None,
     actor: str = "soc_analyst",
 ) -> Tuple[CveAgentRule, bool]:
@@ -160,6 +164,7 @@ async def create_or_get_job(
         status="queued",
         source_cve_id=clean_cve,
         input_text=clean_text,
+        incident_id=incident_id,
         draft_yaml=None,
         intent=None,
         validation_result=None,
@@ -259,6 +264,56 @@ def _derive_fallback_intent(
         intent["chaining"] = True
 
     return intent
+
+
+def _build_provenance(bound, intent, rule_dict, desc, cve_id):
+    """PHASE 1: structured provenance table + optional high-confidence variant + self-verification.
+
+    When bound to an incident, every rule field traces to a real evidence field (the table IB already
+    built), the optional core+sig variant is compiled from the scrubbed command idioms, and both core and
+    variant are replayed against the incident's own event. When not bound, the rule is the generic CVE rule,
+    labelled honestly as not-yet-verified with source_type=cve provenance.
+    """
+    if not bound:
+        _src = "cve" if cve_id else "user_input"
+        _ref = cve_id or "user_input"
+        prov = [{"rule_element": k, "value": v, "source_type": _src, "source_ref": _ref}
+                for k, v in (("platform", intent.get("platform")),
+                             ("parent", intent.get("parent")),
+                             ("child", intent.get("child"))) if v]
+        _label = ("Rule chung từ CVE — CHƯA xác minh bằng sự cố" if cve_id
+                  else "Rule chung từ mô tả — CHƯA xác minh bằng sự cố")
+        return {"bound": False, "label": _label,
+                "provenance": prov,
+                "verification": {"core": {"matched": None, "reason": "no_incident_to_verify"}},
+                "rationale": IB.render_rationale([], bound=False)}
+    art = bound["art"]; chain = art["chain"]; inc = bound["incident"]
+    prov_table = list(art.get("provenance") or [])
+    tokens = art.get("command_tokens") or []
+    fp = IB.falsepositives_for(chain.get("parent_name"), chain.get("child_name"))
+    ev = IB.event_from_artifacts(art)
+    variant = None
+    verify_variant = None
+    if tokens:
+        try:
+            v_yaml, v_rule = RA.compile_rule(
+                intent, description=desc + " (biến thể độ tin cậy cao: kèm dấu hiệu dòng lệnh)",
+                command_contains=tokens, falsepositives=fp)
+            verify_variant = IB.verify_rule(v_rule, ev)
+            variant = {"rule_name": v_rule.get("title"), "draft_yaml": v_yaml,
+                       "selection": v_rule.get("detection", {}).get("selection"), "command_tokens": tokens}
+        except Exception as exc:  # noqa: BLE001 - variant is optional; core rule still stands
+            logger.warning("Variant compile failed: %s", exc)
+    verify_core = IB.verify_rule(rule_dict, ev)
+    return {"bound": True, "incident_id": inc.id, "incident_title": inc.title,
+            "chain": {"parent": chain.get("parent_exe"), "child": chain.get("child_exe"),
+                      "parent_name": chain.get("parent_name"), "child_name": chain.get("child_name")},
+            "artifacts": art.get("artifacts"), "provenance": prov_table,
+            "command_idioms": tokens, "dropped_volatile": art.get("dropped_volatile"),
+            "outbound": art.get("outbound"), "falsepositives": fp,
+            "high_confidence_variant": variant,
+            "verification": {"core": verify_core, "variant": verify_variant},
+            "rationale": IB.render_rationale(prov_table, bound=True)}
 
 
 async def run_job(
@@ -464,6 +519,34 @@ async def run_job(
             else:
                 matched_procs = int(await db.scalar(proc_query) or 0)
 
+            # PHASE 1: bind to a REAL incident so the rule's detection is assembled from an observed event.
+            bound = None
+            try:
+                binding_incident = await IB.find_binding_incident(
+                    db, cve_id=job.source_cve_id, intent=intent, incident_id=job.incident_id)
+                if binding_incident is not None:
+                    art = IB.extract_artifacts(binding_incident)
+                    if art and art.get("chain"):
+                        bound = {"incident": binding_incident, "art": art}
+                        job.incident_id = binding_incident.id
+                        intent = IB.build_core_intent(art, intent)
+                        job.intent = intent
+                        ch = art["chain"]
+                        await _record_step(
+                            db, job,
+                            step_key="bind_incident",
+                            label="Bám sự cố thật để lắp lõi rule",
+                            status="completed",
+                            source="incident_binding.find_binding_incident + extract_artifacts",
+                            detail=("Khớp sự cố " + str(binding_incident.id) + " (" + str(ch.get("parent_name"))
+                                    + " → " + str(ch.get("child_name")) + "); đã lắp ParentImage/Image từ event thật, "
+                                    + str(len(art.get("command_tokens") or [])) + " dấu hiệu dòng lệnh (đã lọc IP/port biến động)"),
+                            started_at=_utcnow(),
+                            duration_ms=0,
+                        )
+            except Exception as exc:  # noqa: BLE001 - binding is best-effort; the generic path still works
+                logger.warning("Incident binding failed for job %s: %s", job_id, exc)
+
             await _record_step(
                 db, job,
                 step_key="check_telemetry",
@@ -492,6 +575,10 @@ async def run_job(
                 if job.source_cve_id
                 else rule_draft._paraphrase(intent)
             )
+            if bound:
+                _ch = bound["art"]["chain"]
+                desc = ("[" + str(job.source_cve_id or "rule") + "] " + str(_ch.get("parent_name") or "dịch vụ")
+                        + " sinh " + str(_ch.get("child_name") or "shell") + " — khớp sự cố " + str(bound["incident"].id))
             yaml_text, rule_dict = RA.compile_rule(intent, description=desc)
             if job.source_cve_id and job.source_cve_id not in str(rule_dict.get("title") or ""):
                 rule_dict["title"] = f"[{job.source_cve_id}] {rule_dict.get('title', 'Detection Rule')}"[:255]
@@ -507,8 +594,10 @@ async def run_job(
             job.draft_yaml = yaml_text
             job.rule_name = str(rule_dict.get("title") or job.rule_name)[:255]
             job.source_links = cites
+            job.provenance = _build_provenance(bound, intent, rule_dict, desc, job.source_cve_id)  # PHASE 1
             await db.commit()
-            _publish(job_id, "draft", {"rule_name": job.rule_name, "draft_yaml": yaml_text, "source_links": cites})
+            _publish(job_id, "draft", {"rule_name": job.rule_name, "draft_yaml": yaml_text,
+                                       "source_links": cites, "provenance": job.provenance})
 
             await _record_step(
                 db, job,
@@ -520,6 +609,26 @@ async def run_job(
                 started_at=st4,
                 duration_ms=round((time.monotonic() - t0) * 1000),
             )
+
+            # STEP 4b: self-verify the compiled rule against the incident's OWN stored event.
+            if bound:
+                _ver = (job.provenance or {}).get("verification", {})
+                _vc = _ver.get("core") or {}
+                _vv = _ver.get("variant")
+                _vtxt = "KHỚP" if _vc.get("matched") else "KHÔNG khớp (rule quá chặt so với event)"
+                if _vv is not None:
+                    _vtxt += "; biến thể lõi+dấu hiệu: " + ("KHỚP" if _vv.get("matched") else "KHÔNG khớp")
+                await _record_step(
+                    db, job,
+                    step_key="verify_detection",
+                    label="Tự kiểm: chạy rule ngược lại trên event thật của sự cố",
+                    status="completed",
+                    source="incident_binding.verify_rule + sigma_runtime.match_selection",
+                    detail=("Đối chiếu lõi rule (" + ", ".join(_vc.get("fields") or []) + ") với event sự cố "
+                            + str(job.incident_id) + ": " + _vtxt),
+                    started_at=_utcnow(),
+                    duration_ms=0,
+                )
 
             # ── STEP 5: Agent B statistical + engine validation ───────────────────
             await _set_status(db, job, "validating")
