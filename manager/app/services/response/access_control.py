@@ -566,6 +566,20 @@ async def suggestions(db, incident: Incident) -> List[Dict[str, Any]]:
         item["basis"].append(f"Nguồn của {behavior.get('classification') or 'hành vi'} trong incident")
         if behavior.get("evidence_id"):
             item["evidence_ids"].append(behavior["evidence_id"])
+    # Reverse-shell / network-shell incidents keep their verified outbound socket in a top-level ``network`` dict
+    # (no ``chain``). Propose the inode-verified OUTBOUND peer so the same block path covers these too — using only a
+    # real, verified peer IP from the incident's own socket, never guessed; the web→shell ``chain.network`` path above
+    # is left exactly as-is.
+    net = evidence.get("network")
+    if isinstance(net, dict) and net.get("direction") == "outbound" and net.get("attribution") == "inode_verified":
+        peer = net.get("dst_ip") or str(net.get("dst", "")).rsplit(":", 1)[0]
+        if peer:
+            item = out.setdefault(peer, {"ip": peer, "basis": [], "evidence_ids": []})
+            who = net.get("process_name") or "tiến trình"
+            item["basis"].append(
+                f"Đích kết nối ra ngoài của {who} (PID {net.get('pid')}) — reverse shell, xác minh qua inode")
+            if net.get("socket_id"):
+                item["evidence_ids"].append(net.get("socket_id"))
     agent = await db.get(Agent, incident.agent_id)
     result = []
     for ip, item in out.items():
