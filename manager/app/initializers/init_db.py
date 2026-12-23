@@ -114,6 +114,41 @@ def ensure_vuln_intel_schema(connection):
                 connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {datatype}"))
 
 
+def ensure_cve_agent_job_schema(connection):
+    """Phase A: additive harvest-job columns on cve_agent_rules (safe on existing DBs)."""
+    inspector = inspect(connection)
+    if not inspector.has_table("cve_agent_rules"):
+        return
+    postgres = connection.dialect.name == "postgresql"
+    json_type = "JSONB" if postgres else "JSON"
+    stamp = "TIMESTAMP WITH TIME ZONE" if postgres else "DATETIME"
+    columns = (
+        ("status", "VARCHAR(24) NOT NULL DEFAULT 'active'"),
+        ("source_cve_id", "VARCHAR(32)"),
+        ("input_text", "TEXT"),
+        ("draft_yaml", "TEXT"),
+        ("intent", json_type),
+        ("validation_result", json_type),
+        ("steps", json_type),
+        ("error_message", "TEXT"),
+        ("created_by", "VARCHAR(128)"),
+        ("created_at", stamp),
+        ("updated_at", stamp),
+    )
+    existing = {c["name"] for c in inspector.get_columns("cve_agent_rules")}
+    for name, datatype in columns:
+        if postgres:
+            connection.execute(text(f"ALTER TABLE cve_agent_rules ADD COLUMN IF NOT EXISTS {name} {datatype}"))
+        elif name not in existing:
+            connection.execute(text(f"ALTER TABLE cve_agent_rules ADD COLUMN {name} {datatype}"))
+    if postgres:
+        connection.execute(text("ALTER TABLE cve_agent_rules ALTER COLUMN rule_candidate_id DROP NOT NULL"))
+        connection.execute(text("ALTER TABLE cve_agent_rules ALTER COLUMN committed_by DROP NOT NULL"))
+        connection.execute(text("ALTER TABLE cve_agent_rules ALTER COLUMN committed_at DROP NOT NULL"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_cve_agent_rules_status ON cve_agent_rules (status)"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_cve_agent_rules_source_cve_id ON cve_agent_rules (source_cve_id)"))
+
+
 async def init_db() -> None:
     """Initialize database tables asynchronously."""
     async with async_engine.begin() as conn:

@@ -6,7 +6,7 @@ Two new tables, nothing existing is changed. Rows hold public data only (no host
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import DateTime, Float, Index, JSON, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
@@ -15,6 +15,17 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base
 
 J = JSON().with_variant(JSONB, "postgresql")
+
+JOB_STATUSES = (
+    "queued",
+    "drafting",
+    "validating",
+    "needs_review",
+    "approved",
+    "active",
+    "rejected",
+    "failed",
+)
 
 
 def _utcnow() -> datetime:
@@ -62,21 +73,35 @@ class KevCache(Base):
 
 
 class CveAgentRule(Base):
-    """A CVE-agent rule that an admin committed: links the AI-Harvest candidate, the Policy, source links and mode.
+    """Source of truth for CVE/Harvest rule jobs and committed rules.
 
-    New table, so no existing schema is touched. ``mode`` is the alert-only / auto-block flag for PHẦN 8;
-    ``fingerprint`` gives idempotent commit (a second commit of the same rule returns the first).
+    Lifecycle ``status``: queued -> drafting -> validating -> needs_review -> approved -> active | rejected | failed.
+    Draft-only safety: ``rule_candidate_id`` and ``policy_id`` stay NULL until an admin explicitly approves/commits.
+    ``fingerprint`` enforces idempotency across job creation and commit.
     """
     __tablename__ = "cve_agent_rules"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    fingerprint: Mapped[str] = mapped_column(String(64), unique=True, index=True)  # dedupe identical commits
-    rule_candidate_id: Mapped[str] = mapped_column(String(64))        # rule_candidates.id (AI Harvest)
-    policy_id: Mapped[Optional[str]] = mapped_column(String(64))      # response_policies.id (Policies)
-    rule_name: Mapped[str] = mapped_column(String(256))
-    source_links: Mapped[List[str]] = mapped_column(J, default=list)  # code-attached CVE/advisory links
+    fingerprint: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    rule_candidate_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    policy_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    rule_name: Mapped[str] = mapped_column(String(256), default="")
+    source_links: Mapped[List[str]] = mapped_column(J, default=list)
     mode: Mapped[str] = mapped_column(String(16), default="alert_only")  # alert_only | auto_block
-    committed_by: Mapped[str] = mapped_column(String(128))
-    committed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-    autoblock_by: Mapped[Optional[str]] = mapped_column(String(128))
-    autoblock_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    committed_by: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    committed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    autoblock_by: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    autoblock_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    # Phase A: Harvest Job lifecycle & durable step trace
+    status: Mapped[str] = mapped_column(String(24), default="active", index=True)
+    source_cve_id: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, index=True)
+    input_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    draft_yaml: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    intent: Mapped[Optional[Dict[str, Any]]] = mapped_column(J, nullable=True)
+    validation_result: Mapped[Optional[Dict[str, Any]]] = mapped_column(J, nullable=True)
+    steps: Mapped[List[Dict[str, Any]]] = mapped_column(J, default=list)
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
