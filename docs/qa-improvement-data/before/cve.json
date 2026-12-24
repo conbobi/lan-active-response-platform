@@ -1,0 +1,403 @@
+[
+ {
+  "group": "tổng quan",
+  "question": "Máy nào đang nguy cơ cao nhất?",
+  "text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. ",
+  "first_token_s": 0.07,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "không tìm thấy CVE/KEV nào khớp trong dữ liệu đã tải"
+   ]
+  },
+  "meta": {
+   "rows": 0,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.07
+ },
+ {
+  "group": "tổng quan",
+  "question": "Có sự cố nghiêm trọng nào không?",
+  "text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. ",
+  "first_token_s": 0.08,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "không tìm thấy CVE/KEV nào khớp trong dữ liệu đã tải"
+   ]
+  },
+  "meta": {
+   "rows": 0,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.08
+ },
+ {
+  "group": "tổng quan",
+  "question": "Hệ thống tôi có an toàn không?",
+  "text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. ",
+  "first_token_s": 0.08,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "không tìm thấy CVE/KEV nào khớp trong dữ liệu đã tải"
+   ]
+  },
+  "meta": {
+   "rows": 0,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.08
+ },
+ {
+  "group": "cve",
+  "question": "Máy metasploitable3-ub1404 có lỗ hổng gì?",
+  "text": "Máy metasploitable3-ub1404 (tính trực tiếp từ dữ liệu kiểm kê của Manager, không qua model)\n\nPhần mềm trên máy:\n- proftpd 1.3.5 (/opt/proftpd/sbin/proftpd)\n  - CVE-2015-3306 (CVSS 10.0 CRITICAL): mô tả trên NVD nêu đúng tên và phiên bản này\n\nCVE theo gói đã cài: 12329 kết quả, 8 mục xếp đầu — ưu tiên bằng chứng trên máy → CISA KEV → liên quan demo → CONFIRMED có điểm CVSS; mục chỉ khớp phiên bản xếp cuối:\n- CVE-2024-38474 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · CONFIRMED_AFFECTED · CVSS 9.8 CRITICAL · LISTENING · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-130807 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · CONFIRMED_AFFECTED · CVSS 9.8 CRITICAL · LISTENING · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-137827 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · CONFIRMED_AFFECTED · CVSS 9.8 CRITICAL · LISTENING · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-114952 — libmysqlclient-dev, libmysqlclient18, mysql-client… 5.5.62-0ubuntu0.14.04.1 · CONFIRMED_AFFECTED · CVSS 9.1 CRITICAL · LISTENING · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-138782 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · CONFIRMED_AFFECTED · CVSS 7.5 HIGH · LISTENING · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-141404 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · CONFIRMED_AFFECTED · CVSS 7.5 HIGH · LISTENING · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-56449 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · CONFIRMED_AFFECTED · CVSS 7.5 HIGH · LISTENING · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-114949 — libmysqlclient-dev, libmysqlclient18, mysql-client… 5.5.62-0ubuntu0.14.04.1 · CONFIRMED_AFFECTED · CVSS 7.2 HIGH · LISTENING · bằng chứng: dịch vụ đang lắng nghe trên máy\nLưu ý: 12215/12329 kết quả chưa có điểm CVSS; các mục này được coi là độ tin cậy thấp.\n\nĐây là kết quả đối chiếu phiên bản, chưa phải bằng chứng máy đã bị khai thác.",
+  "first_token_s": 0.29,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2015-3306",
+    "https://nvd.nist.gov/vuln/detail/CVE-2024-38474",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-130807",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-137827",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-114952",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-138782",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-141404",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-56449",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-114949"
+   ],
+   "missing": [
+    "điểm CVSS của 12215 kết quả"
+   ]
+  },
+  "meta": {
+   "rows": 10,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.29
+ },
+ {
+  "group": "cve",
+  "question": "Lỗ hổng nào cần vá gấp?",
+  "text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. ",
+  "first_token_s": 0.07,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "không tìm thấy CVE/KEV nào khớp trong dữ liệu đã tải"
+   ]
+  },
+  "meta": {
+   "rows": 0,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.07
+ },
+ {
+  "group": "cve",
+  "question": "Lỗ này đã bị khai thác thật chưa?",
+  "text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. ",
+  "first_token_s": 0.08,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "không tìm thấy CVE/KEV nào khớp trong dữ liệu đã tải"
+   ]
+  },
+  "meta": {
+   "rows": 0,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.08
+ },
+ {
+  "group": "cve",
+  "question": "CVE-2010-2075 đã bị khai thác thật chưa?",
+  "text": "Dựa trên dữ liệu công cụ được cung cấp, dữ liệu không đề cập đến việc CVE-2010-2075 đã bị khai thác trong thực tế hay chưa. \n\nTôi xin cung cấp các thông tin chi tiết về CVE-2010-2075 có trong dữ liệu:\n\n* **Tóm tắt lỗ hổng:** UnrealIRCd phiên bản 3.2.8.1 (được phân phối trên một số trang mirror từ tháng 11/2009 đến tháng 6/2000) chứa một sửa đổi do bên ngoài đưa vào (mã độc Trojan Horse) trong macro `DEBUG3_DOLOG_SYSTEM`, cho phép kẻ tấn công từ xa thực thi các lệnh tùy ý.\n* **Sản phẩm/phiên bản bị ảnh hưởng:** UnrealIRCd 3.2.8.1 (phân phối trên một số trang mirror cụ thể).\n* **Mức độ (CVSS):** Mức cao (HIGH), điểm CVSS là 7.5.\n* **Chuỗi/tiến trình khai thác, dấu hiệu nhận biết (IOC), nguồn log, sự kiện cần giám sát, và hành động yêu cầu:** Dữ liệu thiếu các thông tin này.",
+  "first_token_s": 3.96,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2010-2075"
+   ],
+   "missing": []
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": true
+  },
+  "action": null,
+  "error": null,
+  "token_events": 12,
+  "total_s": 5.04
+ },
+ {
+  "group": "cve",
+  "question": "UnrealIRCd có lỗ hổng gì không?",
+  "text": "Dựa trên dữ liệu được cung cấp, UnrealIRCd có lỗ hổng sau:\n\n* **Mã CVE:** CVE-2010-2075\n* **Mức độ:** Cao (CVSS Score: 7.5)\n* **Tóm tắt lỗ hổng:** UnrealIRCd phiên bản 3.2.8.1 (được phân phối trên một số trang mirror từ tháng 11 năm 2009 đến tháng 6 năm 2010) chứa một mã độc (Trojan Horse) được đưa vào từ bên ngoài trong macro `DEBUG3_DOLOG_SYSTEM`, cho phép kẻ tấn công từ xa thực thi các câu lệnh tùy ý.\n* **Sản phẩm/phiên bản bị ảnh hưởng:** UnrealIRCd 3.2.8.1 (phân phối qua các mirror cụ thể trong khoảng thời gian trên).\n* **Chuỗi khai thác, IOC, nguồn log và sự kiện cần giám sát:** Dữ liệu cung cấp **thiếu** thông tin chi tiết về chuỗi khai thác, dấu hiệu nhận biết (IOC), nguồn log cũng như các sự kiện cần giám sát.",
+  "first_token_s": 1.63,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2010-2075"
+   ],
+   "missing": []
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": true
+  },
+  "action": null,
+  "error": null,
+  "token_events": 11,
+  "total_s": 2.22
+ },
+ {
+  "group": "cve",
+  "question": "CVE-2010-2075 là gì?",
+  "text": "Dưới đây là thông tin chi tiết về **CVE-2010-2075** dựa trên dữ liệu được cung cấp:\n\n* **Tóm tắt lỗ hổng:** UnrealIRCd phiên bản 3.2.8.1 (được phân phối trên một số trang mirror từ tháng 11/2009 đến tháng 6/2010) chứa một mã độc được đưa vào từ bên ngoài (Trojan Horse) trong macro `DEBUG3_DOLOG_SYSTEM`. Lỗ hổng này cho phép kẻ tấn công từ xa thực thi các câu lệnh tùy ý.\n* **Sản phẩm và phiên bản bị ảnh hưởng:** UnrealIRCd phiên bản 3.2.8.1 (trên các trang mirror cụ thể từ tháng 11/2009 đến tháng 6/2010).\n* **Mức độ (CVSS):** HIGH (Điểm CVSS: 7.5).\n* **Chuỗi/tiến trình khai thác điển hình, dấu hiệu nhận biết (IOC), nguồn log và sự kiện cần giám sát:** Dữ liệu cung cấp hiện **thiếu** thông tin chi tiết về tiến trình khai thác, IOC, nguồn log cũng như hành động khắc phục cụ thể (`required_action` là null).",
+  "first_token_s": 1.64,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2010-2075"
+   ],
+   "missing": []
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": true
+  },
+  "action": null,
+  "error": null,
+  "token_events": 12,
+  "total_s": 2.42
+ },
+ {
+  "group": "tạo luật",
+  "question": "Tạo luật phát hiện cho lỗ hổng này",
+  "text": "Bạn muốn tôi tạo rule phát hiện cho CVE nào? Nêu rõ mã CVE (ví dụ CVE-2010-2075) để tôi soạn một bản nháp — chỉ cảnh báo, chờ bạn duyệt bên AI Harvest.",
+  "first_token_s": 0.02,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "mã CVE để tạo rule"
+   ]
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.02
+ },
+ {
+  "group": "tạo luật",
+  "question": "Tạo luật phát hiện cho CVE-2010-2075",
+  "text": "Bạn có muốn tôi tạo rule phát hiện cho CVE-2010-2075 và đẩy sang AI Harvest không? Bấm \"Có, tạo bản nháp\" bên dưới (hoặc trả lời \"có\"). Tôi sẽ soạn bản nháp Sigma từ dữ liệu CVE-2010-2075, cho Agent B kiểm lại, rồi tạo một ứng viên rule ở chế độ CHỈ CẢNH BÁO. Tôi không tự kích hoạt — bạn duyệt bật bên AI Harvest.",
+  "first_token_s": 0.08,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2010-2075"
+   ],
+   "missing": []
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": true
+  },
+  "action": {
+   "type": "rule_confirm",
+   "cve_id": "CVE-2010-2075",
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2010-2075"
+   ],
+   "input_text": "Phát hiện hành vi khai thác hoặc hậu quả liên quan đến CVE-2010-2075"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.08
+ },
+ {
+  "group": "tạo luật",
+  "question": "Phát hiện kiểu tấn công vừa rồi.",
+  "text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. ",
+  "first_token_s": 0.08,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "không tìm thấy CVE/KEV nào khớp trong dữ liệu đã tải"
+   ]
+  },
+  "meta": {
+   "rows": 0,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.08
+ },
+ {
+  "group": "mơ hồ",
+  "question": "chat room có an toàn không",
+  "text": "Dựa trên dữ liệu được cung cấp, chat room có thể không an toàn nếu sử dụng sản phẩm bị ảnh hưởng bởi lỗ hổng sau:\n\n* **Mã CVE:** CVE-2026-107111\n* **Tóm tắt lỗ hổng:** Thiếu cơ chế ủy quyền cấp đối tượng (missing object-level authorization) và không giới hạn cập nhật trường (unrestricted field updates) trong API chat chưa xác thực. Điều này cho phép truy cập, chỉnh sửa và xóa các phòng chat (room) và tin nhắn, bao gồm cả việc giả mạo tác giả (forged authors).\n* **Sản phẩm và phiên bản bị ảnh hưởng:** Pandora ITSM 5.0.109-260603.\n* **Mức độ (CVSS):** Dữ liệu hiện không cung cấp điểm CVSS và mức độ nghiêm trọng.\n* **Chuỗi/tiến trình khai thác điển hình, IOC, nguồn log và sự kiện cần giám sát:** Dữ liệu cung cấp không có thông tin chi tiết về tiến trình khai thác, IOC, nguồn log hay sự kiện cần giám sát.\n* **Yêu cầu hành động:** Dữ liệu không đề cập.",
+  "first_token_s": 0.73,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-107111"
+   ],
+   "missing": [
+    "mức độ/CVSS"
+   ]
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 11,
+  "total_s": 1.48
+ },
+ {
+  "group": "mơ hồ",
+  "question": "nhắn tin trực tuyến thì sao",
+  "text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. ",
+  "first_token_s": 0.09,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "không tìm thấy CVE/KEV nào khớp trong dữ liệu đã tải"
+   ]
+  },
+  "meta": {
+   "rows": 0,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.09
+ },
+ {
+  "group": "mơ hồ",
+  "question": "máy có dính virus không",
+  "text": "Dựa trên dữ liệu được cung cấp, câu trả lời cho câu hỏi của bạn như sau:\n\n* **Tóm tắt lỗ hổng (CVE-2026-142639):** Đây là lỗi Không kiểm soát đệ quy (Uncontrolled Recursion - CWE-674) trong quá trình biên dịch quy tắc văn bản của Google VirusTotal YARA. Lỗi này cho phép kẻ tấn công gây ra Từ chối dịch vụ (DoS) bằng cách làm tràn bộ nhớ stack C và chấm dứt tiến trình.\n* **Sản phẩm và phiên bản bị ảnh hưởng:** Google VirusTotal YARA phiên bản từ 3.9.0 đến trước 4.6.0.\n* **Mức độ (CVSS):** Dữ liệu công cụ không cung cấp điểm CVSS và mức độ nghiêm trọng cụ thể.\n* **Chuỗi/tiến trình khai thác điển hình:** Kẻ tấn công sử dụng một quy tắc YARA dạng văn bản được chế tạo đặc biệt (chứa biểu thức chính quy lồng nhau sâu, chuỗi hex có nhiều lựa chọn '|' hoặc nhóm có dấu ngoặc đơn) thông qua quá trình biên dịch quy tắc bình thường trong `yara`, `yarac` hoặc `libyara`, khiến quá trình hủy AST đệ quy làm cạn kiệt stack gọi C.\n* **Dấu hiệu nhận biết (IOC), nguồn log và sự kiện cần giám sát:** Dữ liệu cung cấp không đề cập đến dấu hiệu IOC, nguồn log hay sự kiện cần giám sát cụ thể.\n* **Trả lời câu hỏi \"máy có dính virus không\":** Dữ liệu không đề cập đến việc máy có nhiễm virus hay phần mềm độc hại nào không; nó chỉ mô tả một lỗ hổng gây sập tiến trình biên dịch quy tắc trong phần mềm YARA.",
+  "first_token_s": 1.0,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-142639"
+   ],
+   "missing": [
+    "mức độ/CVSS"
+   ]
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 16,
+  "total_s": 1.94
+ },
+ {
+  "group": "mơ hồ",
+  "question": "mạng có bị gì lạ không",
+  "text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. ",
+  "first_token_s": 0.07,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "không tìm thấy CVE/KEV nào khớp trong dữ liệu đã tải"
+   ]
+  },
+  "meta": {
+   "rows": 0,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.07
+ },
+ {
+  "group": "điều tra",
+  "question": "Sự cố này là gì?",
+  "text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. ",
+  "first_token_s": 0.11,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "không tìm thấy CVE/KEV nào khớp trong dữ liệu đã tải"
+   ]
+  },
+  "meta": {
+   "rows": 0,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.11
+ },
+ {
+  "group": "điều tra",
+  "question": "Giờ tôi nên làm gì?",
+  "text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. ",
+  "first_token_s": 0.09,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "không tìm thấy CVE/KEV nào khớp trong dữ liệu đã tải"
+   ]
+  },
+  "meta": {
+   "rows": 0,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.09
+ },
+ {
+  "group": "điều tra",
+  "question": "Chặn nó lại giúp tôi.",
+  "text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. ",
+  "first_token_s": 0.07,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "không tìm thấy CVE/KEV nào khớp trong dữ liệu đã tải"
+   ]
+  },
+  "meta": {
+   "rows": 0,
+   "sufficient": false
+  },
+  "action": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.07
+ }
+]

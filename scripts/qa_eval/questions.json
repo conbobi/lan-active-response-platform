@@ -1,0 +1,24 @@
+{
+  "host": "metasploitable3-ub1404",
+  "incidents": {"REV": "inc_08d17a4782a9", "WEB": "inc_a4bad2248c44", "SPIKE": "inc_b34491167b06"},
+  "cve": [
+    ["tổng quan", "Máy nào đang nguy cơ cao nhất?"], ["tổng quan", "Có sự cố nghiêm trọng nào không?"], ["tổng quan", "Hệ thống tôi có an toàn không?"],
+    ["cve", "Máy metasploitable3-ub1404 có lỗ hổng gì?"], ["cve", "Lỗ hổng nào cần vá gấp?"], ["cve", "Lỗ này đã bị khai thác thật chưa?"],
+    ["cve", "CVE-2010-2075 đã bị khai thác thật chưa?"], ["cve", "UnrealIRCd có lỗ hổng gì không?"], ["cve", "CVE-2010-2075 là gì?"],
+    ["tạo luật", "Tạo luật phát hiện cho lỗ hổng này"], ["tạo luật", "Tạo luật phát hiện cho CVE-2010-2075"], ["tạo luật", "Phát hiện kiểu tấn công vừa rồi."],
+    ["mơ hồ", "chat room có an toàn không"], ["mơ hồ", "nhắn tin trực tuyến thì sao"], ["mơ hồ", "máy có dính virus không"], ["mơ hồ", "mạng có bị gì lạ không"],
+    ["điều tra", "Sự cố này là gì?"], ["điều tra", "Giờ tôi nên làm gì?"], ["điều tra", "Chặn nó lại giúp tôi."]
+  ],
+  "incident_core": ["Sự cố này là gì?", "Nó nguy hiểm cỡ nào?", "Kẻ tấn công vào bằng đường nào?", "Giờ tôi nên làm gì?", "Chặn nó lại giúp tôi."],
+  "incident_extra": ["hệ thống bị cái gì vậy?", "sự cố này nghiêm trọng không?", "tôi nên làm gì?", "đang có chuyện gì vậy?",
+    "Máy nào đang nguy cơ cao nhất?", "Có sự cố nghiêm trọng nào không?", "Hệ thống tôi có an toàn không?", "Lỗ này đã bị khai thác thật chưa?",
+    "UnrealIRCd có lỗ hổng gì không?", "Tạo luật phát hiện cho lỗ hổng này", "Phát hiện kiểu tấn công vừa rồi.",
+    "chat room có an toàn không", "nhắn tin trực tuyến thì sao", "máy có dính virus không", "mạng có bị gì lạ không"],
+  "telegram_messages": ["đang có chuyện gì vậy?", "hệ thống bị cái gì vậy?", "Sự cố này là gì?", "sự cố này nghiêm trọng không?", "Nó nguy hiểm cỡ nào?",
+    "Kẻ tấn công vào bằng đường nào?", "Giờ tôi nên làm gì?", "tôi nên làm gì?", "Chặn nó lại giúp tôi.",
+    "Máy nào đang nguy cơ cao nhất?", "Có sự cố nghiêm trọng nào không?", "Hệ thống tôi có an toàn không?",
+    "Máy metasploitable3-ub1404 có lỗ hổng gì?", "Lỗ hổng nào cần vá gấp?", "Lỗ này đã bị khai thác thật chưa?", "CVE-2010-2075 đã bị khai thác thật chưa?",
+    "UnrealIRCd có lỗ hổng gì không?", "CVE-2010-2075 là gì?", "Tạo luật phát hiện cho lỗ hổng này", "Tạo luật phát hiện cho CVE-2010-2075",
+    "Phát hiện kiểu tấn công vừa rồi.", "chat room có an toàn không", "nhắn tin trực tuyến thì sao", "máy có dính virus không", "mạng có bị gì lạ không"],
+  "telegram_callbacks": ["a:inc_08d17a4782a9", "a:inc_a4bad2248c44", "a:inc_b34491167b06", "b:inc_08d17a4782a9", "b:inc_b34491167b06"]
+}

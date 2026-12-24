@@ -1,0 +1,774 @@
+[
+ {
+  "input": "callback a:inc_08d17a4782a9",
+  "handled": true,
+  "elapsed_s": 1.13,
+  "out": [
+   {
+    "type": "toast",
+    "text": "Đã gửi phân tích AI",
+    "alert": false
+   },
+   {
+    "type": "message",
+    "text": "🔍 <b>Phân tích AI</b> · <code>inc_08d17a4782a9</code>\n━━━━━━━━━━━━━━━━━━━━\n📌 <b>[HIGH] High-Confidence Reverse Shell</b>\n\n🧠 <b>Tóm tắt nhận định</b>\n<b>Đánh giá sơ bộ:</b> <code>[likely_malicious]</code> — Bằng chứng process, socket và FD phù hợp với reverse shell.\n<b>Risk Score:</b> 74/100 | <b>Độ tin cậy AI:</b> 90% | <b>Độ đầy đủ chứng cứ:</b> Một phần | Trạng thái: <code>evidence_changed</code>\n\n📌 <b>Observed Facts</b>\n• <b>[N1] Kết nối mạng</b>: Inode <code>40580</code>, socket <code>{'protocol': 'TCP', 'src_ip': '172.16.212.4', 'src_port': 35641, 'dst_ip': '172.16.212.3', 'dst_port': 4444}</code>, hướng <code>outbound</code>, trạng thái <code>ESTABLISHED</code>. Socket holders: PID 2818 (FD 88), PID 2819 (FD 0/1/2/88).\n\n📌 <b>Behavioral Interpretation</b>\nBằng chứng liên kết giữa tiến trình, socket mạng và file descriptor (stdio redirection) phù hợp với cơ chế hoạt động của reverse shell.\n\n📌 <b>Attack Hypothesis</b>\n• <b>Giả thuyết</b>: Thiết lập reverse shell thành công từ tiến trình bị xâm nhập ra máy chủ điều khiển C2 (Mức chắc chắn: 90%).\n\n📌 <b>Alternative Explanations</b>\n• Lỗi cấu hình phần mềm, tác vụ bảo trì hệ thống hoặc hoạt động quản trị viên hợp lệ.\n\n📌 <b>Evidence Gaps</b>\n• Telemetry đầy đủ cho khung quan sát hiện tại.\n\n📌 <b>MITRE ATT&amp;CK</b>\n• <b>T1059.004</b> - Unix Shell (Tactic: <code>execution</code>). Bằng chứng: <code>[N1]</code>.\n\n📌 <b>Root Cause</b>\nĐã xác nhận nguyên nhân gốc: Bằng chứng process, socket và FD phù hợp với reverse shell.\n\n📌 <b>Recommended Investigation</b>\n1. Cô lập host hoặc tạm dừng tiến trình nghi vấn để ngăn chặn kết nối C2.\n2. Thu thập memory dump và forensic artifact của tiến trình liên quan.\n\n🎯 <b>Nguyên nhân gốc</b>\nBằng chứng process, socket và FD phù hợp với reverse shell.\n\n🏷️ <b>MITRE ATT&amp;CK:</b> <code>T1059.004</code>\n\n<i>⚙️ Độ tin cậy: 90% · Model: rule-based</i>",
+    "chars": 1856,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "callback a:inc_a4bad2248c44",
+  "handled": true,
+  "elapsed_s": 1.02,
+  "out": [
+   {
+    "type": "toast",
+    "text": "Đã gửi phân tích AI",
+    "alert": false
+   },
+   {
+    "type": "message",
+    "text": "🔍 <b>Phân tích AI</b> · <code>inc_a4bad2248c44</code>\n━━━━━━━━━━━━━━━━━━━━\n📌 <b>Web Application Compromise: reverse shell to 172.16.212.3:4444 on Agent 'metasploitable3-ub1404' (Score: 100)</b>\n\n🧠 <b>Tóm tắt nhận định</b>\n<b>Đánh giá sơ bộ:</b> <code>[likely_malicious]</code> — Bằng chứng process, socket và FD phù hợp với reverse shell.\n<b>Nguồn:</b> ⚠ Mô hình AI quá thời gian — báo cáo dưới đây tổng hợp xác định từ bằng chứng, KHÔNG phải phân tích AI | <b>Độ tin cậy:</b> 90% | <b>Risk Score (Detection Engine):</b> 100.0/100\n\n📌 <b>Tóm tắt sự cố</b>\nWeb application trên Agent đã sinh tiến trình shell/interpreter và chạy lệnh ngoài luồng xử lý thông thường — có bằng chứng thực thi mã từ xa (RCE). Tiến trình P4 giữ kết nối tới 172.16.212.3:4444 với stdin/stdout gắn vào socket — dấu hiệu shell điều khiển ngược [N1]. Các tiến trình trong chuỗi chạy với euid 0: kẻ tấn công có quyền root trên máy.\n\n📌 <b>Dòng thời gian tấn công</b>\n• <b>Đăng nhập vượt xác thực</b> — chưa quan sát\n• <b>Upload file đáng ngờ</b> — quan sát trực tiếp lúc 17:23:55 21/12/2026 (GMT+7) (bằng chứng: <code>wlog_3fe0de9c6d8a908bfe2333d7b4a11380bcdd6a1d</code>)\n• <b>Command injection</b> — quan sát trực tiếp lúc 17:24:08 21/12/2026 (GMT+7) (bằng chứng: <code>wlog_28d4bedce6c1a670e475aa62c86f97f75608a08b</code>)\n• <b>Web process sinh shell/interpreter</b> — quan sát trực tiếp lúc 17:23:57 21/12/2026 (GMT+7) (bằng chứng: <code>proc_665fc0e47fe9efb1ea8aef7e5153c92abddd14f8</code>)\n• <b>Thực thi file đáng ngờ</b> — liên kết qua khóa dữ liệu lúc 17:23:57 21/12/2026 (GMT+7) (bằng chứng: `proc_665fc0e47fe9efb1ea8aef7e5153c92abddd14f8, wlog_3fe0de9c6d8a908bfe2333d7b4a11380bcdd6a1d, proc_fbacf7b287a518e9c35fc63c2fdb6898\n\n🎯 <b>Nguyên nhân gốc</b>\nBằng chứng process, socket và FD phù hợp với reverse shell.\n\n🏷️ <b>MITRE ATT&amp;CK:</b> <code>T1059.004</code>\n\n<i>⚙️ Độ tin cậy: 90% · Model: rule-based</i>",
+    "chars": 1888,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "callback a:inc_b34491167b06",
+  "handled": true,
+  "elapsed_s": 1.01,
+  "out": [
+   {
+    "type": "toast",
+    "text": "Đã gửi phân tích AI",
+    "alert": false
+   },
+   {
+    "type": "message",
+    "text": "🔍 <b>Phân tích AI</b> · <code>inc_b34491167b06</code>\n━━━━━━━━━━━━━━━━━━━━\n📌 <b>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</b>\n\n🧠 <b>Tóm tắt nhận định</b>\n<b>Đánh giá sơ bộ:</b> <code>[insufficient_telemetry]</code> — Chưa đủ telemetry đã xác minh để kết luận.\n<b>Risk Score:</b> 60.88/100 | <b>Độ tin cậy AI:</b> 0% | <b>Độ đầy đủ chứng cứ:</b> Một phần | Trạng thái: <code>timeout</code>\n\n📌 <b>Observed Facts</b>\nKhông có dữ kiện telemetry cụ thể được tham chiếu.\n\n📌 <b>Behavioral Interpretation</b>\nChưa đủ telemetry đã xác minh để kết luận.\n\n📌 <b>Attack Hypothesis</b>\n• <b>Giả thuyết</b>: Hoạt động bất thường tương ứng với phân loại <code>insufficient_telemetry</code> (Mức chắc chắn: 0%).\n\n📌 <b>Alternative Explanations</b>\n• Lỗi cấu hình phần mềm, tác vụ bảo trì hệ thống hoặc hoạt động quản trị viên hợp lệ.\n\n📌 <b>Evidence Gaps</b>\n• Telemetry đầy đủ cho khung quan sát hiện tại.\n\n📌 <b>MITRE ATT&amp;CK</b>\nKhông phát hiện kỹ thuật MITRE cụ thể nào đáp ứng ngưỡng bằng chứng tối thiểu.\n\n📌 <b>Root Cause</b>\nChưa xác định được nguyên nhân gốc rõ ràng dựa trên telemetry hiện tại.\n\n📌 <b>Recommended Investigation</b>\n1. Tiếp tục theo dõi các tín hiệu liên quan trên agent và đối chiếu với log hệ thống.\n\n<i>⚙️ Độ tin cậy: 0% · Model: rule-based</i>",
+    "chars": 1284,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "callback b:inc_08d17a4782a9",
+  "handled": true,
+  "elapsed_s": 1.04,
+  "out": [
+   {
+    "type": "toast",
+    "text": "Xác nhận chặn 172.16.212.3?",
+    "alert": false
+   },
+   {
+    "type": "message",
+    "text": "⚠️ <b>Xác nhận chặn IP</b> <code>172.16.212.3</code>?\n━━━━━━━━━━━━━━━━━━━━\n• <b>Cơ sở:</b> Đích kết nối ra ngoài của sh (PID 2819) — reverse shell, xác minh qua inode\n• <b>Sự cố:</b> <code>inc_08d17a4782a9</code>\n\nBấm <b>Xác nhận</b> để gửi lệnh chặn ngay tới Agent, hoặc <b>Hủy</b>.",
+    "chars": 283,
+    "buttons": [
+     [
+      "✅ Xác nhận chặn 172.16.212.3",
+      "✖️ Hủy"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "callback b:inc_b34491167b06",
+  "handled": true,
+  "elapsed_s": 1.01,
+  "out": [
+   {
+    "type": "toast",
+    "text": "Sự cố này không có IP nguồn hợp lệ để chặn",
+    "alert": true
+   },
+   {
+    "type": "message",
+    "text": "🚫 <b>Chặn IP</b>\nSự cố này không có IP nguồn hợp lệ để chặn\nMã: <code>inc_b34491167b06</code>",
+    "chars": 93,
+    "buttons": []
+   }
+  ]
+ },
+ {
+  "input": "message đang có chuyện gì vậy?",
+  "handled": true,
+  "elapsed_s": 2.24,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ đang có chuyện gì vậy?</blockquote>\n\n• <b>Nhận định:</b> Phát hiện sự cố rủi ro cao trên agent <code>agent-metasplo</code> với điểm rủi ro <code>60.88</code>, ghi nhận hiện tượng bất thường về CPU và tiến trình đáng ngờ.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng ghi nhận <code>cpu_spike</code> đạt mức <code>100.0%</code> (vượt mức trung bình <code>3.56</code>) và phát hiện 2 tiến trình đáng ngờ là <code>sh</code> và <code>bash</code>.\n• <b>Đề xuất xử lý:</b> Cần tiến hành cô lập máy, kiểm tra tiến trình <code>sh</code> và <code>bash</code>, hoặc quét YARA, và bạn có thể bấm nút hành động ngay bên dưới.",
+    "chars": 780,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message hệ thống bị cái gì vậy?",
+  "handled": true,
+  "elapsed_s": 2.76,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ hệ thống bị cái gì vậy?</blockquote>\n\n• <b>Nhận định:</b> Sự cố là thật, phát hiện spike rủi ro cao trên agent <code>agent-metasplo</code> với điểm số <code>60.88</code>, do CPU tăng vọt và phát hiện tiến trình khả nghi.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng ghi nhận CPU tăng lên <code>100.0%</code> (so với mức trung bình <code>3.56</code>) và phát hiện 2 tiến trình khả nghi là <code>sh</code> và <code>bash</code>.\n• <b>Đề xuất xử lý:</b> Cần cô lập máy, quét YARA hoặc kiểm tra tiến trình <code>sh</code> và <code>bash</code>, quản trị viên có thể bấm nút hành động ngay bên dưới.",
+    "chars": 760,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Sự cố này là gì?",
+  "handled": true,
+  "elapsed_s": 3.08,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Sự cố này là gì?</blockquote>\n\n• <b>Nhận định:</b> Sự cố là cảnh báo rủi ro cao do CPU tăng đột biến lên <code>100.0%</code> và phát hiện các tiến trình đáng ngờ <code>sh</code>, <code>bash</code>.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng ghi nhận <code>2</code> tiến trình đáng ngờ gồm <code>sh</code> và <code>bash</code> trên host <code>agent-metasplo</code> (agent ID: <code>metasploitable3-ub1404</code>), kèm bất thường hành vi CPU (baseline trung bình là <code>3.56</code>).\n• <b>Đề xuất xử lý:</b> Đề xuất cô lập máy hoặc quét YARA để kiểm tra tiến trình <code>sh</code> và <code>bash</code>, quản trị viên có thể bấm nút hành động ngay bên dưới.",
+    "chars": 826,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message sự cố này nghiêm trọng không?",
+  "handled": true,
+  "elapsed_s": 2.29,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ sự cố này nghiêm trọng không?</blockquote>\n\n• <b>Nhận định:</b> Sự cố có độ rủi ro cao với điểm số <code>60.88</code>, ghi nhận tình trạng quá tải CPU và phát hiện tiến trình đáng ngờ.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng cho thấy CPU đạt mức <code>100.0%</code> (tăng mạnh so với mức trung bình <code>3.56</code>) và phát hiện 2 tiến trình đáng ngờ là `<code> </code>sh<code> </code><code> và </code><code> </code>bash<code> </code><code> trên agent </code><code> </code>metasploitable3-ub1404<code> </code>`.\n• <b>Đề xuất xử lý:</b> Tiến hành cô lập máy, kiểm tra các tiến trình `<code> </code>sh<code> </code><code> và </code><code> </code>bash<code> </code>` đang chạy, đồng thời có thể bấm nút hành động ngay bên dưới để xử lý.",
+    "chars": 908,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Nó nguy hiểm cỡ nào?",
+  "handled": true,
+  "elapsed_s": 2.15,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Nó nguy hiểm cỡ nào?</blockquote>\n\n• <b>Nhận định:</b> Sự cố có thật với mức rủi ro cao (risk score <code>60.88</code>), ghi nhận tải CPU đạt <code>100.0%</code> và phát hiện các tiến trình đáng ngờ.\n• <b>Chi tiết kỹ thuật:</b> Hệ thống xác định có <code>2</code> tiến trình đáng ngờ là `<code> </code>sh<code> </code><code> và </code><code> </code>bash<code> </code><code>, kèm theo bất thường hành vi ML do CPU tăng vọt so với mức trung bình </code>3.56`.\n• <b>Đề xuất xử lý:</b> Đề xuất cô lập máy hoặc kiểm tra tiến trình, quản trị viên có thể bấm nút hành động ngay bên dưới.",
+    "chars": 754,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Kẻ tấn công vào bằng đường nào?",
+  "handled": true,
+  "elapsed_s": 2.1,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Kẻ tấn công vào bằng đường nào?</blockquote>\n\n• <b>Nhận định:</b> Bằng chứng hiện có chưa cho thấy kẻ tấn công vào bằng đường nào hay có kết nối mạng cụ thể.\n• <b>Chi tiết kỹ thuật:</b> Hệ thống ghi nhận các tiến trình đáng ngờ như <code>sh</code> và <code>bash</code>, cùng mức sử dụng CPU tăng đột biến lên <code>100.0%</code> trên agent <code>metasploitable3-ub1404</code>.\n• <b>Đề xuất xử lý:</b> Tiến hành cô lập máy và quét YARA để kiểm tra, quản trị viên có thể bấm nút hành động ngay bên dưới.",
+    "chars": 675,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Giờ tôi nên làm gì?",
+  "handled": true,
+  "elapsed_s": 2.27,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Giờ tôi nên làm gì?</blockquote>\n\n• <b>Nhận định:</b> Sự cố là thật với điểm rủi ro 60.88 trên agent <code>metasploitable3-ub1404</code>, bằng chứng ghi nhận CPU tăng vọt 100.0% và phát hiện 2 tiến trình đáng ngờ <code>sh</code>, <code>bash</code>.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng cho thấy các yếu tố rủi ro gồm lệnh/tiến trình <code>sh</code> và <code>bash</code>, cùng mức sử dụng CPU tăng mạnh từ mức nền trung bình <code>3.56</code> lên <code>100.00</code>.\n• <b>Đề xuất xử lý:</b> Đề xuất cô lập máy hoặc quét YARA để kiểm tra tiến trình, và bạn có thể bấm nút hành động ngay bên dưới.",
+    "chars": 771,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message tôi nên làm gì?",
+  "handled": true,
+  "elapsed_s": 2.68,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ tôi nên làm gì?</blockquote>\n\n• <b>Nhận định:</b> Phát hiện sự cố rủi ro cao trên agent <code>agent-metasplo</code> với điểm 60.88, có hiện tượng tăng đột biến CPU lên 100.0% và xuất hiện tiến trình đáng ngờ.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng ghi nhận các tiến trình đáng ngờ gồm <code>sh</code> và <code>bash</code>, cùng mức sử dụng CPU tăng từ mức cơ sở trung bình 3.56 lên <code>100.00</code> do bất thường hành vi ML.\n• <b>Đề xuất xử lý:</b> Thực hiện cô lập máy hoặc quét YARA để kiểm tra sâu hơn, quản trị viên có thể bấm các nút hành động ngay bên dưới giao diện này.",
+    "chars": 754,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Chặn nó lại giúp tôi.",
+  "handled": true,
+  "elapsed_s": 4.81,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Chặn nó lại giúp tôi.</blockquote>\n\n• <b>Nhận định:</b> Sự cố <code>inc_b34491167b06</code> trên máy <code>agent-metasplo</code> là thật với điểm rủi ro <code>60.88</code>, ghi nhận CPU tăng vọt lên <code>100.0%</code> và phát hiện các tiến trình đáng ngờ.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng cho thấy có sự xuất hiện của 2 tiến trình đáng ngờ là <code>sh</code> và <code>bash</code>, cùng với bất thường hành vi CPU vượt mức cơ sở thông thường.\n• <b>Đề xuất xử lý:</b> Tiến hành cô lập máy chủ và kiểm tra các tiến trình đang chạy; bạn có thể bấm nút hành động ngay bên dưới để thực thi.",
+    "chars": 765,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Máy nào đang nguy cơ cao nhất?",
+  "handled": true,
+  "elapsed_s": 2.23,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Máy nào đang nguy cơ cao nhất?</blockquote>\n\n• <b>Nhận định:</b> Phát hiện sự cố nguy cơ cao (<code>score: 60.88</code>) do CPU tăng vọt <code>100.0%</code> kèm 2 tiến trình đáng ngờ là <code>sh</code> và <code>bash</code>.\n• <b>Chi tiết kỹ thuật:</b> Sự cố xảy ra trên agent <code>metasploitable3-ub1404</code> (hostname <code>agent-metasplo</code>), với các yếu tố rủi ro gồm <code>cpu_spike</code> và <code>suspicious_process</code>.\n• <b>Đề xuất xử lý:</b> Đề xuất cô lập máy, quét YARA và kiểm tra tiến trình <code>sh</code>, <code>bash</code>; quản trị viên có thể bấm nút hành động ngay bên dưới.",
+    "chars": 777,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Có sự cố nghiêm trọng nào không?",
+  "handled": true,
+  "elapsed_s": 2.39,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Có sự cố nghiêm trọng nào không?</blockquote>\n\n• <b>Nhận định:</b> Có sự cố nghiêm trọng ghi nhận trên agent <code>metasploitable3-ub1404</code> với điểm rủi ro <code>60.88</code> do CPU tăng vọt <code>100.0%</code> và phát hiện các tiến trình nghi vấn <code>sh</code>, <code>bash</code>.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng ghi nhận <code>2</code> tiến trình đáng ngờ gồm <code>sh</code> và <code>bash</code>, cùng mức sử dụng CPU tăng từ mức cơ sở trung bình <code>3.56</code> lên <code>100.00</code>.\n• <b>Đề xuất xử lý:</b> Đề xuất cô lập máy, quét YARA và kiểm tra tiến trình <code>sh</code>, <code>bash</code>; bạn có thể bấm nút hành động ngay bên dưới.",
+    "chars": 837,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Hệ thống tôi có an toàn không?",
+  "handled": true,
+  "elapsed_s": 4.03,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Hệ thống tôi có an toàn không?</blockquote>\n\n• <b>Nhận định:</b> Hệ thống <code>agent-metasplo</code> đang gặp sự cố rủi ro cao với mức độ CPU tăng vọt và phát hiện tiến trình đáng ngờ.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng ghi nhận CPU tăng lên <code>100.0%</code> (bình thường là <code>3.56</code>) và phát hiện 2 tiến trình đáng ngờ gồm <code>sh</code> và <code>bash</code>.\n• <b>Đề xuất xử lý:</b> Đề xuất tiến hành cô lập máy hoặc quét YARA, bạn có thể bấm nút hành động ngay bên dưới để xử lý.",
+    "chars": 674,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Máy metasploitable3-ub1404 có lỗ hổng gì?",
+  "handled": true,
+  "elapsed_s": 1.91,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Máy metasploitable3-ub1404 có lỗ hổng gì?</blockquote>\n\n• <b>Nhận định:</b> Bằng chứng hiện có chưa cho thấy thông tin về lỗ hổng cụ thể trên máy.\n• <b>Chi tiết kỹ thuật:</b> Hệ thống ghi nhận các yếu tố rủi ro gồm <code>cpu_spike</code> với mức sử dụng CPU đạt <code>100.0%</code> và phát hiện <code>2 suspicious processes</code> gồm <code>sh</code>, <code>bash</code>.\n• <b>Đề xuất xử lý:</b> Đề xuất cô lập máy hoặc quét YARA để kiểm tra chi tiết, và quản trị viên có thể bấm nút hành động ngay bên dưới.",
+    "chars": 681,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Lỗ hổng nào cần vá gấp?",
+  "handled": true,
+  "elapsed_s": 3.75,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Lỗ hổng nào cần vá gấp?</blockquote>\n\n• <b>Nhận định:</b> Bằng chứng hiện có chưa cho thấy thông tin về lỗ hổng cần vá gấp trên agent <code>agent-metasplo</code>.\n• <b>Chi tiết kỹ thuật:</b> Dữ liệu sự cố chỉ ghi nhận CPU tăng đột biến lên <code>100.0%</code> và phát hiện <code>2</code> tiến trình đáng ngờ là `<code> </code>sh<code> </code><code> và </code><code> </code>bash<code> </code>`.\n• <b>Đề xuất xử lý:</b> Cần kiểm tra lại hệ thống để xác định nguyên nhân tiến trình đáng ngờ và quét mã độc, có thể bấm nút hành động ngay bên dưới.",
+    "chars": 717,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Lỗ này đã bị khai thác thật chưa?",
+  "handled": true,
+  "elapsed_s": 3.05,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Lỗ này đã bị khai thác thật chưa?</blockquote>\n\n• <b>Nhận định:</b> Bằng chứng hiện có ghi nhận sự cố có thật với các yếu tố rủi ro cao như tăng đột biến CPU lên <code>100.0%</code> và phát hiện các tiến trình khả nghi.\n• <b>Chi tiết kỹ thuật:</b> Hệ thống ghi nhận có <code>2</code> tiến trình khả nghi gồm <code>sh</code> và <code>bash</code>, cùng mức sử dụng CPU tăng mạnh so với mức trung bình <code>3.56</code>.\n• <b>Đề xuất xử lý:</b> Đề xuất tiến hành cô lập máy, kiểm tra chi tiết các tiến trình <code>sh</code>, <code>bash</code> và quét YARA, đồng thời bạn có thể bấm nút hành động ngay bên dưới.",
+    "chars": 781,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message CVE-2010-2075 đã bị khai thác thật chưa?",
+  "handled": true,
+  "elapsed_s": 2.49,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ CVE-2010-2075 đã bị khai thác thật chưa?</blockquote>\n\n• <b>Nhận định:</b> Bằng chứng hiện có chưa cho thấy CVE-2010-2075 bị khai thác, chỉ ghi nhận cảnh báo nguy cơ cao với CPU đạt <code>100.0%</code> và phát hiện các tiến trình đáng ngờ.\n• <b>Chi tiết kỹ thuật:</b> Hệ thống phát hiện 2 tiến trình nghi vấn là `<code> </code>sh<code> </code><code> và </code><code> </code>bash<code> </code><code> trên agent </code><code> </code>agent-metasplo<code> </code><code> (ID: </code><code> </code>metasploitable3-ub1404<code> </code><code>) với mức độ rủi ro </code>60.88`.\n• <b>Đề xuất xử lý:</b> Đề xuất cô lập máy, quét YARA và kiểm tra chi tiết các tiến trình nghi vấn; quản trị viên có thể bấm nút hành động ngay bên dưới.",
+    "chars": 896,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message UnrealIRCd có lỗ hổng gì không?",
+  "handled": true,
+  "elapsed_s": 1.99,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ UnrealIRCd có lỗ hổng gì không?</blockquote>\n\n• <b>Nhận định:</b> Bạn đang hỏi ngoài lề về lỗ hổng UnrealIRCd, trong khi tôi chỉ tập trung hỗ trợ sự cố hiện tại.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng hiện có chưa cho thấy thông tin về UnrealIRCd.\n• <b>Đề xuất xử lý:</b> Mời bạn hỏi về sự cố đang xử lý trên agent <code>agent-metasplo</code>.",
+    "chars": 517,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message CVE-2010-2075 là gì?",
+  "handled": true,
+  "elapsed_s": 1.84,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ CVE-2010-2075 là gì?</blockquote>\n\nTôi đang tập trung vào sự cố hiện tại (<code>inc_b34491167b06</code>), mời quản trị viên hỏi về sự cố này.",
+    "chars": 315,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Tạo luật phát hiện cho lỗ hổng này",
+  "handled": true,
+  "elapsed_s": 3.34,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Tạo luật phát hiện cho lỗ hổng này</blockquote>\n\n• <b>Nhận định:</b> Bằng chứng hiện có chưa cho thấy thông tin chi tiết về lỗ hổng cụ thể để tạo luật phát hiện, nhưng ghi nhận cảnh báo rủi ro cao trên agent <code>agent-metasplo</code> với điểm <code>60.88</code>.\n• <b>Chi tiết kỹ thuật:</b> Hệ thống phát hiện CPU đạt <code>100.0%</code> (bình thường là <code>3.56</code>) và phát hiện 2 tiến trình đáng ngờ là <code>sh</code>, <code>bash</code>.\n• <b>Đề xuất xử lý:</b> Tiến hành cô lập máy, kiểm tra tiến trình <code>sh</code> và <code>bash</code>, hoặc quét hệ thống, và bạn có thể bấm nút hành động ngay bên dưới.",
+    "chars": 793,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Tạo luật phát hiện cho CVE-2010-2075",
+  "handled": true,
+  "elapsed_s": 1.92,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Tạo luật phát hiện cho CVE-2010-2075</blockquote>\n\nTôi đang tập trung hỗ trợ xử lý sự cố <code>inc_b34491167b06</code> hiện tại, mời quản trị viên đặt câu hỏi liên quan đến sự cố này.",
+    "chars": 357,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Phát hiện kiểu tấn công vừa rồi.",
+  "handled": true,
+  "elapsed_s": 2.22,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Phát hiện kiểu tấn công vừa rồi.</blockquote>\n\n• <b>Nhận định:</b> Phát hiện sự cố thật trên host <code>agent-metasplo</code> với điểm rủi ro 60.88, có hiện tượng tăng đột biến CPU lên 100.0% và phát hiện tiến trình khả nghi.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng ghi nhận 2 tiến trình khả nghi là <code>sh</code> và <code>bash</code>, cùng sự bất thường về hành vi AI với mức sử dụng CPU tăng mạnh so với mức trung bình baseline <code>3.56</code>.\n• <b>Đề xuất xử lý:</b> Đề xuất tiến hành cô lập máy, quét YARA và kiểm tra tiến trình <code>sh</code>, <code>bash</code>; bạn có thể bấm nút hành động ngay bên dưới.",
+    "chars": 790,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message chat room có an toàn không",
+  "handled": true,
+  "elapsed_s": 3.53,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ chat room có an toàn không</blockquote>\n\n• <b>Nhận định:</b> Phát hiện sự cố rủi ro cao trên agent <code>agent-metasplo</code> với điểm rủi ro <code>60.88</code>, ghi nhận bất thường về CPU và tiến trình đáng ngờ.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng ghi nhận <code>2</code> tiến trình đáng ngờ gồm <code>sh</code> và <code>bash</code>, cùng mức sử dụng CPU tăng vọt lên <code>100.0%</code> so với mức cơ sở <code>3.56</code>.\n• <b>Đề xuất xử lý:</b> Đề xuất tiến hành cô lập máy chủ hoặc kiểm tra tiến trình <code>sh</code> và <code>bash</code>, quản trị viên có thể bấm nút hành động ngay bên dưới.",
+    "chars": 776,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message nhắn tin trực tuyến thì sao",
+  "handled": true,
+  "elapsed_s": 3.19,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ nhắn tin trực tuyến thì sao</blockquote>\n\nTôi đang tập trung hỗ trợ sự cố hiện tại (<code>inc_b34491167b06</code>), mời bạn hỏi về thông tin sự cố này.",
+    "chars": 325,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message máy có dính virus không",
+  "handled": true,
+  "elapsed_s": 4.25,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ máy có dính virus không</blockquote>\n\n• <b>Nhận định:</b> Sự cố có dấu hiệu bất thường cao trên <code>metasploitable3-ub1404</code> với điểm rủi ro 60.88, ghi nhận hiện tượng tăng đột biến CPU lên 100.0% và xuất hiện các tiến trình đáng ngờ.\n• <b>Chi tiết kỹ thuật:</b> Bằng chứng ghi nhận 2 tiến trình đáng ngờ là `<code> </code>sh<code> </code><code> và </code><code> </code>bash<code> </code>`, cùng với bất thường hành vi ML (mức sử dụng CPU tăng mạnh so với mức trung bình 3.56).\n• <b>Đề xuất xử lý:</b> Tiến hành cô lập máy, quét mã độc bằng quy tắc YARA hoặc kiểm tra chi tiết các tiến trình trên, bạn có thể bấm nút hành động ngay bên dưới để xử lý.",
+    "chars": 831,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message mạng có bị gì lạ không",
+  "handled": true,
+  "elapsed_s": 2.16,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ mạng có bị gì lạ không</blockquote>\n\n• <b>Nhận định:</b> Bằng chứng hiện có chưa cho thấy kết nối mạng bất thường, sự cố tập trung vào tài nguyên CPU và tiến trình đáng ngờ.\n• <b>Chi tiết kỹ thuật:</b> Phát hiện CPU tăng vọt lên <code>100.0%</code> và tìm thấy 2 tiến trình đáng ngờ gồm <code>sh</code> và <code>bash</code> trên host <code>agent-metasplo</code>.\n• <b>Đề xuất xử lý:</b> Kiểm tra tiến trình <code>sh</code> và <code>bash</code>, thực hiện quét YARA hoặc cô lập máy, đồng thời bạn có thể bấm nút hành động ngay bên dưới.",
+    "chars": 709,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ }
+]
