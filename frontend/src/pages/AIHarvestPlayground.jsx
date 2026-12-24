@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -29,6 +29,7 @@ import {
 import Button from '../components/ui/Button';
 import CodeViewer from '../components/ui/CodeViewer';
 import ValidationResultPanel from '../components/ai/ValidationResultPanel';
+import { SLOW_STEP_HINTS, formatElapsed, rulePhases, stepElapsedMs } from '../components/ai/ruleProgress';
 import './AIHarvestPlayground.css';
 
 const QUICK_SAMPLES = [
@@ -50,14 +51,15 @@ const QUICK_SAMPLES = [
 ];
 
 const JOB_STATUS_META = {
-  queued: { label: 'Đang chờ xử lý (queued)', pct: 12, tone: 'info' },
-  drafting: { label: 'Đang phân tích & soạn nháp (drafting)', pct: 45, tone: 'info' },
-  validating: { label: 'Agent B đang kiểm định (validating)', pct: 78, tone: 'medium' },
-  needs_review: { label: 'Chờ duyệt (needs_review · Draft-only)', pct: 92, tone: 'medium' },
-  approved: { label: 'Đang ghi rule & policy (approved)', pct: 96, tone: 'info' },
-  active: { label: 'Đã duyệt & kích hoạt (active · Alert-only)', pct: 100, tone: 'success' },
-  rejected: { label: 'Đã từ chối (rejected)', pct: 100, tone: 'neutral' },
-  failed: { label: 'Thất bại (failed)', pct: 100, tone: 'critical' },
+  queued: { label: 'Đang chờ tới lượt', tone: 'info' },
+  drafting: { label: 'Đang trích ý và soạn bản nháp', tone: 'info' },
+  validating: { label: 'Agent B đang kiểm định bản nháp', tone: 'medium' },
+  // Soạn và kiểm định đã xong: việc còn lại là quyết định của người duyệt, không phải hệ thống còn đang chạy.
+  needs_review: { label: 'Đã soạn xong — chờ bạn duyệt (luật chưa được bật)', tone: 'medium' },
+  approved: { label: 'Đang ghi luật và chính sách', tone: 'info' },
+  active: { label: 'Đã duyệt và bật — chỉ cảnh báo, không tự chặn', tone: 'success' },
+  rejected: { label: 'Đã từ chối', tone: 'neutral' },
+  failed: { label: 'Thất bại', tone: 'critical' },
 };
 
 function statusBadgeStyle(tone) {
@@ -98,6 +100,16 @@ export default function AIHarvestPlayground() {
   const [rejecting, setRejecting] = useState(false);
 
   const streamAbortRef = useRef(null);
+
+  // Đồng hồ cho bước đang chạy: chỉ chạy khi backend báo có bước 'running', và tính từ started_at của backend.
+  const [now, setNow] = useState(() => Date.now());
+  const hasRunningStep = steps.some((s) => s.status === 'running');
+  useEffect(() => {
+    if (!hasRunningStep) return undefined;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [hasRunningStep]);
 
   const loadRecentJobs = useCallback(() => {
     listRuleJobs(20)
@@ -276,15 +288,9 @@ export default function AIHarvestPlayground() {
     }
   };
 
-  const statusMeta = JOB_STATUS_META[job?.status] || { label: job?.status || 'Chưa chạy', pct: 0, tone: 'neutral' };
+  const statusMeta = JOB_STATUS_META[job?.status] || { label: job?.status || 'Chưa chạy', tone: 'neutral' };
   const badgeStyle = statusBadgeStyle(statusMeta.tone);
-  const progressPct = useMemo(() => {
-    if (!job) return 0;
-    if (['active', 'rejected', 'failed'].includes(job.status)) return 100;
-    if (job.status === 'needs_review') return 92;
-    const completedSteps = steps.filter((s) => s.status === 'completed').length;
-    return Math.max(statusMeta.pct, Math.min(88, completedSteps * 18));
-  }, [job, steps, statusMeta]);
+  const phases = rulePhases(steps, job?.status, now);
 
   const yamlChanged = Boolean(job?.draft_yaml && editableYaml !== job.draft_yaml);
 
@@ -540,21 +546,24 @@ export default function AIHarvestPlayground() {
                   {statusMeta.label}
                 </span>
               </div>
-              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
-                {progressPct}%
-              </span>
             </div>
 
-            {/* Progress Bar */}
-            <div style={{ width: '100%', height: 9, borderRadius: 999, background: 'var(--bg-muted)', overflow: 'hidden' }}>
-              <div
-                style={{
-                  width: `${progressPct}%`,
-                  height: '100%',
-                  background: job.status === 'failed' ? '#DC2626' : job.status === 'active' ? '#047857' : 'var(--ai-gradient)',
-                  transition: 'width 250ms ease',
-                }}
-              />
+            {/* Ba chặng thật của lượt soạn luật: mỗi chặng gom các bước backend bên dưới, không có bước trang trí */}
+            <div className="harvest-phases" aria-live="polite">
+              {phases.map((ph, i) => (
+                <div key={ph.key} className={`harvest-phase harvest-phase--${ph.state}`}>
+                  <div className="harvest-phase__bar" />
+                  <div className="harvest-phase__label">
+                    {i + 1}. {ph.label}
+                  </div>
+                  <div className="harvest-phase__note">
+                    {ph.state === 'pending' && 'chưa tới'}
+                    {ph.state === 'running' && `đang chạy · ${formatElapsed(ph.elapsedMs) || '…'}`}
+                    {ph.state === 'done' && `xong · ${formatElapsed(ph.elapsedMs)}`}
+                    {ph.state === 'failed' && 'lỗi'}
+                  </div>
+                </div>
+              ))}
             </div>
 
             {(streamError || job.error_message) && (
@@ -576,6 +585,7 @@ export default function AIHarvestPlayground() {
                 return (
                   <div
                     key={st.step}
+                    title={st.source ? `Nguồn dữ liệu của bước: ${st.source}` : undefined}
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -599,27 +609,19 @@ export default function AIHarvestPlayground() {
                         <strong style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>
                           {st.seq}. {st.label}
                         </strong>
-                        <span
-                          style={{
-                            fontSize: '0.69rem',
-                            fontFamily: 'var(--font-mono)',
-                            padding: '1px 6px',
-                            borderRadius: '5px',
-                            background: 'var(--bg-surface)',
-                            border: '1px solid var(--border-subtle)',
-                            color: 'var(--text-muted)',
-                          }}
-                        >
-                          {st.source}
-                        </span>
                       </div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', paddingLeft: '1.35rem' }}>
                         {st.detail}
                       </div>
+                      {st.status === 'running' && SLOW_STEP_HINTS[st.step] && (
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', paddingLeft: '1.35rem' }}>
+                          {SLOW_STEP_HINTS[st.step]}
+                        </div>
+                      )}
                     </div>
-                    {st.duration_ms != null && (
-                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
-                        {st.duration_ms} ms
+                    {stepElapsedMs(st, now) != null && (
+                      <span style={{ fontSize: '0.74rem', color: st.status === 'running' ? 'var(--primary)' : 'var(--text-muted)', fontVariantNumeric: 'tabular-nums', flexShrink: 0, fontWeight: st.status === 'running' ? 700 : 400 }}>
+                        {st.status === 'running' ? `đang chạy · ${formatElapsed(stepElapsedMs(st, now))}` : formatElapsed(stepElapsedMs(st, now))}
                       </span>
                     )}
                   </div>

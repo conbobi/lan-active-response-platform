@@ -527,3 +527,61 @@
   font-family: ui-monospace, SFMono-Regular, monospace;
 }
 
+
+/* Ba chặng của một lượt soạn luật (trích ý → sinh nháp → Agent B kiểm định). Trạng thái lấy từ bước thật của backend. */
+.harvest-phases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.harvest-phase__bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-muted);
+  margin-bottom: 0.4rem;
+}
+.harvest-phase__label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.harvest-phase__note {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.harvest-phase--running .harvest-phase__bar {
+  background: var(--primary);
+  animation: harvest-phase-pulse 1.4s ease-in-out infinite;
+}
+.harvest-phase--running .harvest-phase__label,
+.harvest-phase--done .harvest-phase__label,
+.harvest-phase--failed .harvest-phase__label {
+  color: var(--text-primary);
+}
+.harvest-phase--running .harvest-phase__note {
+  color: var(--primary);
+  font-weight: 600;
+}
+.harvest-phase--done .harvest-phase__bar {
+  background: var(--sev-success-fg);
+}
+.harvest-phase--done .harvest-phase__note {
+  color: var(--sev-success-fg);
+}
+.harvest-phase--failed .harvest-phase__bar {
+  background: var(--sev-critical-fg);
+}
+.harvest-phase--failed .harvest-phase__note {
+  color: var(--sev-critical-fg);
+}
+@keyframes harvest-phase-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .harvest-phase--running .harvest-phase__bar { animation: none; }
+}
+@media (max-width: 640px) {
+  .harvest-phases { grid-template-columns: 1fr; }
+}
