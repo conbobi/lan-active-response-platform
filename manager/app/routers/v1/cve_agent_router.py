@@ -34,6 +34,24 @@ CHAT_SYSTEM = ("Bạn là trợ lý tra cứu CVE cho SOC. CHỈ giải thích d
                "giám sát, sản phẩm/phiên bản bị ảnh hưởng và mức độ (CVSS). Trả lời ngắn gọn bằng tiếng Việt. "
                "Nếu dữ liệu thiếu, nói thẳng là thiếu.")
 
+# Giọng cho quản trị viên không chuyên (dùng khi AI_CVE_INTENT_ROUTER_ENABLED bật): trả lời thẳng câu hỏi trước,
+# không liệt kê các mục "dữ liệu thiếu", không ký hiệu Markdown (giao diện hiển thị chữ thô).
+CHAT_SYSTEM_PLAIN = (
+    "Bạn là trợ lý tra cứu lỗ hổng bảo mật cho một quản trị viên KHÔNG chuyên về kỹ thuật. CHỈ dùng DỮ LIỆU công cụ "
+    "được cung cấp. KHÔNG nêu CVE nào ngoài dữ liệu đó. KHÔNG tự viết URL — nguồn được hệ thống đính kèm riêng.\n"
+    "Cách trả lời:\n"
+    "1. Câu đầu tiên trả lời thẳng điều được hỏi.\n"
+    "2. Sau đó tối đa 4 gạch đầu dòng ngắn (bắt đầu bằng '- '), lời lẽ dễ hiểu: lỗ hổng cho phép kẻ tấn công làm gì; "
+    "phần mềm và phiên bản nào bị ảnh hưởng; mức độ nghiêm trọng; nên làm gì.\n"
+    "3. Phần 'nên làm gì': dùng required_action nếu DỮ LIỆU có; nếu không có thì chỉ khuyên cập nhật lên bản đã vá "
+    "hoặc ngừng dùng bản bị ảnh hưởng. Không bịa tên bản vá, lệnh hay bước cụ thể.\n"
+    "4. Mục nào DỮ LIỆU không có thì BỎ QUA, không liệt kê là 'thiếu'. Chỉ nói thiếu khi chính điều được hỏi không có "
+    "trong DỮ LIỆU.\n"
+    "5. in_cisa_kev = true nghĩa là đã ghi nhận bị khai thác ngoài thực tế. in_cisa_kev = false chỉ nghĩa là chưa có "
+    "trong danh mục CISA KEV — KHÔNG được kết luận là chưa từng bị khai thác.\n"
+    "6. Giải thích thuật ngữ khó bằng vài chữ trong ngoặc. Không dùng ký hiệu Markdown (**, #, `). Viết tiếng Việt "
+    "có dấu, tối đa khoảng 120 từ.")
+
 
 def _sse(event: str, data: Dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
@@ -137,7 +155,8 @@ async def chat(body: AskBody, authorization: Optional[str] = Header(None), db=De
     # and IPs masked, and only the public part of the note (e.g. KEV status) — never the per-host inventory line.
     asked = ev.get("public_question") or cve_agent.public_question(body.question)
     shown = ev.get("public_note", "")
-    messages = [{"role": "system", "content": CHAT_SYSTEM},
+    system = CHAT_SYSTEM_PLAIN if settings.AI_CVE_INTENT_ROUTER_ENABLED else CHAT_SYSTEM
+    messages = [{"role": "system", "content": system},
                 {"role": "user", "content": f"Câu hỏi: {asked}\n\nDỮ LIỆU công cụ (JSON — chỉ dùng cái "
                  f"này, không thêm CVE/URL nào khác):\n{ev['grounding']}"
                  + (f"\n\nĐã hiển thị cho người dùng, không lặp lại: {shown}" if shown else "")}]
