@@ -392,5 +392,27 @@ def h_plain_clarify(ctx: QAContext, detail: Dict[str, Any]) -> List[Dict[str, An
                           f"Bạn có thể hỏi: " + " · ".join(ASK_EXAMPLES), ctx.score_fact, ctx)]
 
 
+PLAIN_FALLBACK_OPENERS = {
+    "llm_timeout": "Trợ lý chưa trả lời kịp câu này",
+    "llm_error": "Trợ lý gặp lỗi khi trả lời câu này",
+    "llm_busy": "Trợ lý đang bận trả lời một câu khác",
+    "queued": "Trợ lý đang bận trả lời một câu khác",
+    "verification_failed": "Tôi chưa trả lời chắc được câu này từ bằng chứng của sự cố",
+    "cancelled": "Bạn đã dừng lượt phân tích",
+    "pending": "Trợ lý đang đọc câu hỏi; trong lúc chờ",
+}
+
+
+def h_plain_general(ctx: QAContext, detail: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Câu hỏi không nhánh nào nhận ra và mô hình không cho câu trả lời dùng được: nói thẳng điều đó, tóm tắt
+    lại sự cố bằng lời dễ hiểu (không mở đầu bằng điểm số), rồi gợi ý cách hỏi."""
+    opener = PLAIN_FALLBACK_OPENERS.get(ctx.fallback_reason or "", "Tôi chưa có câu trả lời riêng cho câu này")
+    what = h_plain_what(ctx, {})
+    head = dict(what[0])
+    head["text"] = f"{opener}, nên tóm tắt lại sự cố: {head['text']}"
+    hint = _say(CLARIFY, "Bạn có thể hỏi: " + " · ".join(ASK_EXAMPLES), ctx.score_fact, ctx)
+    return [head] + list(what[1:]) + [hint]
+
+
 HANDLERS = {"plain_what": h_plain_what, "plain_severity": h_plain_severity, "plain_entry": h_plain_entry,
             "plain_next_steps": h_plain_next_steps, "plain_scope": h_plain_scope, "plain_clarify": h_plain_clarify}

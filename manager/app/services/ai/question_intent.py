@@ -318,6 +318,9 @@ _SECURITY_WORDS = frozenset({"virus", "malware", "trojan", "hack", "hacker", "ra
 _VULN_WORDS = re.compile(r"\b(?:lo hong|cve|kev|ban va|diem yeu|vulnerabilit\w+)\b|\blo (?:nay|do|kia)\b")
 
 
+_OPEN_FOLLOWUP = re.compile(r"(?:\bthi sao|\bthe con\b.*|\bcon\b.{1,40}\bthi the nao)\s*\??\s*$")
+
+
 def _ascii_words(clause: str) -> List[str]:
     """Words typed entirely in ASCII ("chat", "room", "UnrealIRCd"); a Vietnamese word with a diacritic is skipped
     whole, so "toàn" never yields "to"."""
@@ -483,6 +486,10 @@ def classify(question: str, facts: Iterable = (), *, evidenced_classes: Sequence
         if PRONOUN.search(clause) and any(_GROUP[m.node].get("entity_scoped") for m in found) and not has_history:
             # "Nó đã thử mấy lần?" with no earlier turn: ask which object is meant instead of guessing.
             found = [m for m in found if not _GROUP[m.node].get("entity_scoped")] + [NodeMatch("meta.clarify", index)]
+        if not found and not has_history and settings.AI_QA_PLAIN_ANSWERS_ENABLED and _OPEN_FOLLOWUP.search(plain):
+            # "nhắn tin trực tuyến thì sao" as a first question refers to nothing: ask what is meant right away
+            # rather than leaving the admin waiting minutes for the on-host model to guess.
+            found = [NodeMatch("plain.clarify", index, {"terms": []})]
         if found:
             matches += found
             continue

@@ -906,6 +906,8 @@ def h_clarify(ctx, detail):
 
 
 def h_general(ctx, detail):
+    if settings.AI_QA_PLAIN_ANSWERS_ENABLED:
+        return _qa_plain.h_plain_general(ctx, detail)
     opener = FALLBACK_OPENERS.get(ctx.fallback_reason or "", "Đây là tóm tắt chung từ dữ liệu, không phải AI")
     text, cited = ctx.score_explanation()
     corr_note = ctx.summary["correlation"]["note"]

@@ -696,6 +696,13 @@ def analyst_primary_model() -> str:
     return (os.getenv("AI_ANALYST_MODEL") or "").strip() or settings.AI_CHAT_MODEL
 
 
+def analyst_run_model() -> str:
+    """The model a question run is recorded under: the local model while the analyst is kept on-host (the default),
+    so the run, the cache key and the audit log name the model that really answered — not the unused cloud one."""
+    primary = analyst_primary_model()
+    return analyst_local_model() if analyst_force_local() and not _is_local_name(primary) else primary
+
+
 def analyst_local_model() -> str:
     """Local fallback model when every Gemini key is exhausted (AI_ANALYST_LOCAL_MODEL, default qwen2.5 instruct)."""
     return (os.getenv("AI_ANALYST_LOCAL_MODEL") or "").strip() or "qwen2.5:7b-instruct-q4_K_M"
@@ -855,7 +862,7 @@ async def answer_question(run_id: str, incident_id: str, question: str, *, sessi
                           model: Optional[str] = None, url: str = OLLAMA_URL,
                           previous_run_id: Optional[str] = None,
                           requested_by: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    model = model or analyst_primary_model()
+    model = model or analyst_run_model()
     rec = TraceRecorder(run_id=run_id, incident_id=incident_id, session_factory=session_factory)
     stats: Dict[str, Any] = {}
     started = time.perf_counter()

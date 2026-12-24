@@ -1093,7 +1093,7 @@ def summarize_evidence_bundle(incident: Incident, context: Any) -> Dict[str, Any
     # dst_ip is the key the evidence view uses; without it a socket held by the incident's own process was reported
     # as "no outbound flow matches inode/PID" although the flow (with its holders) was in the bundle.
     has_net_flow = any(isinstance(n, dict) and (n.get("dst") or n.get("dst_ip") or n.get("remote_ip")
-                                                or n.get("remote_addr")) for n in net_flows)
+                                                or n.get("remote_addr") or n.get("tuple")) for n in net_flows)
 
     provenance = {
         "ENDPOINT_AGENT": http_count + auth_count + len(processes) + len(net_flows) + other_fact_count,

@@ -235,3 +235,46 @@ def test_cloud_needs_an_explicit_opt_out(monkeypatch):
     assert RA.analyst_force_local() is False and RA._use_gemini_first("gemini-flash-lite-latest") is True
     monkeypatch.setenv("AI_ANALYST_FORCE_LOCAL", "anything-else")
     assert RA.analyst_force_local() is True
+
+
+# ── Khi không nhánh nào nhận ra câu hỏi ────────────────────────────────────────────────────────────────────────────
+
+def test_vague_followup_without_history_asks_back_instead_of_waiting_for_the_model(plain):
+    # Câu đầu tiên "… thì sao" không trỏ tới gì: hỏi lại ngay (trước đây chờ mô hình cục bộ ~2 phút).
+    assert classify("nhắn tin trực tuyến thì sao", has_history=False).nodes == ["plain.clarify"]
+    assert classify("nhan tin truc tuyen thi sao", has_history=False).nodes == ["plain.clarify"]
+    # Có lượt hỏi trước thì "thì sao" có nghĩa: để mô hình trả lời dựa trên ngữ cảnh.
+    assert classify("nhắn tin trực tuyến thì sao", has_history=True).nodes == ["general"]
+
+
+def test_fallback_summary_is_plain_and_has_no_score_boilerplate(plain):
+    data = reverse_shell()
+    out = RA.deterministic_conclusion(
+        data["risk"], data["rules"], {"detail": ""}, {"correlation": {"note": "x"}, "counts": {}},
+        incident=data["incident"], intents=["general"], facts=data["facts"], actions=data["actions"],
+        fallback_reason="verification_failed", view=data["view"], classes=data["classes"])
+    text = out["conclusion"]
+    assert text.startswith("Tôi chưa trả lời chắc được câu này từ bằng chứng của sự cố, nên tóm tắt lại sự cố:")
+    assert BOILERPLATE not in text and "risk score" not in text
+    assert "kênh điều khiển từ xa" in text and "Bạn có thể hỏi:" in text
+    assert PL.vietnamese_text_problem(text) is None
+
+
+def test_run_is_recorded_under_the_local_model_while_the_analyst_is_on_host(monkeypatch):
+    monkeypatch.delenv("AI_ANALYST_FORCE_LOCAL", raising=False)
+    monkeypatch.delenv("AI_ANALYST_MODEL", raising=False)
+    assert RA.analyst_run_model() == RA.analyst_local_model()      # không ghi tên mô hình đám mây không dùng tới
+    monkeypatch.setenv("AI_ANALYST_FORCE_LOCAL", "false")
+    assert RA.analyst_run_model() == RA.analyst_primary_model()
+
+
+def test_flow_from_the_evidence_view_counts_as_an_outbound_flow():
+    # Luồng trong gói bằng chứng mang địa chỉ dưới khoá "tuple": trước đây bị báo sai là "chưa có flow mạng".
+    from app.services.ai.decision_trace import summarize_evidence_bundle
+    incident = SimpleNamespace(id="inc_rev", detection_evidence={}, risk_score=74.0, severity="high", agent_id=HOST)
+    context = SimpleNamespace(
+        processes=[{"id": "P1", "pid": 2819, "name": "sh", "cmdline": "sh"}],
+        flows=[{"id": "N1", "tuple": "tcp 172.16.212.4:51234 -> 172.16.212.3:4444", "direction": "outbound"}],
+        http_events=[], auth_events=[], artifacts=[], notes=[], metadata={})
+    note = summarize_evidence_bundle(incident, context)["correlation"]["note"]
+    assert "chưa có flow mạng" not in note

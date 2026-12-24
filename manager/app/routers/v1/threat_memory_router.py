@@ -242,8 +242,8 @@ async def ask_risk_analyst(incident_id: str, body: QuestionBody, request: Reques
             await load_conversation(db, incident_id, body.previous_run_id)
         except ConversationError:
             raise HTTPException(400, "Câu hỏi trước không thuộc sự cố này")
-    from app.services.ai.risk_analyst import analyst_primary_model
-    analyst_model = analyst_primary_model()
+    from app.services.ai.risk_analyst import analyst_run_model
+    analyst_model = analyst_run_model()
     run = await trace_broker.create_task_run(
         db, task_type="risk_question", requested_by=actor, incident_id=incident_id, agent_id=incident.agent_id,
         question=question, model_name=analyst_model, evidence_version=evidence_version(incident))
