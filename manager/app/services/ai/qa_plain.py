@@ -354,6 +354,7 @@ def h_plain_next_steps(ctx: QAContext, detail: Dict[str, Any]) -> List[Dict[str,
     out[0]["steps"] = steps
     out.append(_say(NEXT, "Các thao tác chặn, thu bằng chứng, cô lập nằm ở thẻ “Trợ lý ứng phó” của sự cố (hoặc nút bấm "
                           "dưới cảnh báo Telegram); hành động chỉ chạy khi bạn bấm xác nhận.", ctx.action_fact, ctx))
+    out[-1]["hint"] = "where_to_act"
     return out
 
 

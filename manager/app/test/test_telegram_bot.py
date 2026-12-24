@@ -8,6 +8,7 @@ a press from a non-admin chat is ignored; and the token never reaches a log.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from datetime import datetime, timedelta, timezone
@@ -18,6 +19,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
+import app.models  # noqa: F401  (registers every table, incl. the Q&A run/trace tables Agent C writes)
 from app.models.base import Base
 from app.models.agent import Agent
 from app.models.incident import Incident
@@ -26,7 +28,10 @@ from app.models.ip_block import IpBlock, IpBlockEvent, IpUnblock
 from app.models.telegram import TelegramRuntime, TelegramSentIncident
 from app.schemas.enums import IncidentSeverity, IncidentStatus
 from app.services.response import access_control as ac
+from app.core.config import settings
+from app.models.decision_trace import AIAnalysisRun
 from app.services.telegram import alerts
+from app.services.telegram import qa as tqa_mod
 from app.services.telegram.bot import TelegramBot, _safe_err
 
 ADMIN = "999001"
@@ -348,6 +353,7 @@ async def test_admin_text_message_answered_from_latest_incident(sf, monkeypatch)
 
     from app.services.telegram import qa as tqa
     monkeypatch.setattr(tqa, "complete", fake_complete)
+    monkeypatch.setenv("AI_ANALYST_FORCE_LOCAL", "0")     # the chat-model path needs the explicit opt-out
 
     fake = FakeTelegram()
     fake.updates = [{"update_id": 7, "message": _message("sự cố này là gì, có thật không?", ADMIN)}]
@@ -510,6 +516,7 @@ async def test_qa_markdown_answer_is_converted_to_telegram_html(sf, monkeypatch)
 
     from app.services.telegram import qa as tqa
     monkeypatch.setattr(tqa, "complete", fake_complete)
+    monkeypatch.setenv("AI_ANALYST_FORCE_LOCAL", "0")     # the chat-model path needs the explicit opt-out
 
     fake = FakeTelegram()
     ok = await alerts.handle_callback(sf, fake.bot(), _callback("inc_fmt", ADMIN, action="q2"), ADMIN)
@@ -695,3 +702,206 @@ def test_actor_labels_are_readable():
     assert ac.actor_label("telegram:admin") == "Telegram (admin)"
     assert ac.actor_label("policy_engine") == "Chính sách tự động"
     assert ac.actor_label("admin") == "admin" and ac.actor_label(None) is None
+
+
+# ── PHẦN 4: Telegram dùng Agent C (cục bộ) — cùng lõi hỏi–đáp với web ───────────────────────────────────────────
+
+REVERSE_SHELL_EVIDENCE = {
+    "process": {"pid": 2819, "parent_pid": 2818, "name": "sh", "exe_path": "/bin/dash"},
+    "ancestry": [{"pid": 2818, "parent_pid": 2817, "name": "bash", "exe_path": "/bin/bash"},
+                 {"pid": 2817, "parent_pid": 1695, "name": "sh", "exe_path": "/bin/dash"},
+                 {"pid": 1695, "parent_pid": 1, "name": "ircd", "exe_path": "/opt/unrealircd/src/ircd"}],
+    "network": {"dst_ip": "172.16.212.3", "dst_port": 4444, "protocol": "tcp"},
+}
+
+
+async def _seed_reverse_shell(sf, inc_id="inc_rev"):
+    await _seed_agent(sf)
+    async with sf() as s:
+        s.add(Incident(id=inc_id, title="[HIGH] High-Confidence Reverse Shell", description="x",
+                       severity=IncidentSeverity.HIGH, status=IncidentStatus.OPEN, agent_id="victim",
+                       risk_score=74.0, detection_evidence=REVERSE_SHELL_EVIDENCE, created_at=_now()))
+        s.add(TelegramSentIncident(incident_id=inc_id, sent_at=_now(), message_id=5))
+        await s.commit()
+    return inc_id
+
+
+@pytest.fixture
+def agent_c(monkeypatch):
+    """Flags as deployed, and a tripwire on every cloud entry point: incident data must stay on the host."""
+    monkeypatch.setattr(settings, "TELEGRAM_AGENT_C_ENABLED", True)
+    monkeypatch.setattr(settings, "AI_QA_PLAIN_ANSWERS_ENABLED", True)
+    monkeypatch.setattr(settings, "AI_CVE_INTENT_ROUTER_ENABLED", True)
+    monkeypatch.delenv("AI_ANALYST_FORCE_LOCAL", raising=False)
+    cloud = {"calls": []}
+
+    async def cloud_chat(messages, **kw):
+        cloud["calls"].append(("chat", messages))
+        return "câu trả lời của mô hình đám mây"
+
+    async def cloud_json(*a, **kw):
+        cloud["calls"].append(("analyst", a))
+        raise AssertionError("Agent C must not call the cloud model")
+
+    from app.services.ai import risk_analyst
+    monkeypatch.setattr(tqa_mod, "complete", cloud_chat)
+    monkeypatch.setattr(risk_analyst.gemini_client, "generate_json", cloud_json)
+    monkeypatch.setattr(risk_analyst.gemini_client, "has_key", lambda: True)   # a key exists — still not used
+    return cloud
+
+
+async def _drain():
+    """Let a background delivery (interim message first, result later) finish."""
+    for _ in range(200):
+        if not alerts._background:
+            return
+        await asyncio.sleep(0.02)
+
+
+async def test_free_question_is_answered_by_local_agent_c_and_nothing_goes_to_the_cloud(sf, agent_c):
+    inc = await _seed_reverse_shell(sf)
+    fake = FakeTelegram()
+
+    ok = await alerts.handle_message(sf, fake.bot(), _message("hệ thống bị cái gì vậy?", ADMIN), ADMIN)
+    await _drain()
+
+    assert ok is True and agent_c["calls"] == []                     # no cloud call of any kind
+    text = fake.sent[-1]["text"]
+    assert "kênh điều khiển từ xa" in text and "Detection Engine ghi nhận" not in text
+    async with sf() as s:
+        run = (await s.scalars(select(AIAnalysisRun).where(AIAnalysisRun.incident_id == inc))).one()
+    assert run.requested_by == "telegram:admin" and run.task_type == "risk_question"
+    assert (run.result or {}).get("tier") == "1"                     # answered from evidence by code, on the host
+    assert "gemini" not in str(run.model_name or "").lower()
+
+
+async def test_incident_question_stays_local_even_with_the_telegram_flag_off(sf, agent_c, monkeypatch):
+    monkeypatch.setattr(settings, "TELEGRAM_AGENT_C_ENABLED", False)
+    await _seed_reverse_shell(sf)
+    fake = FakeTelegram()
+
+    await alerts.handle_message(sf, fake.bot(), _message("sự cố này nghiêm trọng không?", ADMIN), ADMIN)
+
+    assert agent_c["calls"] == [] and "Mức Cao" in fake.sent[-1]["text"]
+
+
+async def test_analyze_button_runs_agent_c_and_explains_what_how_bad_and_what_to_do(sf, agent_c):
+    inc = await _seed_reverse_shell(sf)
+    fake = FakeTelegram()
+
+    await alerts.handle_callback(sf, fake.bot(), _callback(inc, ADMIN, action="a"), ADMIN)
+    await _drain()
+
+    card = fake.sent[-1]["text"]
+    assert "Chuyện gì đang xảy ra" in card and "Nguy hiểm cỡ nào" in card and "Nên làm gì" in card
+    assert "1. " in card and "172.16.212.3" in card                 # ordered steps naming the real address
+    assert "dữ liệu sự cố không rời máy" in card and "Model:" not in card
+    assert agent_c["calls"] == []
+    buttons = [b["callback_data"] for row in fake.sent[-1]["reply_markup"]["inline_keyboard"] for b in row]
+    assert f"b:{inc}" in buttons and f"cm:{inc}" in buttons          # Chặn IP / Lệnh Agent offered under the card
+
+
+async def test_cve_question_goes_to_agent_a_not_to_agent_c(sf, agent_c, monkeypatch):
+    await _seed_reverse_shell(sf)
+    seen = {}
+
+    async def fake_public(session_factory, question, **kw):
+        seen["question"] = question
+        return "CVE-2010-2075: UnrealIRCd 3.2.8.1 bị cài cửa hậu."
+
+    async def no_agent_c(*a, **kw):
+        raise AssertionError("a public CVE lookup must not run the incident analyst")
+
+    monkeypatch.setattr(tqa_mod, "answer_public_question", fake_public)
+    monkeypatch.setattr(tqa_mod, "ask_agent_c", no_agent_c)
+    fake = FakeTelegram()
+
+    await alerts.handle_message(sf, fake.bot(), _message("CVE-2010-2075 là gì?", ADMIN), ADMIN)
+    await _drain()
+
+    assert seen["question"] == "CVE-2010-2075 là gì?"
+    assert "cửa hậu" in fake.sent[-1]["text"] and "dữ liệu công khai" in fake.sent[-1]["text"]
+
+
+@pytest.mark.parametrize("question,expected", [
+    ("hệ thống bị cái gì vậy?", "incident"),
+    ("sự cố này nghiêm trọng không?", "incident"),
+    ("tôi nên làm gì?", "incident"),
+    ("Kẻ tấn công vào bằng đường nào?", "incident"),
+    ("chat room có an toàn không", "incident"),          # vague: Agent C asks back in the incident's context
+    ("CVE-2010-2075 là gì?", "cve"),
+    ("Lỗ hổng nào cần vá gấp?", "cve"),
+    ("Máy nào đang nguy cơ cao nhất?", "cve"),
+    ("Tạo luật phát hiện cho CVE-2010-2075", "rule"),
+])
+async def test_routing_between_agent_c_and_agent_a(sf, agent_c, question, expected):
+    async with sf() as s:
+        assert (await tqa_mod.decide_route(s, question, has_incident=True))["to"] == expected
+
+
+async def test_no_incident_and_an_incident_question_says_so_without_any_model(sf, agent_c):
+    fake = FakeTelegram()
+    await alerts.handle_message(sf, fake.bot(), _message("sự cố này là gì?", ADMIN), ADMIN)
+    await _drain()
+    assert "chưa có sự cố" in fake.sent[-1]["text"].lower() and agent_c["calls"] == []
+
+
+async def test_slow_analysis_sends_an_interim_message_then_the_result(sf, agent_c, monkeypatch):
+    inc = await _seed_reverse_shell(sf)
+    monkeypatch.setattr(alerts, "INTERIM_AFTER_SECONDS", 0.05)
+    real = tqa_mod.ask_agent_c
+
+    async def slow(session_factory, question, *, incident_id):
+        await asyncio.sleep(0.3)                                     # stands in for the CPU-bound local model
+        return await real(session_factory, question, incident_id=incident_id)
+
+    monkeypatch.setattr(tqa_mod, "ask_agent_c", slow)
+    fake = FakeTelegram()
+
+    await alerts.handle_message(sf, fake.bot(), _message("tôi nên làm gì?", ADMIN), ADMIN)
+
+    assert len(fake.sent) == 1 and "Đang phân tích" in fake.sent[0]["text"]     # the handler returned already
+    await _drain()
+    assert len(fake.sent) == 2 and "Nên làm theo thứ tự" in fake.sent[1]["text"]
+
+
+async def test_agent_a_on_telegram_sends_only_the_masked_question_and_public_data(sf, agent_c, monkeypatch):
+    from app.services.cve_agent import agent as cve_agent
+
+    async def fake_evidence(db, question):
+        return {"rows": 1, "sufficient": True, "missing": [], "observations": [], "citations": ["https://nvd.nist.gov/x"],
+                "grounding": '[{"cve_id": "CVE-2010-2075"}]', "note": "Máy victim (192.168.0.135) có gói bị ảnh hưởng.",
+                "public_note": "Có trong danh mục KEV.", "public_question": "[máy nội bộ] có dính CVE-2010-2075 không?"}
+
+    monkeypatch.setattr(cve_agent, "gather_evidence", fake_evidence)
+
+    out = await tqa_mod.answer_public_question(sf, "victim 192.168.0.135 có dính CVE-2010-2075 không?")
+
+    kind, messages = agent_c["calls"][0]
+    sent = " ".join(m["content"] for m in messages)
+    assert kind == "chat" and "[máy nội bộ]" in sent and "CVE-2010-2075" in sent
+    assert "192.168.0.135" not in sent and "victim" not in sent          # internal names never reach the model
+    assert "Nguồn: https://nvd.nist.gov/x" in out and "192.168.0.135" in out   # the admin still sees the host note
+
+
+async def test_alert_card_says_in_plain_words_what_kind_of_attack_it_is(sf, agent_c):
+    inc = await _seed_reverse_shell(sf)
+    async with sf() as s:
+        incident = await s.get(Incident, inc)
+    text = alerts.alert_text(incident, "172.16.212.3")
+    assert "kênh điều khiển từ xa" in text and "High-Confidence Reverse Shell" in text
+
+
+async def test_quick_question_buttons_are_the_four_plain_questions_and_answer_at_once(sf, agent_c):
+    inc = await _seed_reverse_shell(sf)
+    labels = [b["text"] for row in alerts.qa_menu_keyboard(inc)["inline_keyboard"][:2] for b in row]
+    assert labels == ["❓ Sự cố này là gì?", "⚠️ Nguy hiểm cỡ nào?", "🛡️ Nên làm gì?", "🚪 Vào bằng đường nào?"]
+    fake = FakeTelegram()
+    for action in ("q1", "q2", "q3", "q4"):
+        await alerts.handle_callback(sf, fake.bot(), _callback(inc, ADMIN, action=action, cq_id=action), ADMIN)
+    await _drain()
+    assert len(fake.sent) == 4 and not any("Đang phân tích" in m["text"] for m in fake.sent)   # no model wait
+    assert agent_c["calls"] == []
+    async with sf() as s:
+        tiers = [(r.result or {}).get("tier") for r in (await s.scalars(select(AIAnalysisRun))).all()]
+    assert tiers == ["1", "1", "1", "1"]

@@ -172,11 +172,13 @@ def format_alert_card(
     risk_score: float,
     source_ip: Optional[str] = None,
     created_at_str: str = "",
+    plain: Optional[str] = None,
 ) -> str:
     lines = [
         f"🚨 <b>Sự cố mới</b> · {severity_badge(severity)}",
         _DIVIDER,
         f"📌 <b>{esc(title)}</b>",
+        *([f"🧭 <i>{esc(plain)}</i>"] if plain else []),      # một dòng dễ hiểu: đang bị tấn công kiểu gì
         "",
         f"🖥️ <b>Máy trạm:</b> <code>{esc(agent_id or 'không rõ')}</code>",
         f"📊 <b>Điểm rủi ro:</b> <b>{risk_score:.0f}/100</b>",
@@ -220,12 +222,30 @@ def format_analysis_card(
     return "\n".join(parts)
 
 
+def format_incident_brief(*, incident_id: str, incident_title: Optional[str], body: str) -> str:
+    """Thẻ "Phân tích" của Agent C: phần thân đã chia mục (chuyện gì đang xảy ra / nguy hiểm cỡ nào / nên làm gì)."""
+    parts = [f"🔍 <b>Phân tích sự cố</b> · <code>{esc(incident_id)}</code>", _DIVIDER]
+    if incident_title:
+        parts.append(f"📌 <b>{esc(incident_title[:140])}</b>")
+    sections = []
+    for block in (body or "").split("\n\n"):
+        head, _, rest = block.partition("\n")
+        if head.startswith(("🧭", "⚠️", "🚪", "🛠")) and "<b>" in head:      # tiêu đề mục do bot tự đặt
+            sections.append(head + ("\n" + md_to_telegram_html(rest) if rest else ""))
+        else:
+            sections.append(md_to_telegram_html(block))
+    parts.append("\n\n".join(sections))
+    parts.append("<i>Trợ lý chạy tại chỗ — dữ liệu sự cố không rời máy.</i>")
+    return "\n\n".join(parts)
+
+
 def format_qa_card(
     *,
     question: str,
     answer: str,
     incident_id: Optional[str] = None,
     incident_title: Optional[str] = None,
+    source: Optional[str] = None,
 ) -> str:
     header = "🤖 <b>Trợ lý SOC AI</b>"
     if incident_id:
@@ -237,10 +257,27 @@ def format_qa_card(
     if q_clean:
         parts.append(f"<blockquote>❓ {q_clean}</blockquote>")
     parts.append(md_to_telegram_html(answer))
+    if source:
+        parts.append(f"<i>{esc(source)}</i>")
     return "\n\n".join(parts)
 
 
-def format_help_card() -> str:
+_HELP_ASK_LEGACY = (
+    "<b>💬 Hỏi đáp AI trực tiếp:</b>",
+    "Chỉ cần <b>nhắn câu hỏi tiếng Việt bất kỳ</b> (ví dụ: <i>\"Sự cố này là gì, hacker đã chạy lệnh gì?\"</i>) — bot sẽ đối chiếu bằng chứng thật của sự cố gần nhất và trả lời ngay.",
+)
+_HELP_ASK_AGENT_C = (
+    "<b>💬 Hỏi trợ lý bằng tiếng Việt:</b>",
+    "Nhắn câu hỏi bất kỳ, ví dụ: <i>«hệ thống bị cái gì vậy?»</i>, <i>«sự cố này nghiêm trọng không?»</i>, "
+    "<i>«tôi nên làm gì?»</i>. Câu về sự cố được trợ lý chạy tại chỗ trả lời từ bằng chứng của sự cố mới nhất "
+    "(dữ liệu sự cố không rời máy). Câu tra lỗ hổng như <i>«CVE-2010-2075 là gì?»</i> hay <i>«lỗ hổng nào cần vá "
+    "gấp?»</i> được chuyển sang trợ lý tra cứu lỗ hổng.",
+    "",
+    "<b>🚫 Chặn IP:</b> bấm Chặn IP trên cảnh báo rồi bấm Xác nhận là chặn ngay; bot nhắn lại khi máy trạm xác nhận.",
+)
+
+
+def format_help_card(agent_c: bool = False) -> str:
     return "\n".join([
         "🛡️ <b>LARP SOC Bot — Trung tâm điều hành Telegram</b>",
         _DIVIDER,
@@ -253,8 +290,7 @@ def format_help_card() -> str:
         "• /blocks — Các địa chỉ IP đang bị chặn (có nút gỡ nhanh)",
         "• /menu — Mở bảng điều khiển nhanh",
         "",
-        "<b>💬 Hỏi đáp AI trực tiếp:</b>",
-        "Chỉ cần <b>nhắn câu hỏi tiếng Việt bất kỳ</b> (ví dụ: <i>\"Sự cố này là gì, hacker đã chạy lệnh gì?\"</i>) — bot sẽ đối chiếu bằng chứng thật của sự cố gần nhất và trả lời ngay.",
+        *(_HELP_ASK_AGENT_C if agent_c else _HELP_ASK_LEGACY),
     ])
 
 

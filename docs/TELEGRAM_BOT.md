@@ -28,3 +28,30 @@ Dấu vết: bản ghi chặn có người yêu cầu và người duyệt là `
 | Tài khoản không có quyền duyệt (operator) | Vào hàng **Chờ phê duyệt** |
 
 Lệnh `/blocks` liệt kê IP đang bị chặn, và nói rõ nếu còn lệnh đang chờ máy trạm xác nhận hoặc yêu cầu đang chờ duyệt.
+
+## Phân tích sự cố và hỏi tự do: Agent C chạy tại chỗ
+
+Bật bằng `TELEGRAM_AGENT_C_ENABLED=true`.
+
+- **Nút 🔍 Phân tích** trên cảnh báo chạy Agent C trên đúng sự cố đó và trả một thẻ ba mục: *Chuyện gì đang xảy
+  ra*, *Nguy hiểm cỡ nào*, *Nên làm gì* (các bước theo thứ tự, kèm nút Chặn IP / Lệnh Agent ngay bên dưới).
+- **Hỏi tự do** ("hệ thống bị cái gì vậy?", "sự cố này nghiêm trọng không?", "tôi nên làm gì?") dùng chính lõi
+  hỏi–đáp của web (`risk_analyst.answer_question`): cây ý định trả lời từ bằng chứng trong khoảng một giây; câu nào
+  cây không nhận ra mới tới mô hình cục bộ và cổng kiểm chứng. Câu hỏi được hiểu là về sự cố mới nhất bot đã cảnh báo.
+- **Bốn nút hỏi nhanh** (Sự cố này là gì / Nguy hiểm cỡ nào / Nên làm gì / Vào bằng đường nào) đều trả lời ngay.
+- **Khi phải chờ mô hình** (chạy CPU, có thể vài phút): sau 2,5 giây bot nhắn "⏳ Đang phân tích…", rồi gửi kết quả
+  khi xong. Việc chờ chạy nền nên trong lúc đó các nút khác (kể cả Chặn IP) vẫn dùng được.
+- Mỗi lượt hỏi được ghi như một lượt hỏi trên web, người hỏi là `telegram:admin`.
+
+### Định tuyến câu hỏi
+
+| Câu hỏi | Ai trả lời | Dữ liệu rời máy? |
+|---|---|---|
+| Về sự cố (là gì, nguy hiểm, đường vào, nên làm gì, tiến trình, kết nối…) | Agent C, cục bộ | Không |
+| Có mã CVE, tên phần mềm + "lỗ hổng", "đang bị khai thác", "CVE mới" | Agent A (tra CVE/KEV) | Chỉ câu hỏi đã che tên máy/IP và dữ liệu CVE công khai |
+| Về toàn hệ thống (máy nào nguy cơ cao nhất, lỗ hổng nào cần vá gấp, có sự cố nghiêm trọng nào không) | Agent A, tính bằng mã từ dữ liệu của hệ thống, không gọi mô hình | Không |
+| "Tạo luật…" | Bot chỉ sang trang soạn luật trên web; không tự tạo hay bật luật | Không |
+| Mơ hồ ("chat room có an toàn không") | Agent C hỏi lại kèm ví dụ câu hỏi | Không |
+
+Phân tách dữ liệu không phụ thuộc cờ trên: câu hỏi về sự cố trên Telegram chỉ gọi mô hình đám mây khi đặt rõ
+`AI_ANALYST_FORCE_LOCAL=false` (mặc định là cục bộ, giống web).

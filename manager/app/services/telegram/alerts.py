@@ -38,10 +38,13 @@ from app.services.telegram.formatting import (
     format_alert_card,
     format_analysis_card,
     format_help_card,
+    format_incident_brief,
     format_qa_card,
     format_status_card,
     severity_badge,
 )
+from app.core.config import settings
+from app.services.telegram import qa as tqa
 from app.services.telegram.qa import answer_incident_question, resolve_target_incident
 
 logger = logging.getLogger("larp.telegram")
@@ -53,6 +56,8 @@ APPROVAL_SOURCE = "Telegram (admin)"      # nguồn duyệt ghi trong nhật ký
 BLOCK_OUTCOME_WAIT_SECONDS = 45.0
 BLOCK_OUTCOME_POLL_SECONDS = 2.0
 _background: set = set()                   # giữ tham chiếu để tác vụ chờ kết quả không bị thu hồi giữa chừng
+# Câu trả lời chưa xong sau ngần này giây (mô hình cục bộ chạy CPU) thì bot nhắn "đang phân tích…" và gửi kết quả sau.
+INTERIM_AFTER_SECONDS = 2.5
 _DIVIDER = "━━━━━━━━━━━━━━━━━━━━"
 
 BOT_COMMANDS: List[Dict[str, str]] = [
@@ -82,6 +87,20 @@ def _esc(value: Any) -> str:
 
 # ── Inline Keyboards ─────────────────────────────────────────────────────────────────────────────
 
+# Bộ câu hỏi nhanh khi Telegram dùng Agent C: bốn ý quản trị viên hay hỏi nhất, đều được trả lời ngay từ bằng chứng
+# (không phải chờ mô hình). Cùng mã nút q1–q4 với bộ cũ.
+_QUICK_QUESTIONS_PLAIN: Dict[str, tuple[str, str]] = {
+    "q1": ("❓ Sự cố này là gì?", "Sự cố này là gì?"),
+    "q2": ("⚠️ Nguy hiểm cỡ nào?", "Nó nguy hiểm cỡ nào?"),
+    "q3": ("🛡️ Nên làm gì?", "Giờ tôi nên làm gì?"),
+    "q4": ("🚪 Vào bằng đường nào?", "Kẻ tấn công vào bằng đường nào?"),
+}
+
+
+def _quick_questions() -> Dict[str, tuple[str, str]]:
+    return _QUICK_QUESTIONS_PLAIN if settings.TELEGRAM_AGENT_C_ENABLED else _QUICK_QUESTIONS
+
+
 def keyboard(incident_id: str) -> Dict[str, Any]:
     """Primary alert keyboard. Row 0 keeps [a:{id}, b:{id}] for compatibility."""
     return {
@@ -102,12 +121,12 @@ def qa_menu_keyboard(incident_id: str) -> Dict[str, Any]:
     return {
         "inline_keyboard": [
             [
-                {"text": _QUICK_QUESTIONS["q1"][0], "callback_data": f"q1:{incident_id}"},
-                {"text": _QUICK_QUESTIONS["q2"][0], "callback_data": f"q2:{incident_id}"},
+                {"text": _quick_questions()["q1"][0], "callback_data": f"q1:{incident_id}"},
+                {"text": _quick_questions()["q2"][0], "callback_data": f"q2:{incident_id}"},
             ],
             [
-                {"text": _QUICK_QUESTIONS["q3"][0], "callback_data": f"q3:{incident_id}"},
-                {"text": _QUICK_QUESTIONS["q4"][0], "callback_data": f"q4:{incident_id}"},
+                {"text": _quick_questions()["q3"][0], "callback_data": f"q3:{incident_id}"},
+                {"text": _quick_questions()["q4"][0], "callback_data": f"q4:{incident_id}"},
             ],
             [
                 {"text": "🚫 Chặn IP", "callback_data": f"b:{incident_id}"},
@@ -211,6 +230,12 @@ async def _primary_source_ip(db, incident: Incident) -> Optional[str]:
     return pool[0]["ip"] if pool else None
 
 
+def _plain_kind(title: Optional[str]) -> Optional[str]:
+    """Loại tấn công bằng lời dễ hiểu, suy từ tên sự cố (bảng tra cố định, không dùng mô hình)."""
+    from app.services.ai import plain_language as PL
+    return PL.incident_kind(title)
+
+
 def alert_text(incident: Incident, source_ip: Optional[str]) -> str:
     when = ""
     if getattr(incident, "created_at", None):
@@ -226,6 +251,7 @@ def alert_text(incident: Incident, source_ip: Optional[str]) -> str:
         risk_score=float(incident.risk_score or 0),
         source_ip=source_ip,
         created_at_str=when,
+        plain=_plain_kind(incident.title) if settings.TELEGRAM_AGENT_C_ENABLED else None,
     )
 
 
@@ -319,15 +345,69 @@ async def _analysis_text(db, incident: Incident) -> str:
     )
 
 
+def _spawn(coro) -> None:
+    task = asyncio.get_running_loop().create_task(coro)
+    _background.add(task)
+    task.add_done_callback(_background.discard)
+
+
+async def _deliver(bot, admin_chat_id, work, send, *, interim: str) -> None:
+    """Chạy ``work`` (một lượt trả lời). Xong nhanh thì gửi luôn; chậm thì nhắn ``interim`` rồi gửi kết quả sau, ở
+    nền — vòng nhận tin của bot không bị giữ, admin vẫn bấm được Chặn IP trong lúc chờ."""
+    async def safe():
+        try:
+            return await work()
+        except Exception:  # noqa: BLE001 - một câu trả lời lỗi không được làm hỏng bot
+            logger.exception("Telegram: lượt trả lời bị lỗi")
+            return None
+
+    task = asyncio.ensure_future(safe())
+    done, _pending = await asyncio.wait({task}, timeout=INTERIM_AFTER_SECONDS)
+    if done:
+        await send(task.result())
+        return
+    await bot.send_message(admin_chat_id, interim)
+
+    async def later():
+        try:
+            await send(await task)
+        except Exception:  # noqa: BLE001
+            logger.exception("Telegram: không gửi được kết quả phân tích")
+
+    _spawn(later())
+
+
+def _interim_text(incident_id: Optional[str]) -> str:
+    about = f" sự cố <code>{_esc(incident_id)}</code>" if incident_id else ""
+    return (f"⏳ <b>Đang phân tích{about}…</b>\n"
+            "Câu này cần trợ lý chạy tại chỗ suy luận (dữ liệu sự cố không rời máy) nên có thể mất vài phút. "
+            "Tôi sẽ nhắn kết quả ngay khi xong; trong lúc chờ bạn vẫn bấm được các nút trên cảnh báo.")
+
+
 async def _handle_analyze(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
     async with session_factory() as db:
         incident = await db.get(Incident, incident_id)
         if incident is None:
             await bot.answer_callback(cq["id"], "Không tìm thấy sự cố", show_alert=True)
             return
-        text = await _analysis_text(db, incident)
-    await bot.answer_callback(cq["id"], "Đã gửi phân tích AI")
-    await bot.send_message(admin_chat_id, text, reply_markup=qa_followup_keyboard(incident_id))
+        title = incident.title
+        text = None if settings.TELEGRAM_AGENT_C_ENABLED else await _analysis_text(db, incident)
+    if text is not None:                       # cờ tắt: thẻ cũ, đọc bản triage đã lưu
+        await bot.answer_callback(cq["id"], "Đã gửi phân tích AI")
+        await bot.send_message(admin_chat_id, text, reply_markup=qa_followup_keyboard(incident_id))
+        return
+    # Agent C (cục bộ) phân tích đúng sự cố này: đang bị tấn công kiểu gì, nguy hiểm cỡ nào, nên làm gì.
+    await bot.answer_callback(cq["id"], "Đang phân tích sự cố…")
+    await bot.send_chat_action(admin_chat_id, "typing")
+
+    async def send(result):
+        card = format_incident_brief(incident_id=incident_id, incident_title=title,
+                                     body=tqa.analysis_brief(result))
+        await bot.send_message(admin_chat_id, card, reply_markup=qa_followup_keyboard(incident_id))
+
+    await _deliver(bot, admin_chat_id,
+                   lambda: tqa.ask_agent_c(session_factory, tqa.ANALYZE_QUESTION, incident_id=incident_id),
+                   send, interim=_interim_text(incident_id))
 
 
 async def _handle_qa_menu(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
@@ -348,13 +428,22 @@ async def _handle_qa_menu(session_factory, bot, cq, admin_chat_id, incident_id) 
 
 
 async def _handle_quick_question(session_factory, bot, cq, admin_chat_id, action: str, incident_id: str) -> None:
-    label, prompt = _QUICK_QUESTIONS[action]
+    label, prompt = _quick_questions()[action]
     await bot.answer_callback(cq["id"], f"Đang hỏi AI: {label}")
     await bot.send_chat_action(admin_chat_id, "typing")
     async with session_factory() as db:
         incident = await resolve_target_incident(db, incident_id)
         inc_id = incident.id if incident else None
         inc_title = incident.title if incident else None
+    if settings.TELEGRAM_AGENT_C_ENABLED and inc_id:
+        async def send(result):
+            card = format_qa_card(question=prompt, answer=tqa.phone_answer(result), incident_id=inc_id,
+                                  incident_title=inc_title)
+            await bot.send_message(admin_chat_id, card, reply_markup=qa_followup_keyboard(inc_id))
+
+        await _deliver(bot, admin_chat_id, lambda: tqa.ask_agent_c(session_factory, prompt, incident_id=inc_id),
+                       send, interim=_interim_text(inc_id))
+        return
     answer = await answer_incident_question(session_factory, prompt, incident_id=inc_id)
     card = format_qa_card(question=prompt, answer=answer, incident_id=inc_id, incident_title=inc_title)
     await bot.send_message(admin_chat_id, card, reply_markup=qa_followup_keyboard(inc_id))
@@ -876,7 +965,7 @@ async def _handle_menu_callback(session_factory, bot: TelegramBot, cq: Dict[str,
         await _handle_qa_menu(session_factory, bot, cq, admin_chat_id, "latest")
     else:
         await bot.answer_callback(cq["id"], "Hướng dẫn bot")
-        await bot.send_message(admin_chat_id, format_help_card(), reply_markup=main_menu_keyboard())
+        await bot.send_message(admin_chat_id, format_help_card(settings.TELEGRAM_AGENT_C_ENABLED), reply_markup=main_menu_keyboard())
 
 
 # ── Update Dispatchers ───────────────────────────────────────────────────────────────────────────
@@ -954,7 +1043,7 @@ async def handle_message(session_factory, bot: TelegramBot, msg: Dict[str, Any],
     if text.startswith("/"):
         cmd = text.split()[0].split("@")[0].lower()
         if cmd in ("/start", "/menu", "/help"):
-            await bot.send_message(admin_chat_id, format_help_card(), reply_markup=main_menu_keyboard())
+            await bot.send_message(admin_chat_id, format_help_card(settings.TELEGRAM_AGENT_C_ENABLED), reply_markup=main_menu_keyboard())
             return True
         if cmd == "/status":
             await _send_status_view(session_factory, bot, admin_chat_id)
@@ -980,9 +1069,40 @@ async def handle_message(session_factory, bot: TelegramBot, msg: Dict[str, Any],
         incident = await resolve_target_incident(db, None)
         inc_id = incident.id if incident else None
         inc_title = incident.title if incident else None
-    answer = await answer_incident_question(session_factory, text, incident_id=inc_id)
-    card = format_qa_card(question=text, answer=answer, incident_id=inc_id, incident_title=inc_title)
-    await bot.send_message(admin_chat_id, card, reply_markup=qa_followup_keyboard(inc_id))
+        route = (await tqa.decide_route(db, text, has_incident=incident is not None)
+                 if settings.TELEGRAM_AGENT_C_ENABLED else None)
+    if route is None:                          # cờ tắt: hành vi cũ
+        answer = await answer_incident_question(session_factory, text, incident_id=inc_id)
+        card = format_qa_card(question=text, answer=answer, incident_id=inc_id, incident_title=inc_title)
+        await bot.send_message(admin_chat_id, card, reply_markup=qa_followup_keyboard(inc_id))
+        return True
+
+    # ĐỊNH TUYẾN: câu về sự cố/nội bộ → Agent C chạy cục bộ; câu tra CVE/công khai → Agent A.
+    if route["to"] == "rule":
+        await bot.send_message(admin_chat_id, format_qa_card(question=text, answer=tqa.RULE_ON_WEB),
+                               reply_markup=qa_followup_keyboard(inc_id))
+        return True
+    if route["to"] == "none":
+        await bot.send_message(admin_chat_id, format_qa_card(question=text, answer=tqa._NO_INCIDENT),
+                               reply_markup=main_menu_keyboard())
+        return True
+    if route["to"] == "cve":
+        async def send_public(answer):
+            card = format_qa_card(question=text, answer=answer or tqa._FAILED,
+                                  source="Trợ lý tra cứu lỗ hổng · dữ liệu công khai và kết quả quét của hệ thống")
+            await bot.send_message(admin_chat_id, card, reply_markup=main_menu_keyboard())
+
+        await _deliver(bot, admin_chat_id, lambda: tqa.answer_public_question(session_factory, text), send_public,
+                       interim="⏳ <b>Đang tra cứu lỗ hổng…</b> Tôi sẽ nhắn kết quả ngay khi xong.")
+        return True
+
+    async def send(result):
+        card = format_qa_card(question=text, answer=tqa.phone_answer(result), incident_id=inc_id,
+                              incident_title=inc_title)
+        await bot.send_message(admin_chat_id, card, reply_markup=qa_followup_keyboard(inc_id))
+
+    await _deliver(bot, admin_chat_id, lambda: tqa.ask_agent_c(session_factory, text, incident_id=inc_id), send,
+                   interim=_interim_text(inc_id))
     return True
 
 

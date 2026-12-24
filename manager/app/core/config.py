@@ -113,6 +113,11 @@ class Settings(BaseSettings):
     # khi đó chỉ còn chặn TỰ ĐỘNG theo chính sách. Tắt = hành vi cũ (tạo yêu cầu, admin phê duyệt ở bước riêng).
     RESPONSE_BLOCK_CONFIRM_APPROVES_ENABLED: bool = False
 
+    # Telegram dùng Agent C (phân tích sự cố, chạy CỤC BỘ) cho nút "Phân tích" và câu hỏi tự do — cùng lõi hỏi–đáp
+    # với web; câu tra CVE/công khai được chuyển sang Agent A; câu phải chờ mô hình thì bot nhắn "đang phân tích…"
+    # rồi gửi kết quả sau. Tắt = hành vi cũ (thẻ phân tích đọc bản triage đã lưu).
+    TELEGRAM_AGENT_C_ENABLED: bool = False
+
     # Telegram incident alert bot (off by default so pushing to main does not touch the running demo).
     # Secrets come from .env and are marked repr=False so they never appear in a Settings repr or a log line.
     TELEGRAM_ALERT_ENABLED: bool = False
