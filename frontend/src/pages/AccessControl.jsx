@@ -35,7 +35,7 @@ function SourceBadge({ block }) {
         border: `1px solid ${isPolicy ? 'var(--sev-ai-border)' : 'var(--sev-info-border)'}`,
       }}
     >
-      {isPolicy ? 'Policy' : 'Thủ công'}
+      {isPolicy ? 'Chính sách' : block.channel === 'telegram' ? 'Telegram' : 'Thủ công'}
     </span>
   );
 }
@@ -132,7 +132,8 @@ export default function AccessControl({ embedded = false } = {}) {
               <FiShield className="text-primary" /> Chặn đang hiệu lực
             </h1>
             <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-              Theo dõi yêu cầu chờ phê duyệt và các rule chặn IP đang thực thi (cả Thủ công lẫn Policy).
+              Các IP đang bị chặn (do quản trị viên chặn trên web, trên Telegram, hoặc do chính sách tự động) và các
+              yêu cầu của chính sách tự động đang chờ duyệt.
             </p>
           </div>
           <Button
@@ -231,7 +232,7 @@ export default function AccessControl({ embedded = false } = {}) {
             </span>
           </div>
           <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-            Yêu cầu chặn / bỏ chặn IP đang chờ SOC Admin duyệt
+            Chặn tự động theo chính sách chờ quản trị viên duyệt. Chặn do quản trị viên bấm «Xác nhận» (web/Telegram) không vào hàng này.
           </span>
         </div>
 

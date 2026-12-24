@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.deps import get_db
 from app.core.network_security import authenticate_operator_request
 from app.models.incident import Incident
@@ -24,6 +25,9 @@ class BlockRequest(BaseModel):
     target_ip: str = Field(..., max_length=64)
     incident_id: Optional[str] = Field(None, max_length=64)
     reason: str = Field(..., max_length=2000)
+    # Người bấm "Xác nhận chặn" trong hộp thoại: yêu cầu và phê duyệt trong một bước (cần quyền phê duyệt và cờ
+    # RESPONSE_BLOCK_CONFIRM_APPROVES_ENABLED). Mặc định false = chỉ tạo yêu cầu như trước.
+    approve: bool = False
 
 
 class ReasonRequest(BaseModel):
@@ -97,8 +101,24 @@ async def incident_suggestions(incident_id: str, authorization: Optional[str] = 
 async def request_block(body: BlockRequest, authorization: Optional[str] = Header(None), db=Depends(get_db)):
     actor = await _auth(db, authorization, body.agent_id, REQUEST_ROLES)
     block = await ac.request_block(db, body.agent_id, body.target_ip, body.incident_id, body.reason, actor)
+    approve_error = None
+    if body.approve and settings.RESPONSE_BLOCK_CONFIRM_APPROVES_ENABLED and block.status == "PENDING_APPROVAL":
+        # Chặn do NGƯỜI khởi tạo: bước xác nhận trong hộp thoại chính là bước duyệt. Chỉ gọi hai hàm có sẵn
+        # request_block/approve_block; người không có quyền duyệt (hoặc Agent offline) thì yêu cầu vẫn ở lại
+        # hàng chờ và lý do được trả về để giao diện nói rõ.
+        try:
+            approver = await _auth(db, authorization, body.agent_id, APPROVE_ROLES)
+            block = await ac.approve_block(db, block.id, approver)
+        except HTTPException as exc:    # thiếu quyền duyệt / Agent offline: giữ yêu cầu ở hàng chờ, báo lý do
+            detail = exc.detail
+            if isinstance(detail, dict):
+                detail = detail.get("message") or detail.get("detail") or detail.get("error")
+            approve_error = str(detail or "Chưa phê duyệt được")
     await db.commit()
-    return await ac.load_view(db, block)
+    view = await ac.load_view(db, block)
+    if approve_error:
+        view["approve_error"] = approve_error
+    return view
 
 
 @router.post("/blocks/{block_id}/approve")

@@ -4,10 +4,10 @@ import { FiAlertOctagon, FiFileText, FiCpu, FiGlobe, FiShield, FiLink, FiList, F
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import { getContainment, requestContainment, decideContainment } from '../../api/containment';
-import { requestBlock } from '../../api/accessControl';
+import { confirmBlock } from '../../api/accessControl';
 import { isolateAgent } from '../../api/agents';
 import { useRole } from '../access/useAccessControl';
-import { formatTime } from '../access/format';
+import { blockConfirmMessage, formatTime } from '../access/format';
 
 // Intrusion response for one incident: correlated evidence, suspicious file, processes, control channel
 // and the state of every response action — all as reported and verified by the Manager/Agent.
@@ -188,10 +188,12 @@ export default function ContainmentPanel({ incidentId, onOpenIncident }) {
       ['inspect_file', 'collect_process_evidence'].includes(kind) ? 'Đang thu thập bằng chứng…' : 'Đã tạo đề xuất, chờ SOC Admin phê duyệt'),
   });
 
-  const blockIp = (ip) => ask({ title: 'Đề xuất chặn IP', needsReason: true, confirmLabel: 'Gửi yêu cầu chặn',
+  const blockIp = (ip) => ask({ title: 'Chặn IP', needsReason: true, confirmLabel: 'Xác nhận chặn',
     message: `Chặn mọi kết nối tới/từ ${ip} trên Agent ${data.agent_id}. Agent tự từ chối nếu IP thuộc kênh quản trị.`,
-    onConfirm: (reason) => run(() => requestBlock({ agent_id: data.agent_id, target_ip: ip, incident_id: incidentId, reason }),
-      'Đã tạo yêu cầu chặn, chờ SOC Admin phê duyệt') });
+    onConfirm: (reason) => run(async () => {
+      const view = await confirmBlock({ agent_id: data.agent_id, target_ip: ip, incident_id: incidentId, reason });
+      toast(blockConfirmMessage(view), { icon: view?.status === 'PENDING_APPROVAL' ? '⏳' : '🚫' });
+    }) });
   const isolateHost = () => ask({ title: 'Đề xuất cô lập máy', needsReason: true, confirmLabel: 'Gửi yêu cầu cô lập',
     warning: `Cắt toàn bộ mạng của Agent ${data.agent_id} (trừ kênh quản trị). Dịch vụ trên máy sẽ mất kết nối cho tới khi gỡ cô lập.`,
     message: 'Hành động mạnh, có thể hoàn tác bằng “gỡ cô lập”. Agent tự giữ lại kênh quản trị để điều tra.',

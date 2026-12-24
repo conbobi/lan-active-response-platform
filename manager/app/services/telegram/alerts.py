@@ -14,6 +14,7 @@ Only presses/messages whose chat id equals TELEGRAM_ADMIN_CHAT_ID are acted on; 
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import datetime, timezone
@@ -47,6 +48,11 @@ logger = logging.getLogger("larp.telegram")
 
 MAX_BATCH = 5  # cap alerts sent per poll so a backlog trickles instead of blasting
 _ACTOR = "telegram:admin"
+APPROVAL_SOURCE = "Telegram (admin)"      # nguồn duyệt ghi trong nhật ký chặn và hiện lại trên web
+# Sau khi gửi lệnh chặn, bot chờ máy trạm xác nhận tối đa ngần này giây rồi nhắn kết quả thật (0 = không chờ).
+BLOCK_OUTCOME_WAIT_SECONDS = 45.0
+BLOCK_OUTCOME_POLL_SECONDS = 2.0
+_background: set = set()                   # giữ tham chiếu để tác vụ chờ kết quả không bị thu hồi giữa chừng
 _DIVIDER = "━━━━━━━━━━━━━━━━━━━━"
 
 BOT_COMMANDS: List[Dict[str, str]] = [
@@ -587,14 +593,72 @@ async def _handle_block(session_factory, bot, cq, admin_chat_id, incident_id) ->
             f"{_DIVIDER}\n"
             f"• <b>Cơ sở:</b> {_esc(basis)}\n"
             f"• <b>Sự cố:</b> <code>{_esc(incident_id)}</code>\n\n"
-            "Bấm <b>Xác nhận</b> để gửi lệnh chặn ngay tới Agent, hoặc <b>Hủy</b>."
+            "Bấm <b>Xác nhận</b> là chặn ngay — không cần duyệt thêm trên web. Bấm <b>Hủy</b> nếu chưa muốn chặn."
         ),
         reply_markup=confirm_block_keyboard(incident_id, ip),
     )
 
 
+async def _report_block_outcome(session_factory, bot, admin_chat_id, block_id: str, ip: str, *,
+                                wait_seconds: Optional[float] = None, poll_seconds: Optional[float] = None) -> str:
+    """Chờ máy trạm xác nhận rồi nhắn KẾT QUẢ THẬT của lệnh chặn (chỉ đọc trạng thái, không ra lệnh gì thêm).
+    Trả 'blocked' | 'failed' | 'pending' để kiểm thử."""
+    wait = BLOCK_OUTCOME_WAIT_SECONDS if wait_seconds is None else wait_seconds
+    poll = BLOCK_OUTCOME_POLL_SECONDS if poll_seconds is None else poll_seconds
+    waited = 0.0
+    while True:
+        async with session_factory() as db:
+            block = await db.get(IpBlock, block_id)
+            status = getattr(block, "status", None)
+            effect = getattr(block, "effective_state", None)
+            error = getattr(block, "error", None)
+        if effect in ("BLOCKED", "PARTIALLY_BLOCKED") or status == "VERIFIED":
+            partial = effect == "PARTIALLY_BLOCKED"
+            await bot.send_message(
+                admin_chat_id,
+                (f"✅ <b>Đã chặn xong</b> <code>{_esc(ip)}</code>\n"
+                 + ("Máy trạm xác nhận luật tường lửa mới chặn được một chiều — nên kiểm tra lại trên web."
+                    if partial else "Máy trạm xác nhận luật tường lửa đang có hiệu lực.")),
+                reply_markup=unblock_keyboard(block_id))
+            return "blocked"
+        if status in ("FAILED", "VERIFICATION_FAILED", "REJECTED"):
+            await bot.send_message(
+                admin_chat_id,
+                (f"❌ <b>Chặn chưa thành công</b> <code>{_esc(ip)}</code>\n"
+                 f"Máy trạm báo: {_esc((error or 'không rõ lý do')[:300])}\n"
+                 "Bạn có thể bấm lại 🚫 Chặn IP trên cảnh báo, hoặc cô lập máy bằng ⚡ Lệnh Agent."))
+            return "failed"
+        if waited >= wait:
+            await bot.send_message(
+                admin_chat_id,
+                (f"⏳ <b>Chưa nhận được xác nhận</b> cho lệnh chặn <code>{_esc(ip)}</code> sau {int(wait)} giây.\n"
+                 "Lệnh đã gửi tới máy trạm và có thể vẫn đang chạy. Gõ /blocks để xem trạng thái hiện tại."))
+            return "pending"
+        await asyncio.sleep(poll)
+        waited += poll
+
+
+def _watch_block_outcome(session_factory, bot, admin_chat_id, block_id: str, ip: str) -> None:
+    """Chạy nền việc chờ kết quả để vòng nhận tin của bot không bị chặn."""
+    if BLOCK_OUTCOME_WAIT_SECONDS <= 0:
+        return
+
+    async def runner():
+        try:
+            await _report_block_outcome(session_factory, bot, admin_chat_id, block_id, ip)
+        except Exception:  # noqa: BLE001 - báo kết quả là phần phụ, không được làm hỏng bot
+            logger.exception("Telegram: không báo được kết quả chặn cho block %s", block_id)
+
+    task = asyncio.get_running_loop().create_task(runner())
+    _background.add(task)
+    task.add_done_callback(_background.discard)
+
+
 async def _handle_block_confirm(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
-    """Step 2: the admin's Xác nhận IS the approval. Runs request_block() + approve_block() -> real block dispatched."""
+    """Step 2: the admin's Xác nhận IS the approval. Runs request_block() + approve_block() -> real block dispatched.
+
+    Admin ở xa chỉ có điện thoại nên không có bước duyệt nào khác: yêu cầu và phê duyệt đều ghi tên
+    "telegram:admin", kèm một dòng nhật ký nêu nguồn duyệt "Telegram (admin)" để web hiện cùng một dấu vết."""
     async with session_factory() as db:
         incident = await db.get(Incident, incident_id)
         if incident is None or not incident.agent_id:
@@ -607,8 +671,13 @@ async def _handle_block_confirm(session_factory, bot, cq, admin_chat_id, inciden
         reason = f"Chặn qua Telegram (admin xác nhận) — {basis}"[:2000]
         try:
             block = await ac.request_block(db, incident.agent_id, ip, incident.id, reason, _ACTOR)
+            was_pending = block.status == "PENDING_APPROVAL"     # False = IP này đã có lệnh chặn từ trước
             block = await ac.approve_block(db, block.id, _ACTOR)
             block_id, status = block.id, getattr(block, "status", "DISPATCHED")
+            effect = getattr(block, "effective_state", None)
+            if was_pending:
+                await ac.event(db, block.id, "telegram_confirmed", _ACTOR, approval_source=APPROVAL_SOURCE,
+                               incident_id=incident.id, ip=ip)
             await db.commit()
         except Exception as exc:  # noqa: BLE001 - surface the service's own message, do not crash the loop
             await db.rollback()
@@ -617,17 +686,31 @@ async def _handle_block_confirm(session_factory, bot, cq, admin_chat_id, inciden
             await bot.send_message(admin_chat_id,
                                    f"🚫 <b>Chưa chặn được</b> <code>{_esc(ip)}</code>\n{_esc(detail)}")
             return
+    if not was_pending:
+        already = effect in ("BLOCKED", "PARTIALLY_BLOCKED")
+        await bot.answer_callback(cq["id"], f"{ip} đã có lệnh chặn")
+        await bot.send_message(
+            admin_chat_id,
+            (f"ℹ️ <b>{'Đang chặn' if already else 'Đã có lệnh chặn'}</b> <code>{_esc(ip)}</code> từ trước — "
+             "không tạo thêm lệnh mới.\nBấm <b>♻️ Gỡ chặn</b> bên dưới khi cần thu hồi."),
+            reply_markup=unblock_keyboard(block_id))
+        if not already:
+            _watch_block_outcome(session_factory, bot, admin_chat_id, block_id, ip)
+        return
     await bot.answer_callback(cq["id"], f"Đã gửi lệnh chặn {ip}")
     await bot.send_message(
         admin_chat_id,
         (
-            f"🚫 <b>Đã chặn IP</b> <code>{_esc(ip)}</code>\n"
+            f"🚫 <b>Đã gửi lệnh chặn</b> <code>{_esc(ip)}</code>\n"
             f"{_DIVIDER}\n"
-            f"• <b>Trạng thái:</b> <code>{_esc(status)}</code> (đã gửi tới Agent)\n"
+            "• Bạn đã xác nhận trên Telegram — không cần duyệt thêm trên web.\n"
+            "• Máy trạm đang áp dụng luật tường lửa; tôi sẽ nhắn lại ngay khi máy xác nhận.\n"
+            f"• Nhật ký ghi người duyệt: <b>{APPROVAL_SOURCE}</b> (xem lại ở trang Chặn IP trên web).\n"
             "• Bấm <b>♻️ Gỡ chặn</b> bên dưới khi cần thu hồi."
         ),
         reply_markup=unblock_keyboard(block_id),
     )
+    _watch_block_outcome(session_factory, bot, admin_chat_id, block_id, ip)
 
 
 async def _handle_block_cancel(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
@@ -747,14 +830,25 @@ async def _send_blocks_view(session_factory, bot: TelegramBot, admin_chat_id: st
             .limit(8)
         )
         blocks = list((await db.scalars(stmt)).all())
+        # Lệnh đã gửi nhưng máy trạm chưa xác nhận, và yêu cầu còn nằm ở hàng chờ duyệt (chặn tự động theo chính
+        # sách): nói ra để "không có IP nào đang bị chặn" không bị hiểu là "không có gì đang dở".
+        sending = int(await db.scalar(select(func.count()).select_from(IpBlock)
+                                      .where(IpBlock.effective_state == "BLOCKING")) or 0)
+        waiting = int(await db.scalar(select(func.count()).select_from(IpBlock)
+                                      .where(IpBlock.status == "PENDING_APPROVAL")) or 0)
+    notes = []
+    if sending:
+        notes.append(f"⏳ {sending} lệnh chặn đã gửi, đang chờ máy trạm xác nhận.")
+    if waiting:
+        notes.append(f"📝 {waiting} yêu cầu chặn đang chờ duyệt — mở trang <b>Chặn IP</b> trên web để duyệt hoặc từ chối.")
     if not blocks:
         await bot.send_message(
             admin_chat_id,
-            "✅ <b>Không có địa chỉ IP nào đang bị chặn.</b>",
+            "\n".join(["✅ <b>Không có địa chỉ IP nào đang bị chặn.</b>"] + notes),
             reply_markup=main_menu_keyboard(),
         )
         return
-    lines = [f"🚫 <b>IP đang bị chặn ({len(blocks)})</b>", _DIVIDER]
+    lines = [f"🚫 <b>IP đang bị chặn ({len(blocks)})</b>", _DIVIDER] + notes
     btn_rows: List[List[Dict[str, str]]] = []
     for b in blocks:
         lines.append(

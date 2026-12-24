@@ -58,12 +58,12 @@ export default function BlockCard({ block, isAdmin, canRequest, busy, onApprove,
         <Row label="Incident">{block.incident_id || '—'}</Row>
         <Row label="Nguồn kích hoạt">
           {block.source === 'policy'
-            ? `Policy${block.policy_name ? ` (${block.policy_name})` : ''}`
-            : 'Thủ công'}
+            ? `Chính sách tự động${block.policy_name ? ` (${block.policy_name})` : ''}`
+            : block.channel === 'telegram' ? 'Quản trị viên — qua Telegram' : 'Quản trị viên — trên web'}
         </Row>
         <Row label="Lý do chặn">{block.reason}</Row>
-        <Row label="Yêu cầu bởi">{block.requested_by} · {formatTime(block.created_at)}</Row>
-        <Row label="Phê duyệt bởi">{block.approved_by ? `${block.approved_by} · ${formatTime(block.approved_at)}` : 'Chưa phê duyệt'}</Row>
+        <Row label="Yêu cầu bởi">{block.requested_by_label || block.requested_by} · {formatTime(block.created_at)}</Row>
+        <Row label="Phê duyệt bởi">{block.approved_by ? `${block.approved_by_label || block.approved_by} · ${formatTime(block.approved_at)}` : 'Chưa phê duyệt'}</Row>
         <Row label="Bắt đầu chặn">{formatTime(block.verified_at)}</Row>
         <Row label="Cập nhật gần nhất">{formatTime(block.updated_at || block.verification?.observed_at)}</Row>
         <Row label="Hết hạn">{block.expires_at ? formatTime(block.expires_at) : 'Không tự hết hạn'}</Row>
@@ -133,7 +133,7 @@ export default function BlockCard({ block, isAdmin, canRequest, busy, onApprove,
           {(block.history || []).map((h, i) => (
             <li key={i} style={{ marginBottom: '0.25rem' }}>
               <span style={{ color: 'var(--text-muted)' }}>{formatTime(h.at)}</span> — {EVENT_LABEL[h.event] || h.event}
-              {' '}<span style={{ color: 'var(--text-muted)' }}>({ACTOR_LABEL[h.actor] || h.actor})</span>
+              {' '}<span style={{ color: 'var(--text-muted)' }}>({h.actor_label || ACTOR_LABEL[h.actor] || h.actor})</span>
               {h.detail?.note && <span style={{ color: 'var(--sev-medium-fg)' }}> — {h.detail.note}</span>}
             </li>
           ))}

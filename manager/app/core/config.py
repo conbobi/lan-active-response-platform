@@ -108,6 +108,11 @@ class Settings(BaseSettings):
     # dấu. Tắt = hành vi cũ (các câu này rơi xuống mô hình / tóm tắt chung).
     AI_QA_PLAIN_ANSWERS_ENABLED: bool = False
 
+    # Chặn IP do NGƯỜI khởi tạo trên web: khi bật, bấm "Xác nhận chặn" trong hộp thoại vừa là yêu cầu vừa là phê
+    # duyệt (gọi request_block rồi approve_block ngay), giống nút Xác nhận trên Telegram. Hàng đợi "Chờ phê duyệt"
+    # khi đó chỉ còn chặn TỰ ĐỘNG theo chính sách. Tắt = hành vi cũ (tạo yêu cầu, admin phê duyệt ở bước riêng).
+    RESPONSE_BLOCK_CONFIRM_APPROVES_ENABLED: bool = False
+
     # Telegram incident alert bot (off by default so pushing to main does not touch the running demo).
     # Secrets come from .env and are marked repr=False so they never appear in a Settings repr or a log line.
     TELEGRAM_ALERT_ENABLED: bool = False

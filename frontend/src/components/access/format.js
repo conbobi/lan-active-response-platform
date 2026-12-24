@@ -34,6 +34,7 @@ export function displayState(block) {
 
 export const EVENT_LABEL = {
   requested: 'Yêu cầu chặn', approved: 'Phê duyệt chặn', rejected: 'Từ chối yêu cầu chặn',
+  telegram_confirmed: 'Quản trị viên bấm Xác nhận trên Telegram (vừa yêu cầu vừa phê duyệt)',
   dispatched: 'Gửi lệnh chặn tới Agent', verified: 'Agent áp dụng và đọc lại rule chặn', failed: 'Agent báo chặn thất bại',
   timeout: 'Chưa nhận phản hồi từ Agent (lệnh có thể đã chạy)', state_blocked: 'Firewall xác nhận đang chặn',
   state_partially_blocked: 'Firewall chỉ còn chặn một chiều', state_not_blocked: 'Firewall không còn rule chặn',
@@ -43,4 +44,12 @@ export const EVENT_LABEL = {
   unblock_timeout: 'Chưa nhận phản hồi bỏ chặn (rule có thể đã được gỡ)', access_restored: 'Client kết nối lại thành công',
 };
 
-export const ACTOR_LABEL = { agent: 'Agent', manager: 'Manager' };
+export const ACTOR_LABEL = { agent: 'Agent', manager: 'Manager', policy_engine: 'Chính sách tự động', 'telegram:admin': 'Telegram (admin)' };
+
+// Câu báo sau khi bấm "Xác nhận chặn": nói đúng việc máy chủ vừa làm (đã gửi lệnh, hay còn nằm ở hàng chờ và vì sao).
+export function blockConfirmMessage(view) {
+  if (view?.approve_error) return `Đã lưu yêu cầu chặn ${view.target_ip} nhưng chưa gửi được lệnh: ${view.approve_error}`;
+  if (view?.status === 'PENDING_APPROVAL') return `Đã tạo yêu cầu chặn ${view.target_ip}, đang chờ phê duyệt`;
+  if (view?.effective_state === 'BLOCKED') return `${view.target_ip} đang được chặn`;
+  return `Đã gửi lệnh chặn ${view?.target_ip || 'IP'} tới máy trạm, đang chờ máy xác nhận…`;
+}

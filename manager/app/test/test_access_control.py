@@ -292,3 +292,50 @@ async def test_suggestions_come_from_correlated_incident_evidence(env, monkeypat
     items = {i["ip"]: i for i in client.get(f"{API}/incidents/inc_chain/suggestions", headers=ANALYST).json()["items"]}
     assert items[ATTACKER]["allowed"] and items[ATTACKER]["evidence_ids"] == ["flow_1"] and len(items[ATTACKER]["basis"]) == 2
     assert items["100.113.42.95"]["allowed"] is False and items["100.113.42.95"]["protected_reason"]
+
+
+# ── PHẦN 3: chặn do NGƯỜI khởi tạo — bước xác nhận là bước duyệt (sau cờ) ───────────────────────────────────────
+
+def confirm(client, headers=ADMIN, ip=ATTACKER):
+    return client.post(f"{API}/blocks", headers=headers, json={
+        "agent_id": AGENT, "target_ip": ip, "incident_id": "inc", "reason": "Reverse shell tới cổng 4444",
+        "approve": True})
+
+
+async def test_confirm_flag_off_keeps_the_request_in_the_approval_queue(env, monkeypatch):
+    client, factory, *_ = env
+    monkeypatch.setattr(settings, "RESPONSE_BLOCK_CONFIRM_APPROVES_ENABLED", False)
+    view = confirm(client).json()
+    assert view["status"] == "PENDING_APPROVAL" and view["can"]["approve"] is True
+    assert await commands(factory, "block_ip") == []
+
+
+async def test_admin_confirm_requests_and_approves_in_one_step(env, monkeypatch):
+    client, factory, _state, _nft, agent = env
+    monkeypatch.setattr(settings, "RESPONSE_BLOCK_CONFIRM_APPROVES_ENABLED", True)
+    view = confirm(client).json()
+    assert view["status"] == "DISPATCHED" and view["effective_state"] == "BLOCKING"
+    assert view["approved_by"] == view["requested_by"] and view["channel"] == "web"
+    assert [h["event"] for h in view["history"]][:3] == ["requested", "approved", "dispatched"]
+    assert len(await commands(factory, "block_ip")) == 1
+    await run_agent(factory, agent, "block_ip")
+    done = client.get(f"{API}/blocks/{view['id']}", headers=ANALYST).json()
+    assert done["effective_state"] == "BLOCKED"
+
+
+async def test_operator_confirm_stays_pending_because_only_admin_approves(env, monkeypatch):
+    client, factory, *_ = env
+    monkeypatch.setattr(settings, "RESPONSE_BLOCK_CONFIRM_APPROVES_ENABLED", True)
+    response = confirm(client, headers=OPERATOR)
+    view = response.json()
+    assert response.status_code == 201 and view["status"] == "PENDING_APPROVAL" and view.get("approve_error")
+    assert await commands(factory, "block_ip") == []
+
+
+async def test_confirm_while_agent_offline_keeps_the_request_and_says_why(env, monkeypatch):
+    client, factory, state, *_ = env
+    monkeypatch.setattr(settings, "RESPONSE_BLOCK_CONFIRM_APPROVES_ENABLED", True)
+    state["online"] = False
+    view = confirm(client).json()
+    assert view["status"] == "PENDING_APPROVAL" and "offline" in view["approve_error"]
+    assert await commands(factory, "block_ip") == []

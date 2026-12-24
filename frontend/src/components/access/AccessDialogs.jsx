@@ -18,7 +18,7 @@ export function BlockDialog({ open, target, agentId, incidentId, onClose, onConf
   const [reason, setReason] = useState('');
   if (!open) return null;
   return (
-    <Modal isOpen={open} onClose={onClose} title="Yêu cầu chặn IP trên Agent">
+    <Modal isOpen={open} onClose={onClose} title="Chặn IP trên máy trạm">
       <div style={label}>IP cần chặn</div><div style={{ ...value, fontFamily: 'monospace' }}>{target?.ip}</div>
       <div style={label}>Agent thực thi</div><div style={value}>{agentId}</div>
       <div style={label}>Incident</div><div style={value}>{incidentId || '—'}</div>
@@ -28,13 +28,14 @@ export function BlockDialog({ open, target, agentId, incidentId, onClose, onConf
       </>)}
       <div style={{ ...value, color: 'var(--sev-medium-fg)' }}>
         Agent chặn mọi kết nối tới/từ IP này bằng bảng firewall riêng của LARP. Agent tự từ chối nếu IP thuộc kênh quản trị
-        (Manager, SSH đang mở, Tailscale). Yêu cầu cần SOC Admin phê duyệt trước khi thực thi.
+        (Manager, SSH đang mở, Tailscale). Quản trị viên bấm «Xác nhận chặn» là lệnh được gửi ngay; tài khoản không có
+        quyền duyệt thì yêu cầu nằm ở mục «Chờ phê duyệt».
       </div>
       <div style={label}>Lý do chặn</div>
       <ReasonBox reason={reason} setReason={setReason} placeholder="Ví dụ: reverse shell tới cổng 4444 từ IP này" />
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.75rem' }}>
         <Button variant="ghost" onClick={onClose}>Huỷ</Button>
-        <Button disabled={reason.trim().length < 5} onClick={() => onConfirm(reason.trim())}>Gửi yêu cầu chặn</Button>
+        <Button disabled={reason.trim().length < 5} onClick={() => onConfirm(reason.trim())}>Xác nhận chặn</Button>
       </div>
     </Modal>
   );
@@ -50,7 +51,7 @@ export function UnblockDialog({ open, block, incidentOpen, onClose, onConfirm })
       <div style={label}>Incident liên quan</div><div style={value}>{block.incident_id || '—'}</div>
       <div style={label}>Lý do chặn</div><div style={value}>{block.reason}</div>
       <div style={label}>Thời gian chặn</div><div style={value}>{formatTime(block.verified_at || block.approved_at)}</div>
-      <div style={label}>Người phê duyệt chặn</div><div style={value}>{block.approved_by || '—'}</div>
+      <div style={label}>Người phê duyệt chặn</div><div style={value}>{block.approved_by_label || block.approved_by || '—'}</div>
       {incidentOpen && (
         <div style={{ ...value, color: 'var(--sev-critical-fg)' }}>
           Cảnh báo: incident liên quan vẫn đang mở — nguy cơ từ IP này có thể vẫn còn.

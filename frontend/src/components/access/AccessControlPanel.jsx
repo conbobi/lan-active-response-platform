@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { FiShield } from 'react-icons/fi';
+import toast from 'react-hot-toast';
 import Button from '../ui/Button';
 import * as ac from '../../api/accessControl';
 import useAccessControl, { useRole } from './useAccessControl';
 import BlockList from './BlockList';
 import { BlockDialog } from './AccessDialogs';
+import { blockConfirmMessage } from './format';
 
 // "Kiểm soát truy cập" inside Incident Detail: evidence-based IP suggestions and the blocks of this incident.
 export default function AccessControlPanel({ incident }) {
@@ -54,9 +56,11 @@ export default function AccessControlPanel({ incident }) {
                    onConfirm={async (reason) => {
                      const t = target;
                      setTarget(null);
-                     await run(t.ip, () => ac.requestBlock({ agent_id: incident.agent_id, target_ip: t.ip,
-                                                             incident_id: incident.id, reason }),
-                               'Đã tạo yêu cầu chặn, chờ SOC Admin phê duyệt');
+                     await run(t.ip, async () => {
+                       const view = await ac.confirmBlock({ agent_id: incident.agent_id, target_ip: t.ip,
+                                                            incident_id: incident.id, reason });
+                       toast(blockConfirmMessage(view), { icon: view?.status === 'PENDING_APPROVAL' ? '⏳' : '🚫' });
+                     });
                    }} />
     </div>
   );

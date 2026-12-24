@@ -2,8 +2,9 @@
 in-memory sqlite (StaticPool so every session shares one DB), and no real token is ever used.
 
 Covers the spec's checks: new incident -> message with 2 buttons; no duplicate on re-poll; cutoff skips
-pre-existing incidents; Analyze reads the stored analysis; Block creates a PENDING_APPROVAL request via the
-existing access_control path; a press from a non-admin chat is ignored; and the token never reaches a log.
+pre-existing incidents; Analyze reads the stored analysis; Block asks for confirmation, and the admin's Xác nhận IS
+the approval (request_block + approve_block on the existing access_control path, audited as "Telegram (admin)");
+a press from a non-admin chat is ignored; and the token never reaches a log.
 """
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ from app.models.base import Base
 from app.models.agent import Agent
 from app.models.incident import Incident
 from app.models.ai_analysis import AIAnalysis
-from app.models.ip_block import IpBlock, IpUnblock
+from app.models.ip_block import IpBlock, IpBlockEvent, IpUnblock
 from app.models.telegram import TelegramRuntime, TelegramSentIncident
 from app.schemas.enums import IncidentSeverity, IncidentStatus
 from app.services.response import access_control as ac
@@ -35,6 +36,12 @@ FAKE_TOKEN = "SEKRET123:AAH-never-log-me"
 
 def _now():
     return datetime.now(timezone.utc)
+
+
+@pytest.fixture(autouse=True)
+def _no_background_outcome_watch(monkeypatch):
+    """The 'wait for the agent, then report the real outcome' task is tested directly; never left running here."""
+    monkeypatch.setattr(alerts, "BLOCK_OUTCOME_WAIT_SECONDS", 0)
 
 
 class FakeTelegram:
@@ -236,7 +243,8 @@ async def test_block_confirm_dispatches_real_block_via_existing_path(sf, monkeyp
     assert b.target_ip == "192.168.0.128" and b.incident_id == "inc_b"
     assert b.status == "DISPATCHED"                         # real block sent, not just pending
     assert b.requested_by == "telegram:admin" and b.approved_by == "telegram:admin"
-    assert any("Đã chặn" in m["text"] for m in fake.sent)
+    assert any("Đã gửi lệnh chặn" in m["text"] for m in fake.sent)
+    assert not any("PENDING" in m["text"] or "chờ phê duyệt" in m["text"].lower() for m in fake.sent)
     unblock_btn = fake.sent[-1]["reply_markup"]["inline_keyboard"][0][0]
     assert unblock_btn["callback_data"] == f"u:{b.id}"      # Gỡ chặn offered
 
@@ -582,3 +590,108 @@ async def test_slash_commands_work_for_admin_and_ignore_others(sf):
     assert await alerts.handle_message(sf, bot, _message("/incidents", ADMIN), ADMIN) is True
     assert "inc_slash" in fake.sent[-1]["text"]
 
+
+
+# ── PHẦN 3: Xác nhận trên Telegram = phê duyệt, có dấu vết thống nhất với web ───────────────────────────────────
+
+async def test_block_confirm_writes_the_audit_trail_with_telegram_as_approval_source(sf, monkeypatch):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
+    _online(monkeypatch)
+    fake = FakeTelegram()
+
+    await alerts.handle_callback(sf, fake.bot(), _callback("inc_b", ADMIN, action="bc"), ADMIN)
+
+    async with sf() as s:
+        block = (await s.scalars(select(IpBlock))).one()
+        events = list((await s.scalars(select(IpBlockEvent).where(IpBlockEvent.block_id == block.id))).all())
+        view = await ac.load_view(s, block)
+    by_name = {e.event: e for e in events}
+    assert {"requested", "approved", "dispatched", "telegram_confirmed"} <= set(by_name)
+    assert by_name["requested"].actor == by_name["approved"].actor == "telegram:admin"
+    assert by_name["telegram_confirmed"].detail["approval_source"] == "Telegram (admin)"
+    # The same trail is what the web Block list / Actions History renders.
+    assert view["approved_by_label"] == view["approval_source"] == "Telegram (admin)"
+    assert view["requested_by_label"] == "Telegram (admin)" and view["channel"] == "telegram"
+    assert any(h["event"] == "telegram_confirmed" and h["actor_label"] == "Telegram (admin)" for h in view["history"])
+    assert view["can"]["approve"] is False          # nothing left waiting in the approval queue
+    assert "Telegram (admin)" in fake.sent[-1]["text"]
+
+
+async def test_block_is_never_created_before_confirm_even_after_repeated_presses(sf, monkeypatch):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
+    _online(monkeypatch)
+    fake = FakeTelegram()
+    bot = fake.bot()
+
+    for i in range(3):
+        await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="b", cq_id=f"c{i}"), ADMIN)
+    await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="bx", cq_id="cx"), ADMIN)
+
+    async with sf() as s:
+        assert await s.scalar(select(func.count()).select_from(IpBlock)) == 0
+        assert await s.scalar(select(func.count()).select_from(IpBlockEvent)) == 0
+
+
+async def test_block_confirm_when_agent_offline_creates_nothing_and_says_why(sf, monkeypatch):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
+    monkeypatch.setattr(ac, "online", lambda agent_id: False)
+    fake = FakeTelegram()
+
+    await alerts.handle_callback(sf, fake.bot(), _callback("inc_b", ADMIN, action="bc"), ADMIN)
+
+    async with sf() as s:
+        assert await s.scalar(select(func.count()).select_from(IpBlock)) == 0   # no orphan PENDING_APPROVAL row
+    assert "Chưa chặn được" in fake.sent[-1]["text"] and "offline" in fake.sent[-1]["text"]
+
+
+async def test_second_confirm_reports_the_existing_block_instead_of_a_new_one(sf, monkeypatch):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
+    _online(monkeypatch)
+    fake = FakeTelegram()
+    bot = fake.bot()
+
+    await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="bc", cq_id="c1"), ADMIN)
+    await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="bc", cq_id="c2"), ADMIN)
+
+    async with sf() as s:
+        assert await s.scalar(select(func.count()).select_from(IpBlock)) == 1
+        confirmed = await s.scalar(select(func.count()).select_from(IpBlockEvent)
+                                   .where(IpBlockEvent.event == "telegram_confirmed"))
+    assert confirmed == 1                                   # audited once, not once per press
+    assert "từ trước" in fake.sent[-1]["text"]
+
+
+@pytest.mark.parametrize("status,effect,error,expected,phrase", [
+    ("VERIFIED", "BLOCKED", None, "blocked", "Đã chặn xong"),
+    ("FAILED", "NOT_BLOCKED", "nft: permission denied", "failed", "Chặn chưa thành công"),
+    ("DISPATCHED", "BLOCKING", None, "pending", "Chưa nhận được xác nhận"),
+])
+async def test_outcome_message_reports_what_the_agent_really_did(sf, monkeypatch, status, effect, error, expected, phrase):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
+    _online(monkeypatch)
+    fake = FakeTelegram()
+    bot = fake.bot()
+    await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="bc"), ADMIN)
+    async with sf() as s:
+        block = (await s.scalars(select(IpBlock))).one()
+        block.status, block.effective_state, block.error = status, effect, error
+        await s.commit()
+        block_id = block.id
+
+    outcome = await alerts._report_block_outcome(sf, bot, ADMIN, block_id, "192.168.0.128",
+                                                 wait_seconds=0, poll_seconds=0)
+
+    assert outcome == expected and phrase in fake.sent[-1]["text"]
+    if error:
+        assert "permission denied" in fake.sent[-1]["text"]
+
+
+def test_actor_labels_are_readable():
+    assert ac.actor_label("telegram:admin") == "Telegram (admin)"
+    assert ac.actor_label("policy_engine") == "Chính sách tự động"
+    assert ac.actor_label("admin") == "admin" and ac.actor_label(None) is None

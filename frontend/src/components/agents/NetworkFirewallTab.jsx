@@ -9,7 +9,8 @@ import {
   applyAgentFirewallAction, getAgentNetwork, refreshAgentNetwork,
 } from '../../api/network';
 import api from '../../api/api';
-import { requestBlock } from '../../api/accessControl';
+import { confirmBlock } from '../../api/accessControl';
+import { blockConfirmMessage } from '../access/format';
 import { BlockDialog } from '../access/AccessDialogs';
 
 const getAccessAnomalies = (agentId) => api.get(`/network/agents/${agentId}/access-anomalies`);
@@ -948,8 +949,8 @@ export default function NetworkFirewallTab({ agent }) {
                      const target = blockTarget;
                      setBlockTarget(null);
                      try {
-                       await requestBlock({ agent_id: agent.id, target_ip: target.ip, reason });
-                       toast('Đã tạo yêu cầu chặn; chờ SOC Admin phê duyệt tại "Chặn đang hiệu lực"', { icon: '⏳' });
+                       const view = await confirmBlock({ agent_id: agent.id, target_ip: target.ip, reason });
+                       toast(blockConfirmMessage(view), { icon: view?.status === 'PENDING_APPROVAL' ? '⏳' : '🚫' });
                      } catch (err) {
                        toast.error(err.status === 403 ? 'Bạn không có quyền tạo yêu cầu chặn' : err.message);
                      }

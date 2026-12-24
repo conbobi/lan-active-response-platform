@@ -85,6 +85,28 @@ async def event(db, block_id, name, actor, unblock_id=None, **detail):
                         detail=detail or None, at=now()))
 
 
+_ACTOR_LABELS = {"policy_engine": "Chính sách tự động", "manager": "Manager", "agent": "Agent", "system": "Hệ thống"}
+
+
+def actor_label(actor: Optional[str]) -> Optional[str]:
+    """Tên hiển thị của người/nguồn thao tác trong nhật ký: 'telegram:admin' -> 'Telegram (admin)'."""
+    if not actor:
+        return None
+    actor = str(actor)
+    if actor.startswith("telegram:"):
+        return f"Telegram ({actor.split(':', 1)[1] or 'admin'})"
+    return _ACTOR_LABELS.get(actor, actor)
+
+
+def block_channel(b: IpBlock) -> tuple[str, str]:
+    """Kênh khởi tạo lệnh chặn: chính sách tự động, Telegram, hay giao diện web."""
+    if _block_source(b)[0] == "policy":
+        return "policy", "Chính sách tự động"
+    if str(b.requested_by or "").startswith("telegram:"):
+        return "telegram", "Telegram"
+    return "web", "Giao diện web"
+
+
 def _block_source(b: IpBlock) -> tuple[str, str, Optional[str], Optional[str]]:
     ev = b.evidence if isinstance(b.evidence, dict) else {}
     policy_id = ev.get("policy_id")
@@ -494,6 +516,7 @@ def unblock_view(u: IpUnblock) -> Dict[str, Any]:
     return {"id": u.id, "block_id": u.block_id, "status": u.status, "status_label": STATUS_LABEL.get(u.status, u.status),
             "access_state": u.access_state, "access_label": ACCESS_LABEL.get(u.access_state, u.access_state),
             "reason": u.reason, "requested_by": u.requested_by, "approved_by": u.approved_by,
+            "requested_by_label": actor_label(u.requested_by), "approved_by_label": actor_label(u.approved_by),
             "created_at": iso(u.created_at), "approved_at": iso(u.approved_at), "executed_at": iso(u.executed_at),
             "verified_at": iso(u.verified_at), "error": u.error,
             "firewall_removal": {k: (u.firewall_removal_result or {}).get(k) for k in (
@@ -507,6 +530,7 @@ def block_view(b: IpBlock, unblocks: List[IpUnblock], events: List[IpBlockEvent]
     verification = b.last_verification or {}
     source, source_label, policy_id, policy_name = _block_source(b)
     packets_blocked = int(verification.get("packets") or 0)
+    channel, channel_label = block_channel(b)
     return {
         "id": b.id, "agent_id": b.agent_id, "incident_id": b.incident_id, "target_ip": b.target_ip,
         "reason": b.reason, "backend": b.firewall_backend, "enforcement_layer": "Agent Firewall (nftables)",
@@ -515,6 +539,9 @@ def block_view(b: IpBlock, unblocks: List[IpUnblock], events: List[IpBlockEvent]
         "source": source, "source_label": source_label, "policy_id": policy_id, "policy_name": policy_name,
         "packets_blocked": packets_blocked,
         "requested_by": b.requested_by, "approved_by": b.approved_by, "created_at": iso(b.created_at),
+        # Dấu vết thống nhất: ai yêu cầu, ai duyệt và duyệt từ đâu (web / Telegram / chính sách).
+        "requested_by_label": actor_label(b.requested_by), "approved_by_label": actor_label(b.approved_by),
+        "approval_source": actor_label(b.approved_by), "channel": channel, "channel_label": channel_label,
         "updated_at": iso(b.updated_at),
         "approved_at": iso(b.approved_at), "executed_at": iso(b.executed_at), "verified_at": iso(b.verified_at),
         "traffic_verified_at": iso(b.traffic_verified_at), "expires_at": iso(b.expires_at), "error": b.error,
@@ -527,8 +554,8 @@ def block_view(b: IpBlock, unblocks: List[IpUnblock], events: List[IpBlockEvent]
         },
         "unblock": unblock_view(open_unblock or latest) if (open_unblock or latest) else None,
         "unblocks": [unblock_view(u) for u in unblocks],
-        "history": [{"event": e.event, "actor": e.actor, "at": iso(e.at), "unblock_id": e.unblock_id,
-                     "detail": e.detail} for e in events],
+        "history": [{"event": e.event, "actor": e.actor, "actor_label": actor_label(e.actor), "at": iso(e.at),
+                     "unblock_id": e.unblock_id, "detail": e.detail} for e in events],
         "can": {
             "approve": b.status == "PENDING_APPROVAL",
             "unblock": b.effective_state in ("BLOCKED", "PARTIALLY_BLOCKED", "UNKNOWN") and open_unblock is None,

@@ -129,7 +129,8 @@ export default function Notifications({ embedded = false }) {
               <FiSend size={15} color="var(--primary)" /> Cấu hình cảnh báo Telegram Bot
             </h3>
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              Nhận cảnh báo sự cố CRITICAL/HIGH và tương tác duyệt lệnh qua Telegram Callback Webhook (<code>/api/v1/notifications/webhook/telegram</code>).
+              Nhận cảnh báo sự cố mức Nghiêm trọng/Cao trên điện thoại. Trên Telegram, bấm «Chặn IP» rồi «Xác nhận» là chặn
+              ngay (không cần duyệt thêm trên web); nhật ký ghi người duyệt là «Telegram (admin)».
             </p>
           </div>
           <Badge
