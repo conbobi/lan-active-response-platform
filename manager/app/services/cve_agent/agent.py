@@ -15,7 +15,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from app.core.config import settings
+from app.services.cve_agent import env as E
 from app.services.cve_agent import host as H
+from app.services.cve_agent import intent as I
 from app.services.cve_agent import tools as T
 from app.services.cve_agent.model import ModelUnavailable, complete
 
@@ -89,14 +91,15 @@ def _recent_since() -> str:
     return (datetime.now(timezone.utc) - timedelta(days=RECENT_DAYS)).date().isoformat()
 
 
-def _search_keywords(question: str) -> List[str]:
+def _search_keywords(question: str, tokens: Optional[List[str]] = None) -> List[str]:
     """Search terms for a question: a CVE id if present; else the longest tech token, expanded with a
     small synonym set. Empty when the question has no tech token (e.g. 'what is new today') — the caller
-    then searches by recency instead of forcing a meaningless keyword."""
+    then searches by recency instead of forcing a meaningless keyword.
+    ``tokens`` (optional) replaces the question's own tech tokens — the intent router passes only product-like ones."""
     cve = CVE_RE.search(question)
     if cve:
         return [cve.group(0)]
-    tokens = _tech_tokens(question)
+    tokens = _tech_tokens(question) if tokens is None else tokens
     return _expand(tokens[0]) if tokens else []
 
 
@@ -107,10 +110,11 @@ def _expand(token: str) -> List[str]:
     return [token]
 
 
-async def _search_terms(db, question: str) -> List[Dict[str, Any]]:
+async def _search_terms(db, question: str, tokens: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     """CVEs naming EVERY tech word of the question; if none does, those naming the most specific word that hits."""
     cve = CVE_RE.search(question)
-    groups = [[cve.group(0)]] if cve else [_expand(t) for t in _tech_tokens(question)[:3]]
+    tokens = _tech_tokens(question) if tokens is None else tokens
+    groups = [[cve.group(0)]] if cve else [_expand(t) for t in tokens[:3]]
     if len(groups) > 1:
         obs = await T.search_cve(db, all_of=groups, limit=10)
         if obs["results"]:
@@ -123,10 +127,11 @@ async def _search_terms(db, question: str) -> List[Dict[str, Any]]:
     return observations
 
 
-async def _recent_matches(db, question: str) -> Dict[str, Any]:
+async def _recent_matches(db, question: str, tokens: Optional[List[str]] = None) -> Dict[str, Any]:
     """CVEs PUBLISHED in the last RECENT_DAYS that name every tech word (a re-edited old CVE is not new)."""
     since = _recent_since()
-    obs = await T.search_cve(db, all_of=[_expand(t) for t in _tech_tokens(question)[:3]], since=since, limit=20)
+    tokens = _tech_tokens(question) if tokens is None else tokens
+    obs = await T.search_cve(db, all_of=[_expand(t) for t in tokens[:3]], since=since, limit=20)
     obs["results"] = [r for r in obs["results"] if (r.get("published") or "") >= since]
     obs["count"] = len(obs["results"])
     return obs
@@ -212,7 +217,20 @@ def _wants_rule(question: str) -> bool:
     """True when the user asks to CREATE a detection rule (VIỆC 2). The agent then asks to confirm — it never
     drafts or activates a rule on its own; the user confirms and the existing /rule/job flow does the real work."""
     low = (question or "").lower()
-    return any(k in low for k in _RULE_INTENT)
+    if any(k in low for k in _RULE_INTENT):
+        return True
+    return bool(settings.AI_CVE_INTENT_ROUTER_ENABLED and I.wants_rule(question))
+
+
+_RULE_ASK = ("Bạn muốn tôi tạo rule phát hiện cho CVE nào? Nêu rõ mã CVE (ví dụ CVE-2010-2075) để tôi "
+             "soạn một bản nháp — chỉ cảnh báo, chờ bạn duyệt bên AI Harvest.")
+_RULE_ASK_ROUTED = (
+    "Bạn muốn tạo luật phát hiện cho lỗ hổng nào? Tôi chưa biết bạn đang nói tới lỗ hổng hay cuộc tấn công nào.\n"
+    "• Nếu là một lỗ hổng: nêu mã CVE, ví dụ “Tạo luật phát hiện cho CVE-2010-2075” — tôi sẽ soạn bản nháp chỉ "
+    "cảnh báo, chờ bạn duyệt ở trang Soạn Rule AI.\n"
+    "• Nếu là cuộc tấn công vừa xảy ra: mở trang Soạn Rule AI và mô tả hành vi đã thấy (tiến trình nào chạy lệnh "
+    "gì, kết nối tới đâu); các chi tiết đó có trong hồ sơ sự cố ở trang Sự cố.\n"
+    "Tôi không tự tạo hay tự bật luật.")
 
 
 async def _rule_confirm(db, question: str) -> Dict[str, Any]:
@@ -221,8 +239,8 @@ async def _rule_confirm(db, question: str) -> Dict[str, Any]:
     if not m:
         return {"observations": [], "citations": [], "grounding": "[]", "sufficient": False,
                 "missing": ["mã CVE để tạo rule"], "rows": 1,
-                "answer": "Bạn muốn tôi tạo rule phát hiện cho CVE nào? Nêu rõ mã CVE (ví dụ CVE-2010-2075) để tôi "
-                          "soạn một bản nháp — chỉ cảnh báo, chờ bạn duyệt bên AI Harvest."}
+                "answer": _RULE_ASK_ROUTED if settings.AI_CVE_INTENT_ROUTER_ENABLED else _RULE_ASK,
+                "suggestions": ["Tạo luật phát hiện cho CVE-2010-2075", "Có sự cố nghiêm trọng nào không?"]}
     cid = m.group(0).upper()
     rows = await _ensure_cve(db, cid)
     if not rows:
@@ -240,6 +258,147 @@ async def _rule_confirm(db, question: str) -> Dict[str, Any]:
             "rows": 1, "answer": answer,
             "action": {"type": "rule_confirm", "cve_id": cid, "citations": citations,
                        "input_text": f"Phát hiện hành vi khai thác hoặc hậu quả liên quan đến {cid}"}}
+
+
+_PRODUCT_SHAPE = re.compile(r"\d|[a-z][A-Z]|[A-Z]{2,}|[.+_\-]")
+_LEAD_CHARS = 80      # tên sản phẩm thường đứng ở đầu mô tả NVD ("UnrealIRCd 3.2.8.1, as distributed…")
+
+
+async def _known_product(db, low: str) -> bool:
+    """Từ này có là tên hãng/sản phẩm trong danh mục KEV, hoặc tên gói/phần mềm trên một máy đang giám sát không."""
+    from sqlalchemy import func, or_, select
+    from app.models.cve_agent import KevCache
+    from app.models.vuln_intel import InventoryPackage, SoftwareComponent
+    vendor, product = func.lower(KevCache.vendor), func.lower(KevCache.product)
+    kev = await db.scalar(select(KevCache.cve_id).where(or_(
+        vendor == low, product == low, product.like(f"{low} %"), product.like(f"% {low}"),
+        product.like(f"% {low} %"))).limit(1))
+    if kev:
+        return True
+    name = func.lower(InventoryPackage.name)
+    pkg_where = [name == low] + ([name.like(f"{low}%")] if len(low) >= 4 else [])
+    if await db.scalar(select(InventoryPackage.id).where(or_(*pkg_where)).limit(1)):
+        return True
+    return bool(await db.scalar(select(SoftwareComponent.id).where(
+        func.lower(SoftwareComponent.product).like(f"%{low}%")).limit(1)))
+
+
+async def _leads_description(db, token: str) -> bool:
+    """Có CVE nào trong dữ liệu đã tải nêu từ này như TÊN SẢN PHẨM (nguyên từ, ngay đầu mô tả) không."""
+    obs = await T.search_cve(db, keyword=token, limit=20)
+    word = re.compile(r"(?<![A-Za-z0-9])" + re.escape(token) + r"(?![A-Za-z0-9])", re.I)
+    return any(word.search((r.get("description") or "")[:_LEAD_CHARS]) for r in obs.get("results", []) or [])
+
+
+async def product_like_tokens(db, tokens: List[str]) -> List[str]:
+    """GUARD LIÊN QUAN: giữ lại các từ thật sự giống tên phần mềm. Một câu không còn từ nào sau bước này là khớp
+    yếu — trợ lý hỏi lại thay vì trả về CVE chỉ tình cờ chứa một từ thông dụng ("chat", "room", "virus")."""
+    strong: List[str] = []
+    for token in tokens[:4]:
+        low = token.lower()
+        if low in I.GENERIC_WORDS:
+            continue
+        if any(low in group for group in _SYNONYMS):          # khái niệm bảo mật đã biết: backdoor, rce…
+            strong.append(token)
+        elif _PRODUCT_SHAPE.search(token):                      # UnrealIRCd, log4j, OpenSSH, vsftpd-2.3.4
+            strong.append(token)
+        elif await _known_product(db, low) or await _leads_description(db, token):
+            strong.append(token)
+    return strong
+
+
+def _clarify(question: str, *, host: Optional[str], weak_terms: Optional[List[str]] = None,
+             pronoun: bool = False) -> Dict[str, Any]:
+    return {"observations": [], "citations": [], "grounding": "[]", "sufficient": False,
+            "missing": ["câu hỏi chưa rõ ý"], "rows": 1, "intent": I.CLARIFY_PRONOUN if pronoun else I.CLARIFY,
+            "answer": I.clarify_text(question, host=host, weak_terms=weak_terms, pronoun=pronoun),
+            "suggestions": I.suggestions(host)}
+
+
+async def route(db, question: str) -> Dict[str, Any]:
+    """BƯỚC PHÂN LOẠI Ý (PHẦN 1). Trả {"ev": ...} khi câu đã được trả lời tại đây (môi trường / hỏi lại), hoặc
+    {"tokens": [...]} = các từ giống tên phần mềm để luồng tra cứu công khai dùng. {} khi bộ định tuyến tắt."""
+    if not settings.AI_CVE_INTENT_ROUTER_ENABLED:
+        return {}
+    host = await H.find_host(db, question)
+    tokens = [t for t in _tech_tokens(question) if not host or t.lower() not in host["tokens"]]
+    intent = I.classify(question, has_host=bool(host), tech_tokens=tokens)
+    if intent.kind in I.ENVIRONMENT_KINDS:
+        return {"ev": await E.answer(db, intent, question), "intent": intent.kind}
+    if intent.kind in (I.CLARIFY, I.CLARIFY_PRONOUN):
+        weak = [t for t in tokens if t.lower() in I.GENERIC_WORDS]
+        return {"ev": _clarify(question, host=await E.default_host(db), weak_terms=weak or None,
+                               pronoun=intent.kind == I.CLARIFY_PRONOUN), "intent": intent.kind}
+    if intent.kind == I.PRODUCT_LOOKUP and not host:
+        strong = await product_like_tokens(db, tokens)
+        if not strong:
+            return {"ev": _clarify(question, host=await E.default_host(db), weak_terms=tokens), "intent": I.CLARIFY}
+        return {"tokens": strong, "intent": intent.kind}
+    if intent.kind in (I.KEV_LOOKUP, I.RECENT_LOOKUP) and not host:
+        # No product word is fine here ("có CVE nào mới không"): the lookup then goes by KEV / recency alone.
+        return {"tokens": await product_like_tokens(db, tokens), "intent": intent.kind}
+    return {"intent": intent.kind}
+
+
+def _not_found_text(terms: List[str], catalog: int, host: Optional[str]) -> str:
+    """Không dừng ở "Chưa tìm thấy": nói đã tìm gì, trong bao nhiêu dữ liệu, và gợi ý hỏi tiếp."""
+    what = ", ".join(f"“{t}”" for t in terms[:3]) or "câu hỏi này"
+    size = f" trong {catalog:,} CVE đã tải".replace(",", ".") if catalog else ""
+    lines = [f"Chưa tìm thấy lỗ hổng nào khớp {what}{size}.",
+             "Có thể tên phần mềm được viết khác (thử tên tiếng Anh đầy đủ) hoặc dữ liệu chưa được tải về.",
+             "", "Bạn có thể hỏi, ví dụ:"] + [f"• {s}" for s in I.suggestions(host)]
+    return "\n".join(lines)
+
+
+_IPV4 = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
+
+
+def public_question(question: str, host: Optional[Dict[str, Any]] = None) -> str:
+    """Câu hỏi được phép gửi cho mô hình (có thể là đám mây): tên máy nội bộ và địa chỉ IP bị thay bằng nhãn chung.
+    Agent A chỉ được đưa ra ngoài dữ liệu CVE công khai."""
+    text = _IPV4.sub("[địa chỉ IP]", question or "")
+    for token in sorted((host or {}).get("tokens") or [], key=len, reverse=True):
+        text = re.sub(re.escape(token), "[máy nội bộ]", text, flags=re.I)
+    for name in ((host or {}).get("id"), (host or {}).get("hostname")):
+        if name:
+            text = re.sub(re.escape(str(name)), "[máy nội bộ]", text, flags=re.I)
+    return text
+
+
+async def _kev_for_products(db, tokens: List[str]) -> Dict[str, Any]:
+    """CISA KEV entries whose vendor / product / name mentions one of the product words (public data)."""
+    from sqlalchemy import func, or_, select
+    from app.models.cve_agent import KevCache
+    catalog = await db.scalar(select(func.count()).select_from(KevCache)) or 0
+    words = [w for t in tokens[:3] for w in _expand(t)]
+    where = or_(*(col.ilike(f"%{w[:60]}%") for w in words
+                  for col in (KevCache.vendor, KevCache.product, KevCache.name)))
+    rows = (await db.scalars(select(KevCache).where(where)
+                             .order_by(KevCache.date_added.desc().nullslast()).limit(10))).all()
+    return {"tool": "get_kev", "count": len(rows), "limit": 10, "filters": {"products": tokens[:3]},
+            "catalog": catalog, "results": [T._kev_out(r) for r in rows]}
+
+
+async def _kev_status(db, cid: str, question: str) -> Dict[str, Any]:
+    """Tra danh mục CISA KEV cho đúng CVE đang hỏi (dữ liệu công khai). ``note`` chỉ có khi đáng nói."""
+    from sqlalchemy import func, select
+    from app.models.cve_agent import KevCache
+    row = await db.get(KevCache, cid)
+    catalog = await db.scalar(select(func.count()).select_from(KevCache)) or 0
+    asked = I.wants_kev(question) or bool(re.search(r"khai thac|exploit", I.fold(question)))
+    if row is not None:
+        added = row.date_added.strftime("%d/%m/%Y") if row.date_added else "không rõ ngày"
+        ransom = " Có ghi nhận được dùng trong tấn công mã hoá tống tiền." if str(row.known_ransomware or "").lower() == "known" else ""
+        action = f" Việc CISA yêu cầu: {row.required_action}" if row.required_action else ""
+        return {"in_kev": True, "catalog": catalog, "required_action": row.required_action,
+                "note": f"{cid} ĐÃ bị khai thác ngoài thực tế: có trong danh mục CISA KEV (thêm ngày {added}).{ransom}{action}"}
+    if not catalog:
+        return {"in_kev": None, "catalog": 0,
+                "note": "Chưa đối chiếu được với danh mục CISA KEV (danh mục chưa tải được)." if asked else ""}
+    size = f"{catalog:,}".replace(",", ".")
+    note = (f"{cid} chưa có trong danh mục CISA KEV về lỗ hổng bị khai thác ngoài thực tế ({size} mục đã tải). "
+            f"Danh mục này không đầy đủ, nên chưa thể kết luận là lỗ hổng chưa từng bị khai thác.") if asked else ""
+    return {"in_kev": False, "catalog": catalog, "note": note}
 
 
 async def _ensure_cve(db, cid: str) -> List[Dict[str, Any]]:
@@ -275,15 +434,25 @@ async def _cve_focus(db, question: str, cid: str) -> Dict[str, Any]:
                 "note": f"Chưa tra được {cid}: không có trong cache và NVD cũng không trả về bản ghi. "
                         f"Không suy đoán hay đổi sang CVE khác."}
     obs = [{"tool": "search_cve", "results": rows[:1]}]
-    grounding = json.dumps([{k: r.get(k) for k in ("cve_id", "severity", "cvss_score", "published",
-                             "description", "required_action", "source_url")} for r in rows[:1]], ensure_ascii=False)
-    note = ""
+    kev = await _kev_status(db, cid, question)
+    record = {k: rows[0].get(k) for k in ("cve_id", "severity", "cvss_score", "published", "description",
+                                          "required_action", "source_url")}
+    if kev["in_kev"] is not None:                 # public fact, so the model can answer "đã bị khai thác chưa"
+        record["in_cisa_kev"] = kev["in_kev"]
+        record["cisa_kev_catalog_size"] = kev["catalog"]
+        if kev.get("required_action"):
+            record["required_action"] = kev["required_action"]
+    grounding = json.dumps([record], ensure_ascii=False)
+    notes = [kev["note"]] if kev["note"] else []
     host = await H.find_host(db, question)
-    if host:
-        note = await H.host_cve_status(db, host["id"], cid)
+    host_note = await H.host_cve_status(db, host["id"], cid) if host else ""
+    if host_note:
+        notes.append(host_note)
+    # ``note`` is shown to the user. ``public_note`` is the only part the model may see: the host line is internal.
     return {"observations": obs, "citations": _citations(obs), "grounding": grounding,
             "sufficient": _sufficient(question, obs), "missing": _missing(obs),
-            "rows": len(obs[0]["results"]), "note": note}
+            "rows": len(obs[0]["results"]), "note": " ".join(notes), "public_note": kev["note"],
+            "public_question": public_question(question, host)}
 
 
 async def gather_evidence(db, question: str) -> Dict[str, Any]:
@@ -300,30 +469,45 @@ async def gather_evidence(db, question: str) -> Dict[str, Any]:
     if m:
         # A typed CVE id is the PRIMARY target: answer about THAT CVE (cache-first, else NVD by id), not a host dump.
         return await _cve_focus(db, question, m.group(0).upper())
+    routed = await route(db, question)          # PHẦN 1: phân loại ý ({} khi cờ tắt)
+    if routed.get("ev"):
+        return routed["ev"]
     host = await H.find_host(db, question)
     if host:
         # Host data is internal: answered by code from the DB, never passed to the (possibly cloud) model.
         terms = [t for t in _tech_tokens(question) if t.lower() not in host["tokens"]]
         return await H.host_answer(db, host, terms, wants_kev=_wants_kev(question))
+    tokens: Optional[List[str]] = routed.get("tokens")     # None = cờ tắt: dùng mọi từ kỹ thuật như trước
     observations: List[Dict[str, Any]] = []
     notes: List[str] = []
-    if _wants_kev(question):
+    if _wants_kev(question) and tokens:
+        # "openssh có lỗ nào đang bị khai thác": only KEV entries that name the product asked about — never the ten
+        # most recent, unrelated ones.
+        kev = await _kev_for_products(db, tokens)
+        if kev["results"]:
+            observations.append(kev)
+        elif kev["catalog"]:
+            notes.append(f"Không có mục nào trong danh mục CISA KEV ({kev['catalog']} mục đã tải) nêu "
+                         f"{', '.join(tokens[:3])}. Dưới đây là các lỗ hổng đã biết của phần mềm này.")
+        else:
+            notes.append("Danh mục CISA KEV chưa tải được (0 mục), nên chưa đối chiếu được với KEV.")
+    elif _wants_kev(question):
         kev = await T.get_kev(db, limit=10)
         observations.append(kev)
         if not kev["results"]:
             notes.append("Danh mục CISA KEV chưa tải được (0 mục), nên chưa đối chiếu được với KEV.")
-    keywords = _search_keywords(question)
+    keywords = _search_keywords(question, tokens)
     if keywords:
         recent = None
         if _wants_recent(question) and not CVE_RE.search(question):
-            recent = await _recent_matches(db, question)
+            recent = await _recent_matches(db, question, tokens)
         if recent and recent["results"]:
             observations.append(recent)
         else:
-            found = await _search_terms(db, question)
+            found = await _search_terms(db, question, tokens)
             observations += found
             if recent is not None:
-                words = ", ".join(_tech_tokens(question)[:3])
+                words = ", ".join((_tech_tokens(question) if tokens is None else tokens)[:3])
                 older = " Các CVE dưới đây khớp từ khóa nhưng đã công bố trước đó." \
                     if any(o["results"] for o in found) else ""
                 notes.append(f"Trong dữ liệu đã tải, không có CVE nào công bố trong {RECENT_DAYS} ngày qua "
@@ -343,9 +527,18 @@ async def gather_evidence(db, question: str) -> Dict[str, Any]:
             rows.append(r)
     grounding = json.dumps([{k: r.get(k) for k in ("cve_id", "severity", "cvss_score", "published", "description",
                              "required_action", "source_url")} for r in rows[:12]], ensure_ascii=False)
-    return {"observations": observations, "citations": _citations(observations), "grounding": grounding,
-            "sufficient": _sufficient(question, observations), "missing": _missing(observations), "rows": len(rows),
-            "note": " ".join(notes)}
+    ev = {"observations": observations, "citations": _citations(observations), "grounding": grounding,
+          "sufficient": _sufficient(question, observations), "missing": _missing(observations), "rows": len(rows),
+          "note": " ".join(notes), "public_note": " ".join(notes), "public_question": public_question(question)}
+    if routed and not rows:
+        # FALLBACK (PHẦN 1): không dừng ở "Chưa tìm thấy" — nói đã tìm gì và gợi ý hỏi tiếp.
+        from sqlalchemy import func, select
+        from app.models.cve_agent import CveCache
+        catalog = await db.scalar(select(func.count()).select_from(CveCache)) or 0
+        host_name = await E.default_host(db)
+        ev["fallback"] = _not_found_text(tokens or [], catalog, host_name)
+        ev["suggestions"] = I.suggestions(host_name)
+    return ev
 
 
 async def answer_question(db, question: str, *, now: float,
@@ -370,6 +563,7 @@ async def answer_question(db, question: str, *, now: float,
         return out
 
     cve_m = CVE_RE.search(question)
+    routed: Dict[str, Any] = {}
     if cve_m:
         # A typed CVE id is the PRIMARY target — make sure it is cached, and let the model answer about it below
         # (do NOT short-circuit to the host inventory, which would ignore the CVE the user asked about).
@@ -379,11 +573,21 @@ async def answer_question(db, question: str, *, now: float,
         return {"question": question, "tool_calls": 0, "trace": [{"event": "host_inventory"}],
                 "citations": ev["citations"], "status": "OK" if ev["sufficient"] else "PARTIAL",
                 "answer": ev["answer"], **({"missing": ev["missing"]} if ev["missing"] else {})}
+    else:
+        routed = await route(db, question)   # PHẦN 1: môi trường / hỏi lại — trả bằng mã, không gọi mô hình
+        if routed.get("ev"):
+            ev = routed["ev"]
+            return {"question": question, "tool_calls": 0, "trace": [{"event": "intent", "intent": routed.get("intent")}],
+                    "citations": ev["citations"], "status": "OK" if ev["sufficient"] else "PARTIAL",
+                    "answer": ev["answer"], "suggestions": ev.get("suggestions", []),
+                    **({"missing": ev["missing"]} if ev["missing"] else {})}
 
     max_calls = settings.AI_CVE_AGENT_MAX_TOOL_CALLS
     deadline = now + settings.AI_CVE_AGENT_DEADLINE_SECONDS
+    # Only the public form of the question leaves the host: internal host names and IPs are masked.
+    asked = public_question(question, await H.find_host(db, question))
     messages = [{"role": "system", "content": SYSTEM},
-                {"role": "user", "content": f"Câu hỏi: {question}"}]
+                {"role": "user", "content": f"Câu hỏi: {asked}"}]
     observations: List[Dict[str, Any]] = []
     tool_calls = 0
     stale_rounds = 0
@@ -395,7 +599,7 @@ async def answer_question(db, question: str, *, now: float,
         seed, seed_args = "get_kev", {"limit": 10}
     else:
         seed = "search_cve"
-        _kws = _search_keywords(question)
+        _kws = _search_keywords(question, routed.get("tokens"))
         if _kws:
             seed_args = {"keyword": _kws[0], "limit": 10}
         elif _wants_recent(question):

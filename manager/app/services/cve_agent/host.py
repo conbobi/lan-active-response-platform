@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func, or_, select
 
+from app.core.config import settings
 from app.models.agent import Agent
 from app.models.cve_agent import CveCache, KevCache
 from app.models.vuln_intel import HostWeakness, KevEntry, SoftwareComponent, VulnFinding
@@ -53,12 +54,25 @@ def _demo_relevant() -> set:
     return {c.upper() for c in _DEMO_RELEVANT_DEFAULT} | extra
 
 
-def _rank(finding, score, severity) -> Dict[str, Any]:
-    """Honest priority tier + low-confidence flag for a host finding, so real evidence outranks a bare CPE match."""
+def _plain() -> bool:
+    """Wording for a non-technical administrator (same flag as the intent router). Off = the original wording."""
+    return bool(settings.AI_CVE_INTENT_ROUTER_ENABLED)
+
+
+_CLASS_VI = {"CONFIRMED_AFFECTED": "đã xác nhận máy bị ảnh hưởng", "LIKELY_AFFECTED": "nhiều khả năng bị ảnh hưởng"}
+_EXPOSURE_VI = {"LISTENING": "dịch vụ đang mở cổng mạng", "RUNNING": "đang chạy trên máy",
+                "INSTALLED_ONLY": "chỉ mới cài, chưa thấy chạy"}
+_PATCH_VI = {"FIX_AVAILABLE": "đã có bản vá", "FIX_ESM_ONLY": "bản vá chỉ có trong gói hỗ trợ mở rộng (ESM)",
+             "NO_FIX_YET": "chưa có bản vá"}
+
+
+def _rank(finding, score, severity, in_kev: Optional[bool] = None) -> Dict[str, Any]:
+    """Honest priority tier + low-confidence flag for a host finding, so real evidence outranks a bare CPE match.
+    ``in_kev``: the CVE is in a loaded CISA KEV catalog (scanner flag OR the assistant's kev_cache)."""
     cls = finding.classification or ""
     exp = finding.exposure or ""
     ver = finding.verification or ""
-    kev = bool(finding.kev)
+    kev = bool(finding.kev) if in_kev is None else bool(in_kev)
     if ver == "MODIFIED_BUILD_VERIFIED":
         tier, tlabel = 10, "bằng chứng: binary đã bị sửa, đang trên máy"
     elif ver == "PRECONDITIONS_VERIFIED":
@@ -82,7 +96,7 @@ def _rank(finding, score, severity) -> Dict[str, Any]:
     low_conf = weak and not kev
     key = (tier, 1 if low_conf else 0, 0 if kev else 1,
            -(score if score is not None else -1.0), -(finding.priority or 0.0), finding.cve_id or "")
-    return {"finding": finding, "score": score, "severity": severity,
+    return {"finding": finding, "score": score, "severity": severity, "kev": kev,
             "tier": tier, "tier_label": tlabel, "low_conf": low_conf, "key": key}
 
 
@@ -91,13 +105,23 @@ def _label(e) -> str:
     grade = f"CVSS {score} {severity or ''}".strip() if score is not None else "chưa có điểm CVSS trong dữ liệu"
     packages = finding.package if len(finding.package) <= 50 else finding.package[:50] + "…"
     tags = []
-    if e["tier_label"]:
+    if e["tier_label"] and not (_plain() and "demo" in e["tier_label"]):
         tags.append(e["tier_label"])
-    if finding.kev and "KEV" not in e["tier_label"]:
-        tags.append("CISA KEV")
+    if e.get("kev", finding.kev) and "KEV" not in e["tier_label"]:
+        tags.append("CISA KEV: bị khai thác ngoài thực tế" if _plain() else "CISA KEV")
     if e["low_conf"]:
         tags.append("⚠ độ tin cậy thấp: chỉ đối chiếu phiên bản")
     suffix = (" · " + " · ".join(tags)) if tags else ""
+    if _plain():
+        # Plain words instead of raw enum values; the exposure is skipped when the evidence tag already says it.
+        parts = [_CLASS_VI.get(finding.classification or "", finding.classification or "chưa phân loại")]
+        if score is not None:
+            parts.append(grade)
+        if not e["tier_label"].startswith(("bằng chứng: dịch vụ", "quan sát:")):
+            parts.append(_EXPOSURE_VI.get(finding.exposure or "", finding.exposure or ""))
+        parts.append(_PATCH_VI.get(finding.patch_status or "", ""))
+        return (f"- {finding.cve_id} — {packages} {finding.installed_version} · "
+                + " · ".join(x for x in parts if x) + suffix)
     return (f"- {finding.cve_id} — {packages} {finding.installed_version} · {finding.classification} · {grade} · "
             f"{finding.exposure}{suffix}")
 
@@ -119,13 +143,56 @@ async def host_cve_status(db, aid: str, cve_id: str) -> str:
     if n:
         return ("CVE này trên máy " + aid + ": CÓ trong kiểm kê gói "
                 "(đối chiếu phiên bản, chưa phải bằng chứng đã bị khai thác).")
+    if _plain():
+        # The package scan only covers software installed through the package manager; a hand-built program
+        # (e.g. UnrealIRCd under /opt) is recorded as a software component / host weakness instead.
+        number = cve_id.upper()
+        related = await db.scalar(select(func.count()).select_from(HostWeakness).where(
+            HostWeakness.agent_id == aid, HostWeakness.resolved_at.is_(None),
+            or_(HostWeakness.title.ilike(f"%{number}%"), HostWeakness.detail.ilike(f"%{number}%")))) or 0
+        cached = await db.get(CveCache, number)
+        named = []
+        if cached is not None and cached.description:
+            for comp in (await db.scalars(select(SoftwareComponent).where(
+                    SoftwareComponent.agent_id == aid, SoftwareComponent.version.is_not(None)).limit(200))).all():
+                if comp.product and re.search(re.escape(f"{comp.product} {comp.version}") + r"(?![\w]|\.\d)",
+                                              cached.description, re.I):
+                    named.append(f"{comp.product} {comp.version}")
+        observed = []
+        if cached is not None and cached.description:
+            # A weakness the Agent recorded on the host that names the same product AND version as the CVE text
+            # (e.g. "… unrealircd 3.2.8.1: VERIFIED_MODIFIED_BUILD").
+            # Open records first; a closed one is still reported, but as history, never as the current state.
+            for weak in (await db.scalars(select(HostWeakness).where(HostWeakness.agent_id == aid)
+                                          .order_by(HostWeakness.resolved_at.is_not(None),
+                                                    HostWeakness.last_seen_at.desc()).limit(200))).all():
+                for product, version in re.findall(r"([A-Za-z][\w+\-]{2,}) (\d+(?:\.\d+)+)", weak.title or ""):
+                    if re.search(re.escape(f"{product} {version}") + r"(?![\w]|\.\d)", cached.description, re.I):
+                        observed.append(weak)
+                        break
+        if observed and observed[0].resolved_at is None:
+            return (f"CVE này trên máy {aid}: máy trạm đã ghi nhận điểm yếu “{observed[0].title}” — đúng phần mềm và phiên "
+                    f"bản mà mô tả của lỗ hổng nêu, nên máy này nhiều khả năng bị ảnh hưởng. Xem chi tiết ở trang “Lỗ hổng & CVE”.")
+        if observed:
+            from app.services.ai.plain_language import vn_time
+            return (f"CVE này trên máy {aid}: máy trạm TỪNG ghi nhận điểm yếu “{observed[0].title}” — đúng phần mềm và phiên "
+                    f"bản mà mô tả của lỗ hổng nêu (thấy lần cuối {vn_time(observed[0].last_seen_at)}; mục này hiện đã "
+                    f"đóng trong dữ liệu quét). Nên quét lại máy để biết tình trạng hiện tại.")
+        if named:
+            return (f"CVE này trên máy {aid}: máy đang có {', '.join(sorted(set(named))[:3])} — đúng tên và phiên bản mà "
+                    f"mô tả của lỗ hổng nêu. Đây là đối chiếu phiên bản, chưa phải bằng chứng đã bị khai thác.")
+        if related:
+            return f"CVE này trên máy {aid}: có điểm yếu do máy trạm ghi nhận nhắc tới mã này — xem trang “Lỗ hổng & CVE”."
+        return (f"CVE này trên máy {aid}: kết quả quét gói phần mềm không ghi nhận mã này. Lưu ý bản quét chỉ xét phần "
+                f"mềm cài qua trình quản lý gói, nên chưa thể khẳng định máy không bị ảnh hưởng.")
     return "CVE này trên máy " + aid + ": KHÔNG thấy trong dữ liệu kiểm kê gói của máy."
 
 
 async def host_answer(db, host: Dict[str, Any], terms: List[str], *, wants_kev: bool) -> Dict[str, Any]:
     """Deterministic answer in the same shape as ``agent.gather_evidence`` plus a ready ``answer``."""
     aid = host["id"]
-    lines: List[str] = [f"Máy {host['id']} (tính trực tiếp từ dữ liệu kiểm kê của Manager, không qua model)"]
+    lines: List[str] = [f"Máy {host['id']} — theo kết quả quét phần mềm của hệ thống:" if _plain() else
+                        f"Máy {host['id']} (tính trực tiếp từ dữ liệu kiểm kê của Manager, không qua model)"]
     cves: List[str] = []
     missing: List[str] = []
     rows = 0
@@ -168,8 +235,11 @@ async def host_answer(db, host: Dict[str, Any], terms: List[str], *, wants_kev: 
             VulnFinding.classification.in_(("CONFIRMED_AFFECTED", "LIKELY_AFFECTED"))]
     if terms:
         base.append(_like((VulnFinding.package, VulnFinding.source_package, VulnFinding.summary), terms))
+    # KEV membership: the scanner's flag OR the catalog the assistant loaded (kev_cache). The scanner's own KEV
+    # table can be empty when its CISA download failed, which used to give a false "no KEV findings".
+    in_kev = or_(VulnFinding.kev.is_(True), VulnFinding.cve_id.in_(select(KevCache.cve_id)))
     if wants_kev:
-        base.append(VulnFinding.kev.is_(True))
+        base.append(in_kev)
     total = await db.scalar(select(func.count()).select_from(VulnFinding).where(*base)) or 0
     score = func.coalesce(VulnFinding.cvss_score, CveCache.cvss_score)
     severity = func.coalesce(VulnFinding.severity, CveCache.cvss_severity)
@@ -180,19 +250,25 @@ async def host_answer(db, host: Dict[str, Any], terms: List[str], *, wants_kev: 
         select(VulnFinding, score, severity).outerjoin(CveCache, CveCache.cve_id == VulnFinding.cve_id).where(*base)
         .order_by(VulnFinding.kev.desc(), VulnFinding.priority.desc(), score.desc().nullslast(),
                   VulnFinding.cve_id).limit(max(TOP * 24, 200)))).all()
-    ranked = sorted((_rank(f, sc, sv) for f, sc, sv in fetched), key=lambda e: e["key"])
+    kev_hits = set((await db.scalars(select(VulnFinding.cve_id).where(*base, in_kev).distinct())).all())
+    ranked = sorted((_rank(f, sc, sv, bool(f.kev) or f.cve_id in kev_hits) for f, sc, sv in fetched),
+                    key=lambda e: e["key"])
     findings = ranked[:TOP]
     if findings:
         rows += len(findings)
         cves += [e["finding"].cve_id for e in findings]
         low_n = sum(1 for e in findings if e["low_conf"])
-        lines += ["", f"CVE theo gói đã cài: {total} kết quả, {len(findings)} mục xếp đầu — ưu tiên bằng chứng trên "
-                      f"máy → CISA KEV → liên quan demo → CONFIRMED có điểm CVSS; mục chỉ khớp phiên bản xếp cuối:",
-                  *(_label(e) for e in findings)]
+        head = (f"Lỗ hổng theo gói đã cài: {total} kết quả, dưới đây là {len(findings)} mục nên xem trước (ưu tiên: có "
+                f"bằng chứng trên máy → thuộc CISA KEV → đã xác nhận; mục chỉ khớp phiên bản xếp cuối):" if _plain() else
+                f"CVE theo gói đã cài: {total} kết quả, {len(findings)} mục xếp đầu — ưu tiên bằng chứng trên "
+                f"máy → CISA KEV → liên quan demo → CONFIRMED có điểm CVSS; mục chỉ khớp phiên bản xếp cuối:")
+        lines += ["", head, *(_label(e) for e in findings)]
         unscored = await db.scalar(select(func.count()).select_from(VulnFinding)
                                    .outerjoin(CveCache, CveCache.cve_id == VulnFinding.cve_id)
                                    .where(*base, score.is_(None))) or 0
-        if unscored:
+        if unscored and _plain():
+            lines.append(f"Lưu ý: {unscored}/{total} kết quả chưa có điểm CVSS trong dữ liệu, nên không xếp theo điểm.")
+        elif unscored:
             lines.append(f"Lưu ý: {unscored}/{total} kết quả chưa có điểm CVSS; các mục này được coi là độ tin cậy thấp.")
             missing.append(f"điểm CVSS của {unscored} kết quả")
         if low_n:

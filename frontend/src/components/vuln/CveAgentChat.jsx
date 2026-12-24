@@ -194,6 +194,10 @@ export default function CveAgentChat({
           onAction: (payload) => {
             setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, action: payload } : m)));
           },
+          onSuggestions: (payload) => {
+            const items = Array.isArray(payload?.items) ? payload.items.filter((s) => typeof s === 'string').slice(0, 4) : [];
+            setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, suggestions: items } : m)));
+          },
           onError: (detail) => {
             setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, error: detail } : m)));
           },
@@ -695,6 +699,23 @@ export default function CveAgentChat({
                   </div>
                 )}
 
+                {Array.isArray(m.suggestions) && m.suggestions.length > 0 && m.done && (
+                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Hỏi tiếp:</span>
+                    {m.suggestions.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={streaming}
+                        onClick={() => handleAsk(null, s)}
+                        style={{ background: 'var(--bg-subtle)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)', borderRadius: '999px', padding: '0.28rem 0.7rem', fontSize: '0.75rem', fontWeight: 600, cursor: streaming ? 'not-allowed' : 'pointer' }}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 {matchedCards.length > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                     {matchedCards.map((f) => renderFindingCard(f, citationUrls))}
@@ -735,7 +756,7 @@ export default function CveAgentChat({
                 )}
 
                 {/* Collapsible Evidence Collection Trace Strip */}
-                {(m.meta || m.done) && (
+                {(m.meta || m.done) && m.meta?.source !== 'clarify' && (
                   <div
                     style={{
                       borderTop: '1px solid var(--border-subtle)',
@@ -762,13 +783,17 @@ export default function CveAgentChat({
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         {traceOpen ? <FiChevronDown size={13} /> : <FiChevronRight size={13} />}
-                        Xem các bước thu thập (CVE Agent · Đọc CISA KEV / NVD · {m.meta?.rows ?? 0} bản ghi)
+                        {m.meta?.source === 'internal'
+                          ? 'Nguồn: dữ liệu của chính hệ thống này (tính trực tiếp, không gửi ra ngoài)'
+                          : `Xem các bước thu thập (CVE Agent · Đọc CISA KEV / NVD · ${m.meta?.rows ?? 0} bản ghi)`}
                       </span>
                       <FiCheckCircle size={13} />
                     </button>
                     {traceOpen && (
                       <div style={{ marginTop: '0.45rem', fontSize: '0.75rem', color: 'var(--text-secondary)', padding: '0.45rem 0.65rem', background: 'var(--bg-subtle)', borderRadius: '8px' }}>
-                        <div>• Bản ghi khớp trong cache CVE/KEV: <strong>{m.meta?.rows ?? 0}</strong></div>
+                        {m.meta?.source === 'internal'
+                          ? <div>• Số liệu đếm từ cơ sở dữ liệu của hệ thống lúc hỏi (sự cố, máy trạm, kết quả quét lỗ hổng).</div>
+                          : <div>• Bản ghi khớp trong cache CVE/KEV: <strong>{m.meta?.rows ?? 0}</strong></div>}
                         <div>• Độ đầy đủ căn cứ: <strong>{m.meta?.sufficient ? 'Đủ dữ liệu đối chiếu' : 'Thiếu một phần dữ liệu'}</strong></div>
                         {Array.isArray(m.missing) && m.missing.length > 0 && (
                           <div>• Dữ liệu còn thiếu: {m.missing.join(', ')}</div>

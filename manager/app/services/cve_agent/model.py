@@ -29,6 +29,10 @@ class ModelUnavailable(RuntimeError):
     """The configured chat model cannot be reached (missing key, network, or bad response)."""
 
 
+class ModelTruncated(ModelUnavailable):
+    """The model started answering but the reply was cut off (token limit, safety stop, or a dropped stream)."""
+
+
 def _is_local(model: str) -> bool:
     m = model.lower()
     return m.startswith(("sec", "ollama", "local:", "foundation"))
@@ -134,17 +138,27 @@ async def _stream_gemini(messages: List[Dict[str, str]], model: str, timeout: fl
     system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
     contents = [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]}
                 for m in messages if m["role"] != "system"]
-    body: Dict[str, Any] = {"contents": contents, "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1024}}
+    body: Dict[str, Any] = {"contents": contents, "generationConfig": {"temperature": 0.2, "maxOutputTokens": 2048}}
     if system:
         body["systemInstruction"] = {"parts": [{"text": system}]}
+    finish: Optional[str] = None
+    produced = False
     try:  # key source is the shared rotating pool; rotation handled inside stream_events
         async for data in gemini_client.stream_events(model, body, timeout=timeout, transport=transport):
             try:
-                for part in data["candidates"][0]["content"]["parts"]:
+                candidate = data["candidates"][0]
+                finish = candidate.get("finishReason") or finish
+                for part in (candidate.get("content") or {}).get("parts") or []:
                     if part.get("text"):
+                        produced = True
                         yield part["text"]
-            except (KeyError, IndexError, TypeError):
+            except (KeyError, IndexError, TypeError, AttributeError):
                 continue
+        # A reply the provider ended for another reason than STOP (MAX_TOKENS, SAFETY, RECITATION…) was cut off:
+        # never let it pass as a finished answer.
+        if produced and finish and finish != "STOP":
+            logger.warning("Cloud reply ended without STOP (finishReason=%s)", finish)
+            raise ModelTruncated(f"reply cut off (finishReason={finish})")
     except gemini_client.AllKeysExhausted as exc:
         raise ModelUnavailable("no usable cloud API key for streaming") from exc
     except gemini_client.ModelError as exc:

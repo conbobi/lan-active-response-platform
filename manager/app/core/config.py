@@ -100,6 +100,9 @@ class Settings(BaseSettings):
     AI_CVE_ADVISORY_EXTRA_HOSTS: str = ""
     AI_CVE_AGENT_MAX_TOOL_CALLS: int = Field(default=6, ge=1, le=20)
     AI_CVE_AGENT_DEADLINE_SECONDS: int = Field(default=60, ge=10, le=600)
+    # Bước phân loại ý trước khi tra cứu: câu về môi trường của mình trả từ dữ liệu nội bộ (bằng mã), câu mơ hồ
+    # thì hỏi lại kèm gợi ý, khớp từ khoá yếu thì không trả CVE không liên quan. Tắt = hành vi cũ.
+    AI_CVE_INTENT_ROUTER_ENABLED: bool = False
 
     # Telegram incident alert bot (off by default so pushing to main does not touch the running demo).
     # Secrets come from .env and are marked repr=False so they never appear in a Settings repr or a log line.

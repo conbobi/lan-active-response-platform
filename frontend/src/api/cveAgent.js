@@ -167,6 +167,7 @@ export async function streamCveAgentChat(question, handlers = {}, signal = undef
     meta: handlers.onMeta,
     token: (p) => handlers.onToken && handlers.onToken(p.text || ''),
     action: (p) => handlers.onAction && handlers.onAction(p),
+    suggestions: (p) => handlers.onSuggestions && handlers.onSuggestions(p),
     citations: handlers.onCitations,
     error: (p) => handlers.onError && handlers.onError(p.detail || 'Stream error'),
     done: handlers.onDone,

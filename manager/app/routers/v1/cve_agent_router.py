@@ -133,10 +133,14 @@ async def chat(body: AskBody, authorization: Optional[str] = Header(None), db=De
     _enabled()
     await authenticate_operator_request(authorization, db, write=False)
     ev = await cve_agent.gather_evidence(db, body.question)   # fast DB reads, before streaming starts
+    # Agent A may be a cloud model: only PUBLIC text leaves the host. The question is sent with internal host names
+    # and IPs masked, and only the public part of the note (e.g. KEV status) — never the per-host inventory line.
+    asked = ev.get("public_question") or cve_agent.public_question(body.question)
+    shown = ev.get("public_note", "")
     messages = [{"role": "system", "content": CHAT_SYSTEM},
-                {"role": "user", "content": f"Câu hỏi: {body.question}\n\nDỮ LIỆU công cụ (JSON — chỉ dùng cái "
+                {"role": "user", "content": f"Câu hỏi: {asked}\n\nDỮ LIỆU công cụ (JSON — chỉ dùng cái "
                  f"này, không thêm CVE/URL nào khác):\n{ev['grounding']}"
-                 + (f"\n\nĐã hiển thị cho người dùng, không lặp lại: {ev['note']}" if ev.get("note") else "")}]
+                 + (f"\n\nĐã hiển thị cho người dùng, không lặp lại: {shown}" if shown else "")}]
     return StreamingResponse(chat_event_stream(ev, messages), media_type="text/event-stream", headers=_SSE_HEADERS)
 
 
@@ -146,18 +150,27 @@ async def chat_event_stream(ev: Dict[str, Any], messages, streamer=None):
     ``streamer`` is injectable for tests; defaults to the model streamer (cloud or local per AI_CHAT_MODEL).
     """
     streamer = streamer or cve_model.stream
-    yield _sse("meta", {"rows": ev["rows"], "sufficient": ev["sufficient"]})
+    # ``source``: "clarify" = the assistant asked back, "internal" = computed by code from this system's own data
+    # (no model), "public" = CVE/KEV lookup. The UI labels the evidence line accordingly.
+    kind = ev.get("intent") or ""
+    source = "clarify" if kind.startswith("clarify") else "internal" if (kind or ev.get("answer")) else "public"
+    yield _sse("meta", {"rows": ev["rows"], "sufficient": ev["sufficient"], "source": source})
     if ev.get("answer"):     # built by code from internal data (host inventory or a rule-intent prompt): no model
         yield _sse("token", {"text": ev["answer"]})
         if ev.get("action"):     # e.g. rule_confirm: the frontend renders a Có/Không affordance from this payload
             yield _sse("action", ev["action"])
+        if ev.get("suggestions"):    # follow-up questions the assistant can certainly answer (clickable chips)
+            yield _sse("suggestions", {"items": ev["suggestions"], "intent": ev.get("intent")})
         yield _sse("citations", {"citations": ev["citations"], "missing": ev["missing"]})
         yield _sse("done", {})
         return
     if ev.get("note"):
         yield _sse("token", {"text": ev["note"] + "\n\n"})
     if ev["rows"] == 0:
-        yield _sse("token", {"text": "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. "})
+        # ``fallback`` (intent router on) says what was searched and what to ask next instead of a dead end.
+        yield _sse("token", {"text": ev.get("fallback") or "Chưa tìm thấy CVE/KEV khớp trong dữ liệu đã tải. "})
+        if ev.get("suggestions"):
+            yield _sse("suggestions", {"items": ev["suggestions"], "intent": "not_found"})
         yield _sse("citations", {"citations": [], "missing": ev["missing"]})
         yield _sse("done", {})
         return
@@ -169,6 +182,10 @@ async def chat_event_stream(ev: Dict[str, Any], messages, streamer=None):
     except cve_model.ModelUnavailable as exc:
         if not streamed:
             yield _sse("token", {"text": cve_agent._grounded_summary(ev["observations"])})
+        else:
+            # The reply was cut off mid-way: say so and give the grounded rows, instead of ending as if complete.
+            yield _sse("token", {"text": "\n\n(Câu trả lời bị ngắt giữa chừng — bạn hãy hỏi lại. Dữ liệu gốc đã tra được:)\n"
+                                         + cve_agent._grounded_summary(ev["observations"])})
         yield _sse("error", {"detail": str(exc)[:160]})
     if not streamed:
         yield _sse("token", {"text": cve_agent._grounded_summary(ev["observations"])})
