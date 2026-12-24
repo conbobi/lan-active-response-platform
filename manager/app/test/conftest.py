@@ -4,6 +4,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.fixture(autouse=True)
+def _analyst_local_in_tests(monkeypatch):
+    """The analyst now defaults to Gemini (cloud). Unit tests stub the LOCAL model (risk_analyst.generate_json) to
+    exercise the model-agnostic three-tier logic, so force the analyst on-host here to keep them offline and
+    deterministic. The Gemini path itself is covered by the transport-mocked tests in test_analyst_model_rotation."""
+    monkeypatch.setenv("AI_ANALYST_FORCE_LOCAL", "1")
+
+
+@pytest.fixture(autouse=True)
 def _reset_rule_extract_cache(monkeypatch):
     """The rule-generation reuse cache is process-local module state, and its persistent layer writes
     to the shared ai_analysis_cache table. Tests stub the model to return different output for the same

@@ -27,6 +27,8 @@ from app.services.ai.decision_trace import (
     summarize_evidence_bundle,
     verify_claims,
 )
+from app.core.config import settings
+from app.services.ai import gemini_client
 from app.services.ai.ollama_json import GenerationError, generate_json
 from app.services.ai.qa_store import cache_get, cache_key, cache_put, evidence_hash
 from app.services.ai.qa_handlers import (
@@ -644,6 +646,48 @@ def analyst_max_queue() -> int:
         return 3
 
 
+# Model names that are served locally by Ollama (never sent to the cloud). gemini* / cloud names fall through.
+_LOCAL_PREFIXES = ("sec", "soc", "harvest", "ollama", "local:", "foundation", "qwen", "llama", "mistral", "gemma",
+                   "phi")
+
+
+def _is_local_name(model: str) -> bool:
+    return str(model or "").strip().lower().startswith(_LOCAL_PREFIXES)
+
+
+def analyst_primary_model() -> str:
+    """The analyst's primary model: AI_ANALYST_MODEL if set, else the CVE chat model (Gemini by default).
+
+    Separate from AI_MODEL (ai_client), which stays Foundation-Sec for triage, Agent B and the rule/vuln assistants.
+    """
+    return (os.getenv("AI_ANALYST_MODEL") or "").strip() or settings.AI_CHAT_MODEL
+
+
+def analyst_local_model() -> str:
+    """Local fallback model when every Gemini key is exhausted (AI_ANALYST_LOCAL_MODEL, default qwen2.5 instruct)."""
+    return (os.getenv("AI_ANALYST_LOCAL_MODEL") or "").strip() or "qwen2.5:7b-instruct-q4_K_M"
+
+
+def analyst_keep_alive() -> str:
+    """How long Ollama keeps the analyst's fallback model resident (AI_ANALYST_KEEP_ALIVE, default 30s).
+
+    Short by default: the fallback is rarely reached, so it should not stay in RAM beside the triage model."""
+    return (os.getenv("AI_ANALYST_KEEP_ALIVE") or "").strip() or "30s"
+
+
+def analyst_force_local() -> bool:
+    """Force the analyst to answer entirely on-host (skip Gemini) for this process (AI_ANALYST_FORCE_LOCAL)."""
+    return (os.getenv("AI_ANALYST_FORCE_LOCAL", "") or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def analyst_gemini_timeout() -> float:
+    """Seconds one Gemini analyst call may take (AI_ANALYST_GEMINI_TIMEOUT_SECONDS, default 45)."""
+    try:
+        return max(5.0, float(os.getenv("AI_ANALYST_GEMINI_TIMEOUT_SECONDS", "45")))
+    except ValueError:
+        return 45.0
+
+
 class _Slot:
     """One Q&A model call at a time on CPU, with a bounded first-come queue behind it.
 
@@ -755,9 +799,10 @@ async def write_answer_log(session_factory, *, run_id: str, incident_id: str, us
 
 
 async def answer_question(run_id: str, incident_id: str, question: str, *, session_factory: Callable[[], Any],
-                          model: str = DEFAULT_MODEL, url: str = OLLAMA_URL,
+                          model: Optional[str] = None, url: str = OLLAMA_URL,
                           previous_run_id: Optional[str] = None,
                           requested_by: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    model = model or analyst_primary_model()
     rec = TraceRecorder(run_id=run_id, incident_id=incident_id, session_factory=session_factory)
     stats: Dict[str, Any] = {}
     started = time.perf_counter()
@@ -880,6 +925,7 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
 
     num_predict = analyst_num_predict()
     progress = {"at": 0.0}
+    model_used = {"name": None}
 
     async def on_token(count):
         """Real progress from the streamed answer, at most every 3 s (each event is one trace row)."""
@@ -895,14 +941,36 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
         metrics: Dict[str, Any] = {}
         stats["model_called"] = True
         began = time.perf_counter()
-        await rec.emit_answer_delta(
-            "AI đang đọc dữ liệu…", stage=PROGRESS_STAGE, source_type="AI_INFERENCE",
-            safe_result={"progress": True, "phase": "reading", "tokens": 0, "num_predict": num_predict,
-                         "timeout_seconds": timeout_seconds, "attempt": attempt})
+        user_prompt = _prompt(model_question, facts, alts, feedback, history)
         try:
-            return await generate_json(url, model, SYSTEM, _prompt(model_question, facts, alts, feedback, history),
-                                       ANSWER_SCHEMA, num_predict=num_predict, timeout_env="AI_ANALYST_TIMEOUT_SECONDS",
-                                       default_timeout=timeout_seconds, metrics=metrics, on_token=on_token)
+            # 1) Primary: Gemini via the shared rotating-key client (unless forced local or no key configured).
+            if not analyst_force_local() and not _is_local_name(model) and gemini_client.has_key():
+                await rec.emit_answer_delta(
+                    "AI (Gemini) đang phân tích bằng chứng…", stage=PROGRESS_STAGE, source_type="AI_INFERENCE",
+                    safe_result={"progress": True, "phase": "reading", "provider": "gemini", "attempt": attempt,
+                                 "num_predict": num_predict, "timeout_seconds": timeout_seconds})
+                try:
+                    data = await gemini_client.generate_json(SYSTEM, user_prompt, ANSWER_SCHEMA, model=model,
+                                                             num_predict=num_predict,
+                                                             timeout=analyst_gemini_timeout())
+                    model_used["name"] = model
+                    return data
+                except gemini_client.AllKeysExhausted:
+                    logger.warning("Analyst: mọi key Gemini hết hạn ngạch — chuyển sang model nội bộ %s.",
+                                   analyst_local_model())
+                except (gemini_client.ModelError, httpx.HTTPError) as exc:
+                    logger.warning("Analyst: Gemini lỗi (%s) — chuyển sang model nội bộ.", type(exc).__name__)
+            # 2) Fallback: local model via /api/chat (full internal data allowed; streamed for CPU progress).
+            local = model if _is_local_name(model) else analyst_local_model()
+            await rec.emit_answer_delta(
+                "AI đang đọc dữ liệu… (model nội bộ)", stage=PROGRESS_STAGE, source_type="AI_INFERENCE",
+                safe_result={"progress": True, "phase": "reading", "provider": "local", "tokens": 0,
+                             "num_predict": num_predict, "timeout_seconds": timeout_seconds, "attempt": attempt})
+            data = await generate_json(url, local, SYSTEM, user_prompt, ANSWER_SCHEMA, num_predict=num_predict,
+                                       timeout_env="AI_ANALYST_TIMEOUT_SECONDS", default_timeout=timeout_seconds,
+                                       metrics=metrics, keep_alive=analyst_keep_alive(), on_token=on_token)
+            model_used["name"] = local
+            return data
         finally:
             # Totals over every attempt (a revision is a second model call).
             llm = stats.setdefault("llm", {})
@@ -990,7 +1058,7 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
             matched_rules=rules,
             alternative_explanations=alts, missing_evidence=missing, validation_results=checks,
             recommendations=recommendations, limitations=limitations[:8],
-            model_name=model if output is not None else None, attempts=attempts,
+            model_name=(stats.get("model_used") or model) if output is not None else None, attempts=attempts,
             fallback_reason=None if output is not None else reason,
             timeout_seconds=timeout_seconds, intents=intents, conclusion_sentences=sentences,
             previous_run_id=previous_run_id, context_turns=len(history),

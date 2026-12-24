@@ -443,7 +443,9 @@ async def test_model_or_tree_version_change_invalidates_the_cache(trace_env, mon
     monkeypatch.setattr(risk_analyst, "generate_json", model_with_metrics(prompts))
     await _seed_http_incident(factory, "inc_c3", risk_snapshot=SNAPSHOT)
     ask_free(client, "inc_c3")
-    monkeypatch.setattr(ai_client_module.ai_client, "model", "other-model:latest")
+    # The analyst model now comes from AI_ANALYST_MODEL / AI_CHAT_MODEL (not ai_client.model, which stays
+    # Foundation-Sec for triage); changing it must still invalidate the Q&A cache.
+    monkeypatch.setenv("AI_ANALYST_MODEL", "other-model:latest")
     assert ask_free(client, "inc_c3")["tier"] == "3" and len(prompts) == 2
     monkeypatch.setattr(risk_analyst, "TREE_VERSION", "test-next")
     assert ask_free(client, "inc_c3")["tier"] == "3" and len(prompts) == 3

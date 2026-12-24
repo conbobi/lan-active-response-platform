@@ -17,6 +17,7 @@ from typing import Any, AsyncIterator, Dict, List, Optional
 import httpx
 
 from app.core.config import settings
+from app.services.ai import gemini_client
 
 logger = logging.getLogger("larp.cve_agent.model")
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -56,10 +57,6 @@ async def _complete_local(messages: List[Dict[str, str]], model: str) -> str:
 
 
 async def _complete_gemini(messages: List[Dict[str, str]], model: str, timeout: float) -> str:
-    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-    if not key:
-        raise ModelUnavailable("no cloud API key: set GEMINI_API_KEY (or GOOGLE_API_KEY), "
-                               "or point AI_CHAT_MODEL at a local model (e.g. sec-q5:latest)")
     system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
     contents: List[Dict[str, Any]] = []
     for m in messages:
@@ -71,16 +68,13 @@ async def _complete_gemini(messages: List[Dict[str, str]], model: str, timeout: 
                             "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1024}}
     if system:
         body["systemInstruction"] = {"parts": [{"text": system}]}
-    url = GEMINI_URL.format(model=model)
-    try:
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            resp = await client.post(url, json=body, headers={"x-goog-api-key": key})  # key in header, not URL/logs
-            resp.raise_for_status()
-            data = resp.json()
-    except httpx.HTTPStatusError as exc:
-        raise ModelUnavailable(f"cloud model answered {exc.response.status_code}") from exc
-    except httpx.HTTPError as exc:
-        raise ModelUnavailable(f"cloud model unreachable: {type(exc).__name__}") from exc
+    try:  # key source is the shared rotating pool (GEMINI_API_KEY / _2 / _3); header only, never logged
+        data = await gemini_client.generate(model, body, timeout=timeout)
+    except gemini_client.AllKeysExhausted as exc:
+        raise ModelUnavailable("no usable cloud API key: set GEMINI_API_KEY (or GEMINI_API_KEY_2/_3), "
+                               "or point AI_CHAT_MODEL at a local model (e.g. sec-q5:latest)") from exc
+    except gemini_client.ModelError as exc:
+        raise ModelUnavailable(str(exc)) from exc
     try:
         return "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
     except (KeyError, IndexError, TypeError) as exc:
@@ -98,7 +92,7 @@ async def stream(messages: List[Dict[str, str]], *, model: Optional[str] = None,
         async for chunk in _stream_local(messages, model, timeout, transport):
             yield chunk
         return
-    if not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
+    if not gemini_client.has_key():
         # 4a: no cloud key -> run the internal model (e.g. sec-q5), still streamed.
         from app.services.ai.ai_client import DEFAULT_MODEL
         logger.info("No cloud key: streaming via local model '%s' instead of '%s'.", DEFAULT_MODEL, model)
@@ -137,33 +131,21 @@ async def _stream_local(messages: List[Dict[str, str]], model: str, timeout: flo
 
 async def _stream_gemini(messages: List[Dict[str, str]], model: str, timeout: float,
                          transport: Optional[httpx.AsyncBaseTransport] = None) -> AsyncIterator[str]:
-    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
     contents = [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]}
                 for m in messages if m["role"] != "system"]
     body: Dict[str, Any] = {"contents": contents, "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1024}}
     if system:
         body["systemInstruction"] = {"parts": [{"text": system}]}
-    url = GEMINI_STREAM_URL.format(model=model)
-    try:
-        async with httpx.AsyncClient(timeout=timeout, transport=transport) as client:
-            async with client.stream("POST", url, json=body, params={"alt": "sse"},
-                                     headers={"x-goog-api-key": key}) as resp:
-                resp.raise_for_status()
-                async for line in resp.aiter_lines():
-                    if not line.startswith("data:"):
-                        continue
-                    chunk = line[5:].strip()
-                    if not chunk or chunk == "[DONE]":
-                        continue
-                    try:
-                        data = json.loads(chunk)
-                        for part in data["candidates"][0]["content"]["parts"]:
-                            if part.get("text"):
-                                yield part["text"]
-                    except (json.JSONDecodeError, KeyError, IndexError, TypeError):
-                        continue
-    except httpx.HTTPStatusError as exc:
-        raise ModelUnavailable(f"cloud model answered {exc.response.status_code}") from exc
-    except httpx.HTTPError as exc:
-        raise ModelUnavailable(f"cloud model unreachable: {type(exc).__name__}") from exc
+    try:  # key source is the shared rotating pool; rotation handled inside stream_events
+        async for data in gemini_client.stream_events(model, body, timeout=timeout, transport=transport):
+            try:
+                for part in data["candidates"][0]["content"]["parts"]:
+                    if part.get("text"):
+                        yield part["text"]
+            except (KeyError, IndexError, TypeError):
+                continue
+    except gemini_client.AllKeysExhausted as exc:
+        raise ModelUnavailable("no usable cloud API key for streaming") from exc
+    except gemini_client.ModelError as exc:
+        raise ModelUnavailable(str(exc)) from exc

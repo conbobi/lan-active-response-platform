@@ -99,8 +99,95 @@ async def _stream(client: httpx.AsyncClient, url: str, payload: dict,
     raise ValueError("stream ended without a final chunk")
 
 
+# Known instruct families served through /api/chat (their own chat template). Everything else - Foundation-Sec
+# (sec*/soc*/harvest*) and bare test names - keeps the raw template in chat_prompt().
+_CHAT_TEMPLATE_PREFIXES = ("qwen", "llama", "mistral", "gemma", "phi", "deepseek", "yi", "command", "instruct")
+
+
+def _uses_chat_template(model: str) -> bool:
+    return str(model or "").strip().lower().startswith(_CHAT_TEMPLATE_PREFIXES)
+
+
 async def generate_json(url: str, model: str, system: str, user: str, schema: dict, **kwargs) -> dict:
+    if _uses_chat_template(model):
+        return await chat_generate_json(url, model, system, user, schema, **kwargs)
     text = await raw_generate(url, model, system, user, schema, **kwargs)
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise GenerationError("Model output is not JSON") from exc
+    if not isinstance(data, dict):
+        raise GenerationError("Model output is not a JSON object")
+    return data
+
+
+async def _chat_stream(client: httpx.AsyncClient, url: str, payload: dict,
+                       on_token: Callable[[int], Awaitable[None]]) -> tuple:
+    """Read Ollama's /api/chat line stream; return (final_chunk_with_metrics, full_text)."""
+    parts: list = []
+    final: dict = {}
+    async with client.stream("POST", f"{url}/api/chat", json=payload) as resp:
+        resp.raise_for_status()
+        async for line in resp.aiter_lines():
+            if not line.strip():
+                continue
+            chunk = json.loads(line)
+            if not isinstance(chunk, dict) or chunk.get("error"):
+                raise ValueError(f"stream error: {chunk.get('error') if isinstance(chunk, dict) else chunk}")
+            piece = (chunk.get("message") or {}).get("content") or ""
+            if piece:
+                parts.append(piece)
+                await on_token(len(parts))
+            if chunk.get("done"):
+                final = dict(chunk)
+                break
+    return final, "".join(parts)
+
+
+async def chat_generate_json(url: str, model: str, system: str, user: str, schema: dict, *,
+                             temperature: float = 0.1, num_predict: Optional[int] = None,
+                             timeout_env: str = "HARVEST_TIMEOUT_SECONDS", default_timeout: float = 120.0,
+                             num_ctx: int = MODEL_NUM_CTX, metrics: dict | None = None,
+                             keep_alive: Optional[str] = None,
+                             on_token: Optional[Callable[[int], Awaitable[None]]] = None,
+                             transport: Optional[httpx.AsyncBaseTransport] = None) -> dict:
+    """Schema-constrained JSON via /api/chat using the model's OWN chat template (for instruct models like qwen).
+
+    Unlike raw_generate (which sends the Foundation-Sec raw template), this sends system+user as chat messages and
+    constrains the answer with ``format=schema``. ``keep_alive`` is passed through so the analyst can ask Ollama
+    to release the fallback model quickly on a RAM-tight host. Streams when ``on_token`` is given.
+    """
+    payload = {
+        "model": model,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "format": schema,
+        "stream": on_token is not None,
+        "keep_alive": keep_alive or MODEL_KEEP_ALIVE,
+        "options": {"temperature": temperature, "num_predict": num_predict or DEFAULT_NUM_PREDICT, "top_p": 0.9,
+                    "num_ctx": num_ctx},
+    }
+    seconds = time_limit(timeout_env, default_timeout)
+    timeout = httpx.Timeout(seconds, connect=5.0)
+    try:
+        async with asyncio.timeout(seconds):
+            async with httpx.AsyncClient(timeout=timeout, transport=transport) as client:
+                if on_token is None:
+                    resp = await client.post(f"{url}/api/chat", json=payload)
+                    resp.raise_for_status()
+                    body = resp.json()
+                    text = (body.get("message") or {}).get("content") if isinstance(body, dict) else None
+                else:
+                    body, text = await _chat_stream(client, url, payload, on_token)
+    except (TimeoutError, httpx.TimeoutException) as exc:
+        raise GenerationError("Ollama chat generation timed out") from exc
+    except (httpx.HTTPError, ValueError) as exc:
+        raise GenerationError(f"Ollama chat generation failed: {exc}") from exc
+    if isinstance(body, dict) and metrics is not None:
+        metrics.update({k: body[k] for k in METRIC_KEYS if isinstance(body.get(k), int)})
+    if isinstance(body, dict) and body.get("done_reason") == "length":
+        raise GenerationError("Model output was truncated at the token limit")
+    if not isinstance(text, str) or not text.strip():
+        raise GenerationError("Ollama chat returned no generated text")
     try:
         data = json.loads(text)
     except ValueError as exc:

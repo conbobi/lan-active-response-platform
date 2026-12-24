@@ -62,6 +62,14 @@ services:
       - AI_CVE_POC_CACHE_DIR
       - NVD_API_KEY
       - GEMINI_API_KEY
+      - GEMINI_API_KEY_2
+      - GEMINI_API_KEY_3
+      - GEMINI_KEY_COOLDOWN_SECONDS
+      - AI_ANALYST_MODEL
+      - AI_ANALYST_LOCAL_MODEL
+      - AI_ANALYST_KEEP_ALIVE
+      - AI_ANALYST_FORCE_LOCAL
+      - AI_ANALYST_GEMINI_TIMEOUT_SECONDS
       - GOOGLE_API_KEY
       # Telegram alert bot (off by default; see .env.example). Secrets stay in .env, values never hardcoded here.
       - TELEGRAM_ALERT_ENABLED
