@@ -1,0 +1,25 @@
+title: Test Service Spawning Shell (CVE-2099-10001)
+id: 11111111-2222-3333-4444-555555555555
+status: experimental
+description: Detects testsvc spawning a shell, as in CVE-2099-10001.
+references:
+    - https://nvd.nist.gov/vuln/detail/CVE-2099-10001
+author: Test Author
+date: 2099-01-01
+tags:
+    - attack.execution
+    - attack.t1059
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        ParentImage|endswith:
+            - '/testsvc'
+        Image|endswith:
+            - '/sh'
+            - '/bash'
+    condition: selection
+falsepositives:
+    - Unknown
+level: high

@@ -927,3 +927,7 @@ docs/graphify-out/2026-12-10/.graphify_labels.json
 docs/graphify-out/2026-12-10/GRAPH_REPORT.md
 docs/graphify-out/2026-12-10/graph.json
 docs/graphify-out/2026-12-10/manifest.json
+
+# PHASE 2 PoC corpora (shallow clones at repo root; never committed). Anchored so test fixtures
+# under manager/app/test/fixtures/poc_corpora/ are still tracked.
+/poc_corpora/

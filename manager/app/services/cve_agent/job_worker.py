@@ -9,6 +9,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
 import re
 import time
 import uuid
@@ -58,6 +59,29 @@ def job_fingerprint(cve_id: Optional[str], input_text: Optional[str]) -> str:
     norm_txt = re.sub(r"\s+", " ", (input_text or "").strip().lower())
     payload = json.dumps({"source_cve_id": norm_cve, "input_text": norm_txt}, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _poc_enrich_enabled() -> bool:
+    """PHASE 2 master switch (default OFF): when off, the harvest pipeline is byte-for-byte PHASE 1."""
+    return str(os.getenv("AI_CVE_POC_ENRICH_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _poc_detail(poc: Dict[str, Any]) -> str:
+    mode = poc.get("mode")
+    seen = poc.get("sources_seen") or {}
+    tail = ("SigmaHQ=" + str(seen.get("sigmahq")) + ", nuclei=" + str(seen.get("nuclei"))
+            + ", ExploitDB=" + str(seen.get("exploitdb")))
+    if mode == "sigmahq":
+        sr = poc.get("sigma_rule") or {}
+        return "Bám rule SigmaHQ " + str(sr.get("id")) + " (" + str(sr.get("path")) + "), lắp lõi + ghi nguồn/tác giả; " + tail
+    if mode == "sigmahq_reference":
+        return "Đã có rule SigmaHQ (tham chiếu, không sinh trùng); " + tail
+    if mode == "nuclei":
+        n = poc.get("nuclei") or {}
+        return "Rút dấu hiệu web từ nuclei-templates " + str(n.get("path")) + " (engine chưa chạy log web); " + tail
+    if mode == "exploitdb":
+        return "Chỉ có metadata ExploitDB; " + tail
+    return tail
 
 
 def serialize_job(job: CveAgentRule) -> Dict[str, Any]:
@@ -266,7 +290,7 @@ def _derive_fallback_intent(
     return intent
 
 
-def _build_provenance(bound, intent, rule_dict, desc, cve_id):
+def _build_provenance(bound, intent, rule_dict, desc, cve_id, poc=None):
     """PHASE 1: structured provenance table + optional high-confidence variant + self-verification.
 
     When bound to an incident, every rule field traces to a real evidence field (the table IB already
@@ -275,6 +299,21 @@ def _build_provenance(bound, intent, rule_dict, desc, cve_id):
     labelled honestly as not-yet-verified with source_type=cve provenance.
     """
     if not bound:
+        if poc and poc.get("status") == "ok":
+            prov = list(poc.get("provenance") or [])
+            # A runnable core may have been compiled (sigmahq mode), but with no incident event there is
+            # nothing to replay against -- stay honest (null); Agent B still validates engine support.
+            return {"bound": False, "poc_enriched": True, "mode": poc.get("mode"),
+                    "label": poc.get("label"),
+                    "provenance": prov,
+                    "reference": poc.get("reference"),
+                    "sigma_rule": poc.get("sigma_rule"),
+                    "web_draft": poc.get("web_draft"),
+                    "nuclei": poc.get("nuclei"),
+                    "exploitdb": poc.get("exploitdb"),
+                    "sources_seen": poc.get("sources_seen"),
+                    "verification": {"core": {"matched": None, "reason": "no_incident_to_verify"}},
+                    "rationale": IB.render_rationale(prov, bound=False)}
         _src = "cve" if cve_id else "user_input"
         _ref = cve_id or "user_input"
         prov = [{"rule_element": k, "value": v, "source_type": _src, "source_ref": _ref}
@@ -521,6 +560,7 @@ async def run_job(
 
             # PHASE 1: bind to a REAL incident so the rule's detection is assembled from an observed event.
             bound = None
+            poc = None
             try:
                 binding_incident = await IB.find_binding_incident(
                     db, cve_id=job.source_cve_id, intent=intent, incident_id=job.incident_id)
@@ -546,6 +586,30 @@ async def run_job(
                         )
             except Exception as exc:  # noqa: BLE001 - binding is best-effort; the generic path still works
                 logger.warning("Incident binding failed for job %s: %s", job_id, exc)
+
+            # PHASE 2: no incident to bind -> optionally enrich from local PoC corpora (flag-gated, default OFF).
+            if not bound and _poc_enrich_enabled() and job.source_cve_id:
+                try:
+                    poc = IB.enrich_from_poc(job.source_cve_id)
+                    if poc and poc.get("status") == "ok":
+                        if poc.get("mode") == "sigmahq" and poc.get("intent"):
+                            intent = poc["intent"]
+                            job.intent = intent
+                        await _record_step(
+                            db, job,
+                            step_key="enrich_poc",
+                            label="Làm giàu từ kho PoC (chưa có sự cố để bám)",
+                            status="completed",
+                            source="incident_binding.enrich_from_poc (SigmaHQ/nuclei/ExploitDB, clone local)",
+                            detail=_poc_detail(poc),
+                            started_at=_utcnow(),
+                            duration_ms=0,
+                        )
+                    else:
+                        poc = None
+                except Exception as exc:  # noqa: BLE001 - enrichment is best-effort; generic path still works
+                    logger.warning("PoC enrichment failed for job %s: %s", job_id, exc)
+                    poc = None
 
             await _record_step(
                 db, job,
@@ -575,11 +639,23 @@ async def run_job(
                 if job.source_cve_id
                 else rule_draft._paraphrase(intent)
             )
+            reference = None
             if bound:
                 _ch = bound["art"]["chain"]
                 desc = ("[" + str(job.source_cve_id or "rule") + "] " + str(_ch.get("parent_name") or "dịch vụ")
                         + " sinh " + str(_ch.get("child_name") or "shell") + " — khớp sự cố " + str(bound["incident"].id))
-            yaml_text, rule_dict = RA.compile_rule(intent, description=desc)
+            elif poc and poc.get("mode") == "sigmahq":
+                reference = poc.get("reference")
+                desc = ("[" + str(job.source_cve_id or "rule") + "] dựa trên rule SigmaHQ "
+                        + str((reference or {}).get("id")) + " — CHƯA xác minh bằng sự cố (chưa có sự cố để đối chiếu)")
+            _poc_web = (poc or {}).get("web_draft") if poc else None
+            if poc and poc.get("mode") == "nuclei" and _poc_web and _poc_web.get("yaml"):
+                # nuclei gives a webserver request fingerprint; the LARP engine cannot run webserver
+                # logsource, so the candidate draft IS that reference web rule (engine_supported=False),
+                # never a fabricated process rule.
+                yaml_text, rule_dict = _poc_web["yaml"], (_poc_web.get("rule") or {})
+            else:
+                yaml_text, rule_dict = RA.compile_rule(intent, description=desc, reference=reference)
             if job.source_cve_id and job.source_cve_id not in str(rule_dict.get("title") or ""):
                 rule_dict["title"] = f"[{job.source_cve_id}] {rule_dict.get('title', 'Detection Rule')}"[:255]
             cites = rule_draft._clean_citations(job.source_links)
@@ -594,7 +670,7 @@ async def run_job(
             job.draft_yaml = yaml_text
             job.rule_name = str(rule_dict.get("title") or job.rule_name)[:255]
             job.source_links = cites
-            job.provenance = _build_provenance(bound, intent, rule_dict, desc, job.source_cve_id)  # PHASE 1
+            job.provenance = _build_provenance(bound, intent, rule_dict, desc, job.source_cve_id, poc=poc)  # PHASE 1/2
             await db.commit()
             _publish(job_id, "draft", {"rule_name": job.rule_name, "draft_yaml": yaml_text,
                                        "source_links": cites, "provenance": job.provenance})

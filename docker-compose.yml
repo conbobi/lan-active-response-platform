@@ -58,6 +58,8 @@ services:
       - AI_CVE_AGENT_MAX_TOOL_CALLS
       - AI_CVE_AGENT_DEADLINE_SECONDS
       - AI_CVE_DEMO_RELEVANT
+      - AI_CVE_POC_ENRICH_ENABLED
+      - AI_CVE_POC_CACHE_DIR
       - NVD_API_KEY
       - GEMINI_API_KEY
       - GOOGLE_API_KEY
@@ -101,6 +103,7 @@ services:
       - ./manager:/app
       - ./agent:/app/agent:ro
       - ./models:/models:ro
+      - ./poc_corpora:/poc_corpora:ro
     networks:
       - larp-net
 

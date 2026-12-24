@@ -294,14 +294,114 @@ async def find_binding_incident(db, *, cve_id: Optional[str] = None, intent: Opt
     return best if (best is not None and best_parent) else None
 
 
-async def enrich_from_poc(cve_id: str, *, repo_root: Optional[str] = None) -> Dict[str, Any]:
-    """PHASE 2 (NOT IMPLEMENTED YET) — enrich a bare-CVE rule from local PoC corpora.
+def _author_str(author: Any) -> Optional[str]:
+    if isinstance(author, str):
+        return author
+    if isinstance(author, list):
+        return ", ".join(str(a) for a in author if a)
+    return None
 
-    Planned, deliberately a no-op before defense day: clone --depth 1 mirrors of nuclei-templates /
-    exploitdb / SigmaHQ, git pull periodically, parse locally (PyYAML, files_exploits.csv) to pull artifacts
-    for a CVE that has no incident yet. Provenance would then record {repo, file_path, commit/pulled_at}.
+
+def enrich_from_poc(cve_id: str, *, cache_dir: Optional[str] = None) -> Dict[str, Any]:
+    """PHASE 2 — enrich a bare-CVE rule (no incident to bind) from local PoC corpora.
+
+    Read-only: parses files already cloned on this machine (no network call at lookup). SigmaHQ is
+    tried first to reuse/attribute an expert rule and mine a RUNNABLE core intent; then nuclei gives a
+    web request fingerprint (reference only -- the LARP engine does not run webserver logsource); then
+    ExploitDB metadata. Every provenance row carries source_type + source_ref (repo/file/commit), and
+    verification stays null (reason: no incident to replay) -- never a faked pass.
     """
-    return {"status": "not_implemented", "cve_id": cve_id, "artifacts": [], "provenance": []}
+    from app.services.ai.rule_assistant import questions as _questions
+    from app.services.cve_agent import poc_corpus as PC
+
+    cve = (cve_id or "").upper().strip()
+    cache_dir = PC.resolve_cache_dir(cache_dir)
+    if not cve:
+        return {"status": "not_found", "cve_id": cve_id, "cache_dir": cache_dir}
+
+    edb = PC.exploitdb_refs_for_cve(cache_dir, cve)
+    nuc = PC.nuclei_template_for_cve(cache_dir, cve)
+    sig_hits = PC.sigmahq_rules_for_cve(cache_dir, cve)
+    sources_seen = {"sigmahq": len(sig_hits), "nuclei": bool(nuc), "exploitdb": len(edb)}
+
+    def _edb_prov() -> List[Dict[str, Any]]:
+        rows: List[Dict[str, Any]] = []
+        for r in edb:
+            rows.append(_prov("reference:exploit-poc", r.get("file"), "poc",
+                              PC._source_ref("exploitdb", r.get("file"), r.get("commit"),
+                                             "EDB-" + str(r.get("edb_id")) + " · " + str(r.get("author") or "?"))))
+        return rows
+
+    def _nuclei_summary(n: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        if not n:
+            return None
+        return {"path": n.get("path"), "commit": n.get("commit"), "name": n.get("name"),
+                "method": n.get("method"), "uris": n.get("uris"), "dropped_volatile": n.get("dropped_volatile")}
+
+    base = {"status": "ok", "cve_id": cve, "cache_dir": cache_dir,
+            "exploitdb": edb, "sources_seen": sources_seen}
+
+    # 1) SigmaHQ (priority): reuse an expert rule, mine a runnable core intent grounded on + attributed to it.
+    for h in sig_hits:
+        intent = PC.intent_from_sigma_rule(h.get("rule") or {}, path_hint=str(h.get("path") or ""))
+        if intent and intent.get("platform") and not _questions(intent):
+            author = _author_str(h.get("author"))
+            url = next((u for u in (h.get("references") or []) if isinstance(u, str) and u.startswith("http")), None)                 or ("https://nvd.nist.gov/vuln/detail/" + cve)
+            ref = {"id": h.get("id"), "author": author, "url": url}
+            sref = PC._source_ref("sigma", h.get("path"), h.get("commit"),
+                                  "rule " + str(h.get("id")) + " · tác giả " + str(author or "?") + " (DRL-1.1)")
+            prov = [
+                _prov("logsource.product", intent["platform"], "sigmahq", sref),
+                _prov("ParentImage|endswith", ["/" + p for p in intent["parent"]], "sigmahq", sref),
+                _prov("Image|endswith", ["/" + c for c in intent["child"]], "sigmahq", sref),
+            ] + _edb_prov()
+            return {**base, "mode": "sigmahq", "intent": intent, "reference": ref,
+                    "sigma_rule": {"id": h.get("id"), "title": h.get("title"), "author": author,
+                                   "path": h.get("path"), "commit": h.get("commit"),
+                                   "engine_supported": h.get("engine_supported"),
+                                   "support_reason": h.get("support_reason"), "level": h.get("level")},
+                    "provenance": prov, "nuclei": _nuclei_summary(nuc),
+                    "label": "Rule lõi dựa trên rule SigmaHQ (ghi nguồn + tác giả, DRL-1.1) — CHƯA xác minh bằng sự cố"}
+
+    if sig_hits:
+        h = sig_hits[0]
+        author = _author_str(h.get("author"))
+        url = next((u for u in (h.get("references") or []) if isinstance(u, str) and u.startswith("http")), None)             or ("https://nvd.nist.gov/vuln/detail/" + cve)
+        sref = PC._source_ref("sigma", h.get("path"), h.get("commit"),
+                              "rule " + str(h.get("id")) + " · tác giả " + str(author or "?") + " (DRL-1.1)")
+        prov = [_prov("reference:sigmahq-rule", h.get("id"), "sigmahq", sref)] + _edb_prov()
+        return {**base, "mode": "sigmahq_reference", "intent": None,
+                "reference": {"id": h.get("id"), "author": author, "url": url},
+                "sigma_rule": {"id": h.get("id"), "title": h.get("title"), "author": author,
+                               "path": h.get("path"), "commit": h.get("commit"),
+                               "engine_supported": h.get("engine_supported"),
+                               "support_reason": h.get("support_reason"), "level": h.get("level")},
+                "provenance": prov, "nuclei": _nuclei_summary(nuc),
+                "label": "Đã có rule SigmaHQ cho CVE này — tham chiếu, không sinh trùng (engine LARP chưa chạy rule gốc như hiện trạng)"}
+
+    # 2) nuclei: HTTP request fingerprint -> reference web draft (engine does NOT run webserver logsource).
+    if nuc:
+        yaml_text, meta = PC.nuclei_web_draft(nuc, cve)
+        prov = []
+        if nuc.get("method"):
+            prov.append(_prov("cs-method", nuc.get("method"), "poc",
+                              PC._source_ref("nuclei-templates", nuc.get("path"), nuc.get("commit"), "method")))
+        if nuc.get("uris"):
+            prov.append(_prov("cs-uri-query|contains", nuc.get("uris"), "poc",
+                              PC._source_ref("nuclei-templates", nuc.get("path"), nuc.get("commit"), "request path")))
+        prov += _edb_prov()
+        return {**base, "mode": "nuclei", "intent": None,
+                "web_draft": ({"yaml": yaml_text, **meta} if meta else None),
+                "provenance": prov, "nuclei": _nuclei_summary(nuc),
+                "label": ("Dấu hiệu web rút từ nuclei-templates — THAM KHẢO; Detection Engine của LARP "
+                          "chưa chạy log web (chỉ process/endpoint/network/file). CHƯA xác minh bằng sự cố")}
+
+    # 3) ExploitDB metadata only.
+    if edb:
+        return {**base, "mode": "exploitdb", "intent": None, "provenance": _edb_prov(),
+                "label": "Chỉ có metadata PoC trên ExploitDB (không rút được dấu hiệu phát hiện) — tham khảo"}
+
+    return {"status": "not_found", "cve_id": cve, "cache_dir": cache_dir, "sources_seen": sources_seen}
 
 
 __all__ = [
