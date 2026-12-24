@@ -1251,9 +1251,7 @@ export default function Incidents() {
                       {ev.timestamp ? formatTime(ev.timestamp) : 'Just now'}
                     </td>
                     <td>
-                      <Badge variant={getSeverityVariant(ev.severity)}>
-                        {(ev.severity || 'INFO').toUpperCase()}
-                      </Badge>
+                      <Badge status={(ev.severity || 'info').toLowerCase()} label={(ev.severity || 'INFO').toUpperCase()} />
                     </td>
                     <td>
                       <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
@@ -1351,9 +1349,7 @@ export default function Incidents() {
         {selectedAlert && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <Badge variant={getSeverityVariant(selectedAlert.severity)}>
-                {(selectedAlert.severity || 'INFO').toUpperCase()}
-              </Badge>
+              <Badge status={(selectedAlert.severity || 'info').toLowerCase()} label={(selectedAlert.severity || 'INFO').toUpperCase()} />
               <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                 {selectedAlert.timestamp ? formatTime(selectedAlert.timestamp) : 'N/A'}
               </span>

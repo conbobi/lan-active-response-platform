@@ -355,8 +355,7 @@ function StageSafeBody({ stage, item, deltas, onSelectEvidenceRef, onSelectRuleR
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
           {sr && (
             <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-              {sr.model && <span>Mô hình: <code>{sr.model}</code></span>}
-              {sr.route && <span>· Lộ trình: <code>{sr.route}</code></span>}
+              {sr.route && <span>Lộ trình: <code>{sr.route}</code></span>}
               {sr.llm_ms != null && <span>· Thời gian gọi mô hình: <strong>{formatDurationMs(Math.round(sr.llm_ms))}</strong></span>}
             </div>
           )}
@@ -522,7 +521,7 @@ function StageSafeBody({ stage, item, deltas, onSelectEvidenceRef, onSelectRuleR
       {stage === 'ANSWER_GENERATION' && sr && (
         <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
           {sr.model ? (
-            <span>Mô hình: <code>{sr.model}</code>{sr.attempt != null ? ` · Lần ${sr.attempt}` : ''}{sr.facts != null ? ` · ${sr.facts} dữ kiện đầu vào` : ''}</span>
+            <span>Đã gọi mô hình AI{sr.attempt != null ? ` · Lần ${sr.attempt}` : ''}{sr.facts != null ? ` · ${sr.facts} dữ kiện đầu vào` : ''}</span>
           ) : (
             <span>Không gọi mô hình{sr.tier === '1' ? ' — trả lời ở tầng 1 (cây ý định) từ dữ liệu hiện tại' : sr.tier === '2' ? ' — dùng câu trả lời AI đã lưu (tầng 2)' : ''}.</span>
           )}
@@ -666,7 +665,6 @@ export default function ReasoningTracePanel({
           {activeRun?.analysis_run_id && (
             <span style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)', fontFamily: 'monospace' }}>
               {shortenId(activeRun.analysis_run_id)}
-              {activeRun.model_name ? ` · ${activeRun.model_name}` : ''}
               {activeRun.task_type === 'incident_analysis' || !activeRun.task_type
                 ? ` · ${activeRun.mode === 'fresh' ? 'Phân tích mới' : 'Tái sử dụng bộ nhớ'}` : ''}
             </span>

@@ -474,7 +474,7 @@ export default function CveAgentChat({
               {statusLoading
                 ? 'Đang kiểm tra...'
                 : status?.enabled
-                ? `Model: ${status.chat_model || 'LARP Local'}`
+                ? 'CVE Agent: Đang bật'
                 : 'CVE Agent: Tắt (chế độ xem dữ liệu)'}
             </span>
           </div>

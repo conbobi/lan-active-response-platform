@@ -1,15 +1,18 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { FaShieldAlt } from 'react-icons/fa';
-import { FiArrowRight, FiEye, FiEyeOff, FiLock, FiTerminal, FiUser } from 'react-icons/fi';
+import { FiArrowRight, FiEye, FiEyeOff, FiLock, FiMoon, FiSun, FiTerminal, FiUser } from 'react-icons/fi';
 import { bootstrapAuth, loginWithPassword } from '../api/api';
 import { readSession, subscribeSession } from '../api/operatorSession';
+import { useTheme } from '../hooks/useTheme';
 import '../styles/login-cyber.css';
 
 export default function Login() {
   const location = useLocation();
   const navigate = useNavigate();
   const token = useSyncExternalStore(subscribeSession, readSession);
+  const { resolvedTheme, setTheme } = useTheme();
+  const isLight = resolvedTheme === 'light';
 
   const [checkingSession, setCheckingSession] = useState(() => !readSession());
   const [username, setUsername] = useState('');
@@ -58,6 +61,24 @@ export default function Login() {
 
   return (
     <div className="cyber-login-root">
+      <div className="cyber-theme-switch" role="group" aria-label="Chế độ hiển thị">
+        <button
+          type="button"
+          className={`cyber-theme-btn${isLight ? ' is-active' : ''}`}
+          onClick={() => setTheme('light')}
+          aria-pressed={isLight}
+        >
+          <FiSun size={14} /> Light
+        </button>
+        <button
+          type="button"
+          className={`cyber-theme-btn${!isLight ? ' is-active' : ''}`}
+          onClick={() => setTheme('dark')}
+          aria-pressed={!isLight}
+        >
+          <FiMoon size={14} /> Dark
+        </button>
+      </div>
       <div className="cyber-grid-layer" aria-hidden="true" />
       <div className="cyber-scanline" aria-hidden="true" />
       <div className="cyber-orb cyber-orb--cyan" aria-hidden="true" />
@@ -76,7 +97,7 @@ export default function Login() {
             <div className="cyber-radar-ring cyber-radar-ring--inner" />
             <div className="cyber-radar-sweep" />
             <div className="cyber-shield-core">
-              <FaShieldAlt size={36} color="#38bdf8" />
+              <FaShieldAlt size={36} color={isLight ? '#2563eb' : '#38bdf8'} />
             </div>
           </div>
 

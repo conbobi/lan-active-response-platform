@@ -86,7 +86,6 @@ export default function AnalysisSourcePanel({ incidentId, analysisId, busy, onRu
             {info.memory && <span>Mẫu: <strong style={{ color: 'var(--text-primary)' }}>{info.memory.attack_pattern}</strong></span>}
             {info.memory && <span>Kiểm chứng: {VALIDATION[info.memory.validation_status] || info.memory.validation_status}</span>}
             {info.memory?.updated_at && <span>Tri thức cập nhật: {formatDateTimeVN(info.memory.updated_at)}</span>}
-            {info.model_called && info.model_name && <span>Mô hình: {info.model_name}</span>}
             {ms(latency.total) && <span>Thời gian phân tích: {ms(latency.total)}</span>}
             {ms(latency.llm) && <span>Mô hình AI: {ms(latency.llm)}</span>}
             {ms(latency.lookup) && <span>Tra cứu bộ nhớ: {ms(latency.lookup)}</span>}

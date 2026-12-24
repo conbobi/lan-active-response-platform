@@ -446,7 +446,7 @@ export default function AIAnalysisTab({ incidentId, incident = null, httpInciden
       entries.push({
         time: analysis.created_at,
         label: 'Phân tích AI hoàn tất',
-        title: analysis.model_name === 'threat-memory' ? 'Tạo báo cáo từ mẫu đã kiểm chứng (không gọi mô hình)' : `Tạo báo cáo phân tích bởi ${analysis.model_name || 'mô hình AI cục bộ'}`,
+        title: analysis.model_name === 'threat-memory' ? 'Tạo báo cáo từ mẫu đã kiểm chứng (không gọi mô hình)' : 'Tạo báo cáo phân tích bởi mô hình AI',
         severity: 'info',
       });
     }
@@ -772,7 +772,7 @@ export default function AIAnalysisTab({ incidentId, incident = null, httpInciden
       )}
 
       {/* B. CHUYỆN GÌ ĐÃ XẢY RA? (Safe Structured Interpretation, NO raw Markdown) */}
-      <SectionCard title="Chuyện gì đã xảy ra?" subtitle={analysis ? (analysis.model_name === 'threat-memory' ? 'Từ mẫu đã kiểm chứng (không gọi mô hình)' : `Mô hình: ${analysis.model_name || 'AI cục bộ'}`) : 'Chưa có bản phân tích AI'}>
+      <SectionCard title="Chuyện gì đã xảy ra?" subtitle={analysis ? (analysis.model_name === 'threat-memory' ? 'Từ mẫu đã kiểm chứng (không gọi mô hình)' : 'Phân tích bởi AI') : 'Chưa có bản phân tích AI'}>
         {error && error !== 'pending' && !analysis ? (
           <div style={{ color: 'var(--error)', fontSize: '0.84rem' }}>
             Không thể tải kết quả phân tích AI: {error}

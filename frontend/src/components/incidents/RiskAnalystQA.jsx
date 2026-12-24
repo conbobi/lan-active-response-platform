@@ -251,10 +251,9 @@ export function StructuredAnswer({ result, onSelectEvidenceRef, onOpenAssist }) 
             style={{ overflow: 'hidden' }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', paddingTop: '0.2rem' }}>
-              {(result.model_name || result.attempts > 1) && (
+              {result.attempts > 1 && (
                 <div style={{ ...text, color: 'var(--text-tertiary)', fontSize: '0.74rem' }}>
-                  {result.model_name && <>Mô hình: <code style={{ color: 'var(--text-secondary)' }}>{result.model_name}</code></>}
-                  {result.attempts > 1 && <> · {result.attempts} lần sinh</>}
+                  {result.attempts} lần sinh
                 </div>
               )}
               {allFacts.length > 0 && (

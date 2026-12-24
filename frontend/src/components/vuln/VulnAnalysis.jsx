@@ -17,7 +17,7 @@ export function VulnAnswer({ result }) {
   return (
     <div data-testid="vuln-answer" style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
       <span data-testid="vuln-answer-source" style={{ fontSize: '0.72rem', fontWeight: 700, color: ai ? 'var(--sev-ai-fg)' : 'var(--text-muted)' }}>
-        {ai ? <><FiCpu size={11} /> Phân tích AI ({result.model_name}) đã qua kiểm chứng {checks.filter((c) => c.passed).length}/{checks.length}</>
+        {ai ? <><FiCpu size={11} /> Phân tích AI đã qua kiểm chứng {checks.filter((c) => c.passed).length}/{checks.length}</>
           : <><FiDatabase size={11} /> Tổng hợp từ dữ liệu — không phải AI</>}
       </span>
       <div data-testid="vuln-answer-conclusion" style={{ fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.55 }}>{result.conclusion}</div>
