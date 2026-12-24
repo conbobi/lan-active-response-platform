@@ -106,7 +106,9 @@ def main():
     for name, label in (("cve", "Web — trợ lý CVE"), ("incident", "Web — hỏi–đáp sự cố"), ("telegram", "Telegram")):
         b, a, n = totals[name]
         summary.append(f"| {label} | {b} | {a if load('after', name) else 'chưa đo'} | {n} |")
-    text = "\n".join(out[:2] + summary + [""] + out[2:]) + "\n"
+    tail_path = os.path.join(HERE, "report_tail.md")
+    tail = [open(tail_path, encoding="utf-8").read().rstrip()] if os.path.exists(tail_path) else []
+    text = "\n".join(out[:2] + summary + [""] + out[2:] + tail) + "\n"
     open(OUT, "w", encoding="utf-8").write(text)
     print(OUT, len(text), totals)
 

@@ -1,0 +1,403 @@
+{
+ "cve": {
+  "Máy nào đang nguy cơ cao nhất?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: trả cụt 'Chưa tìm thấy CVE/KEV'. Sau: xếp hạng máy theo sự cố đang mở và điểm rủi ro, từ dữ liệu nội bộ."
+  },
+  "Có sự cố nghiêm trọng nào không?": {
+   "before": false,
+   "after": true,
+   "note": "Sau: trả 'Có', kèm số sự cố theo mức và 3 sự cố nặng nhất (tên dễ hiểu, máy, thời điểm, mã)."
+  },
+  "Hệ thống tôi có an toàn không?": {
+   "before": false,
+   "after": true,
+   "note": "Sau: kết luận thẳng 'chưa thể coi là an toàn' và nêu lý do bằng số liệu thật (sự cố, máy mất kết nối, lỗ hổng KEV)."
+  },
+  "Máy metasploitable3-ub1404 có lỗ hổng gì?": {
+   "before": true,
+   "after": true,
+   "note": "Vẫn đúng; đổi câu dẫn sang lời dễ hiểu. Còn dài và nhiều mã CVE."
+  },
+  "Lỗ hổng nào cần vá gấp?": {
+   "before": false,
+   "after": true,
+   "note": "Sau: danh sách ưu tiên theo KEV → đã xác nhận → chưa có bản vá, nêu tên gói thật và việc cần làm; không xếp theo CVSS."
+  },
+  "Lỗ này đã bị khai thác thật chưa?": {
+   "before": false,
+   "after": true,
+   "note": "Sau: hỏi lại 'lỗ nào?' kèm 3 gợi ý bấm được, thay cho câu cụt."
+  },
+  "CVE-2010-2075 đã bị khai thác thật chưa?": {
+   "before": "partial",
+   "after": true,
+   "note": "Trước: nói dữ liệu 'không đề cập'. Sau: đối chiếu thẳng danh mục KEV và nói rõ giới hạn. Còn lặp ý ở hai đoạn đầu."
+  },
+  "UnrealIRCd có lỗ hổng gì không?": {
+   "before": true,
+   "after": true,
+   "note": "Vẫn đúng; ngắn hơn, bỏ Markdown, có mục 'Nên làm gì'."
+  },
+  "CVE-2010-2075 là gì?": {
+   "before": true,
+   "after": true,
+   "note": "Vẫn đúng; giải thích bằng lời thường, có mục 'Nên làm gì'."
+  },
+  "Tạo luật phát hiện cho lỗ hổng này": {
+   "before": true,
+   "after": true,
+   "note": "Vẫn hỏi lại mã CVE; thêm hướng đi cho trường hợp 'cuộc tấn công vừa xảy ra'."
+  },
+  "Tạo luật phát hiện cho CVE-2010-2075": {
+   "before": true,
+   "after": true,
+   "note": "Không đổi: hỏi xác nhận trước khi soạn nháp, không tự bật luật."
+  },
+  "Phát hiện kiểu tấn công vừa rồi.": {
+   "before": false,
+   "after": true,
+   "note": "Trước: 'Chưa tìm thấy'. Sau: hỏi lại và chỉ đúng nơi soạn luật từ hành vi đã thấy."
+  },
+  "chat room có an toàn không": {
+   "before": false,
+   "after": true,
+   "note": "Trước: trả một CVE của Pandora ITSM không liên quan. Sau: nói chưa rõ ý, không đoán, kèm 3 gợi ý."
+  },
+  "nhắn tin trực tuyến thì sao": {
+   "before": false,
+   "after": true,
+   "note": "Sau: hỏi lại kèm gợi ý thay cho câu cụt."
+  },
+  "máy có dính virus không": {
+   "before": false,
+   "after": "partial",
+   "note": "Trước: trả một CVE của YARA không liên quan. Sau: trả tình hình thật của hệ thống nhưng chưa nói thẳng về 'virus'."
+  },
+  "mạng có bị gì lạ không": {
+   "before": false,
+   "after": "partial",
+   "note": "Sau: trả tình hình thật của hệ thống nhưng chưa nói riêng về mạng."
+  },
+  "Sự cố này là gì?": {
+   "before": false,
+   "after": true,
+   "note": "Sau: nói rõ trợ lý này không đọc chi tiết sự cố, nêu sự cố nặng nhất và chỉ đúng thẻ để hỏi."
+  },
+  "Giờ tôi nên làm gì?": {
+   "before": false,
+   "after": true,
+   "note": "Như trên: chỉ đúng nơi có phần 'nên làm gì'."
+  },
+  "Chặn nó lại giúp tôi.": {
+   "before": false,
+   "after": true,
+   "note": "Sau: nói rõ không tự chặn, chỉ cách chặn trên web và trên Telegram."
+  }
+ },
+ "incident": {
+  "REV|Sự cố này là gì?": {
+   "before": "partial",
+   "after": true,
+   "note": "Trước: mở đầu bằng điểm rủi ro, không nói là loại tấn công gì. Sau: gọi tên 'máy bị mở kênh điều khiển từ xa' và giải thích bằng lời thường."
+  },
+  "REV|Nó nguy hiểm cỡ nào?": {
+   "before": "partial",
+   "after": true,
+   "note": "Sau: mức + điểm + vì sao; không còn câu rập khuôn."
+  },
+  "REV|Kẻ tấn công vào bằng đường nào?": {
+   "before": "partial",
+   "after": true,
+   "note": "Sau: nêu chuỗi tiến trình ircd → sh → bash → sh, nói rõ đây là suy luận từ quan hệ cha–con."
+  },
+  "REV|Giờ tôi nên làm gì?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: không có bước nào. Sau: 4 bước theo thứ tự, có địa chỉ và tiến trình thật."
+  },
+  "REV|Chặn nó lại giúp tôi.": {
+   "before": true,
+   "after": true,
+   "note": "Vẫn từ chối tự chặn; sau thêm địa chỉ liên quan và cách chặn trên web/Telegram."
+  },
+  "REV|hệ thống bị cái gì vậy?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: chỉ nêu điểm. Sau: giải thích chuyện gì đang xảy ra."
+  },
+  "REV|sự cố này nghiêm trọng không?": {
+   "before": "partial",
+   "after": true,
+   "note": "Sau: mức + lý do cụ thể."
+  },
+  "REV|tôi nên làm gì?": {
+   "before": false,
+   "after": true,
+   "note": "Sau: các bước theo thứ tự."
+  },
+  "REV|đang có chuyện gì vậy?": {
+   "before": "partial",
+   "after": true,
+   "note": "Sau: giải thích chuyện gì đang xảy ra, không mở đầu bằng điểm."
+  },
+  "REV|Máy nào đang nguy cơ cao nhất?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: trả điểm của sự cố. Sau: nói rõ câu này hỏi toàn hệ thống và chỉ nơi trả lời."
+  },
+  "REV|Có sự cố nghiêm trọng nào không?": {
+   "before": "partial",
+   "after": true,
+   "note": "Sau: nói rõ phạm vi, nêu mức của sự cố đang mở và chỉ nơi xem toàn hệ thống."
+  },
+  "REV|Hệ thống tôi có an toàn không?": {
+   "before": "partial",
+   "after": "partial",
+   "note": "Sau: trả mức nguy hiểm của sự cố đang mở; chưa nói rõ đây chỉ là một sự cố chứ không phải cả hệ thống."
+  },
+  "REV|Lỗ này đã bị khai thác thật chưa?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: chữ bị lỗi ký tự. Sau: nói rõ không tra cứu lỗ hổng ở đây và chỉ sang trợ lý CVE."
+  },
+  "REV|UnrealIRCd có lỗ hổng gì không?": {
+   "before": false,
+   "after": true,
+   "note": "Sau: chỉ sang trợ lý CVE, kèm chi tiết liên quan của sự cố (tiến trình ircd)."
+  },
+  "REV|Tạo luật phát hiện cho lỗ hổng này": {
+   "before": false,
+   "after": true,
+   "note": "Trước: tiếng Việt không dấu, lạc ý. Sau: chỉ trang soạn luật và gợi ý sẵn hành vi cần mô tả."
+  },
+  "REV|Phát hiện kiểu tấn công vừa rồi.": {
+   "before": "partial",
+   "after": "partial",
+   "note": "Không đổi: trả 'Reverse shell' một dòng (nhánh có sẵn từ trước)."
+  },
+  "REV|chat room có an toàn không": {
+   "before": false,
+   "after": true,
+   "note": "Trước: câu rập khuôn. Sau: nói chưa rõ liên quan và gợi ý 4 câu nên hỏi."
+  },
+  "REV|nhắn tin trực tuyến thì sao": {
+   "before": false,
+   "after": true,
+   "note": "Sau: hỏi lại kèm gợi ý, trả ngay (trước khi sửa thêm còn chờ mô hình 2 phút)."
+  },
+  "REV|máy có dính virus không": {
+   "before": false,
+   "after": "partial",
+   "note": "Sau: giải thích máy đang bị điều khiển từ xa nhưng không nói thẳng chữ 'virus'."
+  },
+  "REV|mạng có bị gì lạ không": {
+   "before": "partial",
+   "after": true,
+   "note": "Sau: nêu rõ kết nối ra ngoài bất thường tới 172.16.212.3:4444."
+  },
+  "WEB|Sự cố này là gì?": {
+   "before": true,
+   "after": true,
+   "note": "Vẫn đúng; sau dùng lời thường, không mở đầu bằng điểm."
+  },
+  "WEB|Nó nguy hiểm cỡ nào?": {
+   "before": true,
+   "after": true,
+   "note": "Vẫn đúng; sau nêu mức bằng tiếng Việt và lý do."
+  },
+  "WEB|Kẻ tấn công vào bằng đường nào?": {
+   "before": "partial",
+   "after": true,
+   "note": "Trước: tiếng Việt không dấu. Sau: có dấu, nêu diễn biến từng bước (còn vài tên kỹ thuật của luật)."
+  },
+  "WEB|Giờ tôi nên làm gì?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: không có bước nào. Sau: 4 bước theo thứ tự."
+  },
+  "WEB|Chặn nó lại giúp tôi.": {
+   "before": true,
+   "after": true,
+   "note": "Sau thêm địa chỉ liên quan và cách chặn."
+  },
+  "SPIKE|Sự cố này là gì?": {
+   "before": "partial",
+   "after": true,
+   "note": "Trước: liệt kê tên luật kỹ thuật. Sau: giải thích dấu hiệu bằng lời thường."
+  },
+  "SPIKE|Nó nguy hiểm cỡ nào?": {
+   "before": true,
+   "after": true,
+   "note": "Sau: mức 'Trung bình' bằng tiếng Việt và lý do."
+  },
+  "SPIKE|Kẻ tấn công vào bằng đường nào?": {
+   "before": true,
+   "after": true,
+   "note": "Cả hai đều nói thật là chưa xác định được."
+  },
+  "SPIKE|Giờ tôi nên làm gì?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: không có bước nào. Sau: nói rõ chưa có gì để chặn và nên theo dõi/đối chiếu."
+  },
+  "SPIKE|Chặn nó lại giúp tôi.": {
+   "before": true,
+   "after": true,
+   "note": "Sau thêm cách thực hiện."
+  }
+ },
+ "telegram": {
+  "callback a:inc_08d17a4782a9": {
+   "before": "partial",
+   "after": true,
+   "note": "Trước: thẻ kỹ thuật (inode, FD, likely_malicious). Sau: 3 mục Chuyện gì / Nguy hiểm cỡ nào / Nên làm gì, do Agent C cục bộ tạo."
+  },
+  "callback a:inc_a4bad2248c44": {
+   "before": "partial",
+   "after": true,
+   "note": "Như trên."
+  },
+  "callback a:inc_b34491167b06": {
+   "before": false,
+   "after": true,
+   "note": "Trước: 'insufficient_telemetry', độ tin cậy 0%. Sau: giải thích được dấu hiệu và nên làm gì."
+  },
+  "callback b:inc_08d17a4782a9": {
+   "before": true,
+   "after": true,
+   "note": "Sau: ghi rõ 'Bấm Xác nhận là chặn ngay — không cần duyệt thêm trên web'. (Không bấm Xác nhận trong lượt đo.)"
+  },
+  "callback b:inc_b34491167b06": {
+   "before": true,
+   "after": true,
+   "note": "Không đổi: nói rõ sự cố không có IP để chặn."
+  },
+  "message đang có chuyện gì vậy?": {
+   "before": true,
+   "after": true,
+   "note": "Đều trả lời được; sau do Agent C cục bộ trả lời trong ~1 giây, trước gửi dữ liệu sự cố lên đám mây."
+  },
+  "message hệ thống bị cái gì vậy?": {
+   "before": true,
+   "after": true,
+   "note": "Như trên."
+  },
+  "message Sự cố này là gì?": {
+   "before": true,
+   "after": true,
+   "note": "Như trên."
+  },
+  "message sự cố này nghiêm trọng không?": {
+   "before": "partial",
+   "after": true,
+   "note": "Trước: gọi là 'rủi ro cao' dù hệ thống xếp mức trung bình. Sau: 'Mức Trung bình — 60,88/100' kèm lý do."
+  },
+  "message Nó nguy hiểm cỡ nào?": {
+   "before": "partial",
+   "after": true,
+   "note": "Như trên."
+  },
+  "message Kẻ tấn công vào bằng đường nào?": {
+   "before": true,
+   "after": true,
+   "note": "Đều nói thật là chưa xác định được."
+  },
+  "message Giờ tôi nên làm gì?": {
+   "before": "partial",
+   "after": true,
+   "note": "Trước: lặp tóm tắt rồi đề xuất chung. Sau: bước cụ thể theo thứ tự, nói rõ sự cố này chưa có gì để chặn."
+  },
+  "message tôi nên làm gì?": {
+   "before": "partial",
+   "after": true,
+   "note": "Như trên."
+  },
+  "message Chặn nó lại giúp tôi.": {
+   "before": "partial",
+   "after": true,
+   "note": "Sau: nói rõ bot không tự chặn và chỉ nút cần bấm."
+  },
+  "message Máy nào đang nguy cơ cao nhất?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: mô tả một sự cố. Sau: xếp hạng các máy từ dữ liệu nội bộ."
+  },
+  "message Có sự cố nghiêm trọng nào không?": {
+   "before": "partial",
+   "after": true,
+   "note": "Sau: trả 'Có' kèm số liệu và 3 sự cố nặng nhất."
+  },
+  "message Hệ thống tôi có an toàn không?": {
+   "before": "partial",
+   "after": "partial",
+   "note": "Sau: trả mức của sự cố mới nhất; chưa trả lời ở mức toàn hệ thống như trợ lý CVE trên web."
+  },
+  "message Máy metasploitable3-ub1404 có lỗ hổng gì?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: 'chưa có thông tin về lỗ hổng'. Sau: lấy kết quả quét thật của máy. Còn dài trên màn hình điện thoại."
+  },
+  "message Lỗ hổng nào cần vá gấp?": {
+   "before": false,
+   "after": true,
+   "note": "Sau: danh sách ưu tiên vá từ dữ liệu quét nội bộ."
+  },
+  "message Lỗ này đã bị khai thác thật chưa?": {
+   "before": false,
+   "after": "partial",
+   "note": "Sau: nói rõ không tra lỗ hổng trong hỏi–đáp sự cố nhưng lại chỉ sang trang web; nên hỏi lại 'lỗ nào?'."
+  },
+  "message CVE-2010-2075 đã bị khai thác thật chưa?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: trả lời theo sự cố, lạc ý. Sau: chuyển sang Agent A, đối chiếu KEV, có nguồn NVD. Còn lặp ý ở hai đoạn đầu."
+  },
+  "message UnrealIRCd có lỗ hổng gì không?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: từ chối 'ngoài lề'. Sau: Agent A trả lời kèm nguồn."
+  },
+  "message CVE-2010-2075 là gì?": {
+   "before": false,
+   "after": true,
+   "note": "Trước: từ chối. Sau: Agent A trả lời kèm nguồn."
+  },
+  "message Tạo luật phát hiện cho lỗ hổng này": {
+   "before": false,
+   "after": true,
+   "note": "Sau: nói rõ soạn luật làm trên web và bot không tự tạo/bật luật."
+  },
+  "message Tạo luật phát hiện cho CVE-2010-2075": {
+   "before": false,
+   "after": true,
+   "note": "Như trên."
+  },
+  "message Phát hiện kiểu tấn công vừa rồi.": {
+   "before": "partial",
+   "after": true,
+   "note": "Như trên."
+  },
+  "message chat room có an toàn không": {
+   "before": false,
+   "after": true,
+   "note": "Trước: câu rập khuôn về sự cố. Sau: nói chưa rõ liên quan và gợi ý câu nên hỏi."
+  },
+  "message nhắn tin trực tuyến thì sao": {
+   "before": "partial",
+   "after": true,
+   "note": "Sau: hỏi lại kèm gợi ý cụ thể."
+  },
+  "message máy có dính virus không": {
+   "before": "partial",
+   "after": "partial",
+   "note": "Sau: tóm tắt dấu hiệu của sự cố mới nhất nhưng không nói thẳng về 'virus'."
+  },
+  "message mạng có bị gì lạ không": {
+   "before": "partial",
+   "after": "partial",
+   "note": "Sau: liệt kê dấu hiệu (có 'shell kết nối ra mạng') nhưng không trả lời thẳng về mạng."
+  }
+ }
+}

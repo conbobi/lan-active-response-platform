@@ -1,0 +1,832 @@
+[
+ {
+  "input": "callback a:inc_08d17a4782a9",
+  "handled": true,
+  "elapsed_s": 1.6,
+  "out": [
+   {
+    "type": "toast",
+    "text": "Đang phân tích sự cố…",
+    "alert": false
+   },
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🔍 <b>Phân tích sự cố</b> · <code>inc_08d17a4782a9</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <b>[HIGH] High-Confidence Reverse Shell</b>\n\n🧭 <b>Chuyện gì đang xảy ra</b>\nMáy bị mở kênh điều khiển từ xa (reverse shell) — trên máy metasploitable3-ub1404. Một tiến trình trên máy đã tự kết nối ra ngoài và trao quyền gõ lệnh cho bên kia — dấu hiệu máy đang bị điều khiển từ xa. Cụ thể: tiến trình sh (PID 2819) trên máy đang giữ một kết nối ra ngoài tới 172.16.212.3:4444, và ô nhập/xuất lệnh của nó được nối thẳng vào kết nối này — bên kia gõ lệnh là máy thực hiện. Phát hiện lúc 09:16 ngày 24/12; lần gần nhất còn thấy là 17:40 ngày 24/12.\n\n⚠️ <b>Nguy hiểm cỡ nào</b>\nMức Cao — điểm rủi ro 74/100. Vì: bên ngoài có thể gõ lệnh tuỳ ý trên máy này từ xa; kênh điều khiển tới 172.16.212.3:4444 đã được thiết lập. Chưa có hành động ứng phó nào được ghi nhận, nên mối nguy vẫn còn nguyên.\n\n🛠 <b>Nên làm gì</b>\nNên làm theo thứ tự:\n1. Chặn địa chỉ 172.16.212.3 để cắt liên lạc của kẻ tấn công với máy metasploitable3-ub1404.\n2. Thu bằng chứng tiến trình sh (PID 2817) trước, rồi dừng cây tiến trình bắt đầu từ nó.\n3. Nếu chưa chắc đã cắt hết, cô lập máy metasploitable3-ub1404 khỏi mạng cho tới khi kiểm tra xong.\n4. Sau khi đã cắt: dừng hoặc cập nhật dịch vụ ircd — nơi shell được sinh ra — trước khi mở lại.\nBấm 🚫 Chặn IP hoặc ⚡ Lệnh Agent ngay bên dưới; hành động chỉ chạy khi bạn bấm xác nhận.\n\n<i>Trợ lý chạy tại chỗ — dữ liệu sự cố không rời máy.</i>",
+    "chars": 1437,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "callback a:inc_a4bad2248c44",
+  "handled": true,
+  "elapsed_s": 1.15,
+  "out": [
+   {
+    "type": "toast",
+    "text": "Đang phân tích sự cố…",
+    "alert": false
+   },
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🔍 <b>Phân tích sự cố</b> · <code>inc_a4bad2248c44</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <b>Web Application Compromise: reverse shell to 172.16.212.3:4444 on Agent 'metasploitable3-ub1404' (Score: 100)</b>\n\n🧭 <b>Chuyện gì đang xảy ra</b>\nMáy chủ web bị xâm nhập và bị mở kênh điều khiển từ xa — trên máy metasploitable3-ub1404. Kẻ tấn công đã lợi dụng trang web để chạy lệnh trên máy, rồi cho máy tự kết nối ngược về máy của chúng (reverse shell) để điều khiển từ xa. Cụ thể: tiến trình python (PID 19569) trên máy đang giữ một kết nối ra ngoài tới 172.16.212.3:4444, và ô nhập/xuất lệnh của nó được nối thẳng vào kết nối này — bên kia gõ lệnh là máy thực hiện. Phát hiện lúc 17:24 ngày 21/12; lần gần nhất còn thấy là 17:37 ngày 21/12.\n\n⚠️ <b>Nguy hiểm cỡ nào</b>\nMức Nghiêm trọng — điểm rủi ro 100/100. Vì: kẻ tấn công đã chạy được lệnh trên máy chủ web và có thể điều khiển máy từ xa; kênh điều khiển tới 172.16.212.3:4444 đã được thiết lập; tiến trình liên quan chạy với quyền cao nhất (root). Chưa có hành động ứng phó nào được ghi nhận, nên mối nguy vẫn còn nguyên.\n\n🛠 <b>Nên làm gì</b>\nNên làm theo thứ tự:\n1. Chặn địa chỉ 172.16.212.3 để cắt liên lạc của kẻ tấn công với máy metasploitable3-ub1404.\n2. Thu bằng chứng tiến trình python (PID 19569) trước, rồi dừng cây tiến trình bắt đầu từ nó.\n3. Nếu chưa chắc đã cắt hết, cô lập máy metasploitable3-ub1404 khỏi mạng cho tới khi kiểm tra xong.\n4. Sau khi đã cắt: xoá tệp lạ /tmp/uploads/backdoor.py và sửa chỗ ứng dụng web cho phép tải tệp, chèn lệnh.\nBấm 🚫 Chặn IP hoặc ⚡ Lệnh Agent ngay bên dưới; hành động chỉ chạy khi bạn bấm xác nhận.\n\n<i>Trợ lý chạy tại chỗ — dữ liệu sự cố không rời máy.</i>",
+    "chars": 1648,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "callback a:inc_b34491167b06",
+  "handled": true,
+  "elapsed_s": 1.15,
+  "out": [
+   {
+    "type": "toast",
+    "text": "Đang phân tích sự cố…",
+    "alert": false
+   },
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🔍 <b>Phân tích sự cố</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <b>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</b>\n\n🧭 <b>Chuyện gì đang xảy ra</b>\nĐiểm rủi ro của máy tăng đột biến — trên máy metasploitable3-ub1404. Nhiều dấu hiệu bất thường nhỏ xuất hiện cùng lúc trên máy; chưa xác định được một kiểu tấn công cụ thể. Dấu hiệu đã ghi nhận: CPU tăng vọt; có tiến trình đáng ngờ; hành vi khác thường so với mọi ngày (mô hình học máy); shell kết nối ra mạng (reverse shell). Phát hiện lúc 13:47 ngày 24/12.\n\n⚠️ <b>Nguy hiểm cỡ nào</b>\nMức Trung bình — điểm rủi ro 60.88/100. Vì: nhiều dấu hiệu bất thường xuất hiện cùng lúc nhưng chưa rõ là kiểu tấn công nào. Chưa có hành động ứng phó nào được ghi nhận, nên mối nguy vẫn còn nguyên.\n\n🛠 <b>Nên làm gì</b>\nNên làm theo thứ tự:\n1. Sự cố này chưa có địa chỉ hay tiến trình cụ thể để chặn. Mở trang Sự cố xem các sự cố khác của máy metasploitable3-ub1404 cùng thời điểm để tìm nguyên nhân.\n2. Tiếp tục theo dõi; nếu dấu hiệu lặp lại hoặc nặng thêm thì cô lập máy để kiểm tra.\nBấm 🚫 Chặn IP hoặc ⚡ Lệnh Agent ngay bên dưới; hành động chỉ chạy khi bạn bấm xác nhận.\n\n<i>Trợ lý chạy tại chỗ — dữ liệu sự cố không rời máy.</i>",
+    "chars": 1213,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "callback b:inc_08d17a4782a9",
+  "handled": true,
+  "elapsed_s": 1.01,
+  "out": [
+   {
+    "type": "toast",
+    "text": "Xác nhận chặn 172.16.212.3?",
+    "alert": false
+   },
+   {
+    "type": "message",
+    "text": "⚠️ <b>Xác nhận chặn IP</b> <code>172.16.212.3</code>?\n━━━━━━━━━━━━━━━━━━━━\n• <b>Cơ sở:</b> Đích kết nối ra ngoài của sh (PID 2819) — reverse shell, xác minh qua inode\n• <b>Sự cố:</b> <code>inc_08d17a4782a9</code>\n\nBấm <b>Xác nhận</b> là chặn ngay — không cần duyệt thêm trên web. Bấm <b>Hủy</b> nếu chưa muốn chặn.",
+    "chars": 314,
+    "buttons": [
+     [
+      "✅ Xác nhận chặn 172.16.212.3",
+      "✖️ Hủy"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "callback b:inc_b34491167b06",
+  "handled": true,
+  "elapsed_s": 1.0,
+  "out": [
+   {
+    "type": "toast",
+    "text": "Sự cố này không có IP nguồn hợp lệ để chặn",
+    "alert": true
+   },
+   {
+    "type": "message",
+    "text": "🚫 <b>Chặn IP</b>\nSự cố này không có IP nguồn hợp lệ để chặn\nMã: <code>inc_b34491167b06</code>",
+    "chars": 93,
+    "buttons": []
+   }
+  ]
+ },
+ {
+  "input": "message đang có chuyện gì vậy?",
+  "handled": true,
+  "elapsed_s": 1.13,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ đang có chuyện gì vậy?</blockquote>\n\nĐiểm rủi ro của máy tăng đột biến — trên máy metasploitable3-ub1404. Nhiều dấu hiệu bất thường nhỏ xuất hiện cùng lúc trên máy; chưa xác định được một kiểu tấn công cụ thể. Dấu hiệu đã ghi nhận: CPU tăng vọt; có tiến trình đáng ngờ; hành vi khác thường so với mọi ngày (mô hình học máy); shell kết nối ra mạng (reverse shell). Phát hiện lúc 13:47 ngày 24/12.",
+    "chars": 569,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message hệ thống bị cái gì vậy?",
+  "handled": true,
+  "elapsed_s": 1.08,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ hệ thống bị cái gì vậy?</blockquote>\n\nĐiểm rủi ro của máy tăng đột biến — trên máy metasploitable3-ub1404. Nhiều dấu hiệu bất thường nhỏ xuất hiện cùng lúc trên máy; chưa xác định được một kiểu tấn công cụ thể. Dấu hiệu đã ghi nhận: CPU tăng vọt; có tiến trình đáng ngờ; hành vi khác thường so với mọi ngày (mô hình học máy); shell kết nối ra mạng (reverse shell). Phát hiện lúc 13:47 ngày 24/12.",
+    "chars": 570,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Sự cố này là gì?",
+  "handled": true,
+  "elapsed_s": 1.09,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Sự cố này là gì?</blockquote>\n\nĐiểm rủi ro của máy tăng đột biến — trên máy metasploitable3-ub1404. Nhiều dấu hiệu bất thường nhỏ xuất hiện cùng lúc trên máy; chưa xác định được một kiểu tấn công cụ thể. Dấu hiệu đã ghi nhận: CPU tăng vọt; có tiến trình đáng ngờ; hành vi khác thường so với mọi ngày (mô hình học máy); shell kết nối ra mạng (reverse shell). Phát hiện lúc 13:47 ngày 24/12.",
+    "chars": 563,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message sự cố này nghiêm trọng không?",
+  "handled": true,
+  "elapsed_s": 1.08,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ sự cố này nghiêm trọng không?</blockquote>\n\nMức Trung bình — điểm rủi ro 60.88/100. Vì: nhiều dấu hiệu bất thường xuất hiện cùng lúc nhưng chưa rõ là kiểu tấn công nào. Chưa có hành động ứng phó nào được ghi nhận, nên mối nguy vẫn còn nguyên.",
+    "chars": 416,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Nó nguy hiểm cỡ nào?",
+  "handled": true,
+  "elapsed_s": 1.13,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Nó nguy hiểm cỡ nào?</blockquote>\n\nMức Trung bình — điểm rủi ro 60.88/100. Vì: nhiều dấu hiệu bất thường xuất hiện cùng lúc nhưng chưa rõ là kiểu tấn công nào. Chưa có hành động ứng phó nào được ghi nhận, nên mối nguy vẫn còn nguyên.",
+    "chars": 407,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Kẻ tấn công vào bằng đường nào?",
+  "handled": true,
+  "elapsed_s": 1.1,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Kẻ tấn công vào bằng đường nào?</blockquote>\n\nChưa xác định được đường vào: sự cố này không lưu log web, log đăng nhập, tiến trình hay kết nối mạng nào để lần ra điểm xâm nhập.",
+    "chars": 350,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Giờ tôi nên làm gì?",
+  "handled": true,
+  "elapsed_s": 1.13,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Giờ tôi nên làm gì?</blockquote>\n\nNên làm theo thứ tự:\n1. Sự cố này chưa có địa chỉ hay tiến trình cụ thể để chặn. Mở trang Sự cố xem các sự cố khác của máy metasploitable3-ub1404 cùng thời điểm để tìm nguyên nhân.\n2. Tiếp tục theo dõi; nếu dấu hiệu lặp lại hoặc nặng thêm thì cô lập máy để kiểm tra.\n\nBấm 🚫 Chặn IP hoặc ⚡ Lệnh Agent ngay bên dưới; hành động chỉ chạy khi bạn bấm xác nhận.",
+    "chars": 563,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message tôi nên làm gì?",
+  "handled": true,
+  "elapsed_s": 1.08,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ tôi nên làm gì?</blockquote>\n\nNên làm theo thứ tự:\n1. Sự cố này chưa có địa chỉ hay tiến trình cụ thể để chặn. Mở trang Sự cố xem các sự cố khác của máy metasploitable3-ub1404 cùng thời điểm để tìm nguyên nhân.\n2. Tiếp tục theo dõi; nếu dấu hiệu lặp lại hoặc nặng thêm thì cô lập máy để kiểm tra.\n\nBấm 🚫 Chặn IP hoặc ⚡ Lệnh Agent ngay bên dưới; hành động chỉ chạy khi bạn bấm xác nhận.",
+    "chars": 559,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Chặn nó lại giúp tôi.",
+  "handled": true,
+  "elapsed_s": 1.13,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Chặn nó lại giúp tôi.</blockquote>\n\nTôi chỉ đọc dữ liệu nên không tự chặn hay cô lập được. Để thực hiện: mở thẻ “Trợ lý ứng phó” của sự cố, chọn hành động rồi bấm xác nhận — hoặc bấm nút “Chặn IP” dưới cảnh báo trên Telegram. Hành động chỉ chạy sau khi bạn xác nhận.",
+    "chars": 440,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Máy nào đang nguy cơ cao nhất?",
+  "handled": true,
+  "elapsed_s": 1.17,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b>\n\n━━━━━━━━━━━━━━━━━━━━\n\n<blockquote>❓ Máy nào đang nguy cơ cao nhất?</blockquote>\n\nMáy đang có nguy cơ cao nhất: metasploitable3-ub1404.\n• 221 sự cố đang mở (31 nghiêm trọng, 64 cao, 126 trung bình); điểm rủi ro cao nhất 100/100.\n• Sự cố nặng nhất: Máy chủ web bị xâm nhập và bị mở kênh điều khiển từ xa, điểm rủi ro 100/100, lúc 17:24 ngày 21/12 (mã inc_a4bad2248c44).\n• 23 lỗ hổng trên máy này thuộc danh mục đang bị khai thác ngoài thực tế (CISA KEV).\n• Lưu ý: máy này hiện không gửi dữ liệu về (lần cuối 17:40 ngày 24/12).\n\nCác máy còn lại:\n• ip-172-31-32-238: 3 sự cố đang mở, điểm cao nhất 70/100\n• hacker: 3 sự cố đang mở, điểm cao nhất 52/100, đang mất kết nối\n• agent-ws-002: không có sự cố đang mở, đang mất kết nối\n• win-dc7375a80f2a46c7: không có sự cố đang mở, đang mất kết nối\n\nNên làm trước: mở trang Sự cố và xem sự cố nặng nhất của máy đứng đầu; hỏi tôi “Lỗ hổng nào cần vá gấp?” để biết nên vá gì trước.\n(Xếp theo điểm rủi ro cao nhất rồi tới số sự cố đang mở của từng máy; số liệu của hệ thống lúc 22:21.)\n\n<i>Trợ lý tra cứu lỗ hổng · dữ liệu công khai và kết quả quét của hệ thống</i>",
+    "chars": 1126,
+    "buttons": [
+     [
+      "📊 Tổng quan SOC",
+      "🚨 Sự cố đang mở"
+     ],
+     [
+      "🖥️ Máy trạm",
+      "🚫 IP đang chặn"
+     ],
+     [
+      "💬 Hỏi AI sự cố mới nhất",
+      "❓ Hướng dẫn"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Có sự cố nghiêm trọng nào không?",
+  "handled": true,
+  "elapsed_s": 1.19,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b>\n\n━━━━━━━━━━━━━━━━━━━━\n\n<blockquote>❓ Có sự cố nghiêm trọng nào không?</blockquote>\n\nCó. Hiện có 227 sự cố đang mở: 31 nghiêm trọng, 65 cao, 131 trung bình.\n\nNặng nhất hiện nay:\n1. Máy chủ web bị xâm nhập và bị mở kênh điều khiển từ xa — máy metasploitable3-ub1404, điểm rủi ro 100/100, lúc 17:24 ngày 21/12 (mã inc_a4bad2248c44); còn 6 sự cố cùng loại.\n2. Máy chủ web bị xâm nhập — máy metasploitable3-ub1404, điểm rủi ro 100/100, lúc 10:34 ngày 14/12 (mã inc_167f9193aded); còn 32 sự cố cùng loại.\n3. Máy bị mở kênh điều khiển từ xa (reverse shell) — máy metasploitable3-ub1404, điểm rủi ro 90/100, lúc 10:35 ngày 21/12 (mã inc_20da72f21bbb); còn 19 sự cố cùng loại.\n\nNên làm: mở trang Sự cố, chọn sự cố ở trên → thẻ “Phân tích AI” để hỏi chi tiết, thẻ “Trợ lý ứng phó” để chặn hoặc cô lập (mọi hành động đều cần bạn duyệt).\n\n<i>Trợ lý tra cứu lỗ hổng · dữ liệu công khai và kết quả quét của hệ thống</i>",
+    "chars": 928,
+    "buttons": [
+     [
+      "📊 Tổng quan SOC",
+      "🚨 Sự cố đang mở"
+     ],
+     [
+      "🖥️ Máy trạm",
+      "🚫 IP đang chặn"
+     ],
+     [
+      "💬 Hỏi AI sự cố mới nhất",
+      "❓ Hướng dẫn"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Hệ thống tôi có an toàn không?",
+  "handled": true,
+  "elapsed_s": 1.15,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Hệ thống tôi có an toàn không?</blockquote>\n\nMức Trung bình — điểm rủi ro 60.88/100. Vì: nhiều dấu hiệu bất thường xuất hiện cùng lúc nhưng chưa rõ là kiểu tấn công nào. Chưa có hành động ứng phó nào được ghi nhận, nên mối nguy vẫn còn nguyên.",
+    "chars": 417,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Máy metasploitable3-ub1404 có lỗ hổng gì?",
+  "handled": true,
+  "elapsed_s": 1.29,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b>\n\n━━━━━━━━━━━━━━━━━━━━\n\n<blockquote>❓ Máy metasploitable3-ub1404 có lỗ hổng gì?</blockquote>\n\nMáy metasploitable3-ub1404 — theo kết quả quét phần mềm của hệ thống:\n\nPhần mềm trên máy:\n• proftpd 1.3.5 (/opt/proftpd/sbin/proftpd)\n  • CVE-2015-3306 (CVSS 10.0 CRITICAL): mô tả trên NVD nêu đúng tên và phiên bản này\n\nLỗ hổng theo gói đã cài: 12329 kết quả, dưới đây là 8 mục nên xem trước (ưu tiên: có bằng chứng trên máy → thuộc CISA KEV → đã xác nhận; mục chỉ khớp phiên bản xếp cuối):\n• CVE-2024-38474 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 9.8 CRITICAL · bản vá chỉ có trong gói hỗ trợ mở rộng (ESM) · bằng chứng: dịch vụ đang lắng nghe trên máy · CISA KEV: bị khai thác ngoài thực tế\n• CVE-2026-130807 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 9.8 CRITICAL · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\n• CVE-2026-137827 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 9.8 CRITICAL · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\n• CVE-2026-114952 — libmysqlclient-dev, libmysqlclient18, mysql-client… 5.5.62-0ubuntu0.14.04.1 · đã xác nhận máy bị ảnh hưởng · CVSS 9.1 CRITICAL · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\n• CVE-2026-138782 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 7.5 HIGH · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\n• CVE-2026-141404 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 7.5 HIGH · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\n• CVE-2026-56449 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 7.5 HIGH · bản vá chỉ có trong gói hỗ trợ mở rộng (ESM) · bằng chứng: dịch vụ đang lắng nghe trên máy\n• CVE-2026-114949 — libmysqlclient-dev, libmysqlclient18, mysql-client… 5.5.62-0ubuntu0.14.04.1 · đã xác nhận máy bị ảnh hưởng · CVSS 7.2 HIGH · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\nLưu ý: 12215/12329 kết quả chưa có điểm CVSS trong dữ liệu, nên không xếp theo điểm.\n\nĐây là kết quả đối chiếu phiên bản, chưa phải bằng chứng máy đã bị khai thác.\n\nNguồn: https://nvd.nist.gov/vuln/detail/CVE-2015-3306 · https://nvd.nist.gov/vuln/detail/CVE-2024-38474 · https://nvd.nist.gov/vuln/detail/CVE-2026-130807\n\n<i>Trợ lý tra cứu lỗ hổng · dữ liệu công khai và kết quả quét của hệ thống</i>",
+    "chars": 2607,
+    "buttons": [
+     [
+      "📊 Tổng quan SOC",
+      "🚨 Sự cố đang mở"
+     ],
+     [
+      "🖥️ Máy trạm",
+      "🚫 IP đang chặn"
+     ],
+     [
+      "💬 Hỏi AI sự cố mới nhất",
+      "❓ Hướng dẫn"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Lỗ hổng nào cần vá gấp?",
+  "handled": true,
+  "elapsed_s": 1.14,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b>\n\n━━━━━━━━━━━━━━━━━━━━\n\n<blockquote>❓ Lỗ hổng nào cần vá gấp?</blockquote>\n\nNên xử lý trước các lỗ hổng thuộc danh mục ĐANG BỊ KHAI THÁC ngoài thực tế (CISA KEV), theo thứ tự:\n1. Máy metasploitable3-ub1404 — nhân Linux (linux-image-3.13.0-170-generic) và 2 gói đi kèm, bản 3.13.0-170.220: 11 lỗ hổng đang bị khai thác ngoài thực tế, đã xác nhận máy bị ảnh hưởng, phần mềm này đang chạy trên máy.\n   Việc cần làm: 8 lỗ đã có bản vá → cập nhật gói lên bản 3.13.0-214.265 trở lên; 3 lỗ chưa có bản vá (CVE-2022-0492, CVE-2022-0995, CVE-2025-39964) → hạn chế truy cập tới dịch vụ và theo dõi sát.\n   Ví dụ: CVE-2021-0920, CVE-2021-22555, CVE-2022-0492 và 8 mã khác.\n2. Máy metasploitable3-ub1404 — apache2 và 3 gói đi kèm, bản 2.4.7-1ubuntu4.22: 3 lỗ hổng đang bị khai thác ngoài thực tế, đã xác nhận máy bị ảnh hưởng, dịch vụ này đang mở cổng mạng.\n   Việc cần làm: 3 lỗ chỉ có bản vá trong gói hỗ trợ mở rộng (ESM) → bật ESM hoặc nâng cấp hệ điều hành.\n   Ví dụ: CVE-2021-40438, CVE-2024-38474, CVE-2024-38475.\n3. Máy metasploitable3-ub1404 — nhân Linux (linux-image-3.13.0-24-generic) và 1 gói đi kèm, bản 3.13.0-24.47: 15 lỗ hổng đang bị khai thác ngoài thực tế, mới khớp theo phiên bản, cần kiểm tra lại.\n   Việc cần làm: 12 lỗ đã có bản vá → cập nhật gói lên bản 3.13.0-214.265 trở lên; 3 lỗ chưa có bản vá (CVE-2022-0492, CVE-2022-0995, CVE-2025-39964) → hạn chế truy cập tới dịch vụ và theo dõi sát.\n   Ví dụ: CVE-2014-3153, CVE-2016-5195, CVE-2017-1000253 và 12 mã khác.\n4. Máy metasploitable3-ub1404 — libfreetype6 và 1 gói đi kèm, bản 2.5.2-1ubuntu2.8: 2 lỗ hổng đang bị khai thác ngoài thực tế, mới khớp theo phiên bản, cần kiểm tra lại.\n   Việc cần làm: 2 lỗ chỉ có bản vá trong gói hỗ trợ mở rộng (ESM) → bật ESM hoặc nâng cấp hệ điều hành.\n   Ví dụ: CVE-2020-15999, CVE-2025-27363.\n5. Máy metasploitable3-ub1404 — kmod và 2 gói đi kèm, bản 15-0ubuntu7: 1 lỗ hổng đang bị khai thác ngoài thực tế, mới khớp theo phiên bản, cần kiểm tra lại.\n   Việc cần làm: 1 lỗ chỉ có bản vá trong gói hỗ trợ mở rộng (ESM) → bật ESM hoặc nâng cấp hệ điều hành.\n   Ví dụ: CVE-2026-31431.\n(Còn 2 gói khác cùng nhóm ưu tiên; xem đầy đủ ở trang “Lỗ hổng &amp; CVE”.)\n\nĐiểm yếu cấu hình đáng chú ý trên máy:\n• Hệ điều hành ubuntu 14.04 đã hết hỗ trợ chuẩn (máy metasploitable3-ub1404)\n\nCách xếp: thuộc danh mục CISA KEV → đã xác nhận máy bị ảnh hưởng → chưa có bản vá. Không xếp theo điểm CVSS vì phần lớn kết quả quét chưa có điểm.\nTổng cộng 12.329 kết quả quét trên 1 máy, trong đó 23 lỗ hổng thuộc KEV (đối chiếu với 1.867 mục KEV đã tải).\nĐây là đối chiếu phiên bản gói phần mềm, chưa phải bằng chứng máy đã bị khai thác.\n\nNguồn: https://nvd.nist.gov/vuln/detail/CVE-2021-0920 · https://nvd.nist.gov/vuln/detail/CVE-2021-22555 · https://nvd.nist.gov/vuln/detail/CVE-2022-0492\n\n<i>Trợ lý tra cứu lỗ hổng · dữ liệu công khai và kết quả quét của hệ thống</i>",
+    "chars": 2870,
+    "buttons": [
+     [
+      "📊 Tổng quan SOC",
+      "🚨 Sự cố đang mở"
+     ],
+     [
+      "🖥️ Máy trạm",
+      "🚫 IP đang chặn"
+     ],
+     [
+      "💬 Hỏi AI sự cố mới nhất",
+      "❓ Hướng dẫn"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Lỗ này đã bị khai thác thật chưa?",
+  "handled": true,
+  "elapsed_s": 1.18,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ Lỗ này đã bị khai thác thật chưa?</blockquote>\n\nÔ hỏi đáp này chỉ đọc bằng chứng của sự cố đang mở (Điểm rủi ro của máy tăng đột biến, máy metasploitable3-ub1404), không tra cứu lỗ hổng phần mềm. Hãy hỏi câu này ở trợ lý của trang “Lỗ hổng &amp; CVE”.",
+    "chars": 425,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message CVE-2010-2075 đã bị khai thác thật chưa?",
+  "handled": true,
+  "elapsed_s": 3.51,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "⏳ <b>Đang tra cứu lỗ hổng…</b> Tôi sẽ nhắn kết quả ngay khi xong.",
+    "chars": 65,
+    "buttons": []
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b>\n\n━━━━━━━━━━━━━━━━━━━━\n\n<blockquote>❓ CVE-2010-2075 đã bị khai thác thật chưa?</blockquote>\n\nCVE-2010-2075 chưa có trong danh mục CISA KEV về lỗ hổng bị khai thác ngoài thực tế (1.867 mục đã tải). Danh mục này không đầy đủ, nên chưa thể kết luận là lỗ hổng chưa từng bị khai thác.\n\nCVE-2010-2075 chưa có trong danh mục CISA KEV (danh mục lỗ hổng bị khai thác thực tế), nhưng điều này không có nghĩa là chưa từng bị khai thác.\n• Cho phép kẻ tấn công thực thi lệnh từ xa (chạy mã độc).\n• Ảnh hưởng phần mềm UnrealIRCd phiên bản 3.2.8.1 (bản phân phối chứa mã độc).\n• Mức độ nghiêm trọng: Cao (điểm 7.5).\n• Nên làm gì: Cập nhật lên phiên bản đã vá hoặc ngừng dùng bản bị ảnh hưởng.\n\nNguồn: https://nvd.nist.gov/vuln/detail/CVE-2010-2075\n\n<i>Trợ lý tra cứu lỗ hổng · dữ liệu công khai và kết quả quét của hệ thống</i>",
+    "chars": 835,
+    "buttons": [
+     [
+      "📊 Tổng quan SOC",
+      "🚨 Sự cố đang mở"
+     ],
+     [
+      "🖥️ Máy trạm",
+      "🚫 IP đang chặn"
+     ],
+     [
+      "💬 Hỏi AI sự cố mới nhất",
+      "❓ Hướng dẫn"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message UnrealIRCd có lỗ hổng gì không?",
+  "handled": true,
+  "elapsed_s": 3.52,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "⏳ <b>Đang tra cứu lỗ hổng…</b> Tôi sẽ nhắn kết quả ngay khi xong.",
+    "chars": 65,
+    "buttons": []
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b>\n\n━━━━━━━━━━━━━━━━━━━━\n\n<blockquote>❓ UnrealIRCd có lỗ hổng gì không?</blockquote>\n\nPhần mềm UnrealIRCd có một lỗ hổng bảo mật nghiêm trọng liên quan đến mã độc cài cắm sẵn.\n\n• Cho phép kẻ tấn công từ xa thực thi lệnh tùy ý (chạy lệnh độc hại) trên hệ thống.\n• Phần mềm ảnh hưởng: UnrealIRCd phiên bản 3.2.8.1 trên một số trang tải từ tháng 11 năm 2009 đến tháng 6 năm 2010.\n• Mức độ nghiêm trọng: Cao (điểm 7.5 trên 10).\n• Nên làm gì: Cập nhật ngay lên phiên bản đã vá hoặc ngừng sử dụng phiên bản bị ảnh hưởng.\n\nNguồn: https://nvd.nist.gov/vuln/detail/CVE-2010-2075\n\n<i>Trợ lý tra cứu lỗ hổng · dữ liệu công khai và kết quả quét của hệ thống</i>",
+    "chars": 669,
+    "buttons": [
+     [
+      "📊 Tổng quan SOC",
+      "🚨 Sự cố đang mở"
+     ],
+     [
+      "🖥️ Máy trạm",
+      "🚫 IP đang chặn"
+     ],
+     [
+      "💬 Hỏi AI sự cố mới nhất",
+      "❓ Hướng dẫn"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message CVE-2010-2075 là gì?",
+  "handled": true,
+  "elapsed_s": 3.51,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "⏳ <b>Đang tra cứu lỗ hổng…</b> Tôi sẽ nhắn kết quả ngay khi xong.",
+    "chars": 65,
+    "buttons": []
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b>\n\n━━━━━━━━━━━━━━━━━━━━\n\n<blockquote>❓ CVE-2010-2075 là gì?</blockquote>\n\nCVE-2010-2075 là lỗ hổng bảo mật nghiêm trọng trên phần mềm trò chuyện trực tuyến UnrealIRCd phiên bản 3.2.8.1.\n\n• Cho phép kẻ tấn công từ xa chạy lệnh tùy ý trên hệ thống (thực thi mã độc từ xa).\n• Ảnh hưởng phần mềm UnrealIRCd phiên bản 3.2.8.1 phân phối từ tháng 11 năm 2009 đến tháng 6 năm 2010.\n• Mức độ nghiêm trọng: Cao (điểm 7.5 trên 10).\n• Nên làm gì: Cập nhật lên phiên bản đã vá hoặc ngừng dùng bản bị ảnh hưởng.\n\nNguồn: https://nvd.nist.gov/vuln/detail/CVE-2010-2075\n\n<i>Trợ lý tra cứu lỗ hổng · dữ liệu công khai và kết quả quét của hệ thống</i>",
+    "chars": 653,
+    "buttons": [
+     [
+      "📊 Tổng quan SOC",
+      "🚨 Sự cố đang mở"
+     ],
+     [
+      "🖥️ Máy trạm",
+      "🚫 IP đang chặn"
+     ],
+     [
+      "💬 Hỏi AI sự cố mới nhất",
+      "❓ Hướng dẫn"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Tạo luật phát hiện cho lỗ hổng này",
+  "handled": true,
+  "elapsed_s": 1.01,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b>\n\n━━━━━━━━━━━━━━━━━━━━\n\n<blockquote>❓ Tạo luật phát hiện cho lỗ hổng này</blockquote>\n\nSoạn luật phát hiện được làm trên web để bạn xem bản nháp và kết quả kiểm định trước khi bật: mở trang “Soạn luật bằng AI”, hoặc hỏi “Tạo luật cho CVE-…” trong Trợ lý CVE. Bot Telegram không tự tạo hay bật luật.",
+    "chars": 320,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Tạo luật phát hiện cho CVE-2010-2075",
+  "handled": true,
+  "elapsed_s": 1.01,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b>\n\n━━━━━━━━━━━━━━━━━━━━\n\n<blockquote>❓ Tạo luật phát hiện cho CVE-2010-2075</blockquote>\n\nSoạn luật phát hiện được làm trên web để bạn xem bản nháp và kết quả kiểm định trước khi bật: mở trang “Soạn luật bằng AI”, hoặc hỏi “Tạo luật cho CVE-…” trong Trợ lý CVE. Bot Telegram không tự tạo hay bật luật.",
+    "chars": 322,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message Phát hiện kiểu tấn công vừa rồi.",
+  "handled": true,
+  "elapsed_s": 1.01,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b>\n\n━━━━━━━━━━━━━━━━━━━━\n\n<blockquote>❓ Phát hiện kiểu tấn công vừa rồi.</blockquote>\n\nSoạn luật phát hiện được làm trên web để bạn xem bản nháp và kết quả kiểm định trước khi bật: mở trang “Soạn luật bằng AI”, hoặc hỏi “Tạo luật cho CVE-…” trong Trợ lý CVE. Bot Telegram không tự tạo hay bật luật.",
+    "chars": 318,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message chat room có an toàn không",
+  "handled": true,
+  "elapsed_s": 1.13,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ chat room có an toàn không</blockquote>\n\nChưa rõ câu hỏi liên quan thế nào tới sự cố đang mở (Điểm rủi ro của máy tăng đột biến, máy metasploitable3-ub1404). Bạn có thể hỏi: Sự cố này là gì? · Nó nguy hiểm cỡ nào? · Kẻ tấn công vào bằng đường nào? · Giờ tôi nên làm gì?",
+    "chars": 443,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message nhắn tin trực tuyến thì sao",
+  "handled": true,
+  "elapsed_s": 1.12,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ nhắn tin trực tuyến thì sao</blockquote>\n\nChưa rõ câu hỏi liên quan thế nào tới sự cố đang mở (Điểm rủi ro của máy tăng đột biến, máy metasploitable3-ub1404). Bạn có thể hỏi: Sự cố này là gì? · Nó nguy hiểm cỡ nào? · Kẻ tấn công vào bằng đường nào? · Giờ tôi nên làm gì?",
+    "chars": 444,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message máy có dính virus không",
+  "handled": true,
+  "elapsed_s": 1.09,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ máy có dính virus không</blockquote>\n\nĐiểm rủi ro của máy tăng đột biến — trên máy metasploitable3-ub1404. Nhiều dấu hiệu bất thường nhỏ xuất hiện cùng lúc trên máy; chưa xác định được một kiểu tấn công cụ thể. Dấu hiệu đã ghi nhận: CPU tăng vọt; có tiến trình đáng ngờ; hành vi khác thường so với mọi ngày (mô hình học máy); shell kết nối ra mạng (reverse shell). Phát hiện lúc 13:47 ngày 24/12.",
+    "chars": 570,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "message mạng có bị gì lạ không",
+  "handled": true,
+  "elapsed_s": 1.08,
+  "out": [
+   {
+    "type": "chat_action",
+    "action": "typing"
+   },
+   {
+    "type": "message",
+    "text": "🤖 <b>Trợ lý SOC AI</b> · <code>inc_b34491167b06</code>\n\n━━━━━━━━━━━━━━━━━━━━\n\n📌 <i>High Risk Threat Spike on Agent 'metasploitable3-ub1404' (Score: 60.88)</i>\n\n<blockquote>❓ mạng có bị gì lạ không</blockquote>\n\nĐiểm rủi ro của máy tăng đột biến — trên máy metasploitable3-ub1404. Nhiều dấu hiệu bất thường nhỏ xuất hiện cùng lúc trên máy; chưa xác định được một kiểu tấn công cụ thể. Dấu hiệu đã ghi nhận: CPU tăng vọt; có tiến trình đáng ngờ; hành vi khác thường so với mọi ngày (mô hình học máy); shell kết nối ra mạng (reverse shell). Phát hiện lúc 13:47 ngày 24/12.",
+    "chars": 569,
+    "buttons": [
+     [
+      "💬 Hỏi câu khác",
+      "🔍 Phân tích AI"
+     ],
+     [
+      "🚫 Chặn IP",
+      "⚡ Lệnh Agent"
+     ]
+    ]
+   }
+  ]
+ }
+]

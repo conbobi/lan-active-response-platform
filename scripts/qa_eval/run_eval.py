@@ -52,7 +52,8 @@ def sse_chat(question, timeout=300):
     req = urllib.request.Request(BASE + "/cve-agent/chat", data=json.dumps({"question": question}).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "Authorization": "Bearer " + token()})
     t0 = time.monotonic()
-    out = {"text": "", "first_token_s": None, "citations": None, "meta": None, "action": None, "error": None, "token_events": 0}
+    out = {"text": "", "first_token_s": None, "citations": None, "meta": None, "action": None, "suggestions": None, "error": None,
+           "token_events": 0}
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             ev = None
@@ -70,7 +71,7 @@ def sse_chat(question, timeout=300):
                         if out["first_token_s"] is None:
                             out["first_token_s"] = round(time.monotonic() - t0, 2)
                         out["text"] += d.get("text", "")
-                    elif ev in ("citations", "meta", "action", "error"):
+                    elif ev in ("citations", "meta", "action", "suggestions", "error"):
                         out[ev] = d
     except urllib.error.HTTPError as e:
         out["error"] = {"http": e.code, "body": e.read().decode("utf-8", "replace")[:500]}

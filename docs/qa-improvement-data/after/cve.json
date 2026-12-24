@@ -1,0 +1,525 @@
+[
+ {
+  "group": "tổng quan",
+  "question": "Máy nào đang nguy cơ cao nhất?",
+  "text": "Máy đang có nguy cơ cao nhất: metasploitable3-ub1404.\n• 221 sự cố đang mở (31 nghiêm trọng, 64 cao, 126 trung bình); điểm rủi ro cao nhất 100/100.\n• Sự cố nặng nhất: Máy chủ web bị xâm nhập và bị mở kênh điều khiển từ xa, điểm rủi ro 100/100, lúc 17:24 ngày 21/12 (mã inc_a4bad2248c44).\n• 23 lỗ hổng trên máy này thuộc danh mục đang bị khai thác ngoài thực tế (CISA KEV).\n• Lưu ý: máy này hiện không gửi dữ liệu về (lần cuối 17:40 ngày 24/12).\n\nCác máy còn lại:\n• ip-172-31-32-238: 3 sự cố đang mở, điểm cao nhất 70/100\n• hacker: 3 sự cố đang mở, điểm cao nhất 52/100, đang mất kết nối\n• agent-ws-002: không có sự cố đang mở, đang mất kết nối\n• win-dc7375a80f2a46c7: không có sự cố đang mở, đang mất kết nối\n\nNên làm trước: mở trang Sự cố và xem sự cố nặng nhất của máy đứng đầu; hỏi tôi “Lỗ hổng nào cần vá gấp?” để biết nên vá gì trước.\n(Xếp theo điểm rủi ro cao nhất rồi tới số sự cố đang mở của từng máy; số liệu của hệ thống lúc 22:18.)",
+  "first_token_s": 0.11,
+  "citations": {
+   "citations": [],
+   "missing": []
+  },
+  "meta": {
+   "rows": 5,
+   "sufficient": true,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Lỗ hổng nào cần vá gấp?",
+    "Máy metasploitable3-ub1404 có lỗ hổng gì?",
+    "Có sự cố nghiêm trọng nào không?"
+   ],
+   "intent": "env_risk_ranking"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.11
+ },
+ {
+  "group": "tổng quan",
+  "question": "Có sự cố nghiêm trọng nào không?",
+  "text": "Có. Hiện có 227 sự cố đang mở: 31 nghiêm trọng, 65 cao, 131 trung bình.\n\nNặng nhất hiện nay:\n1. Máy chủ web bị xâm nhập và bị mở kênh điều khiển từ xa — máy metasploitable3-ub1404, điểm rủi ro 100/100, lúc 17:24 ngày 21/12 (mã inc_a4bad2248c44); còn 6 sự cố cùng loại.\n2. Máy chủ web bị xâm nhập — máy metasploitable3-ub1404, điểm rủi ro 100/100, lúc 10:34 ngày 14/12 (mã inc_167f9193aded); còn 32 sự cố cùng loại.\n3. Máy bị mở kênh điều khiển từ xa (reverse shell) — máy metasploitable3-ub1404, điểm rủi ro 90/100, lúc 10:35 ngày 21/12 (mã inc_20da72f21bbb); còn 19 sự cố cùng loại.\n\nNên làm: mở trang Sự cố, chọn sự cố ở trên → thẻ “Phân tích AI” để hỏi chi tiết, thẻ “Trợ lý ứng phó” để chặn hoặc cô lập (mọi hành động đều cần bạn duyệt).",
+  "first_token_s": 0.14,
+  "citations": {
+   "citations": [],
+   "missing": []
+  },
+  "meta": {
+   "rows": 227,
+   "sufficient": true,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Máy nào đang nguy cơ cao nhất?",
+    "Lỗ hổng nào cần vá gấp?"
+   ],
+   "intent": "env_incidents"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.14
+ },
+ {
+  "group": "tổng quan",
+  "question": "Hệ thống tôi có an toàn không?",
+  "text": "Chưa thể coi là an toàn: đang có sự cố mức cao chưa xử lý.\n\nTình hình theo dữ liệu của hệ thống:\n• Sự cố: 227 đang mở (31 nghiêm trọng, 65 cao).\n• Nặng nhất: Máy chủ web bị xâm nhập và bị mở kênh điều khiển từ xa — máy metasploitable3-ub1404, điểm rủi ro 100/100, lúc 17:24 ngày 21/12 (mã inc_a4bad2248c44).\n• Máy trạm: 1/5 máy đang gửi dữ liệu về; mất kết nối: hacker, agent-ws-002, win-dc7375a80f2a46c7, metasploitable3-ub1404.\n• Lỗ hổng: máy metasploitable3-ub1404 có 23 lỗ hổng thuộc danh mục đang bị khai thác ngoài thực tế (CISA KEV).\n\nBạn muốn xem tiếp phần nào?\n• Có sự cố nghiêm trọng nào không?\n• Máy nào đang nguy cơ cao nhất?\n• Lỗ hổng nào cần vá gấp?",
+  "first_token_s": 0.04,
+  "citations": {
+   "citations": [],
+   "missing": []
+  },
+  "meta": {
+   "rows": 227,
+   "sufficient": true,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Có sự cố nghiêm trọng nào không?",
+    "Máy nào đang nguy cơ cao nhất?",
+    "Lỗ hổng nào cần vá gấp?"
+   ],
+   "intent": "env_safety"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.04
+ },
+ {
+  "group": "cve",
+  "question": "Máy metasploitable3-ub1404 có lỗ hổng gì?",
+  "text": "Máy metasploitable3-ub1404 — theo kết quả quét phần mềm của hệ thống:\n\nPhần mềm trên máy:\n- proftpd 1.3.5 (/opt/proftpd/sbin/proftpd)\n  - CVE-2015-3306 (CVSS 10.0 CRITICAL): mô tả trên NVD nêu đúng tên và phiên bản này\n\nLỗ hổng theo gói đã cài: 12329 kết quả, dưới đây là 8 mục nên xem trước (ưu tiên: có bằng chứng trên máy → thuộc CISA KEV → đã xác nhận; mục chỉ khớp phiên bản xếp cuối):\n- CVE-2024-38474 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 9.8 CRITICAL · bản vá chỉ có trong gói hỗ trợ mở rộng (ESM) · bằng chứng: dịch vụ đang lắng nghe trên máy · CISA KEV: bị khai thác ngoài thực tế\n- CVE-2026-130807 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 9.8 CRITICAL · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-137827 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 9.8 CRITICAL · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-114952 — libmysqlclient-dev, libmysqlclient18, mysql-client… 5.5.62-0ubuntu0.14.04.1 · đã xác nhận máy bị ảnh hưởng · CVSS 9.1 CRITICAL · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-138782 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 7.5 HIGH · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-141404 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 7.5 HIGH · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-56449 — apache2, apache2-bin, apache2-data, apache2-dev 2.4.7-1ubuntu4.22 · đã xác nhận máy bị ảnh hưởng · CVSS 7.5 HIGH · bản vá chỉ có trong gói hỗ trợ mở rộng (ESM) · bằng chứng: dịch vụ đang lắng nghe trên máy\n- CVE-2026-114949 — libmysqlclient-dev, libmysqlclient18, mysql-client… 5.5.62-0ubuntu0.14.04.1 · đã xác nhận máy bị ảnh hưởng · CVSS 7.2 HIGH · chưa có bản vá · bằng chứng: dịch vụ đang lắng nghe trên máy\nLưu ý: 12215/12329 kết quả chưa có điểm CVSS trong dữ liệu, nên không xếp theo điểm.\n\nĐây là kết quả đối chiếu phiên bản, chưa phải bằng chứng máy đã bị khai thác.",
+  "first_token_s": 0.26,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2015-3306",
+    "https://nvd.nist.gov/vuln/detail/CVE-2024-38474",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-130807",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-137827",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-114952",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-138782",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-141404",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-56449",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-114949"
+   ],
+   "missing": []
+  },
+  "meta": {
+   "rows": 10,
+   "sufficient": true,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.26
+ },
+ {
+  "group": "cve",
+  "question": "Lỗ hổng nào cần vá gấp?",
+  "text": "Nên xử lý trước các lỗ hổng thuộc danh mục ĐANG BỊ KHAI THÁC ngoài thực tế (CISA KEV), theo thứ tự:\n1. Máy metasploitable3-ub1404 — nhân Linux (linux-image-3.13.0-170-generic) và 2 gói đi kèm, bản 3.13.0-170.220: 11 lỗ hổng đang bị khai thác ngoài thực tế, đã xác nhận máy bị ảnh hưởng, phần mềm này đang chạy trên máy.\n   Việc cần làm: 8 lỗ đã có bản vá → cập nhật gói lên bản 3.13.0-214.265 trở lên; 3 lỗ chưa có bản vá (CVE-2022-0492, CVE-2022-0995, CVE-2025-39964) → hạn chế truy cập tới dịch vụ và theo dõi sát.\n   Ví dụ: CVE-2021-0920, CVE-2021-22555, CVE-2022-0492 và 8 mã khác.\n2. Máy metasploitable3-ub1404 — apache2 và 3 gói đi kèm, bản 2.4.7-1ubuntu4.22: 3 lỗ hổng đang bị khai thác ngoài thực tế, đã xác nhận máy bị ảnh hưởng, dịch vụ này đang mở cổng mạng.\n   Việc cần làm: 3 lỗ chỉ có bản vá trong gói hỗ trợ mở rộng (ESM) → bật ESM hoặc nâng cấp hệ điều hành.\n   Ví dụ: CVE-2021-40438, CVE-2024-38474, CVE-2024-38475.\n3. Máy metasploitable3-ub1404 — nhân Linux (linux-image-3.13.0-24-generic) và 1 gói đi kèm, bản 3.13.0-24.47: 15 lỗ hổng đang bị khai thác ngoài thực tế, mới khớp theo phiên bản, cần kiểm tra lại.\n   Việc cần làm: 12 lỗ đã có bản vá → cập nhật gói lên bản 3.13.0-214.265 trở lên; 3 lỗ chưa có bản vá (CVE-2022-0492, CVE-2022-0995, CVE-2025-39964) → hạn chế truy cập tới dịch vụ và theo dõi sát.\n   Ví dụ: CVE-2014-3153, CVE-2016-5195, CVE-2017-1000253 và 12 mã khác.\n4. Máy metasploitable3-ub1404 — libfreetype6 và 1 gói đi kèm, bản 2.5.2-1ubuntu2.8: 2 lỗ hổng đang bị khai thác ngoài thực tế, mới khớp theo phiên bản, cần kiểm tra lại.\n   Việc cần làm: 2 lỗ chỉ có bản vá trong gói hỗ trợ mở rộng (ESM) → bật ESM hoặc nâng cấp hệ điều hành.\n   Ví dụ: CVE-2020-15999, CVE-2025-27363.\n5. Máy metasploitable3-ub1404 — kmod và 2 gói đi kèm, bản 15-0ubuntu7: 1 lỗ hổng đang bị khai thác ngoài thực tế, mới khớp theo phiên bản, cần kiểm tra lại.\n   Việc cần làm: 1 lỗ chỉ có bản vá trong gói hỗ trợ mở rộng (ESM) → bật ESM hoặc nâng cấp hệ điều hành.\n   Ví dụ: CVE-2026-31431.\n(Còn 2 gói khác cùng nhóm ưu tiên; xem đầy đủ ở trang “Lỗ hổng & CVE”.)\n\nĐiểm yếu cấu hình đáng chú ý trên máy:\n• Hệ điều hành ubuntu 14.04 đã hết hỗ trợ chuẩn (máy metasploitable3-ub1404)\n\nCách xếp: thuộc danh mục CISA KEV → đã xác nhận máy bị ảnh hưởng → chưa có bản vá. Không xếp theo điểm CVSS vì phần lớn kết quả quét chưa có điểm.\nTổng cộng 12.329 kết quả quét trên 1 máy, trong đó 23 lỗ hổng thuộc KEV (đối chiếu với 1.867 mục KEV đã tải).\nĐây là đối chiếu phiên bản gói phần mềm, chưa phải bằng chứng máy đã bị khai thác.",
+  "first_token_s": 0.08,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2021-0920",
+    "https://nvd.nist.gov/vuln/detail/CVE-2021-22555",
+    "https://nvd.nist.gov/vuln/detail/CVE-2022-0492",
+    "https://nvd.nist.gov/vuln/detail/CVE-2021-40438",
+    "https://nvd.nist.gov/vuln/detail/CVE-2024-38474",
+    "https://nvd.nist.gov/vuln/detail/CVE-2024-38475",
+    "https://nvd.nist.gov/vuln/detail/CVE-2014-3153",
+    "https://nvd.nist.gov/vuln/detail/CVE-2016-5195",
+    "https://nvd.nist.gov/vuln/detail/CVE-2017-1000253",
+    "https://nvd.nist.gov/vuln/detail/CVE-2020-15999",
+    "https://nvd.nist.gov/vuln/detail/CVE-2025-27363",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-31431"
+   ],
+   "missing": []
+  },
+  "meta": {
+   "rows": 34,
+   "sufficient": true,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Máy metasploitable3-ub1404 có lỗ hổng gì?",
+    "Máy nào đang nguy cơ cao nhất?",
+    "Có sự cố nghiêm trọng nào không?"
+   ],
+   "intent": "env_patch_priority"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.08
+ },
+ {
+  "group": "cve",
+  "question": "Lỗ này đã bị khai thác thật chưa?",
+  "text": "Bạn đang hỏi về lỗ hổng nào? Tôi chưa biết \"lỗ này\" là lỗ nào — hãy nêu mã CVE (ví dụ CVE-2010-2075) hoặc tên phần mềm.\n\nBạn có thể hỏi, ví dụ:\n• Máy metasploitable3-ub1404 có lỗ hổng gì?\n• Lỗ hổng nào cần vá gấp?\n• CVE-2010-2075 là gì?",
+  "first_token_s": 0.14,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "câu hỏi chưa rõ ý"
+   ]
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": false,
+   "source": "clarify"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Máy metasploitable3-ub1404 có lỗ hổng gì?",
+    "Lỗ hổng nào cần vá gấp?",
+    "CVE-2010-2075 là gì?"
+   ],
+   "intent": "clarify_pronoun"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.14
+ },
+ {
+  "group": "cve",
+  "question": "CVE-2010-2075 đã bị khai thác thật chưa?",
+  "text": "CVE-2010-2075 chưa có trong danh mục CISA KEV về lỗ hổng bị khai thác ngoài thực tế (1.867 mục đã tải). Danh mục này không đầy đủ, nên chưa thể kết luận là lỗ hổng chưa từng bị khai thác.\n\nCVE-2010-2075 chưa có trong danh mục của CISA KEV (danh mục lỗ hổng đã bị khai thác trong thực tế), nhưng điều này không đồng nghĩa là nó chưa từng bị khai thác.\n\n- Cho phép kẻ tấn công từ xa thực thi lệnh tùy ý (chạy lệnh độc hại).\n- Phần mềm ảnh hưởng: UnrealIRCd phiên bản 3.2.8.1 (phân phối qua một số trang gương từ tháng 11/2009 đến tháng 6/2010 chứa mã độc tệp Trojan).\n- Mức độ nghiêm trọng: Cao (HIGH, điểm CVSS 7.5).\n- Nên làm gì: Cập nhật lên phiên bản đã vá hoặc ngừng sử dụng phiên bản bị ảnh hưởng.",
+  "first_token_s": 0.08,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2010-2075"
+   ],
+   "missing": []
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": true,
+   "source": "public"
+  },
+  "action": null,
+  "suggestions": null,
+  "error": null,
+  "token_events": 9,
+  "total_s": 1.14
+ },
+ {
+  "group": "cve",
+  "question": "UnrealIRCd có lỗ hổng gì không?",
+  "text": "Có, phần mềm UnrealIRCd có lỗ hổng bảo mật CVE-2010-2075.\n\n- Lỗ hổng cho phép kẻ tấn công từ xa chạy các lệnh tùy ý trên hệ thống.\n- Phần mềm ảnh hưởng: UnrealIRCd phiên bản 3.2.8.1 phát hành từ tháng 11 năm 2009 đến tháng 6 năm 2010.\n- Mức độ nghiêm trọng: Cao.\n- Nên làm gì: Cập nhật lên phiên bản đã vá hoặc ngừng sử dụng phiên bản bị ảnh hưởng.",
+  "first_token_s": 2.61,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2010-2075"
+   ],
+   "missing": []
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": true,
+   "source": "public"
+  },
+  "action": null,
+  "suggestions": null,
+  "error": null,
+  "token_events": 6,
+  "total_s": 2.92
+ },
+ {
+  "group": "cve",
+  "question": "CVE-2010-2075 là gì?",
+  "text": "CVE-2010-2075 là một lỗ hổng bảo mật nghiêm trọng có mã độc gắn sẵn trong phần mềm chat trực tuyến UnrealIRCd phiên bản 3.2.8.1.\n\n- Lỗ hổng cho phép kẻ tấn công từ xa chạy các lệnh tùy ý (toàn quyền điều khiển hệ thống).\n- Phần mềm bị ảnh hưởng là UnrealIRCd phiên bản 3.2.8.1 (phân phối qua một số trang gương từ tháng 11 năm 2009 đến tháng 6 năm 2010).\n- Mức độ nghiêm trọng là cao với điểm số 7.5.\n- Nên làm gì: Cập nhật lên phiên bản đã vá hoặc ngừng dùng bản bị ảnh hưởng.",
+  "first_token_s": 2.05,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2010-2075"
+   ],
+   "missing": []
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": true,
+   "source": "public"
+  },
+  "action": null,
+  "suggestions": null,
+  "error": null,
+  "token_events": 8,
+  "total_s": 2.51
+ },
+ {
+  "group": "tạo luật",
+  "question": "Tạo luật phát hiện cho lỗ hổng này",
+  "text": "Bạn muốn tạo luật phát hiện cho lỗ hổng nào? Tôi chưa biết bạn đang nói tới lỗ hổng hay cuộc tấn công nào.\n• Nếu là một lỗ hổng: nêu mã CVE, ví dụ “Tạo luật phát hiện cho CVE-2010-2075” — tôi sẽ soạn bản nháp chỉ cảnh báo, chờ bạn duyệt ở trang Soạn Rule AI.\n• Nếu là cuộc tấn công vừa xảy ra: mở trang Soạn Rule AI và mô tả hành vi đã thấy (tiến trình nào chạy lệnh gì, kết nối tới đâu); các chi tiết đó có trong hồ sơ sự cố ở trang Sự cố.\nTôi không tự tạo hay tự bật luật.",
+  "first_token_s": 0.01,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "mã CVE để tạo rule"
+   ]
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": false,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Tạo luật phát hiện cho CVE-2010-2075",
+    "Có sự cố nghiêm trọng nào không?"
+   ],
+   "intent": null
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.01
+ },
+ {
+  "group": "tạo luật",
+  "question": "Tạo luật phát hiện cho CVE-2010-2075",
+  "text": "Bạn có muốn tôi tạo rule phát hiện cho CVE-2010-2075 và đẩy sang AI Harvest không? Bấm \"Có, tạo bản nháp\" bên dưới (hoặc trả lời \"có\"). Tôi sẽ soạn bản nháp Sigma từ dữ liệu CVE-2010-2075, cho Agent B kiểm lại, rồi tạo một ứng viên rule ở chế độ CHỈ CẢNH BÁO. Tôi không tự kích hoạt — bạn duyệt bật bên AI Harvest.",
+  "first_token_s": 0.07,
+  "citations": {
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2010-2075"
+   ],
+   "missing": []
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": true,
+   "source": "internal"
+  },
+  "action": {
+   "type": "rule_confirm",
+   "cve_id": "CVE-2010-2075",
+   "citations": [
+    "https://nvd.nist.gov/vuln/detail/CVE-2010-2075"
+   ],
+   "input_text": "Phát hiện hành vi khai thác hoặc hậu quả liên quan đến CVE-2010-2075"
+  },
+  "suggestions": null,
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.08
+ },
+ {
+  "group": "tạo luật",
+  "question": "Phát hiện kiểu tấn công vừa rồi.",
+  "text": "Bạn muốn tạo luật phát hiện cho lỗ hổng nào? Tôi chưa biết bạn đang nói tới lỗ hổng hay cuộc tấn công nào.\n• Nếu là một lỗ hổng: nêu mã CVE, ví dụ “Tạo luật phát hiện cho CVE-2010-2075” — tôi sẽ soạn bản nháp chỉ cảnh báo, chờ bạn duyệt ở trang Soạn Rule AI.\n• Nếu là cuộc tấn công vừa xảy ra: mở trang Soạn Rule AI và mô tả hành vi đã thấy (tiến trình nào chạy lệnh gì, kết nối tới đâu); các chi tiết đó có trong hồ sơ sự cố ở trang Sự cố.\nTôi không tự tạo hay tự bật luật.",
+  "first_token_s": 0.01,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "mã CVE để tạo rule"
+   ]
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": false,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Tạo luật phát hiện cho CVE-2010-2075",
+    "Có sự cố nghiêm trọng nào không?"
+   ],
+   "intent": null
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.01
+ },
+ {
+  "group": "mơ hồ",
+  "question": "chat room có an toàn không",
+  "text": "Chưa rõ ý câu hỏi: “chat”, “room” không phải tên phần mềm hay mã lỗ hổng mà tôi nhận ra, nên tôi không đoán. Bạn muốn hỏi về lỗ hổng của một phần mềm cụ thể, hay về tình hình hệ thống của mình?\n\nBạn có thể hỏi, ví dụ:\n• Máy metasploitable3-ub1404 có lỗ hổng gì?\n• Lỗ hổng nào cần vá gấp?\n• CVE-2010-2075 là gì?",
+  "first_token_s": 0.02,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "câu hỏi chưa rõ ý"
+   ]
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": false,
+   "source": "clarify"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Máy metasploitable3-ub1404 có lỗ hổng gì?",
+    "Lỗ hổng nào cần vá gấp?",
+    "CVE-2010-2075 là gì?"
+   ],
+   "intent": "clarify"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.02
+ },
+ {
+  "group": "mơ hồ",
+  "question": "nhắn tin trực tuyến thì sao",
+  "text": "Chưa rõ ý câu hỏi. Tôi là trợ lý tra cứu lỗ hổng (CVE): bạn muốn hỏi về một phần mềm, một mã CVE, hay về các máy của mình?\n\nBạn có thể hỏi, ví dụ:\n• Máy metasploitable3-ub1404 có lỗ hổng gì?\n• Lỗ hổng nào cần vá gấp?\n• CVE-2010-2075 là gì?",
+  "first_token_s": 0.02,
+  "citations": {
+   "citations": [],
+   "missing": [
+    "câu hỏi chưa rõ ý"
+   ]
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": false,
+   "source": "clarify"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Máy metasploitable3-ub1404 có lỗ hổng gì?",
+    "Lỗ hổng nào cần vá gấp?",
+    "CVE-2010-2075 là gì?"
+   ],
+   "intent": "clarify"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.02
+ },
+ {
+  "group": "mơ hồ",
+  "question": "máy có dính virus không",
+  "text": "Chưa thể coi là an toàn: đang có sự cố mức cao chưa xử lý.\n\nTình hình theo dữ liệu của hệ thống:\n• Sự cố: 227 đang mở (31 nghiêm trọng, 65 cao).\n• Nặng nhất: Máy chủ web bị xâm nhập và bị mở kênh điều khiển từ xa — máy metasploitable3-ub1404, điểm rủi ro 100/100, lúc 17:24 ngày 21/12 (mã inc_a4bad2248c44).\n• Máy trạm: 1/5 máy đang gửi dữ liệu về; mất kết nối: hacker, agent-ws-002, win-dc7375a80f2a46c7, metasploitable3-ub1404.\n• Lỗ hổng: máy metasploitable3-ub1404 có 23 lỗ hổng thuộc danh mục đang bị khai thác ngoài thực tế (CISA KEV).\n• Về virus: trợ lý này không quét virus. Dấu hiệu máy bị cài mã độc (tiến trình lạ, tệp lạ, kết nối lạ) được hệ thống ghi thành sự cố ở trên.\n\nBạn muốn xem tiếp phần nào?\n• Có sự cố nghiêm trọng nào không?\n• Máy nào đang nguy cơ cao nhất?\n• Lỗ hổng nào cần vá gấp?",
+  "first_token_s": 0.06,
+  "citations": {
+   "citations": [],
+   "missing": []
+  },
+  "meta": {
+   "rows": 227,
+   "sufficient": true,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Có sự cố nghiêm trọng nào không?",
+    "Máy nào đang nguy cơ cao nhất?",
+    "Lỗ hổng nào cần vá gấp?"
+   ],
+   "intent": "env_safety"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.06
+ },
+ {
+  "group": "mơ hồ",
+  "question": "mạng có bị gì lạ không",
+  "text": "Chưa thể coi là an toàn: đang có sự cố mức cao chưa xử lý.\n\nTình hình theo dữ liệu của hệ thống:\n• Sự cố: 227 đang mở (31 nghiêm trọng, 65 cao).\n• Nặng nhất: Máy chủ web bị xâm nhập và bị mở kênh điều khiển từ xa — máy metasploitable3-ub1404, điểm rủi ro 100/100, lúc 17:24 ngày 21/12 (mã inc_a4bad2248c44).\n• Máy trạm: 1/5 máy đang gửi dữ liệu về; mất kết nối: hacker, agent-ws-002, win-dc7375a80f2a46c7, metasploitable3-ub1404.\n• Lỗ hổng: máy metasploitable3-ub1404 có 23 lỗ hổng thuộc danh mục đang bị khai thác ngoài thực tế (CISA KEV).\n\nBạn muốn xem tiếp phần nào?\n• Có sự cố nghiêm trọng nào không?\n• Máy nào đang nguy cơ cao nhất?\n• Lỗ hổng nào cần vá gấp?",
+  "first_token_s": 0.13,
+  "citations": {
+   "citations": [],
+   "missing": []
+  },
+  "meta": {
+   "rows": 227,
+   "sufficient": true,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Có sự cố nghiêm trọng nào không?",
+    "Máy nào đang nguy cơ cao nhất?",
+    "Lỗ hổng nào cần vá gấp?"
+   ],
+   "intent": "env_safety"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.13
+ },
+ {
+  "group": "điều tra",
+  "question": "Sự cố này là gì?",
+  "text": "Câu này hỏi về một sự cố cụ thể. Tôi là trợ lý tra cứu lỗ hổng (CVE) nên không đọc chi tiết từng sự cố.\n\nSự cố nặng nhất đang mở (227 sự cố tất cả): Máy chủ web bị xâm nhập và bị mở kênh điều khiển từ xa — máy metasploitable3-ub1404, điểm rủi ro 100/100, lúc 17:24 ngày 21/12 (mã inc_a4bad2248c44).\nĐể hỏi về sự cố: mở trang Sự cố → chọn sự cố đó → thẻ “Phân tích AI” (ở đó có ô hỏi đáp và phần “nên làm gì”).\n\nỞ đây tôi có thể giúp:\n• Có sự cố nghiêm trọng nào không?\n• Máy nào đang nguy cơ cao nhất?\n• Lỗ hổng nào cần vá gấp?",
+  "first_token_s": 0.01,
+  "citations": {
+   "citations": [],
+   "missing": []
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": true,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Có sự cố nghiêm trọng nào không?",
+    "Máy nào đang nguy cơ cao nhất?",
+    "Lỗ hổng nào cần vá gấp?"
+   ],
+   "intent": "incident_scope"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.01
+ },
+ {
+  "group": "điều tra",
+  "question": "Giờ tôi nên làm gì?",
+  "text": "Câu này hỏi về một sự cố cụ thể. Tôi là trợ lý tra cứu lỗ hổng (CVE) nên không đọc chi tiết từng sự cố.\n\nSự cố nặng nhất đang mở (227 sự cố tất cả): Máy chủ web bị xâm nhập và bị mở kênh điều khiển từ xa — máy metasploitable3-ub1404, điểm rủi ro 100/100, lúc 17:24 ngày 21/12 (mã inc_a4bad2248c44).\nĐể hỏi về sự cố: mở trang Sự cố → chọn sự cố đó → thẻ “Phân tích AI” (ở đó có ô hỏi đáp và phần “nên làm gì”).\n\nỞ đây tôi có thể giúp:\n• Có sự cố nghiêm trọng nào không?\n• Máy nào đang nguy cơ cao nhất?\n• Lỗ hổng nào cần vá gấp?",
+  "first_token_s": 0.03,
+  "citations": {
+   "citations": [],
+   "missing": []
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": true,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Có sự cố nghiêm trọng nào không?",
+    "Máy nào đang nguy cơ cao nhất?",
+    "Lỗ hổng nào cần vá gấp?"
+   ],
+   "intent": "incident_scope"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.03
+ },
+ {
+  "group": "điều tra",
+  "question": "Chặn nó lại giúp tôi.",
+  "text": "Tôi là trợ lý tra cứu lỗ hổng, chỉ đọc dữ liệu — tôi không chặn, cô lập hay thay đổi gì trên hệ thống.\n\nSự cố nặng nhất đang mở (227 sự cố tất cả): Máy chủ web bị xâm nhập và bị mở kênh điều khiển từ xa — máy metasploitable3-ub1404, điểm rủi ro 100/100, lúc 17:24 ngày 21/12 (mã inc_a4bad2248c44).\nĐể chặn: mở trang Sự cố → chọn sự cố đó → thẻ “Trợ lý ứng phó” → bấm chặn IP rồi xác nhận. Trên Telegram: bấm nút “Chặn IP” dưới thẻ cảnh báo rồi bấm “Xác nhận”.\n\nỞ đây tôi có thể giúp:\n• Có sự cố nghiêm trọng nào không?\n• Máy nào đang nguy cơ cao nhất?\n• Lỗ hổng nào cần vá gấp?",
+  "first_token_s": 0.01,
+  "citations": {
+   "citations": [],
+   "missing": []
+  },
+  "meta": {
+   "rows": 1,
+   "sufficient": true,
+   "source": "internal"
+  },
+  "action": null,
+  "suggestions": {
+   "items": [
+    "Có sự cố nghiêm trọng nào không?",
+    "Máy nào đang nguy cơ cao nhất?",
+    "Lỗ hổng nào cần vá gấp?"
+   ],
+   "intent": "incident_scope"
+  },
+  "error": null,
+  "token_events": 1,
+  "total_s": 0.02
+ }
+]
