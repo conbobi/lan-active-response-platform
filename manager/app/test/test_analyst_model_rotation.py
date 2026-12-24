@@ -162,3 +162,28 @@ async def test_cve_chat_stream_through_shared_client(monkeypatch):
     async for piece in M.stream([{"role": "user", "content": "hi"}], model="gemini-x", transport=transport):
         chunks.append(piece)
     assert "".join(chunks) == "Xin chao"
+
+
+
+# 9) escalation budget: a Gemini-primary call gets ONE local (Qwen) revision turn so a gate-rejected Gemini
+#    answer can be retried on-host before the tier-1 summary; a local-only model keeps the default budget.
+def test_gemini_primary_grants_one_local_escalation_turn(monkeypatch):
+    _set_keys(monkeypatch, GEMINI_API_KEY="K1")                     # a key is configured
+    monkeypatch.setenv("AI_ANALYST_FORCE_LOCAL", "0")               # override the autouse force-local fixture
+    monkeypatch.delenv("AI_ANALYST_MAX_REVISIONS", raising=False)   # default 0 revisions
+    assert RA._use_gemini_first("gemini-flash-lite-latest") is True
+    assert RA.analyst_revisions_for("gemini-flash-lite-latest") == 1   # guaranteed local escalation turn
+    assert RA._use_gemini_first("qwen2.5:7b-instruct-q4_K_M") is False
+    assert RA.analyst_revisions_for("qwen2.5:7b-instruct-q4_K_M") == 0  # local-only unchanged (single call)
+
+
+# 10) forced-local, a local model name, or no configured key all disable the Gemini-primary path (no cloud call).
+def test_force_local_or_no_key_disables_gemini_primary(monkeypatch):
+    _set_keys(monkeypatch, GEMINI_API_KEY="K1")
+    monkeypatch.setenv("AI_ANALYST_FORCE_LOCAL", "1")               # operator forces on-host
+    assert RA._use_gemini_first("gemini-flash-lite-latest") is False
+    assert RA.analyst_revisions_for("gemini-flash-lite-latest") == 0
+    monkeypatch.setenv("AI_ANALYST_FORCE_LOCAL", "0")
+    _set_keys(monkeypatch)                                          # no keys configured at all
+    assert RA._use_gemini_first("gemini-flash-lite-latest") is False
+    assert RA.analyst_revisions_for("gemini-flash-lite-latest") == 0

@@ -680,6 +680,22 @@ def analyst_force_local() -> bool:
     return (os.getenv("AI_ANALYST_FORCE_LOCAL", "") or "").strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _use_gemini_first(model: str) -> bool:
+    """Gemini is the primary for this call: a key is configured, the model is a cloud name, local not forced.
+
+    When true the analyst tries Gemini on attempt 1 and, if the verification gate rejects that answer,
+    escalates to the local model on the next attempt — the spec's Gemini -> Qwen -> tier-1 only if BOTH
+    fail the gate. A Gemini transport/quota error still falls to local within the same attempt."""
+    return not analyst_force_local() and not _is_local_name(model) and gemini_client.has_key()
+
+
+def analyst_revisions_for(model: str) -> int:
+    """Revision budget for generate_verified. At least 1 when Gemini is primary, so a gate-rejected Gemini
+    answer gets one local escalation turn before the tier-1 summary; unchanged (default 0) for local-only."""
+    base = analyst_max_revisions()
+    return max(base, 1) if _use_gemini_first(model) else base
+
+
 def analyst_gemini_timeout() -> float:
     """Seconds one Gemini analyst call may take (AI_ANALYST_GEMINI_TIMEOUT_SECONDS, default 45)."""
     try:
@@ -943,8 +959,9 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
         began = time.perf_counter()
         user_prompt = _prompt(model_question, facts, alts, feedback, history)
         try:
-            # 1) Primary: Gemini via the shared rotating-key client (unless forced local or no key configured).
-            if not analyst_force_local() and not _is_local_name(model) and gemini_client.has_key():
+            # 1) Primary: Gemini on the FIRST attempt only (unless forced local / no key). A Gemini answer that
+            #    the verification gate rejects escalates to the local model on attempt 2, not another Gemini call.
+            if _use_gemini_first(model) and attempt == 1:
                 await rec.emit_answer_delta(
                     "AI (Gemini) đang phân tích bằng chứng…", stage=PROGRESS_STAGE, source_type="AI_INFERENCE",
                     safe_result={"progress": True, "phase": "reading", "provider": "gemini", "attempt": attempt,
@@ -1124,7 +1141,7 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
                 busy = True
                 return None, [], 0
             try:
-                return await generate_verified(generate, verify, revisions=analyst_max_revisions(),
+                return await generate_verified(generate, verify, revisions=analyst_revisions_for(model),
                                                on_attempt=on_attempt, on_checked=on_checked)
             finally:
                 LLM_SLOT.release()
