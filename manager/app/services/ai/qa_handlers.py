@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import quote
 
+from app.core.config import settings
 from app.services.ai.question_intent import CLASS_MISMATCH_PREFIX, PRIVILEGE_FACT_MARK, SCORE_MISMATCH_PREFIX
 from app.services.incident.score_explanation import explain_score
 
@@ -581,6 +582,14 @@ def h_missing_data(ctx, detail):
 
 
 def h_action_request(ctx, detail):
+    if settings.AI_QA_PLAIN_ANSWERS_ENABLED:
+        from app.services.ai import qa_plain
+        ips = qa_plain._source_ips(ctx)
+        target = f" Địa chỉ liên quan trong sự cố này: {ips[0]}." if ips else ""
+        return [_say("action.request",
+                     "Tôi chỉ đọc dữ liệu nên không tự chặn hay cô lập được." + target + " Để thực hiện: mở thẻ “Trợ lý "
+                     "ứng phó” của sự cố, chọn hành động rồi bấm xác nhận — hoặc bấm nút “Chặn IP” dưới cảnh báo trên "
+                     "Telegram. Hành động chỉ chạy sau khi bạn xác nhận.", ctx.action_fact, ctx, ip=ips[:1])]
     return [_say("action.request", "Đây là trợ lý chỉ đọc, không thực hiện hành động. Mở Trợ lý ứng phó AI để tạo "
                                    "đề xuất và phê duyệt.", ctx.action_fact, ctx)]
 
@@ -915,3 +924,9 @@ HANDLERS: Dict[str, Handler] = {
     "privilege_status": h_privilege_status, "class_confirm": h_class_confirm,
     "alternatives": h_alternatives, "clarify": h_clarify, "general": h_general,
 }
+
+
+# Handlers of the plain-language branch (PHẦN 2). Imported last: qa_plain builds on the helpers defined above.
+from app.services.ai import qa_plain as _qa_plain  # noqa: E402
+
+HANDLERS.update(_qa_plain.HANDLERS)

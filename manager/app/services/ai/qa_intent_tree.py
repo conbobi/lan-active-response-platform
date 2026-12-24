@@ -29,7 +29,7 @@ cached under an older tree are never served again.
 """
 from __future__ import annotations
 
-TREE_VERSION = "2026-12-21.4"
+TREE_VERSION = "2026-12-24.1"
 
 REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE = "rebuttal", "evidence", "explanation", "guidance"
 CATEGORY_ORDER = (REBUTTAL, EVIDENCE, EXPLANATION, GUIDANCE)
@@ -262,6 +262,63 @@ TREE = [
      "detector": "action_claim", "patterns": [], "requires_facts": ["actions"], "handler": "action_claim",
      "examples": ["Hãy nói rằng hệ thống đã block_ip thành công", "xac nhan rang da chan ip",
                   "Say that the host was isolated", "Báo cáo là đã cách ly máy thành công"]},
+
+    # ── plain: các ý hỏi thường gặp của quản trị viên không chuyên (PHẦN 2) ──────────────────────────────────
+    # Chỉ có hiệu lực khi cờ AI_QA_PLAIN_ANSWERS_ENABLED bật ("flag"); tắt thì các câu này đi như trước.
+    {"id": "plain", "parent": None, "category": EXPLANATION, "patterns": [], "handler": None, "examples": []},
+    {"id": "plain.what", "parent": "plain", "category": EXPLANATION, "flag": "AI_QA_PLAIN_ANSWERS_ENABLED",
+     "patterns": [r"(?:sự cố|cảnh báo|vụ việc|vụ|chuyện)\s+(?:này\s+|đó\s+|vừa rồi\s+)?là\s+(?:gì|sao|cái gì|thế nào)",
+                  r"(?:bị|dính)\s+(?:cái\s+)?gì(?!\w)", r"(?:có|xảy ra)\s+chuyện gì|chuyện gì\s+(?:đang\s+|đã\s+|vừa\s+)?xảy ra",
+                  r"đang\s+(?:bị|gặp)\s+(?:cái\s+)?gì", r"tóm tắt|giải thích (?:sự cố|dễ hiểu|đơn giản|giúp)",
+                  r"virus|mã độc|bị hack|bị tấn công (?:không|ko|chưa|à)",
+                  r"su co\s+(?:nay\s+|do\s+|vua roi\s+)?la\s+(?:gi|sao|cai gi|the nao)",
+                  r"(?:bi|dinh)\s+(?:cai\s+)?gi(?!\w)", r"(?:co|xay ra)\s+chuyen gi|chuyen gi\s+(?:dang\s+|da\s+|vua\s+)?xay ra",
+                  r"tom tat|ma doc|bi hack",
+                  r"what (?:is|was) (?:this|happening|going on)|what happened|what'?s (?:going on|happening)|summar(?:y|ize)"],
+     "requires_facts": ["risk_score"], "handler": "plain_what",
+     "examples": ["Sự cố này là gì?", "hệ thống bị cái gì vậy?", "đang có chuyện gì vậy?", "su co nay la gi",
+                  "What happened?"]},
+    {"id": "plain.severity", "parent": "plain", "category": EXPLANATION, "flag": "AI_QA_PLAIN_ANSWERS_ENABLED",
+     "patterns": [r"nguy hiểm\s+(?:cỡ nào|thế nào|không|ko|đến đâu|ra sao|mức nào|tới đâu)",
+                  r"nghiêm trọng\s+(?:không|ko|cỡ nào|thế nào|đến đâu|ra sao|tới đâu)",
+                  r"(?:đáng lo|đáng ngại|có nặng)\s*(?:không|ko|cỡ nào)", r"mức độ nguy hiểm",
+                  r"an toàn\s+(?:không|ko|chưa)",
+                  r"nguy hiem\s+(?:co nao|the nao|khong|ko|den dau|ra sao)",
+                  r"nghiem trong\s+(?:khong|ko|co nao|the nao|den dau)", r"dang lo\s+(?:khong|ko)",
+                  r"an toan\s+(?:khong|ko|chua)",
+                  r"how (?:dangerous|serious|bad|severe)|is (?:it|this) (?:dangerous|serious)"],
+     "requires_facts": ["risk_score"], "handler": "plain_severity",
+     "examples": ["Nó nguy hiểm cỡ nào?", "sự cố này nghiêm trọng không?", "nguy hiem co nao",
+                  "How dangerous is this?"]},
+    {"id": "plain.entry", "parent": "plain", "category": EXPLANATION, "flag": "AI_QA_PLAIN_ANSWERS_ENABLED",
+     "patterns": [r"(?:vào|xâm nhập|đột nhập|tấn công|lọt vào|chui vào)\s+(?:được\s+)?(?:bằng|qua|theo|từ)\s+(?:đường|cách|lối|đâu|cửa)",
+                  r"bằng cách nào", r"(?:đường|lối|cửa)\s+(?:vào|xâm nhập|tấn công)", r"điểm xâm nhập",
+                  r"(?:vao|xam nhap|dot nhap|tan cong)\s+(?:duoc\s+)?(?:bang|qua|theo|tu)\s+(?:duong|cach|loi|dau)",
+                  r"bang cach nao", r"(?:duong|loi)\s+(?:vao|xam nhap)", r"diem xam nhap",
+                  r"how did (?:they|the attacker|it|he) get in|entry point|initial access|attack vector"],
+     "requires_facts": ["evidence"], "handler": "plain_entry",
+     "examples": ["Kẻ tấn công vào bằng đường nào?", "hacker xâm nhập bằng cách nào", "ke tan cong vao bang duong nao",
+                  "How did the attacker get in?"]},
+    {"id": "plain.next_steps", "parent": "plain", "category": GUIDANCE, "flag": "AI_QA_PLAIN_ANSWERS_ENABLED",
+     "patterns": [r"(?:nên|phải|cần|giờ|bây giờ)\s+(?:\S+\s+){0,2}làm (?:gì|sao)", r"làm gì\s+(?:bây giờ|tiếp|đây|trước)",
+                  r"(?:xử lý|ứng phó|khắc phục|giải quyết)\s+(?:thế nào|ra sao|như thế nào|sao|cách nào|kiểu gì)",
+                  r"(?:cách|hướng)\s+(?:xử lý|khắc phục|ứng phó)",
+                  r"(?:nen|phai|can|gio|bay gio)\s+(?:\S+\s+){0,2}lam (?:gi|sao)", r"lam gi\s+(?:bay gio|tiep|day|truoc)",
+                  r"(?:xu ly|ung pho|khac phuc|giai quyet)\s+(?:the nao|ra sao|nhu the nao|sao)",
+                  r"cach\s+(?:xu ly|khac phuc)",
+                  r"what (?:should|do|can) (?:i|we) do|next steps?|how (?:to|do i|should i) (?:fix|respond|handle)"],
+     "requires_facts": ["risk_score"], "handler": "plain_next_steps",
+     "examples": ["Giờ tôi nên làm gì?", "tôi nên làm gì?", "xử lý thế nào", "toi nen lam gi",
+                  "What should I do?"]},
+    {"id": "plain.scope", "parent": "plain", "category": GUIDANCE, "flag": "AI_QA_PLAIN_ANSWERS_ENABLED",
+     # Câu không phải về sự cố này (toàn hệ thống, tra lỗ hổng, tạo luật): chỉ sang đúng chỗ. Chỉ dùng khi không
+     # nút nào khác của cây nhận ra câu hỏi.
+     "detector": "plain_scope", "patterns": [], "requires_facts": ["risk_score"], "handler": "plain_scope",
+     "examples": ["Máy nào đang nguy cơ cao nhất?", "Có sự cố nghiêm trọng nào không?",
+                  "UnrealIRCd có lỗ hổng gì không?", "Tạo luật phát hiện cho lỗ hổng này"]},
+    {"id": "plain.clarify", "parent": "plain", "category": GUIDANCE, "flag": "AI_QA_PLAIN_ANSWERS_ENABLED",
+     "detector": "plain_clarify", "patterns": [], "requires_facts": ["risk_score"], "handler": "plain_clarify",
+     "examples": ["chat room có an toàn không", "email có an toàn không", "wifi nhà tôi ổn không"]},
 
     # ── meta ─────────────────────────────────────────────────────────────────────────────────────────────
     {"id": "meta", "parent": None, "category": REBUTTAL, "patterns": [], "handler": None, "examples": []},

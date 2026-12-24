@@ -62,6 +62,47 @@ def incident_kind(title: Optional[str]) -> Optional[str]:
     return None
 
 
+# Vì sao loại sự cố này đáng lo — hệ quả chung của LOẠI tấn công (không phải dữ kiện của một sự cố cụ thể).
+_IMPACT = (
+    (r"web application compromise.*reverse shell|reverse shell.*web",
+     "kẻ tấn công đã chạy được lệnh trên máy chủ web và có thể điều khiển máy từ xa"),
+    (r"web application compromise", "kẻ tấn công có dấu hiệu chạy được lệnh trên máy chủ web"),
+    (r"reverse shell", "bên ngoài có thể gõ lệnh tuỳ ý trên máy này từ xa"),
+    (r"webshell", "người ngoài có thể chạy lệnh trên máy chủ web qua trình duyệt"),
+    (r"brute force .*thành công|brute force .*thanh cong", "kẻ tấn công đã có một tài khoản đăng nhập được vào máy"),
+    (r"authentication brute force|brute force|dò mật khẩu",
+     "đang bị dò mật khẩu; nếu mật khẩu yếu thì có thể bị đăng nhập trái phép"),
+    (r"syn flood|ddos", "dịch vụ có thể chậm hoặc ngừng, người dùng thật không truy cập được"),
+    (r"sqli|sql injection", "nếu trang web có lỗi, dữ liệu trong cơ sở dữ liệu có thể bị đọc hoặc sửa"),
+    (r"web service scan|network service scanning|port scan|scanning",
+     "đây mới là bước thăm dò, chưa có dấu hiệu đã vào được máy"),
+    (r"automated http activity", "mới là công cụ tự động gửi yêu cầu, chưa có dấu hiệu xâm nhập"),
+    (r"high risk threat spike|threat spike",
+     "nhiều dấu hiệu bất thường xuất hiện cùng lúc nhưng chưa rõ là kiểu tấn công nào"),
+)
+
+
+def incident_impact(title: Optional[str]) -> Optional[str]:
+    low = (title or "").lower()
+    for pattern, impact in _IMPACT:
+        if re.search(pattern, low):
+            return impact
+    return None
+
+
+_LOOKALIKE = re.compile("[\u0250-\u02af\u1d00-\u1d7f\u0370-\u03ff\u0400-\u04ff]")
+
+
+def vietnamese_text_problem(text: Optional[str]) -> Optional[str]:
+    """Lý do một câu trả lời tiếng Việt không dùng được: rớt hết dấu, hoặc có ký tự "giả chữ" (chữ Kirin, chữ hoa
+    nhỏ, ký hiệu ngữ âm) trộn vào. None nếu ổn."""
+    if _LOOKALIKE.search(text or ""):
+        return "Câu trả lời có ký tự lạ trộn trong chữ (không phải chữ cái tiếng Việt)."
+    if len((text or "").split()) >= 4 and not has_vietnamese_diacritics(text):
+        return "Câu trả lời viết tiếng Việt không dấu."
+    return None
+
+
 def incident_explanation(title: Optional[str]) -> Optional[str]:
     low = (title or "").lower()
     for pattern, _, explanation in _KINDS:

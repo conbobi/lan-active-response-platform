@@ -106,7 +106,17 @@ GENERIC_WORDS = frozenset("""
     messenger message user users admin data database backup cloud router modem camera printer browser download upload
     software hardware program programs code hack hacker hackers hacking attack attacks security safe secure danger
     problem problems issue issues error errors bug bugs help please test demo check scan info news social media
-    group groups club forum blog shop store pay payment bank money card
+    group groups club forum blog shop store pay payment bank money card zalo facebook tiktok youtube instagram
+""".split())
+
+# Từ tiếng Việt gõ KHÔNG DẤU thường gặp trong câu hỏi ("co", "khong", "toan"). Chúng là chữ ASCII nhưng không phải
+# tên phần mềm hay chủ đề: bỏ qua khi xét câu hỏi có nói về thứ gì cụ thể hay không.
+VI_ASCII_FILLER = frozenset("""
+    co khong ko chua an toan thi sao la gi nao the vay roi nay kia do day toi minh ban cua nha may cai con va hay
+    hoac nhung neu khi luc dang bi duoc da se can nen muon phai lam biet xem hoi cho voi tu den trong ngoai tren
+    duoi on tot xau nhieu it rat qua lam nua khac moi cu ai dau bao nhieu tai vi sau truoc hien gio hom nay gium
+    giup duoc khong nhu giong mot hai cac moi viec chuyen dung nhan tin truc tuyen
+    su nghiem trong nguy hiem cao nhat thap hong luat tao phat hien tan cong kieu vua he thong mang la dinh
 """.split())
 
 

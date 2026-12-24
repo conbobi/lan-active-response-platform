@@ -103,6 +103,10 @@ class Settings(BaseSettings):
     # Bước phân loại ý trước khi tra cứu: câu về môi trường của mình trả từ dữ liệu nội bộ (bằng mã), câu mơ hồ
     # thì hỏi lại kèm gợi ý, khớp từ khoá yếu thì không trả CVE không liên quan. Tắt = hành vi cũ.
     AI_CVE_INTENT_ROUTER_ENABLED: bool = False
+    # Hỏi–đáp sự cố (Agent C): trả lời THẲNG các ý hỏi thường gặp của quản trị viên không chuyên (sự cố là gì, nguy
+    # hiểm cỡ nào, vào bằng đường nào, nên làm gì) bằng mã từ bằng chứng; ép câu trả lời của mô hình là tiếng Việt có
+    # dấu. Tắt = hành vi cũ (các câu này rơi xuống mô hình / tóm tắt chung).
+    AI_QA_PLAIN_ANSWERS_ENABLED: bool = False
 
     # Telegram incident alert bot (off by default so pushing to main does not touch the running demo).
     # Secrets come from .env and are marked repr=False so they never appear in a Settings repr or a log line.

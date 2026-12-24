@@ -63,8 +63,16 @@ def test_every_answering_node_has_at_least_three_examples():
             assert len(node.get("examples") or []) >= 3, node["id"]
 
 
+FLAG_OF = {n["id"]: n["flag"] for n in TREE if n.get("flag")}
+
+
 @pytest.mark.parametrize("node_id,example", EXAMPLES)
-def test_every_example_is_recognised_accented_and_unaccented(node_id, example):
+def test_every_example_is_recognised_accented_and_unaccented(node_id, example, monkeypatch):
+    if node_id in FLAG_OF:      # a node behind a feature flag: silent while the flag is off, checked with it on
+        from app.core.config import settings
+        monkeypatch.setattr(settings, FLAG_OF[node_id], False)
+        assert node_id not in nodes(example, has_history=True), (node_id, example)
+        monkeypatch.setattr(settings, FLAG_OF[node_id], True)
     assert node_id in nodes(example, has_history=True), (node_id, example)
     assert nodes(strip_accents(example), has_history=True) == nodes(example, has_history=True), example
 

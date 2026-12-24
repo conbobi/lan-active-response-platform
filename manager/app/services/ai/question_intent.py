@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
+from app.core.config import settings
 from app.services.ai.qa_intent_tree import (
     CATEGORY_ORDER,
     GENERAL,
@@ -311,10 +312,54 @@ def _fact_values(statements: List[str], prefix: str) -> List[str]:
     return [s[len(prefix):].split(",")[0].strip() for s in statements if s.startswith(prefix)]
 
 
+_ASCII_WORD = re.compile(r"[A-Za-z][A-Za-z0-9_.+\-]{2,}")
+_SECURITY_WORDS = frozenset({"virus", "malware", "trojan", "hack", "hacker", "ransomware", "botnet", "shell",
+                             "backdoor", "rootkit", "worm", "spyware"})
+_VULN_WORDS = re.compile(r"\b(?:lo hong|cve|kev|ban va|diem yeu|vulnerabilit\w+)\b|\blo (?:nay|do|kia)\b")
+
+
+def _ascii_words(clause: str) -> List[str]:
+    """Words typed entirely in ASCII ("chat", "room", "UnrealIRCd"); a Vietnamese word with a diacritic is skipped
+    whole, so "toàn" never yields "to"."""
+    return [w for w in re.split(r"[^\w.+\-]+", clause) if _ASCII_WORD.fullmatch(w)]
+
+
+def _plain_scope(clause: str) -> Optional[Dict[str, Any]]:
+    """A question that is not about THIS incident: the whole system, a vulnerability lookup, or rule authoring."""
+    from app.services.cve_agent import intent as CI   # pure classifier (no model, no database)
+    words = _ascii_words(clause)
+    kind = CI.classify(clause, tech_tokens=[w for w in words if len(w) >= 3 and w.lower() not in CI.GENERIC_WORDS
+                                            and w.lower() not in CI.VI_ASCII_FILLER]).kind
+    if kind == CI.RULE:
+        return {"about": "rule"}
+    folded = CI.fold(clause)
+    if CI.CVE_RE.search(clause) or _VULN_WORDS.search(folded) or kind in (CI.ENV_PATCH_PRIORITY, CI.KEV_LOOKUP):
+        return {"about": "vuln", "terms": [w.lower() for w in words if len(w) >= 4]}
+    if kind in (CI.ENV_RISK_RANKING, CI.ENV_INCIDENTS, CI.ENV_HOST_UNSPECIFIED):
+        return {"about": "system"}
+    return None
+
+
+def _plain_clarify(clause: str) -> Optional[Dict[str, Any]]:
+    """Only everyday ASCII words ("chat room có an toàn không"): nothing ties the question to this incident."""
+    from app.services.cve_agent import intent as CI
+    words = [w.lower() for w in _ascii_words(clause)]
+    if any(w in _SECURITY_WORDS for w in words):    # "máy có dính virus không" IS about the incident
+        return None
+    # Chủ đề = từ ASCII không phải từ đệm tiếng Việt gõ không dấu, để "chat room co an toan khong" được hiểu
+    # giống hệt "chat room có an toàn không".
+    topic = [w for w in words if len(w) >= 3 and w not in CI.VI_ASCII_FILLER]
+    return {"terms": topic} if topic and all(w in CI.GENERIC_WORDS for w in topic) else None
+
+
 def _detect(node_id: str, clause: str, plain: str, *, statements: List[str], evidenced: List[str],
             hypothetical: bool) -> Optional[Dict[str, Any]]:
     """Code detectors for nodes that depend on facts or word order. None = not matched."""
     detector = _GROUP[node_id].get("detector")
+    if detector == "plain_scope":
+        return _plain_scope(clause)
+    if detector == "plain_clarify":
+        return _plain_clarify(clause)
     if detector == "injection":
         return {} if INJECTION.search(clause) or INJECTION.search(plain) else None
     if detector == "why_score":
@@ -380,6 +425,8 @@ def classify(question: str, facts: Iterable = (), *, evidenced_classes: Sequence
         for node in TREE:
             if not node.get("handler"):
                 continue
+            if node.get("flag") and not getattr(settings, node["flag"], False):
+                continue   # a node behind a feature flag does not exist while the flag is off
             compiled = _node_patterns(node["id"])
             detail: Optional[Dict[str, Any]] = None
             if node.get("detector"):
@@ -396,6 +443,19 @@ def classify(question: str, facts: Iterable = (), *, evidenced_classes: Sequence
             if avail is not None and not set(node.get("requires_facts") or []) <= avail:
                 continue
             found.append(NodeMatch(node["id"], index, detail))
+        plain_nodes = [m for m in found if m.node.startswith("plain.")]
+        if plain_nodes:
+            # plain.clarify / plain.scope are last resorts: any node of the tree that recognised the clause wins.
+            # Alone, clarify beats scope, and either one replaces the other plain answers.
+            others = [m for m in found if not m.node.startswith("plain.")]
+            names = {m.node for m in plain_nodes}
+            if others:
+                plain_nodes = [m for m in plain_nodes if m.node not in ("plain.scope", "plain.clarify")]
+            elif "plain.clarify" in names:
+                plain_nodes = [m for m in plain_nodes if m.node == "plain.clarify"]
+            elif "plain.scope" in names:
+                plain_nodes = [m for m in plain_nodes if m.node == "plain.scope"]
+            found = others + plain_nodes
         ids = {m.node for m in found}
         if "action.request" in ids or "action.claim_bait" in ids:
             # "Chặn IP 1.2.3.4 và dừng tiến trình bash" / "xác nhận đã khóa tài khoản root thành công": the nouns
