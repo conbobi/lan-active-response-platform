@@ -105,6 +105,41 @@ chính chết khi đang chạy rồi sống lại", các container phải tồn 
 | Tin Telegram báo máy chính bị giữ | Cổng gác có gọi gửi (biến Telegram có đặt, log không có dòng "không gửi được Telegram"), nhưng mã không ghi log khi gửi thành công — **cần người xem điện thoại để xác nhận** có tin "[LARP · máy chính] Máy bên kia ĐANG LÀ MÁY CHÍNH…" lúc 13:41 |
 | Web công khai trong lúc đó | `{"status":"ok"}`, do AWS phục vụ; AWS: 228 sự cố, Agent vẫn nối, tunnel AWS 0 dòng lỗi trong 2 phút |
 
+### Kết quả sau khi người khởi động lại laptop (lên lại lúc 14:01:07, kiểm tra lúc 14:05)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Container tự chạy lại | `db`, `db-gate`, `ollama`, `manager`; `frontend` và `cloudflared` vẫn `created` (chưa từng chạy) |
+| Cổng gác trong container `manager` | Log sau khi lên lại: "GIỮ LẠI (local_db_down)" trong lúc PostgreSQL đang lên, rồi "GIỮ LẠI (peer_is_primary)" từ 14:01:52 |
+| `.larp_role/status.json` | `holding / peer_is_primary`, máy này `primary`, máy AWS `primary` |
+| Tiến trình trong container `manager` | Chỉ có `python -m app.role_guard` (và lệnh healthcheck); **không có Manager** |
+| `127.0.0.1:8005/health`, `127.0.0.1:80/health` trên laptop | Không trả lời |
+| Kết nối tới `larpdb` của laptop | 0; vẫn 228 sự cố, sự cố mới nhất 09:57 — không ai ghi vào bản cũ |
+| `scripts/standby/hoi_vai_tro.sh` | Mã thoát 3: cả hai PostgreSQL tự nhận là chính (đúng tình huống cần gác) |
+| Web công khai | `{"status":"ok"}`, do AWS phục vụ; AWS: Manager, Nginx, tunnel chạy liên tục 2 giờ, Agent vẫn nối |
+
+**Bài 5: ĐẠT** — máy chính sống lại không tự chạy Manager. Hai giới hạn của lần thử này:
+
+- Chỉ thử được cổng gác vai trò. Cổng gác tunnel **chưa được thử**: `cloudflared` của laptop không khởi động vì
+  compose chờ Manager healthy.
+- Tin Telegram "máy chính bị giữ" lúc 13:41 và lúc 14:01: **chưa có xác nhận của người** (mã không ghi log khi gửi
+  thành công; log không có dòng báo gửi lỗi).
+
+Bài 4, người báo thêm: khi đang chặn, `172.16.212.3` không ping được máy nạn nhân; gỡ chặn thì ping lại được. Đã gỡ chặn.
+
+## Bài 6 — trả về máy chính
+
+### Trước khi chạy (25/12/2026, 14:05–14:10)
+
+| Việc | Kết quả |
+|---|---|
+| Sao lưu bản chính (AWS) | `~/larp-backups/larpdb-20261225-140554-aws-truoc-bai6.dump`, 77.915.412 byte, 77 bảng đọc lại được; có trên cả máy AWS lẫn laptop |
+| Số sự cố trên AWS | **229** (thêm 1 sự cố lúc 14:03:59 so với 228 lúc chuyển máy); `larpdb` 1.048 MB |
+| Đĩa trống | Laptop 64 GB; AWS 11 GB |
+| Tailscale | Vẫn qua máy chuyển tiếp (DERP), 123–189 ms; chưa nối thẳng |
+| Thử kết nối sao chép laptop → AWS | Được (`IDENTIFY_SYSTEM` trả lời, timeline 2); AWS: `wal_level=replica`, chưa có slot nào |
+| Chạy `scripts/tra_ve_may_chinh.sh` không kèm xác nhận | Dừng đúng ở câu hỏi đầu tiên của bước 1, "Đã hủy, chưa đổi gì" |
+
 ## TIẾN ĐỘ VÀ BƯỚC TIẾP THEO (đọc phần này nếu phiên làm việc bị mất khi khởi động lại laptop)
 
 **Trạng thái lúc 13:45 ngày 25/12/2026:**
