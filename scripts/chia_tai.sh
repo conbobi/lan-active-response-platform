@@ -62,6 +62,7 @@ bat)
   T0="$(now_ms)"
   step "2. Ghi khai báo chế độ vào .env và bật"
   env_set COMPOSE_FILE "$HA_COMPOSE_FILE"
+  "$LARP_ROOT/scripts/ghi_phien_ban.sh" || true      # phiên bản mã cho trang "Máy chủ và dự phòng"
   if ! "${COMPOSE[@]}" up -d --no-build; then
     say "LỖI khi bật. Quay về một Manager: scripts/chia_tai.sh tat --co"; exit 1
   fi
@@ -80,6 +81,7 @@ tat)
   "${HA[@]}" rm -sf worker manager2 migrate >/dev/null 2>&1 || true
   step "3. Bỏ khai báo chế độ khỏi .env và chạy lại bằng docker-compose.yml"
   tmp="$(mktemp "$ENV_FILE.XXXXXX")"; chmod 600 "$tmp"; grep -vE '^COMPOSE_FILE=' "$ENV_FILE" > "$tmp" || true; mv "$tmp" "$ENV_FILE"
+  "$LARP_ROOT/scripts/ghi_phien_ban.sh" || true      # phiên bản mã cho trang "Máy chủ và dự phòng"
   "${SINGLE[@]}" up -d --no-build || die "docker compose up lỗi — xem: docker compose logs --tail 60 manager"
   wait_http http://127.0.0.1:8005/health 240 || die "Manager chưa đạt /health sau 240 giây."
   wait_http http://127.0.0.1/health 60 || die "Nginx chưa trả /health."

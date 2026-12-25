@@ -15,6 +15,8 @@ x-ha-env: &ha-env
   LARP_SCHEMA_INIT: "off"            # bảng do service migrate tạo một lần, không tiến trình nào tự tạo
   LARP_CLUSTER_EVENTS: ${LARP_CLUSTER_EVENTS:-0}   # tin thời gian thực giữa hai Manager (LISTEN/NOTIFY, chỉ chở mã)
   ROLE_GUARD_NOTIFY_ONCE: "1"        # ba cổng gác vai trò, một tin Telegram
+  # Trang "Máy chủ và dự phòng": các tiến trình của máy này, dạng tên:vai (web | background). Sửa ở đây khi thêm bớt.
+  LARP_CLUSTER_MEMBERS: "manager:web,manager2:web,worker:background"
   DB_POOL_SIZE: ${HA_DB_POOL_SIZE:-10}             # 3 tiến trình × (10 + 10) < max_connections=100 của PostgreSQL
   DB_MAX_OVERFLOW: ${HA_DB_MAX_OVERFLOW:-10}
 

@@ -937,3 +937,6 @@ docs/graphify-out/2026-12-10/manifest.json
 # PHASE 2 PoC corpora (shallow clones at repo root; never committed). Anchored so test fixtures
 # under manager/app/test/fixtures/poc_corpora/ are still tracked.
 /poc_corpora/
+
+# Phiên bản mã đang chạy, do scripts/ghi_phien_ban.sh ghi (không có bí mật)
+manager/.larp_version
