@@ -73,6 +73,28 @@ peer_role() {   # primary | standby | unreachable
   case "$(psql_peer 'select pg_is_in_recovery()' 2>/dev/null || true)" in t) echo standby ;; f) echo primary ;; *) echo unreachable ;; esac
 }
 role_vi() { case "$1" in primary) echo "CHÍNH (đang nhận ghi)" ;; standby) echo "bản sao (chỉ đọc)" ;; down) echo "PostgreSQL không chạy" ;; *) echo "không hỏi được" ;; esac; }
+# Thư mục ghi "ai đang là chính do người quyết định" — không nằm trong git, Manager đọc qua /role.
+ROLE_DIR="$LARP_ROOT/.larp_role"
+PROMOTED_MARK="$ROLE_DIR/promoted"        # chỉ có trên máy AWS sau khi NGƯỜI chạy chuyen_sang_aws.sh
+PUBLIC_URL="$(env_get STANDBY_PUBLIC_URL https://edr.alwayready.id.vn)"
+public_health() {  # ok | down — trang công khai (qua tunnel) có Manager thật trả lời không
+  curl -fsS --max-time "${1:-8}" "$PUBLIC_URL/health" 2>/dev/null | grep -Eq '"status" *: *"ok"' && echo ok || echo down
+}
+peer_role_retry() {  # hỏi lại vài lần, để một lần rớt gói không bị coi là "máy bên kia chết"
+  local i role=unreachable
+  for i in $(seq 1 "${1:-3}"); do role="$(peer_role)"; [ "$role" != unreachable ] && break; sleep 5; done
+  echo "$role"
+}
+peer_app_connections() { psql_peer "select numbackends from pg_stat_database where datname='$PGDB_APP'" 2>/dev/null || echo "?"; }
+incident_count() { psql_local "select count(*) from incidents" 2>/dev/null || echo "?"; }
+lsn_reached() {    # lsn_reached LSN — bản sao máy này đã phát lại tới LSN đó chưa
+  [ "$(psql_local "select pg_last_wal_replay_lsn() >= '$1'::pg_lsn" 2>/dev/null)" = t ]
+}
+wait_http() {      # wait_http URL GIÂY — đợi tới khi URL trả 200
+  local i; for i in $(seq 1 "$2"); do
+    [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 "$1" 2>/dev/null)" = 200 ] && return 0; sleep 1
+  done; return 1
+}
 confirm() {     # confirm "câu hỏi" — bắt người gõ đúng chữ CO
   local answer
   if [ "${ASSUME_YES:-0}" = 1 ]; then say "$1 → (đã xác nhận trước bằng cờ)"; return 0; fi

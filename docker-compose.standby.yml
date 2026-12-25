@@ -70,6 +70,15 @@ services:
       manager:
         condition: service_healthy
 
+  cloudflared:
+    extends:
+      file: docker-compose.yml
+      service: cloudflared
+    profiles: [ "active" ]
+    depends_on: !override
+      frontend:
+        condition: service_healthy
+
 networks:
   larp-net:
     driver: bridge

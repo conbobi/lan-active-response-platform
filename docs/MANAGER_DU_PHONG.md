@@ -163,3 +163,34 @@ Máy AWS đặt `AI_ANALYST_FORCE_LOCAL=true` và trỏ `OLLAMA_URL` tới một
 - Trợ lý CVE (dữ liệu công khai) vẫn dùng mô hình đám mây như ở máy chính.
 - Không dùng được trên máy dự phòng: làm giàu luật từ kho PoC (`poc_corpora` không chép sang) và giám sát container
   qua `docker.sock`.
+
+## 4. Chuyển sang máy AWS (do người bấm)
+
+Không có gì tự động chuyển máy. Khi máy chính hỏng, bạn SSH vào máy AWS và chạy:
+
+```bash
+cd ~/larp && scripts/chuyen_sang_aws.sh
+```
+
+| Bước | Script làm gì | Dừng lại khi |
+|---|---|---|
+| 1 | Hỏi PostgreSQL máy chính qua Tailscale (3 lần, cách 5 giây) và hỏi trang công khai `/health` | Máy chính còn trả lời → **không chuyển**, thoát mã 2. Tailscale hỏng nhưng trang công khai vẫn có Manager trả lời → không chuyển, không có cờ nào vượt được. Không hỏi được cả hai → bắt bạn gõ `CO` xác nhận máy chính đã tắt hẳn. |
+| 2 | `pg_promote` bản sao thành bản chính, ghi dấu `.larp_role/promoted` (ai chạy, lúc nào, lý do) | `pg_promote` lỗi → chưa bật dịch vụ nào. |
+| 3 | Bật Manager (các việc nền chạy trong Manager), đợi `/health`; rồi bật Nginx, đợi `/health` qua Nginx | Manager không đạt `/health` → **không bật tunnel**. |
+| 4 | Bật cloudflared sau cùng, cùng `CLOUDFLARE_TUNNEL_TOKEN`; đợi trang công khai có Manager trả lời | — |
+
+Script in số giây ở từng mốc và số sự cố trước/sau. Chạy lại script sau khi bị ngắt giữa chừng là an toàn: nếu máy
+đã được thăng, nó chỉ bật tiếp các dịch vụ còn thiếu.
+
+**Chuyển có chủ đích khi máy chính còn bật** (bảo trì máy chính): trên máy chính chạy
+`docker compose stop cloudflared manager`, rồi trên máy AWS chạy
+`scripts/chuyen_sang_aws.sh --may-chinh-da-tat-manager`. Script tự kiểm tra lại: máy chính không còn kết nối nào
+tới cơ sở dữ liệu ứng dụng, trang công khai không còn Manager trả lời, và bản sao đã phát lại hết dữ liệu của máy
+chính (không mất dữ liệu). Thiếu một điều kiện là không chuyển.
+
+**Vì sao mất mạng vài phút không gây "hai máy cùng là chính":** máy AWS chỉ lên làm chính khi có người chạy script
+và gõ xác nhận; máy chính thì trước khi bật Manager luôn hỏi máy AWS (phần 5). Điểm yếu còn lại là con người: nếu
+máy chính chỉ mất mạng mà bạn vẫn gõ `CO`, hai máy sẽ cùng ghi cho tới khi máy chính hỏi lại được máy AWS.
+
+Agent không cần đổi cấu hình: Agent nối tới `wss://edr.alwayready.id.vn/ws/agent`, tức qua tunnel; tunnel chạy ở
+máy nào thì Agent nối về máy đó.
