@@ -140,9 +140,21 @@ Bài 4, người báo thêm: khi đang chặn, `172.16.212.3` không ping đư�
 | Thử kết nối sao chép laptop → AWS | Được (`IDENTIFY_SYSTEM` trả lời, timeline 2); AWS: `wal_level=replica`, chưa có slot nào |
 | Chạy `scripts/tra_ve_may_chinh.sh` không kèm xác nhận | Dừng đúng ở câu hỏi đầu tiên của bước 1, "Đã hủy, chưa đổi gì" |
 
+### Bước 1 — dựng lại laptop thành bản sao của AWS (người xác nhận CO; 14:13:49 → 14:31:31)
+
+| Việc | Kết quả |
+|---|---|
+| Dữ liệu cũ của laptop | Chép đủ 1.807 tệp sang volume `larp_pgdata_truoc_ban_sao_20261225_141354` (giữ nguyên, không xóa) |
+| Chép dữ liệu từ AWS (`pg_basebackup`) | **1.045 giây** (lần chép chiều laptop → AWS trước đó: 449 giây) |
+| Cả bước 1 | **1.062 giây**; dịch vụ không gián đoạn, AWS vẫn phục vụ |
+| Laptop sau bước 1 | Bản sao chỉ đọc, `streaming`; lệnh ghi thử bị từ chối |
+| Số sự cố | Laptop 229, AWS 229 |
+| Độ trễ nhìn từ AWS, 3 lần (14:32) | `streaming`, không đồng bộ; còn thiếu 0 / 0 / 0 byte; trễ phát lại 241 / 196 / 253 ms |
+| Chạy bước 2 không kèm xác nhận | Dừng ở câu hỏi "Tắt Manager và tunnel ở máy AWS, rồi đưa vai trò chính về máy này?" — chưa đổi gì |
+
 ## TIẾN ĐỘ VÀ BƯỚC TIẾP THEO (đọc phần này nếu phiên làm việc bị mất khi khởi động lại laptop)
 
-**Trạng thái lúc 13:45 ngày 25/12/2026:**
+**Trạng thái lúc 14:35 ngày 25/12/2026 (bài 5 đã xong; bài 6 xong bước 1, chờ xác nhận bước 2 — các gạch đầu dòng dưới đây là trạng thái 13:45, đọc mục Bài 6 để biết trạng thái mới):**
 
 - **Máy AWS (`100.106.33.52`) đang là MÁY CHÍNH** từ 12:23:05: PostgreSQL bản chính, Manager, Nginx, cloudflared
   đều chạy; có dấu `~/larp/.larp_role/promoted`. Web công khai và Agent `metasploitable3-ub1404` đang nối về AWS.
