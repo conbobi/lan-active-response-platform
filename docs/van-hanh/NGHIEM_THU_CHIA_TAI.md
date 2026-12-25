@@ -5,14 +5,12 @@ Mỗi lần đo một dòng. Giờ ghi theo giờ máy chính (UTC+7) trừ khi 
 
 ## TIẾN ĐỘ VÀ BƯỚC TIẾP THEO
 
-- **Trạng thái lúc ghi (25/12/2026, 19:40):** hệ thống thật đang ở chế độ **chia tải** (`manager` + `manager2` +
-  `worker`, `LARP_CLUSTER_EVENTS=1`). Laptop là máy chính, AWS là bản sao streaming, Manager ở AWS tắt.
-- **Đã xong:** Giai đoạn 0–4; bài 1, 2, 3, 4, 6, 7 đều đạt.
-- **Đang dừng ở bài 5:** chờ người tự bắn một tấn công thật từ máy tấn công (172.16.212.3) vào máy nạn nhân
-  (172.16.212.4), rồi bấm 🚫 Chặn IP → ✅ Xác nhận trên Telegram. Mốc trước khi bắn: 229 sự cố, 32 cảnh báo Telegram
-  đã gửi, 104 lệnh `block_ip`.
-- **Sau bài 5:** bài 8 (`scripts/chia_tai.sh tat`, chặn rồi gỡ 5 địa chỉ), rồi dừng và báo cáo. Chưa làm bài 9, chưa chép
-  image sang AWS, chưa làm trang "Máy chủ và dự phòng" cho tới khi người giao việc trả lời.
+- **Trạng thái lúc ghi (25/12/2026, 20:06):** hệ thống thật đã về **một Manager** sau bài 8. Laptop là máy chính,
+  AWS là bản sao streaming, Manager ở AWS tắt.
+- **Đã xong:** Giai đoạn 0–4 và bài 1 đến 8, tất cả đạt (số đo từng lần ở các mục bên dưới).
+- **Đang dừng ở:** chờ người giao việc trả lời trước khi làm bài 9 (chuyển sang AWS rồi trả về ở chế độ hai Manager),
+  trước khi chép image sang AWS bằng `scripts/standby/day_sang_aws.sh`, và trước khi làm trang "Máy chủ và dự phòng".
+- **Bật lại chia tải khi cần:** `scripts/chia_tai.sh bat` (lần đo 18:58: web gián đoạn 17–21 giây, Agent nối lại sau 28 giây).
 - **Quay lui bất cứ lúc nào:** `scripts/chia_tai.sh tat`. Mốc mã: tag `truoc-load-balancer` (commit `a0f1880`).
   Sao lưu: `~/larp-backups/larpdb-20261225-164612-truoc-load-balancer.dump` (77.610.004 byte, 77 bảng đọc lại được).
 
@@ -222,10 +220,10 @@ luật chưa bật).
 | 2. Chặn rồi gỡ 40 địa chỉ | **Đạt** (19:06:28–19:19:07, 203.0.113.41–80): chặn 40/40, gỡ 40/40, tất cả VERIFIED; mỗi địa chỉ đúng 1 lệnh `block_ip` và 1 lệnh `unblock_ip`, đều SUCCESS. Chi tiết từng lần ở dưới |
 | 3. `docker kill` Manager đang giữ Agent, 5 lần | **Đạt** (19:19:19–19:23:03): 0 yêu cầu web lỗi ở cả 5 lần; Agent nối lại sau 8,5 / 17,1 / 10,5 / 9,1 / 8,4 giây. Chi tiết ở dưới |
 | 4. Bật lại Manager vừa chết, chặn 40 địa chỉ | **Đạt** (19:23:27–19:37:14, 203.0.113.81–120, ngay sau lần giết thứ 5): chặn 40/40, gỡ 40/40, tất cả VERIFIED; mỗi địa chỉ đúng 1 lệnh chặn và 1 lệnh gỡ, đều SUCCESS. Chặn 6,6–11,2 s (trung vị 10,4), gỡ 10,1–10,6 s (trung vị 10,3). Agent ở `manager2`; yêu cầu chia `manager` 1.366 / `manager2` 1.376 |
-| 5. Sự cố thật, Telegram | **Một nửa đạt, một nửa chưa xác nhận được** (xem mục "Bài 5" bên dưới): 6 sự cố thật, mỗi sự cố đúng 1 cảnh báo Telegram; nhưng chưa có lệnh chặn nào từ Telegram xuất hiện trong cơ sở dữ liệu |
+| 5. Sự cố thật, Telegram | **Đạt** (bắn 19:49–19:54, bấm Xác nhận 20:02:31): 6 sự cố thật, mỗi sự cố đúng 1 cảnh báo; bấm Xác nhận thì lệnh được gửi sau 33 ms, Agent xác minh sau 10,3 s; đúng 1 lệnh `block_ip`. Chi tiết ở mục "Bài 5" |
 | 6. Khởi động lại từng Manager rồi worker | **Đạt** (19:37:26–19:38:55): đăng nhập một lần, gọi `/api/v1/agents` 0,5 giây một lần bằng đúng token đó trong lúc `docker compose restart` lần lượt `manager`, `manager2`, `worker` (mỗi cái healthy sau 11 s): 176 yêu cầu, 176 lần HTTP 200, 0 lần 401, 0 lỗi; số sự cố 229 → 229; Agent chuyển sang Manager còn lại mỗi lần; worker lấy lại khóa việc nền |
 | 7. Bản sao ở AWS trong lúc chạy hai Manager | **Đạt** (19:06:31 / 19:07:21 / 19:08:10, trong lúc bài 2 đang chạy): streaming cả 3 lần; thiếu 0 / 0 / 0 byte; trễ do máy chủ tự đo 127 / 127 / 125 ms; trễ đo được gồm cả thời gian hỏi 1.320 / 1.437 / 1.249 ms; số sự cố 229 / 229; Manager, Nginx, tunnel ở AWS vẫn tắt |
-| 8. Tắt chia tải, chạy lại bằng file Compose cũ | chưa chạy |
+| 8. Tắt chia tải, chạy lại bằng file Compose cũ | **Đạt** (20:03:16 tắt; 20:04:44 chặn/gỡ 203.0.113.121–125): chặn 5/5, gỡ 5/5, mỗi địa chỉ đúng 1 lệnh. Chi tiết ở mục "Bài 8" |
 | 9. Chuyển sang AWS rồi trả về ở chế độ hai Manager | chưa chạy (cần CO riêng) |
 | Chép image mới sang AWS | chưa chạy (cần CO riêng) |
 
@@ -268,12 +266,60 @@ Yêu cầu web là `/health` qua Nginx; Nginx chuyển sang Manager còn lại n
 
 - **Telegram báo đúng một lần: đạt.** 229 → 235 sự cố, 32 → 38 dòng `telegram_sent_incidents`, không sự cố nào có hai dòng.
   Chỉ `worker` chạy bot; `manager` và `manager2` không đăng ký Telegram.
-- **Bấm Xác nhận thì chặn ngay, đúng một lệnh: CHƯA XÁC NHẬN ĐƯỢC.** Người thử báo đã bấm chặn trên Telegram, nhưng tới
-  19:59 cơ sở dữ liệu không có dòng `ip_blocks`, `ip_block_events` hay lệnh `block_ip` nào mới kể từ 19:39. Bot đã nhận đúng
-  2 lần bấm/tin kể từ 18:55 (offset `getUpdates` tăng 2) và không ghi lỗi nào. Đã kiểm bằng một tiến trình đọc trong
-  container `worker`: worker thấy Agent online, và ba sự cố có địa chỉ ở bảng trên đều cho ra 172.16.212.3. Chưa rõ hai
-  lần bấm đó là gì (ví dụ bấm vào cảnh báo không có địa chỉ thì bot chỉ trả "không có IP nguồn hợp lệ"); cần người thử
-  cho biết bot trả lời gì, hoặc bấm lại trên một trong ba cảnh báo có địa chỉ.
+- **Lần bấm đầu (trước 19:59) không tạo lệnh chặn.** Người thử báo đã bấm chặn, nhưng tới 19:59 không có dòng `ip_blocks`,
+  `ip_block_events` hay lệnh `block_ip` nào mới. Bot đã nhận 2 lần bấm kể từ 18:55 (offset `getUpdates` tăng 2), không
+  ghi lỗi. Một tiến trình đọc trong container `worker` cho thấy worker thấy Agent online và ba sự cố có địa chỉ đều cho ra
+  172.16.212.3. Hai lần bấm đó nhiều khả năng là nút 🚫 Chặn IP (bot hỏi lại) mà chưa bấm ✅ Xác nhận — suy ra từ việc
+  lần sau chỉ cần đúng một lần bấm nữa là chặn; không đọc được nội dung chat để khẳng định.
+- **Bấm Xác nhận thì chặn ngay, đúng một lệnh: đạt.** Người thử bấm ✅ Xác nhận chặn 172.16.212.3 trên cảnh báo
+  `inc_d88da82eafdc` (reverse shell). Offset tăng đúng 1.
+
+  | Mốc | Giờ |
+  |---|---|
+  | Yêu cầu chặn được tạo (`telegram:admin`) | 20:02:31,345 |
+  | Duyệt và gửi lệnh (`telegram:admin`), sự kiện `telegram_confirmed` | 20:02:31,378 – 20:02:31,416 |
+  | Agent thực thi và xác minh (chuỗi input, output) | 20:02:41,675 |
+
+  Một dòng `ip_blocks` (VERIFIED / BLOCKED), một lệnh `block_ip` (`cmd_321b51bf…`, SUCCESS). Bot chạy ở `worker`, Agent
+  đang nối ở `manager`: lệnh do Manager giữ Agent giao ở nhịp heartbeat kế tiếp. Web (`/access-control/blocks`) hiện
+  `172.16.212.3 — VERIFIED — BLOCKED — telegram:admin`.
+- **Tin "Xác nhận chặn IP…?" hiện hai lần hay không: chưa có lời của người thử.** Cơ sở dữ liệu không lưu tin bot gửi nên
+  không kiểm được từ phía máy. Lỗi này đã thấy một lần ở chế độ một Manager (12:33 ngày 25/12, nghiệm thu dự phòng), tức
+  nó không do chia tải sinh ra.
+- **Còn lại sau bài:** 172.16.212.3 vẫn đang bị chặn thật trên máy nạn nhân cho tới khi người thử bấm ♻️ Gỡ chặn.
 - Log `worker` có 3 dòng `Telegram getUpdates failed: ConnectError` (19:42:11, 19:43:31, 19:57:49); lỗi cùng loại cũng có
   ở chế độ một Manager (18:38:27).
+
+### Bài 8 — tắt chia tải, về một Manager (20:03:16)
+
+`scripts/chia_tai.sh tat`, script báo xong sau 27 giây. Vết theo dõi mỗi giây (76 dòng):
+
+| Mốc | Giờ |
+|---|---|
+| Lần gọi `/health` qua Nginx cuối cùng còn đạt trước khi tắt | 20:03:23,0 (trang công khai đã hỏng ở lần đo này; lần đạt trước đó 20:03:18,3) |
+| `/health` qua Nginx không trả lời | 20:03:23,5 → 20:03:34,6 |
+| `/health` đạt lại, cả qua tên miền công khai | 20:03:35,7 |
+| Heartbeat cuối của Agent trước khi ngắt → heartbeat đầu sau khi nối lại | 20:03:17,3 → 20:03:41,3 |
+
+- **Web gián đoạn khoảng 12–17 giây; khoảng trống heartbeat của Agent 24 giây.** Số sự cố 235 → 235.
+- Sau khi tắt: chỉ còn `manager`, `frontend`, `db`, `db-gate`, `ollama`, `cloudflared`; không còn header `X-Manager`; bảng
+  `agent_presence` rỗng; bot Telegram chạy lại trong `manager` (20:03:38) và không gửi lại cảnh báo cũ (vẫn 38 dòng).
+  Dòng `LARP_CLUSTER_EVENTS=1` còn trong `.env` nhưng không có tác dụng ở chế độ một Manager (chỉ
+  `docker-compose.ha.yml` đọc nó); lần bật chia tải sau sẽ có sẵn kênh sự kiện.
+
+| Địa chỉ | Chặn | Gỡ | Số lệnh `block_ip` / `unblock_ip` |
+|---|---|---|---|
+| 203.0.113.121 | 5,0 s | 5,5 s | 1 / 1 |
+| 203.0.113.122 | 6,7 s | 5,6 s | 1 / 1 |
+| 203.0.113.123 | 5,6 s | 5,5 s | 1 / 1 |
+| 203.0.113.124 | 7,5 s | 5,3 s | 1 / 1 |
+| 203.0.113.125 | 5,3 s | 5,5 s | 1 / 1 |
+
+Chặn 5/5, gỡ 5/5, tất cả VERIFIED và SUCCESS. So với mốc Giai đoạn 0 (chặn 5,8–11,0 s, gỡ 10,1–10,5 s) và lần 18:56
+(chặn 3,6–6,3 s, gỡ 5,2–5,7 s): cùng cỡ, mỗi lần là một hoặc hai nhịp heartbeat 5 giây.
+
+### Trạng thái sau bài 8 (20:06)
+
+Laptop là máy chính, chế độ một Manager. AWS là bản sao streaming, thiếu 0 byte, trễ do máy chủ tự đo 462 ms; Manager,
+Nginx, tunnel ở AWS tắt. Số sự cố hai máy 235 / 235. Agent `metasploitable3-ub1404` ACTIVE.
 
