@@ -28,6 +28,8 @@ def invalidate(agent_id: Optional[str] = None) -> None:
         _cache.clear()
     else:
         _cache.pop(agent_id, None)
+    from app.services.core import cluster_events
+    cluster_events.invalidate("criticality")         # nhiều Manager (LARP_CLUSTER_EVENTS); tắt cờ: không làm gì
 
 
 def _highest(levels) -> Optional[str]:

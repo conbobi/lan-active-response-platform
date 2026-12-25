@@ -634,6 +634,8 @@ class RuleEngine:
         """Call sau khi activate/disable rule để reload lần evaluate tiếp theo."""
         self._cache_loaded_at = 0.0
         self._cached_rules = []
+        from app.services.core import cluster_events
+        cluster_events.invalidate("rule_engine")     # nhiều Manager (LARP_CLUSTER_EVENTS); tắt cờ: không làm gì
 
 
 # Singleton instance

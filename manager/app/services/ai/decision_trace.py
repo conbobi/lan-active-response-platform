@@ -551,6 +551,8 @@ class TraceRecorder:
                 payload = serialize_event(event)
 
         self._broker.publish(self.run_id, payload)
+        from app.services.core import cluster_events
+        cluster_events.run_event(self.run_id)      # nhiều Manager: người xem luồng ở Manager khác (tắt cờ: không làm gì)
         return payload
 
     async def start_run(

@@ -116,6 +116,19 @@ def _publish(job_id: str, event: str, data: Dict[str, Any]) -> None:
     queues = _SUBSCRIBERS.get(job_id)
     if not queues:
         return
+    _fan_out(job_id, event, data)
+
+
+def _announce(job_id: str, event: str, data: Dict[str, Any]) -> None:
+    """Tin do chính job đang chạy ở tiến trình này phát ra: đẩy cho người xem tại chỗ và báo mã job cho Manager khác
+    (LARP_CLUSTER_EVENTS; tắt cờ thì giống hệt ``_publish``)."""
+    _publish(job_id, event, data)
+    from app.services.core import cluster_events
+    cluster_events.job_event(job_id)
+
+
+def _fan_out(job_id: str, event: str, data: Dict[str, Any]) -> None:
+    queues = _SUBSCRIBERS.get(job_id) or []
     msg = (event, data)
     for q in list(queues):
         try:
@@ -401,7 +414,7 @@ async def run_job(
         job.steps = steps
         job.updated_at = _utcnow()
         await db.commit()
-        _publish(job_id, "step", entry)
+        _announce(job_id, "step", entry)
         return entry
 
     async def _set_status(db, job: CveAgentRule, new_status: str, error_msg: Optional[str] = None) -> None:
@@ -410,7 +423,7 @@ async def run_job(
             job.error_message = error_msg
         job.updated_at = _utcnow()
         await db.commit()
-        _publish(job_id, "status", {"job_id": job.id, "status": new_status, "error_message": job.error_message})
+        _announce(job_id, "status", {"job_id": job.id, "status": new_status, "error_message": job.error_message})
 
     try:
         async with session_factory() as db:
@@ -672,7 +685,7 @@ async def run_job(
             job.source_links = cites
             job.provenance = _build_provenance(bound, intent, rule_dict, desc, job.source_cve_id, poc=poc)  # PHASE 1/2
             await db.commit()
-            _publish(job_id, "draft", {"rule_name": job.rule_name, "draft_yaml": yaml_text,
+            _announce(job_id, "draft", {"rule_name": job.rule_name, "draft_yaml": yaml_text,
                                        "source_links": cites, "provenance": job.provenance})
 
             await _record_step(
@@ -724,7 +737,7 @@ async def run_job(
             verdict["enabled"] = False
             job.validation_result = verdict
             await db.commit()
-            _publish(job_id, "validation", verdict)
+            _announce(job_id, "validation", verdict)
 
             v_label = verdict.get("verdict") or ("PASSED" if verdict.get("passed") else "FAILED")
             eng = "hỗ trợ thực thi" if verdict.get("engine_supported") else "chưa hỗ trợ"
@@ -743,7 +756,7 @@ async def run_job(
 
             # Ready for human review / edit / approve (still draft-only!)
             await _set_status(db, job, "needs_review")
-            _publish(job_id, "done", serialize_job(job))
+            _announce(job_id, "done", serialize_job(job))
     except Exception as exc:  # noqa: BLE001 - durable failure state
         logger.exception("Harvest job %s failed", job_id)
         try:
@@ -751,8 +764,8 @@ async def run_job(
                 job = await db.get(CveAgentRule, job_id)
                 if job is not None:
                     await _set_status(db, job, "failed", error_msg=str(exc)[:400])
-                    _publish(job_id, "error", {"detail": str(exc)[:400]})
-                    _publish(job_id, "done", serialize_job(job))
+                    _announce(job_id, "error", {"detail": str(exc)[:400]})
+                    _announce(job_id, "done", serialize_job(job))
         except Exception:
             logger.exception("Failed recording error status for harvest job %s", job_id)
     finally:

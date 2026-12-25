@@ -79,6 +79,8 @@ class ProcessChainRule(RiskRule):
         cls._cache_rules = None
         cls._cache_timestamp = 0.0
         logger.debug("ProcessChainRule in-memory cache invalidated.")
+        from app.services.core import cluster_events
+        cluster_events.invalidate("chain_rules")     # nhiều Manager (LARP_CLUSTER_EVENTS); tắt cờ: không làm gì
 
     @classmethod
     def _get_fallback_rules(cls) -> List[Dict[str, Any]]:

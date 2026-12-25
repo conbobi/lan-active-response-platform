@@ -301,6 +301,12 @@ async def cancel_question_run(run_id: str, authorization: Optional[str] = Header
         raise HTTPException(403, "Chỉ người đặt câu hỏi mới hủy được phiên này")
     from app.services.ai.risk_analyst import cancel_model_call
     cancelled = cancel_model_call(run_id)
+    if not cancelled:
+        from app.services.core import cluster_events
+        if cluster_events.enabled():   # nhiều Manager: lời gọi có thể đang chạy ở Manager khác — chuyển yêu cầu hủy sang
+            cluster_events.cancel_run(run_id)
+            return {"run_id": run_id, "cancelled": False, "forwarded": True,
+                    "detail": "Đã chuyển yêu cầu hủy tới Manager đang chạy lần gọi AI này (nếu còn đang chạy)."}
     return {"run_id": run_id, "cancelled": cancelled,
             "detail": "Đã hủy lần gọi AI." if cancelled else "Không có lần gọi AI nào đang chạy cho phiên này."}
 

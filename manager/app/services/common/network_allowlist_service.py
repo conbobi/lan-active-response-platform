@@ -45,6 +45,8 @@ class NetworkAllowlistService(AbstractService[NetworkAllowlistRepository]):
     @classmethod
     def invalidate_cache(cls) -> None:
         cls._cache_loaded_at = 0.0
+        from app.services.core import cluster_events
+        cluster_events.invalidate("allowlist")       # nhiều Manager (LARP_CLUSTER_EVENTS); tắt cờ: không làm gì
 
     async def _active_entries(self) -> List[NetworkAllowlistEntry]:
         now = time.monotonic()

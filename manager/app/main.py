@@ -149,6 +149,8 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("[STARTUP] LARP_BACKGROUND=off — tiến trình này chỉ nhận Agent và web; việc nền do worker chạy.")
     presence.start(AsyncSessionLocal)      # không làm gì khi LARP_SHARED_PRESENCE tắt
+    from app.services.core import cluster_events
+    cluster_events.start()                 # không làm gì khi LARP_CLUSTER_EVENTS tắt
     # Load the AI model into RAM now (one-token request, background, failures only logged).
     from app.services.ai.ollama_json import start_warmup
     app.state.ai_warmup = start_warmup()
@@ -167,6 +169,7 @@ async def lifespan(app: FastAPI):
         if background_owner is not None:
             background_owner.cancel()
         presence.stop()
+        cluster_events.stop()
         if scheduler is not None:
             scheduler.stop_all()
     except Exception as e:
