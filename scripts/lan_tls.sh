@@ -2,13 +2,13 @@
 # Cổng TLS NỘI BỘ trên Nginx của MÁY CHÍNH, để Agent trong LAN nối thẳng tới máy chủ (không vòng ra Cloudflare).
 #
 #   scripts/lan_tls.sh trang-thai    đang bật hay tắt, chứng chỉ còn hạn tới bao giờ, Agent nào đi đường nào
-#   scripts/lan_tls.sh bat           bật (hỏi CO; Nginx được tạo lại, web và Agent gián đoạn vài giây tới nửa phút)
-#   scripts/lan_tls.sh tat           tắt (hỏi CO; Nginx được tạo lại) — Agent tự rơi về đường Cloudflare
+#   scripts/lan_tls.sh bat           bật (hỏi CO): thêm container frontend-lan; Nginx chính và web KHÔNG bị đụng tới
+#   scripts/lan_tls.sh tat           tắt (hỏi CO): gỡ container frontend-lan — Agent tự rơi về đường Cloudflare
 #   thêm --co để xác nhận trước; --dia-chi A.B.C.D để chỉ định địa chỉ máy chủ khi bật lần đầu.
 #
 # Chạy đúng ở cả chế độ một Manager lẫn chia tải. Khai báo ở đúng một chỗ: dòng COMPOSE_FILE trong .env (xem
 # scripts/standby/lib.sh); script này chỉ thêm/bớt docker-compose.lan.yml và giữ nguyên khai báo chia tải.
-# Mặc định TẮT: không bật thì Nginx không nghe thêm cổng nào. Máy AWS không dùng script này và không có cổng nội bộ.
+# Mặc định TẮT: không bật thì không có container nào nghe thêm cổng nào. Máy AWS không dùng script này.
 . "$(dirname "$0")/standby/lib.sh"
 ACTION="${1:-trang-thai}"; shift || true
 ADDR_ARG=""
@@ -31,13 +31,12 @@ port_in_use() {   # port_in_use ĐỊA_CHỈ CỔNG → 0 nếu một tiến tr�
 lan_health() {    # hỏi /health qua cổng nội bộ, CÓ kiểm tra chứng chỉ bằng chứng chỉ gốc → mã HTTP (000 nếu không nối được)
   curl -s -o /dev/null -w '%{http_code}' --max-time 4 --cacert "$CA_CRT" "https://$1:$2/health" 2>/dev/null || true
 }
-nginx_check() {   # nginx -t với đúng tệp sẽ chạy, trong container tạm không có mạng
-  local base=nginx.conf; [ "$(mode_conf)" = ha ] && base=nginx.ha.conf
+nginx_check() {   # nginx -t với đúng tệp container frontend-lan sẽ chạy, trong container tạm không có mạng
   docker run --rm --network none \
-    -v "$LARP_ROOT/frontend/$base:/etc/nginx/conf.d/default.conf:ro" \
-    -v "$LARP_ROOT/frontend/lan_tls:/etc/nginx/larp_lan:ro" \
+    -v "$LARP_ROOT/frontend/lan_tls/$(mode_conf).conf:/etc/nginx/conf.d/default.conf:ro" \
     -v "$TLS_DIR/nginx:/etc/nginx/larp_lan_tls:ro" larp-frontend:latest nginx -t 2>&1
 }
+lan_container() { "${COMPOSE[@]}" ps -aq frontend-lan 2>/dev/null | head -1; }
 add_protected_cidr() {   # thêm ĐỊA_CHỈ/32 vào LARP_PROTECTED_CIDRS nếu chưa có (không bỏ giá trị người dùng đã đặt)
   local current want="$1/32"; current="$(env_get LARP_PROTECTED_CIDRS)"
   case ",$current," in *",$want,"*) return 0 ;; esac
@@ -47,17 +46,17 @@ add_protected_cidr() {   # thêm ĐỊA_CHỈ/32 vào LARP_PROTECTED_CIDRS nếu
 status() {
   local addr port; addr="$(env_get LAN_TLS_ADDR)"; port="$(env_get LAN_TLS_PORT 443)"
   if lan_tls_mode; then say "Cổng TLS nội bộ: BẬT — khai báo bằng COMPOSE_FILE trong .env (chế độ $(ha_declared && echo 'chia tải' || echo 'một Manager'))"
-  else say "Cổng TLS nội bộ: TẮT — Nginx chỉ nghe cổng 80, mọi Agent đi qua Cloudflare"; fi
+  else say "Cổng TLS nội bộ: TẮT — không có container frontend-lan, mọi Agent đi qua Cloudflare"; fi
   say "Địa chỉ nội bộ của máy chủ: ${addr:-(chưa khai báo)}   cổng: $port"
   if [ -n "$addr" ]; then
     local_ipv4 | grep -qx "$addr" && say "  địa chỉ này đang được gán cho một giao diện của máy: có" \
-      || say "  CẢNH BÁO: địa chỉ này KHÔNG còn trên giao diện nào — Nginx sẽ không công bố được cổng (bật lại giao diện rồi: docker compose up -d)"
+      || say "  CẢNH BÁO: địa chỉ này KHÔNG còn trên giao diện nào — container frontend-lan không khởi động được (web và đường công khai không bị ảnh hưởng). Khi giao diện lên lại: docker compose up -d --no-build --no-deps frontend-lan"
     say "  URL cho Agent: LAN_MANAGER_URL=wss://$addr$([ "$port" = 443 ] || echo ":$port")/ws/agent"
   fi
   "$LARP_ROOT/scripts/lan_tls/tao_chung_chi.sh" --xem | sed 's/^/  /'
   if lan_tls_mode && [ -n "$addr" ]; then
     say "Hỏi /health qua cổng nội bộ (có kiểm tra chứng chỉ): HTTP $(lan_health "$addr" "$port")"
-    say "Cổng Nginx đang công bố: $(docker port "$("${COMPOSE[@]}" ps -q frontend 2>/dev/null | head -1)" 2>/dev/null | tr '\n' ' ')"
+    say "Container frontend-lan: $(service_health frontend-lan) · tệp cấu hình $(env_get LAN_TLS_MODE single).conf · cổng công bố: $(docker port "$(lan_container)" 2>/dev/null | tr '\n' ' ')"
   fi
   say "Bảo vệ phía Manager: LARP_PROTECTED_CIDRS=$(env_get LARP_PROTECTED_CIDRS '(trống)')  LARP_PROTECTED_HOSTS=$(env_get LARP_PROTECTED_HOSTS '(trống)')"
   say "Agent đang đi đường nào:"; agent_paths
@@ -88,7 +87,7 @@ bat)
   [ -n "$port" ] || port=443
   out="$(nginx_check)" || { say "$out" | tail -3; die "nginx -t báo cấu hình cổng TLS nội bộ lỗi — chưa đổi gì."; }
   say "Địa chỉ $addr, cổng $port; chứng chỉ hợp lệ; nginx -t đạt (chế độ $(mode_conf)). Số sự cố hiện tại: $(incident_count)."
-  confirm "Bật cổng TLS nội bộ https://$addr:$port — Nginx được tạo lại (web và Agent gián đoạn vài giây); nếu Manager chưa có danh sách địa chỉ bảo vệ thì Manager cũng được tạo lại (thêm khoảng nửa phút)." || die "Đã hủy, chưa đổi gì."
+  confirm "Bật cổng TLS nội bộ https://$addr:$port — thêm container frontend-lan, Nginx chính không bị đụng tới; nếu Manager chưa có danh sách địa chỉ bảo vệ thì Manager được tạo lại (web và Agent gián đoạn khoảng nửa phút)." || die "Đã hủy, chưa đổi gì."
   T0="$(now_ms)"
   step "2. Ghi khai báo vào .env và bật"
   env_set LAN_TLS_ADDR "$addr"; env_set LAN_TLS_PORT "$port"
@@ -96,11 +95,10 @@ bat)
   [ "$(env_get LARP_PROTECTED_HOSTS)" = "$PUBLIC_HOST" ] || env_set LARP_PROTECTED_HOSTS "$PUBLIC_HOST"   # … và địa chỉ công khai
   set_compose_mode "$(flag ha_declared)" 1
   "${COMPOSE[@]}" config -q || { set_compose_mode "$(flag ha_declared)" 0; die "Cấu hình Compose không hợp lệ — đã bỏ khai báo, chưa tạo lại gì."; }
-  # Nginx trước, và CHỈ Nginx: mở/đóng một cổng TLS không cần khởi động lại Manager.
-  if ! "${COMPOSE[@]}" up -d --no-build --no-deps frontend; then
-    say "LỖI khi tạo lại Nginx. Tắt lại: scripts/lan_tls.sh tat --co"; exit 1
+  # CHỈ container frontend-lan: mở một cổng TLS không cần khởi động lại Manager hay Nginx chính.
+  if ! "${COMPOSE[@]}" up -d --no-build --no-deps frontend-lan; then
+    say "LỖI khi tạo container frontend-lan (web và đường công khai không bị ảnh hưởng). Tắt lại: scripts/lan_tls.sh tat --co"; exit 1
   fi
-  wait_http http://127.0.0.1/health 60 || die "Nginx chưa trả /health ở cổng 80. Tắt lại: scripts/lan_tls.sh tat --co"
   step "3. Manager nhận danh sách địa chỉ bảo vệ và mã ghi đường đi"
   pending="$(managers_to_recreate)"
   if [ -z "$pending" ]; then
@@ -116,7 +114,7 @@ bat)
     wait_http http://127.0.0.1/health 60 || die "Nginx chưa trả /health ở cổng 80."
   fi
   for i in $(seq 1 30); do [ "$(lan_health "$addr" "$port")" = 200 ] && break; sleep 1; done
-  [ "$(lan_health "$addr" "$port")" = 200 ] || die "Cổng nội bộ https://$addr:$port chưa trả /health (có kiểm tra chứng chỉ). Xem: docker compose logs --tail 40 frontend"
+  [ "$(lan_health "$addr" "$port")" = 200 ] || die "Cổng nội bộ https://$addr:$port chưa trả /health (có kiểm tra chứng chỉ). Xem: docker compose logs --tail 40 frontend-lan"
   say "Xong sau $(since)."; status
   say "Trên máy Agent: chép $CA_CRT thành /etc/larp-agent/lan_ca.crt rồi thêm vào /etc/larp-agent/network.env:"
   say "    LAN_MANAGER_URL=wss://$addr$([ "$port" = 443 ] || echo ":$port")/ws/agent"
@@ -126,12 +124,14 @@ tat)
   lan_tls_mode || { say "Cổng TLS nội bộ đang tắt."; status; exit 0; }
   step "1. Kiểm tra trước khi tắt"
   must_be_writable_primary
-  confirm "Tắt cổng TLS nội bộ: Nginx được tạo lại và chỉ còn nghe cổng 80. Agent đang đi đường nội bộ sẽ tự nối lại qua Cloudflare." || die "Đã hủy, chưa đổi gì."
+  confirm "Tắt cổng TLS nội bộ: gỡ container frontend-lan (Nginx chính và web không bị đụng tới). Agent đang đi đường nội bộ sẽ tự nối lại qua Cloudflare." || die "Đã hủy, chưa đổi gì."
   T0="$(now_ms)"
-  step "2. Bỏ khai báo khỏi .env và tạo lại Nginx (không đụng Manager; danh sách địa chỉ bảo vệ được giữ nguyên)"
+  step "2. Gỡ container frontend-lan rồi bỏ khai báo khỏi .env (không đụng Manager, Nginx chính; danh sách địa chỉ bảo vệ được giữ nguyên)"
+  # Chỉ gỡ CONTAINER của đúng một dịch vụ (nó không có volume dữ liệu nào); phải gỡ trước khi bỏ khai báo để Compose còn biết tên.
+  "${COMPOSE[@]}" rm --stop --force frontend-lan || die "Không gỡ được container frontend-lan — xem: docker compose ps -a frontend-lan"
   set_compose_mode "$(flag ha_declared)" 0
-  "${COMPOSE[@]}" up -d --no-build --no-deps frontend || die "docker compose up lỗi — xem: docker compose logs --tail 40 frontend"
-  wait_http http://127.0.0.1/health 120 || die "Nginx chưa trả /health ở cổng 80."
+  [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 http://127.0.0.1/health 2>/dev/null || true)" = 200 ] \
+    || say "LƯU Ý: Nginx chính chưa trả /health ở cổng 80 (không do lệnh này gây ra) — xem: docker compose ps"
   say "Xong sau $(since)."; status ;;
 
 *) die "Dùng: scripts/lan_tls.sh trang-thai | bat | tat  [--co] [--dia-chi A.B.C.D]" ;;

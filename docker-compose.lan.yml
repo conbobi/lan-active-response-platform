@@ -1,20 +1,36 @@
 # Cổng TLS NỘI BỘ cho Agent trong LAN (mặc định TẮT). Chỉ có hiệu lực khi dùng KÈM docker-compose.yml, ở cả chế độ một
 # Manager lẫn chia tải. Bật/tắt/xem: scripts/lan_tls.sh bat | tat | trang-thai (docs/van-hanh/AGENT_LAN.md).
-# Không dùng tệp này thì Nginx chỉ nghe cổng 80 như trước và không cổng nào được công bố thêm.
+# Không dùng tệp này thì không có container nào nghe thêm cổng nào.
 #
-#   Agent trong LAN ──wss://LAN_TLS_ADDR:LAN_TLS_PORT──▶ frontend (Nginx, khối TLS) ──▶ manager | manager2
+#   Agent trong LAN ──wss://LAN_TLS_ADDR:LAN_TLS_PORT──▶ frontend-lan (Nginx, chỉ TLS) ──▶ manager | manager2
 #   Agent ngoài LAN / LAN hỏng ──wss://tên miền──▶ Cloudflare ──▶ cloudflared ──▶ frontend (cổng 80) ──▶ như trên
+#
+# Vì sao là một container RIÊNG chứ không thêm cổng vào "frontend": Docker không khởi động được container có cổng công bố
+# trên một địa chỉ chưa tồn tại (ví dụ giao diện vmnet8 lên sau Docker lúc bật máy). Để cổng ở container riêng thì
+# trường hợp đó chỉ làm mất đường nội bộ (Agent tự đi Cloudflare); web, tunnel và Nginx chính không bị ảnh hưởng, và
+# bật/tắt cổng nội bộ không làm gián đoạn web.
 #
 # Máy AWS dự phòng KHÔNG dùng tệp này: nó không có cổng nội bộ (scripts/standby/day_sang_aws.sh không chép các khóa
 # LAN_TLS_* sang, và docker-compose.standby.yml không đọc tệp này).
 
 services:
-  frontend:
+  frontend-lan:
+    image: larp-frontend:latest      # cùng image với "frontend" (cùng giao diện web đã build); không build ở đây
+    pull_policy: never
+    restart: unless-stopped
     ports:
       # Chỉ công bố trên ĐÚNG địa chỉ mạng nội bộ của máy chủ, không phải mọi giao diện.
       - "${LAN_TLS_ADDR:?Thiếu LAN_TLS_ADDR trong .env — bật bằng scripts/lan_tls.sh bat}:${LAN_TLS_PORT:-443}:443"
     volumes:
-      # Khối server TLS của từng chế độ (single.conf / ha.conf); nginx.conf và nginx.ha.conf "include" đúng tệp của mình.
-      - ./frontend/lan_tls:/etc/nginx/larp_lan:ro
+      # Cấu hình theo chế độ: single.conf (một Manager) hoặc ha.conf (chia tải). LAN_TLS_MODE do set_compose_mode trong
+      # scripts/standby/lib.sh ghi cùng lúc với dòng COMPOSE_FILE, nên đổi chế độ là container này được tạo lại đúng tệp.
+      - ./frontend/lan_tls/${LAN_TLS_MODE:-single}.conf:/etc/nginx/conf.d/default.conf:ro
       # Chỉ chứng chỉ và khóa của MÁY CHỦ; khóa của chứng chỉ gốc nằm ở .larp_lan_tls/ca và không vào container nào.
       - ./.larp_lan_tls/nginx:/etc/nginx/larp_lan_tls:ro
+    networks:         # PHẢI cùng mạng với các Manager: thiếu dòng này Compose tạo mạng "default" riêng và không thấy tên manager
+      - larp-net
+    healthcheck:     # Nginx còn chạy; kiểm tra TLS thật (có kiểm chứng chỉ) do scripts/lan_tls.sh làm từ ngoài
+      test: [ "CMD-SHELL", "[ -s /run/nginx.pid ] && kill -0 $$(cat /run/nginx.pid)" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3

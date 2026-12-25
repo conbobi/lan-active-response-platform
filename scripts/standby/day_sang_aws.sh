@@ -63,7 +63,7 @@ machine_specific = {"LARP_NODE", "SELF_TAILSCALE_IP", "PEER_TAILSCALE_IP", "ROLE
                     "COMPOSE_FILE", "LARP_CLUSTER_EVENTS", "HA_DB_POOL_SIZE", "HA_DB_MAX_OVERFLOW",
                     "LARP_BACKGROUND", "LARP_SHARED_PRESENCE", "LARP_SCHEMA_INIT", "LARP_MANAGER_ID",
                     # cổng TLS nội bộ cho Agent trong LAN chỉ có ở máy chính: máy AWS không có cổng nội bộ
-                    "LAN_TLS_ADDR", "LAN_TLS_PORT"}
+                    "LAN_TLS_ADDR", "LAN_TLS_PORT", "LAN_TLS_MODE"}
 for line in open(path, encoding="utf-8").read().splitlines():
     if line.split("=", 1)[0].strip() not in machine_specific:
         print(line)

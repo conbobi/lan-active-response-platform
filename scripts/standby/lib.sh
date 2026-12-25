@@ -68,7 +68,10 @@ ha_declared() {    # dòng COMPOSE_FILE có tệp chia tải hay không (đọc 
 set_compose_mode() {   # set_compose_mode HA(0|1) LAN(0|1) — ghi (hoặc bỏ) dòng COMPOSE_FILE cho đúng tổ hợp
   local value="docker-compose.yml" tmp
   [ "$1" = 1 ] && value="$value:docker-compose.ha.yml"
-  [ "$2" = 1 ] && value="$value:docker-compose.lan.yml"
+  if [ "$2" = 1 ]; then       # cổng nội bộ: tệp cấu hình của container frontend-lan đi theo chế độ, ghi cùng một chỗ
+    value="$value:docker-compose.lan.yml"
+    if [ "$1" = 1 ]; then env_set LAN_TLS_MODE ha; else env_set LAN_TLS_MODE single; fi
+  fi
   if [ "$value" = "docker-compose.yml" ]; then    # chỉ tệp gốc: không cần dòng nào, đúng như bản đã nghiệm thu
     touch "$ENV_FILE"; chmod 600 "$ENV_FILE"
     tmp="$(mktemp "$ENV_FILE.XXXXXX")"; chmod 600 "$tmp"; grep -vE '^COMPOSE_FILE=' "$ENV_FILE" > "$tmp" || true; mv "$tmp" "$ENV_FILE"

@@ -27,7 +27,7 @@ status() {
   else say "Chế độ: MỘT Manager (bản đã nghiệm thu) — .env không có COMPOSE_FILE chia tải"; fi
   say "PostgreSQL máy này: $(role_vi "$(local_role)")"
   for name in $(app_services); do printf '  %-12s %s\n' "$name" "$(service_health "$name")"; done
-  lan_tls_mode && say "Cổng TLS nội bộ cho Agent trong LAN: BẬT (xem scripts/lan_tls.sh trang-thai)" || say "Cổng TLS nội bộ cho Agent trong LAN: tắt"
+  lan_tls_mode && say "Cổng TLS nội bộ cho Agent trong LAN: BẬT, container frontend-lan $(service_health frontend-lan) (xem scripts/lan_tls.sh trang-thai)" || say "Cổng TLS nội bộ cho Agent trong LAN: tắt"
   if ! ha_mode; then
     [ "$(service_health manager2)$(service_health worker)" = nonenone ] || say "  LƯU Ý: còn container manager2/worker của chế độ chia tải — chạy: scripts/chia_tai.sh tat"
     say "Agent đang đi đường nào (theo log lần nối gần nhất của Manager):"; agent_paths
