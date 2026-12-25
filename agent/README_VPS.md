@@ -180,6 +180,27 @@ MANAGER_URL=wss://edr.alwayready.id.vn/ws/agent
 LARP_NETWORK_AGENT_TOKEN=<agent-token>
 ```
 
+#### Agent nằm cùng LAN với máy chủ: đường nội bộ (tùy chọn, mặc định tắt)
+
+Chỉ dùng cho Agent cùng mạng với máy chủ. Agent trên VPS ngoài LAN (kể cả máy AWS) **không** đặt hai biến này.
+Chi tiết, cách bật phía máy chủ và cách quay lui: `docs/van-hanh/AGENT_LAN.md`.
+
+```dotenv
+LAN_MANAGER_URL=wss://192.168.0.1/ws/agent
+LARP_LAN_CA_FILE=/etc/larp-agent/lan_ca.crt
+```
+
+| Biến | Ý nghĩa |
+|---|---|
+| `LAN_MANAGER_URL` | Đường ưu tiên tới máy chủ, bắt buộc `wss://`. Không đặt thì Agent chạy y như trước. |
+| `LARP_LAN_CA_FILE` | Chứng chỉ gốc nội bộ của máy chủ (tệp `.larp_lan_tls/ca/ca.crt`, chép sang Agent). Agent luôn kiểm tra chứng chỉ; không có tùy chọn tắt. |
+
+- `MANAGER_URL` vẫn là đường công khai và không còn ghi đè đường LAN. Agent thử đường nội bộ ở mỗi lần nối (hạn 3 giây),
+  không được thì nối đường công khai ngay; đang ở đường công khai thì 60 giây thử lại đường nội bộ một lần.
+- Thiếu tệp chứng chỉ, chứng chỉ sai, hết hạn hoặc sai địa chỉ: Agent ghi đúng lý do rồi đi đường công khai.
+- Đường nội bộ phải dùng cùng cổng với đường công khai (443): dịch vụ tự hoàn tác tường lửa giữ đường về Manager theo cổng.
+- Log mỗi lần đổi đường: `[PATH] đổi đường: <cũ> → <mới> (lý do: …)`.
+
 Từ thư mục gốc của repo trên Manager.
 
 ```bash

@@ -12,6 +12,7 @@ Sắp xếp lại ngày 25/12/2026. Bốn thư mục theo mục đích đọc; m
 | Máy chính hỏng, chuyển sang AWS | [van-hanh/MANAGER_DU_PHONG.md](van-hanh/MANAGER_DU_PHONG.md), mục 4 |
 | Bật, tắt hai Manager chia tải; một Manager chết | [van-hanh/CHIA_TAI.md](van-hanh/CHIA_TAI.md) |
 | Xem trên web máy nào là máy chính, Agent ở Manager nào, bản sao trễ bao nhiêu | [van-hanh/TRANG_MAY_CHU.md](van-hanh/TRANG_MAY_CHU.md) |
+| Cho Agent trong LAN nối thẳng tới máy chủ, không vòng qua Cloudflare | [van-hanh/AGENT_LAN.md](van-hanh/AGENT_LAN.md) |
 | Dùng bot Telegram | [van-hanh/TELEGRAM_BOT.md](van-hanh/TELEGRAM_BOT.md) |
 | Hiểu các AI agent chạy thế nào | [kien-truc/AI_AGENTS_LUONG_HOAT_DONG.md](kien-truc/AI_AGENTS_LUONG_HOAT_DONG.md) |
 | Số liệu trước/sau của hỏi–đáp | [bao-cao/qa-improvement.md](bao-cao/qa-improvement.md) |
@@ -24,6 +25,8 @@ Sắp xếp lại ngày 25/12/2026. Bốn thư mục theo mục đích đọc; m
 | [CHIA_TAI.md](van-hanh/CHIA_TAI.md) | Hai Manager sau Nginx + worker trên máy chính: bật, tắt, xem Manager nào giữ Agent nào, giới hạn | 25/12/2026 |
 | [NGHIEM_THU_CHIA_TAI.md](van-hanh/NGHIEM_THU_CHIA_TAI.md) | Nhật ký đo và nghiệm thu chia tải, từng lần đo một dòng | 25/12/2026 |
 | [TRANG_MAY_CHU.md](van-hanh/TRANG_MAY_CHU.md) | Trang "Máy chủ và dự phòng" (chỉ để xem): cách đọc, API, nhật ký chuyển máy, kết quả nghiệm thu | 25/12/2026 |
+| [AGENT_LAN.md](van-hanh/AGENT_LAN.md) | Cổng TLS nội bộ (container `frontend-lan`) cho Agent trong LAN: bật, tắt, chứng chỉ, xem đường đi, quay lui Agent | 25/12/2026 |
+| [NGHIEM_THU_AGENT_LAN.md](van-hanh/NGHIEM_THU_AGENT_LAN.md) | Nhật ký đo Agent trong LAN, từng lần đo một dòng; việc còn lại khi máy AWS bật lại | 25/12/2026 |
 | [TELEGRAM_BOT.md](van-hanh/TELEGRAM_BOT.md) | Cảnh báo, nút Phân tích và Chặn IP, hỏi tự do | 24/12/2026 |
 | [HUONG_DAN_SYN_PROTECT.md](van-hanh/HUONG_DAN_SYN_PROTECT.md) | Bật và kiểm tra chống SYN flood | 19/12/2026 |
 | [HUONG_DAN_THU_DU_LIEU_SYN.md](van-hanh/HUONG_DAN_THU_DU_LIEU_SYN.md) | Thu dữ liệu SYN để huấn luyện mô hình học máy | 19/12/2026 |

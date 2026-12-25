@@ -74,6 +74,18 @@ không tự bật luật, không tự chặn.
   `LARP_SCHEMA_INIT`, `LARP_CLUSTER_EVENTS` (LISTEN/NOTIFY, chỉ chở mã sự kiện). Tắt hết thì mã chạy như bản một Manager.
 - Hỏi "Agent có đang nối không" phải qua `app/services/core/presence.py`, không đọc thẳng RAM của `connection_manager`.
 
+## Agent trong LAN (tóm tắt — chi tiết ở docs/van-hanh/AGENT_LAN.md)
+
+- Mặc định TẮT. Bật thì có thêm container `frontend-lan` (Nginx chỉ TLS, `docker-compose.lan.yml`) trên đúng một địa chỉ
+  nội bộ; Nginx chính và tunnel không bị đụng tới. Bật/tắt/xem: `scripts/lan_tls.sh bat|tat|trang-thai`.
+- Agent có `LAN_MANAGER_URL` + `LARP_LAN_CA_FILE` thì thử đường nội bộ trước ở mỗi lần nối (hạn 3 giây, luôn kiểm chứng
+  chỉ), không được thì đi Cloudflare, 60 giây thử lại. Không thêm tùy chọn nào tắt kiểm tra chứng chỉ.
+- Khóa riêng ở `.larp_lan_tls/` (ngoài git, ngoài image). Lab đang dùng `192.168.0.1` (vmnet8) vì laptop không có giao
+  diện 172.16.212.0/24.
+- Không hỏi được máy AWS thì KHÔNG tạo lại/khởi động lại Manager (cổng gác sẽ giữ nó): `lan_tls.sh` và `chia_tai.sh` tự
+  dừng; đừng chạy `docker compose up -d` trần.
+- Lab VMware: Docker tạo container mạng bridge làm `vmnet8` đứt ~4 giây; khi đo Agent, chạy script với `PEER_DOCKER_NET=host`.
+
 ## Bản đồ nhanh
 
 | Cần sửa gì | Xem ở đâu |
@@ -87,4 +99,5 @@ không tự bật luật, không tự chặn.
 | Sao chép, chuyển máy | `scripts/standby/`, `scripts/chuyen_sang_aws.sh`, `scripts/tra_ve_may_chinh.sh` |
 | Chia tải hai Manager | `docker-compose.ha.yml`, `frontend/nginx.ha.conf`, `scripts/chia_tai.sh`, `manager/app/services/core/{presence,background_lock,cluster_events}.py`, `manager/app/core/runtime_mode.py`, `manager/app/migrate.py` |
 | Trang "Máy chủ và dự phòng" (chỉ đọc), nhật ký chuyển máy | `manager/app/services/core/topology.py`, `routers/v1/system_router.py`, `models/failover_event.py`, `frontend/src/pages/SystemTopology.jsx`, `components/layout/TopologyBadge.jsx`; route thật ở `frontend/src/App.jsx`; docs/van-hanh/TRANG_MAY_CHU.md |
+| Agent trong LAN, cổng TLS nội bộ | `agent/manager_path.py`, `docker-compose.lan.yml`, `frontend/lan_tls/`, `scripts/lan_tls.sh`, `scripts/lan_tls/`, `manager/app/services/response/protected_hosts.py`; đường đi của Agent: `websocket/agent_ws.py`, `services/core/presence.py` |
 | Bản đồ mã do công cụ sinh | `docs/graphify-out/GRAPH_REPORT.md` (chỉ là chỉ mục; mã nguồn mới là căn cứ) |
