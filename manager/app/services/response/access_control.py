@@ -31,6 +31,7 @@ from app.models.ip_block import IpBlock, IpBlockEvent, IpUnblock
 from app.models.web_access_log import WebAccessLog
 from app.schemas.enums import CommandStatus
 from app.services.core.command_dispatcher import command_dispatcher
+from app.services.response import protected_hosts
 
 logger = logging.getLogger("larp.access_control")
 
@@ -75,6 +76,11 @@ def manager_protected(ip: str, agent: Agent) -> Optional[str]:
                 return f"IP nằm trong danh sách bảo vệ {cidr}"
         except ValueError:
             continue
+    # Tên miền công khai của Manager (LARP_PROTECTED_HOSTS, mặc định rỗng → không làm gì): chặn một địa chỉ của nó
+    # là cắt đường công khai của mọi Agent.
+    public = protected_hosts.refusal(address)
+    if public:
+        return public
     if agent.ip_address and ip == agent.ip_address:
         return "Đây là địa chỉ của chính Agent"
     return None
