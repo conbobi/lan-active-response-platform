@@ -100,15 +100,19 @@ chính chết khi đang chạy rồi sống lại", các container phải tồn 
 |---|---|
 | Bật `db` và `db-gate` trên máy chính | PostgreSQL máy chính lên ở vai trò bản chính (bản cũ, 228 sự cố); máy AWS trả lời cũng là bản chính |
 | Hỏi thử cổng gác, **chưa** bật Manager | `máy này = primary, máy AWS = primary → peer_is_primary, cho chạy = False` — đúng mong đợi |
-| Bật `ollama`, `manager`, `frontend`, `cloudflared` trên máy chính | **CHƯA LÀM** — lệnh bị chặn quyền, chờ người quyết định |
+| 13:41 — `docker compose up -d --no-deps ollama manager frontend cloudflared` (người đã cho phép) | `ollama` chạy. Container `manager` chạy nhưng **chỉ có tiến trình cổng gác**, không có uvicorn: log "GIỮ LẠI (peer_is_primary)", `status.json` = `holding / peer_is_primary`, cổng 8000 trong container không ai nghe, `127.0.0.1:8005/health` không trả lời, 0 kết nối tới `larpdb` của laptop |
+| `frontend`, `cloudflared` trên laptop | **Không khởi động** (trạng thái `created`): compose chờ `manager` healthy, mà Manager bị giữ nên không bao giờ healthy. Tunnel của laptop vì thế không mở. Hệ quả cho bài 5: hai container này chưa từng chạy nên Docker sẽ không tự bật lại sau khi khởi động lại — bài 5 thử được cổng gác vai trò, **không** thử được cổng gác tunnel |
+| Tin Telegram báo máy chính bị giữ | Cổng gác có gọi gửi (biến Telegram có đặt, log không có dòng "không gửi được Telegram"), nhưng mã không ghi log khi gửi thành công — **cần người xem điện thoại để xác nhận** có tin "[LARP · máy chính] Máy bên kia ĐANG LÀ MÁY CHÍNH…" lúc 13:41 |
+| Web công khai trong lúc đó | `{"status":"ok"}`, do AWS phục vụ; AWS: 228 sự cố, Agent vẫn nối, tunnel AWS 0 dòng lỗi trong 2 phút |
 
 ## TIẾN ĐỘ VÀ BƯỚC TIẾP THEO (đọc phần này nếu phiên làm việc bị mất khi khởi động lại laptop)
 
-**Trạng thái lúc 13:10 ngày 25/12/2026:**
+**Trạng thái lúc 13:45 ngày 25/12/2026:**
 
 - **Máy AWS (`100.106.33.52`) đang là MÁY CHÍNH** từ 12:23:05: PostgreSQL bản chính, Manager, Nginx, cloudflared
   đều chạy; có dấu `~/larp/.larp_role/promoted`. Web công khai và Agent `metasploitable3-ub1404` đang nối về AWS.
-- **Laptop (máy chính cũ):** chỉ có `db` và `db-gate` chạy. PostgreSQL của laptop là **bản cũ** (dừng ở 12:13:39),
+- **Laptop (máy chính cũ):** `db`, `db-gate`, `ollama` chạy; container `manager` chạy nhưng bị cổng gác giữ (không có
+  uvicorn); `frontend`, `cloudflared` chưa khởi động. PostgreSQL của laptop là **bản cũ** (dừng ở 12:13:39),
   KHÔNG được cho Manager ghi vào. `.env` laptop: `ROLE_GUARD_ENABLED=true`, `ROLE_GUARD_MODE=ask-peer`.
 - Đang có một lệnh chặn thật trên máy nạn nhân: `172.16.212.3` (từ bài 4). Gỡ bằng nút ♻️ Gỡ chặn trên Telegram
   hoặc trên web, tab "Chặn IP đang hiệu lực".
@@ -117,11 +121,8 @@ chính chết khi đang chạy rồi sống lại", các container phải tồn 
 
 **Bước tiếp theo, theo thứ tự:**
 
-1. (Cần người đồng ý) Trên laptop, tạo các container còn thiếu để lần khởi động lại có cái mà thử:
-   `docker compose up -d --no-deps ollama manager frontend cloudflared`
-   Mong đợi: `cat .larp_role/status.json` → `holding / peer_is_primary`; `curl 127.0.0.1:8005/health` không trả lời;
-   `docker compose logs cloudflared` → "CHƯA mở tunnel"; có một tin Telegram báo máy chính không tự chạy;
-   `curl https://edr.alwayready.id.vn/health` vẫn `{"status":"ok"}` (do AWS phục vụ).
+1. ĐÃ XONG lúc 13:41 (xem bảng "Chuẩn bị" của bài 5): trên laptop đang chạy `db`, `db-gate`, `ollama` và container
+   `manager` ở trạng thái bị cổng gác giữ; `frontend`, `cloudflared` chỉ ở trạng thái `created`.
 2. Người khởi động lại laptop.
 3. Sau khi laptop lên lại, kiểm tra (không sửa gì):
    ```bash
