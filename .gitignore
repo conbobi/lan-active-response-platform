@@ -22,6 +22,9 @@ __pycache__/
 !manager/scripts/seed_policies.sql
 !manager/scripts/seed_ddos_syn_flood_ml.sql
 
+# Dấu vai trò máy chính / dự phòng (ghi lúc chạy, riêng từng máy)
+.larp_role/
+
 # SQLite database
 *.db
 *.sqlite

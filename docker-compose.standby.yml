@@ -48,6 +48,7 @@ services:
       - ./manager:/app
       - ./agent:/app/agent:ro
       - ./models:/models:ro
+      - ./.larp_role:/role
     environment:
       - LARP_NODE=aws
       # Không có Ollama trên máy này: địa chỉ từ chối kết nối ngay, để câu hỏi về sự cố rơi về phần tính từ bằng
@@ -75,6 +76,8 @@ services:
       file: docker-compose.yml
       service: cloudflared
     profiles: [ "active" ]
+    build: !reset null
+    pull_policy: never
     depends_on: !override
       frontend:
         condition: service_healthy

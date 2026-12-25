@@ -2,9 +2,16 @@
 # Biến PostgreSQL của MÁY NÀY thành bản sao chỉ đọc của máy bên kia (máy bên kia phải đang là bản chính).
 # Dùng để: (a) dựng bản sao lần đầu trên máy AWS; (b) dựng lại máy chính thành bản sao khi AWS đang là chính.
 # Dữ liệu cũ của máy này KHÔNG bị xóa: được chép sang một volume sao lưu trước khi thay.
-#   scripts/standby/tao_ban_sao.sh [--co]
+#   scripts/standby/tao_ban_sao.sh [--co] [--khong-giu-ban-cu]
+# --khong-giu-ban-cu: KHÔNG chép dữ liệu cũ sang volume sao lưu. Chỉ tra_ve_may_chinh.sh dùng cờ này cho máy AWS,
+#   sau khi đã kiểm tra máy chính nhận đủ toàn bộ dữ liệu của máy AWS (dữ liệu cũ khi đó không còn gì riêng).
 . "$(dirname "$0")/lib.sh"
-[ "${1:-}" = "--co" ] && ASSUME_YES=1
+KEEP_OLD=1
+for arg in "$@"; do case "$arg" in
+  --co) ASSUME_YES=1 ;;
+  --khong-giu-ban-cu) KEEP_OLD=0 ;;
+  *) die "Không hiểu tham số: $arg" ;;
+esac; done
 need_peer
 [ -n "$(env_get REPL_PASSWORD)" ] || die "Thiếu REPL_PASSWORD trong .env (chép từ máy chính sang)."
 
@@ -22,9 +29,13 @@ fi
 
 step "2. Dừng các dịch vụ dùng cơ sở dữ liệu trên máy này"
 "${COMPOSE[@]}" --profile active stop cloudflared frontend manager 2>/dev/null || true
+rm -f "$PROMOTED_MARK" 2>/dev/null || true   # một máy sắp thành bản sao không còn là "máy được người chuyển sang"
 "${COMPOSE[@]}" stop db 2>/dev/null || true
 
-if [ "$has_data" = 1 ]; then
+if [ "$has_data" = 1 ] && [ "$KEEP_OLD" = 0 ]; then
+  step "3. Bỏ dữ liệu cũ của máy này (đã được máy bên kia nhận đủ — không sao lưu theo cờ --khong-giu-ban-cu)"
+  docker run --rm -v "$VOL":/d "$PG_IMAGE" sh -c 'find /d -mindepth 1 -delete'
+elif [ "$has_data" = 1 ]; then
   step "3. Chép dữ liệu cũ sang volume sao lưu (không xóa)"
   BK="${VOL}_truoc_ban_sao_$(date +%Y%m%d_%H%M%S)"
   docker volume create "$BK" >/dev/null

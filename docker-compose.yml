@@ -46,7 +46,17 @@ services:
     restart: unless-stopped
     ports:
       - "8005:8000"
+    # Cổng gác vai trò (manager/app/role_guard.py): khi ROLE_GUARD_ENABLED tắt (mặc định) thì chỉ gọi thẳng uvicorn
+    # như trước; khi bật, hỏi máy bên kia ai đang là chính rồi mới cho Manager chạy. Xem docs/MANAGER_DU_PHONG.md.
+    command: [ "python", "-m", "app.role_guard" ]
     environment:
+      - LARP_NODE
+      - ROLE_GUARD_ENABLED
+      - ROLE_GUARD_MODE
+      - ROLE_GUARD_INTERVAL_SECONDS
+      - PEER_TAILSCALE_IP
+      - REPL_USER
+      - REPL_PASSWORD
       - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-larp}:${POSTGRES_PASSWORD:?thiếu POSTGRES_PASSWORD trong .env}@db:5432/${POSTGRES_DB:-larpdb}
       - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL:-}
       - OLLAMA_URL=http://ollama:11434
@@ -137,6 +147,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./manager:/app
       - ./agent:/app/agent:ro
+      - ./.larp_role:/role
       - ./models:/models:ro
       - ./poc_corpora:/poc_corpora:ro
     networks:
@@ -184,7 +195,9 @@ services:
       retries: 5
 
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    # cloudflared kèm cổng gác: tunnel chỉ mở khi Manager của máy này đạt /health (deploy/cloudflared/entrypoint.sh).
+    build: ./deploy/cloudflared
+    image: larp-cloudflared:latest
     restart: unless-stopped
     command: tunnel --no-autoupdate --url http://frontend:80 run
     environment:

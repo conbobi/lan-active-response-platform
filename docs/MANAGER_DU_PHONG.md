@@ -194,3 +194,61 @@ máy chính chỉ mất mạng mà bạn vẫn gõ `CO`, hai máy sẽ cùng ghi
 
 Agent không cần đổi cấu hình: Agent nối tới `wss://edr.alwayready.id.vn/ws/agent`, tức qua tunnel; tunnel chạy ở
 máy nào thì Agent nối về máy đó.
+
+## 5. Khi máy chính sống lại
+
+Compose đặt `restart: unless-stopped`, nên máy chính bật lên là Docker tự chạy lại mọi container. Hai lớp chặn
+việc "hai máy cùng ghi":
+
+**Cổng gác vai trò** (`manager/app/role_guard.py`, chạy trước uvicorn trong container Manager, bật bằng
+`ROLE_GUARD_ENABLED=true`):
+
+| Máy | Chế độ | Manager được chạy khi | Không chạy khi |
+|---|---|---|---|
+| Máy chính | `ask-peer` | PostgreSQL máy AWS trả lời "tôi là bản sao" | Máy AWS trả lời "tôi là bản chính"; **hoặc không hỏi được**; hoặc PostgreSQL máy chính đang là bản sao |
+| Máy AWS | `promoted-marker` | PostgreSQL máy AWS là bản chính **và** có dấu `.larp_role/promoted` do người chạy `chuyen_sang_aws.sh` ghi | Mọi trường hợp khác — máy AWS không bao giờ tự nhận là chính |
+
+Khi bị giữ lại, cổng gác báo Telegram một lần cho mỗi lý do, ghi `.larp_role/status.json`, và hỏi lại mỗi 30 giây.
+Khi Manager đang chạy, cổng gác vẫn hỏi định kỳ: nếu máy bên kia đã thành bản chính (hoặc dấu chuyển máy bị gỡ)
+thì dừng Manager. Không hỏi được máy bên kia thì **không** dừng Manager đang chạy — mất mạng vài phút không gây
+gián đoạn và không làm đổi vai.
+
+**Cổng gác tunnel** (`deploy/cloudflared/entrypoint.sh`): cloudflared chỉ mở tunnel khi Manager của chính máy đó
+đạt `/health`, và đóng tunnel nếu Manager ngừng trả lời quá 60 giây. Nhờ vậy máy chính bật lại không chen vào
+tunnel mà máy AWS đang phục vụ.
+
+Xem máy này đang ở trạng thái nào:
+
+```bash
+scripts/standby/hoi_vai_tro.sh          # PostgreSQL hai máy: ai là chính
+cat .larp_role/status.json              # cổng gác: đang giữ hay cho chạy, vì sao
+```
+
+**Máy AWS tắt có chủ đích mà máy chính bật lại** thì máy chính không hỏi được ai, nên Manager bị giữ. Khi chắc
+chắn máy AWS không phải máy chính:
+
+```bash
+scripts/standby/cho_may_chinh_chay.sh   # gõ CO để xác nhận; chỉ có giá trị tới lần bật máy kế tiếp
+```
+
+Script từ chối nếu máy AWS trả lời là bản chính, hoặc nếu trang công khai đang có một Manager khác trả lời.
+
+### Trả về máy chính
+
+```bash
+scripts/tra_ve_may_chinh.sh             # chạy trên máy chính
+```
+
+| Bước | Việc | Dịch vụ |
+|---|---|---|
+| 1 | Dựng lại PostgreSQL máy chính thành bản sao của máy AWS (`pg_basebackup`), đợi chép kịp. Dữ liệu cũ của máy chính được chép sang volume `…_truoc_ban_sao_<giờ>`, không xóa. | Máy AWS vẫn phục vụ |
+| 2 | Hỏi xác nhận → tắt tunnel, Nginx, Manager ở AWS → đợi máy chính nhận đủ → gỡ dấu, tắt PostgreSQL ở AWS → thăng máy chính → bật Manager, Nginx, tunnel ở máy chính | **Gián đoạn** (script in số giây) |
+| 3 | Dựng lại máy AWS thành bản sao của máy chính | Máy chính đã phục vụ lại |
+
+Nếu ở bước 2 máy chính không nhận đủ dữ liệu trong 120 giây, script bật lại dịch vụ ở máy AWS và không đổi vai.
+Script in số sự cố ở máy AWS lúc tắt và ở máy chính sau khi thăng; hai số khác nhau thì dữ liệu cũ ở máy AWS được
+giữ lại thay vì bỏ.
+
+Dữ liệu cũ của máy chính (bước 1) có thể chứa vài giây ghi cuối cùng chưa kịp sang AWS trước khi máy chính chết —
+sao chép không đồng bộ chấp nhận mất phần này. Volume sao lưu giữ lại để tra cứu; xóa tay khi không cần nữa
+(`docker volume ls | grep truoc_ban_sao`).

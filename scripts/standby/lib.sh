@@ -95,6 +95,18 @@ wait_http() {      # wait_http URL GIÂY — đợi tới khi URL trả 200
     [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 "$1" 2>/dev/null)" = 200 ] && return 0; sleep 1
   done; return 1
 }
+ALONE_MARK="$ROLE_DIR/allow_alone"        # "cho máy chính chạy một mình", chỉ có giá trị tới lần bật máy kế tiếp
+ssh_peer() {       # ssh_peer "lệnh" — chỉ dùng từ máy chính sang máy AWS
+  ssh -i "$(env_get STANDBY_SSH_KEY "$HOME/.ssh/key-debian-aws.pem")" -o BatchMode=yes -o ConnectTimeout=12 \
+      -o ServerAliveInterval=15 "$(env_get STANDBY_SSH_USER admin)@$PEER_IP" "cd '$(env_get STANDBY_REMOTE_DIR larp)' && $1"
+}
+guard_status() {   # một dòng: cổng gác vai trò của Manager máy này đang giữ hay cho chạy
+  python3 - "$ROLE_DIR/status.json" <<'PY' 2>/dev/null || echo "chưa có trạng thái (cổng gác tắt hoặc Manager chưa khởi động)"
+import json, sys
+s = json.load(open(sys.argv[1], encoding="utf-8"))
+print(f"{'ĐANG CHẠY' if s['state'] == 'running' else 'ĐANG GIỮ LẠI'} — {s['message']} (kiểm tra lúc {s['checked_at']})")
+PY
+}
 confirm() {     # confirm "câu hỏi" — bắt người gõ đúng chữ CO
   local answer
   if [ "${ASSUME_YES:-0}" = 1 ]; then say "$1 → (đã xác nhận trước bằng cờ)"; return 0; fi

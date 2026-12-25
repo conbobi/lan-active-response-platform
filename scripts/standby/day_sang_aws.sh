@@ -34,7 +34,7 @@ step "3. Mã nguồn ở commit đang dùng"
 COMMIT="$(git rev-parse HEAD)"
 dirty="$(git status --porcelain -- manager agent frontend scripts docker-compose.yml docker-compose.standby.yml deploy | grep -v '^??' || true)"
 [ -z "$dirty" ] || { say "CẢNH BÁO: có thay đổi chưa commit; máy AWS chỉ nhận bản đã commit ($COMMIT):"; printf '%s\n' "$dirty" | head -8; }
-git archive --format=tar HEAD | "${SSH[@]}" "mkdir -p '$REMOTE_DIR' && tar -x -C '$REMOTE_DIR' && echo '$COMMIT' > '$REMOTE_DIR/.larp_version'"
+git archive --format=tar HEAD | "${SSH[@]}" "mkdir -p '$REMOTE_DIR/.larp_role' && tar -x -C '$REMOTE_DIR' && echo '$COMMIT' > '$REMOTE_DIR/.larp_version'"
 mkdir -p models
 rsync -a --exclude '*.gguf' -e "ssh -i $SSH_KEY -o BatchMode=yes" models/ "$SSH_USER@$PEER_IP:$REMOTE_DIR/models/"
 say "Đã chép mã ở commit ${COMMIT:0:12} (không chép tệp mô hình .gguf — máy AWS không chạy Ollama)."
