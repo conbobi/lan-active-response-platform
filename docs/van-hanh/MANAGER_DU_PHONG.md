@@ -287,7 +287,7 @@ Các script chuyển máy dùng chính câu trả lời này để biết "trang
 ## 7. Thứ tự đưa vào chạy và nghiệm thu
 
 Tình trạng 11:50 ngày 25/12/2026 (giờ VN): năm bước đưa vào chạy **đã xong**, bài nghiệm thu 1 đã đo. Máy chính là
-bản chính, máy AWS là bản sao đang `streaming`, cổng gác vai trò bật trên cả hai máy. Bài 2–6 chưa chạy.
+bản chính, máy AWS là bản sao đang `streaming`, cổng gác vai trò bật trên cả hai máy. Bài 2–6 đã chạy vòng 1 ngày 25/12/2026, đều đạt; số đo từng bài ở [NGHIEM_THU_DU_PHONG.md](NGHIEM_THU_DU_PHONG.md). Vòng 2 và 3 của bài 2, bài 6 chưa chạy.
 
 | # | Máy | Lệnh | Kết quả thật ngày 25/12/2026 |
 |---|---|---|---|
