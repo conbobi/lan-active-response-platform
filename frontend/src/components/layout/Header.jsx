@@ -5,6 +5,7 @@ import { FaShieldAlt } from 'react-icons/fa';
 import { getAgents } from '../../api/agents';
 import { getIncidents } from '../../api/incidents';
 import { useTheme } from '../../hooks/useTheme';
+import TopologyBadge from './TopologyBadge';
 
 export default function Header({ sessionControl }) {
   const navigate = useNavigate();
@@ -93,6 +94,7 @@ export default function Header({ sessionControl }) {
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--sev-success-solid, #10b981)', display: 'inline-block' }} />
             LIVE
           </span>
+          <TopologyBadge />
         </div>
         <div className="header-right">
           <button

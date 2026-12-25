@@ -12,6 +12,7 @@ import {
   FiSettings,
   FiDatabase,
   FiMonitor,
+  FiServer,
 } from 'react-icons/fi';
 import api from '../../api/api';
 
@@ -43,6 +44,7 @@ const NAV_GROUPS = [
     label: 'Hệ thống',
     items: [
       { to: '/agents', icon: <FiMonitor size={16} />, label: 'Máy trạm' },
+      { to: '/system', icon: <FiServer size={16} />, label: 'Máy chủ và dự phòng' },
       { to: '/settings', icon: <FiSettings size={16} />, label: 'Cài đặt' },
     ],
   },

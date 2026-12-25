@@ -3,6 +3,7 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import Dashboard from '../pages/Dashboard';
 import Agents from '../pages/Agents';
+import SystemTopology from '../pages/SystemTopology';
 import Incidents from '../pages/Incidents';
 import ActionsHistory from '../pages/ActionsHistory';
 import Policies from '../pages/Policies';
@@ -20,6 +21,7 @@ export const routes = [
   { path: '/policies', element: <Policies /> },
 
   { path: '/agents', element: <Agents /> },
+  { path: '/system', element: <SystemTopology /> },
   { path: '/detection', element: <DetectionRules /> },
   { path: '/rules/detection', element: <DetectionRules /> },
   { path: '/rules/process-chains', element: <DetectionRules initialTab="process-chains" /> },
