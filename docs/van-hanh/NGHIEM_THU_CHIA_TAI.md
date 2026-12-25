@@ -5,16 +5,12 @@ Mỗi lần đo một dòng. Giờ ghi theo giờ máy chính (UTC+7) trừ khi 
 
 ## TIẾN ĐỘ VÀ BƯỚC TIẾP THEO
 
-- **Trạng thái lúc ghi (25/12/2026, 18:25):** hệ thống thật vẫn chạy **một Manager**, đúng bản đã nghiệm thu.
-  Laptop là máy chính, AWS là bản sao streaming, Manager ở AWS tắt. Chưa có container nào bị khởi động lại, nên
-  Manager đang chạy vẫn là mã cũ trong bộ nhớ; lần khởi động lại kế tiếp sẽ nạp mã mới với mọi cờ tắt.
-- **Hai máy lab đang tắt.** Máy nạn nhân (Agent `metasploitable3-ub1404`) và máy tấn công nhận lệnh tắt êm từ phía
-  VMware lúc 17:48:16 và 17:48:21 (theo `vmware.log` của từng máy); Agent ngắt lúc 17:48:16 và chưa nối lại. Không
-  lệnh nào của đợt này tắt chúng. Nghiệm thu Giai đoạn 5 cần máy nạn nhân chạy lại.
-- **Đã xong:** Giai đoạn 0, mã Giai đoạn 1–3, mã Giai đoạn 4 để sẵn sau cờ tắt, diễn tập trên stack tạm.
-- **Đang dừng ở:** chờ người trả lời CO trước khi bật chế độ hai Manager trên hệ thống thật.
-- **Sau khi có CO:** `scripts/chia_tai.sh bat` → đo mất tin thời gian thực (Giai đoạn 4) → bài 1–8 (Giai đoạn 5) →
-  dừng chờ CO lần hai trước bài 9 và trước `scripts/standby/day_sang_aws.sh`.
+- **Trạng thái lúc ghi (25/12/2026, 19:00):** hệ thống thật vẫn chạy **một Manager**. Laptop là máy chính, AWS là
+  bản sao streaming, Manager ở AWS tắt.
+- **Đã xong:** Giai đoạn 0, mã Giai đoạn 1–3, mã Giai đoạn 4 để sẵn sau cờ tắt, diễn tập trên stack tạm; khôi phục
+  Agent máy nạn nhân sau sự việc 18:29 (mục riêng bên dưới); chặn rồi gỡ 5 địa chỉ ở chế độ một Manager đạt 5/5.
+- **Người giao việc đã trả lời CO (18:5x)** cho: `scripts/chia_tai.sh bat` → Giai đoạn 4 → bài 1–8. Bài 5 dừng để
+  người tự bắn từ máy tấn công. Sau bài 8 dừng và báo cáo; chưa làm bài 9, chưa chép image sang AWS.
 - **Quay lui bất cứ lúc nào:** `scripts/chia_tai.sh tat`. Mốc mã: tag `truoc-load-balancer` (commit `a0f1880`).
   Sao lưu: `~/larp-backups/larpdb-20261225-164612-truoc-load-balancer.dump` (77.610.004 byte, 77 bảng đọc lại được).
 
@@ -109,6 +105,56 @@ Không phải nghiệm thu. Stack tách biệt: PostgreSQL tạm trong RAM, mạ
 | Tin dashboard sang Manager kia (`LARP_CLUSTER_EVENTS=1`) | trình duyệt nối mỗi Manager đều nhận tin của Manager kia; tin chuyển tiếp không chứa nội dung |
 | Một Manager, **mọi cờ tắt**, mã mới (18:27, stack tạm khác) | khởi động đúng thứ tự cũ (tạo bảng → dữ liệu gốc → việc nền), `/health` sau 4 s; không có khóa việc nền, không có kết nối LISTEN, không có dòng presence, không có header `X-Manager` |
 | `docker kill` Manager đang giữ Agent | 334 yêu cầu web trong 45 giây, 0 lỗi; Agent giả lập nối lại sau 1 giây (nó thử lại mỗi giây, Agent thật có nhịp riêng); sau đó chặn 10/10 |
+
+## Sự việc 18:29 — Agent máy nạn nhân bị đánh dấu "đã gỡ", và cách khôi phục
+
+**Sự việc.** Lúc 18:29:28 (11:29:28 UTC) có một lệnh `POST /api/v1/agents/cleanup-offline` gọi từ trình duyệt, trang
+"Máy trạm" (log Nginx: Chrome, trang nguồn `/agents`). Lúc đó hai máy lab đang tắt từ 17:48, nên cả 5 Agent đều quá
+hạn offline và cùng bị đánh dấu "đã gỡ" (`decommissioned_at = 11:29:28.317339 UTC`), kể cả `metasploitable3-ub1404`.
+Khi máy nạn nhân được bật lại, Agent nối về Manager lúc 18:35:53 và telemetry vẫn được xử lý, nhưng mỗi heartbeat chỉ
+nhận trả lời "Agent decommissioned": `last_seen` không được cập nhật, máy vẫn hiện DEAD, không lệnh nào được giao.
+
+**cleanup-offline đã đổi gì trên Agent này.** Mã (`AgentService.delete_offline_agents`) chạy đúng một câu `UPDATE` trên
+bảng `agents`; bảng này không có trigger; không dòng nhật ký cấu hình nào được ghi. So dòng hiện tại với bản sao lưu
+16:46:
+
+| Cột | Bản sao lưu 16:46 | Trước khi khôi phục (18:55) | Do cái gì đổi |
+|---|---|---|---|
+| `decommissioned_at` | rỗng | 11:29:28.317339 UTC | **cleanup-offline** |
+| `updated_at` | 09:46:08 UTC | 11:29:28.318920 UTC | **cleanup-offline** (dấu "sửa lần cuối", ORM tự đặt) |
+| `status` | ACTIVE | DEAD | việc quét Agent chết lúc 17:48:51, sau khi máy ảo tắt — không phải cleanup |
+| `last_seen`, `cpu`, `ram` | 09:46:08 UTC… | 10:48:12 UTC… | heartbeat bình thường cho tới lúc máy ảo tắt |
+
+Các cột khác (`id`, `hostname`, `ip_address`, `mac_address`, `disk`, `is_isolated`, `created_at`,
+`criticality_override`) không đổi. Bảng `agents` không chứa token; token của Agent không bị đụng tới.
+
+**Khôi phục (18:56).** Sao lưu trước: `~/larp-backups/larpdb-20261225-185551-truoc-khoi-phuc-agent.dump` (77.360.718
+byte, 77 bảng đọc lại được). Sau đó chạy đúng một câu, có điều kiện khớp giá trị do cleanup đặt:
+
+```sql
+update agents set decommissioned_at = null
+ where id = 'metasploitable3-ub1404' and decommissioned_at = '2026-12-25 11:29:28.317339+00';   -- UPDATE 1
+```
+
+`updated_at` không hoàn lại bằng tay: giá trị cũ chính xác (lúc việc quét đánh DEAD) không còn lưu ở đâu, và heartbeat
+đầu tiên sau khi khôi phục tự ghi đè nó. Bốn Agent còn lại (`agent-ws-002`, `hacker`, `ip-172-31-32-238`,
+`win-dc7375a80f2a46c7`) giữ nguyên là đã gỡ. Trong 3 giây sau câu lệnh, Agent chuyển ACTIVE, `last_seen` cập nhật mỗi
+5 giây; API `/api/v1/agents` qua Nginx trả `metasploitable3-ub1404 active / online`.
+
+**Điều cần nhớ.** Trong mã không có đường nào bỏ dấu "đã gỡ" (không API, không nút). Bấm "dọn máy offline" khi một
+Agent chỉ mất kết nối tạm thời là mất Agent đó cho tới khi có người sửa cơ sở dữ liệu như trên. Chưa sửa mã.
+
+### Chặn rồi gỡ 5 địa chỉ sau khi khôi phục — vẫn một Manager (18:56:55)
+
+| Địa chỉ | Chặn | Gỡ | Số lệnh `block_ip` / `unblock_ip` |
+|---|---|---|---|
+| 203.0.113.31 | 3,6 s | 5,2 s | 1 / 1 |
+| 203.0.113.32 | 5,6 s | 5,7 s | 1 / 1 |
+| 203.0.113.33 | 5,8 s | 5,3 s | 1 / 1 |
+| 203.0.113.34 | 6,3 s | 5,5 s | 1 / 1 |
+| 203.0.113.35 | 5,8 s | 5,4 s | 1 / 1 |
+
+Chặn 5/5, gỡ 5/5, tất cả VERIFIED, mọi lệnh SUCCESS. Điều kiện để bật chia tải (người giao việc đặt ra) đã đạt.
 
 ## Ước lượng gián đoạn khi bật
 
