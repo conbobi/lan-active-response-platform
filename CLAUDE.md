@@ -86,4 +86,5 @@ không tự bật luật, không tự chặn.
 | Telegram | `manager/app/services/telegram/` |
 | Sao chép, chuyển máy | `scripts/standby/`, `scripts/chuyen_sang_aws.sh`, `scripts/tra_ve_may_chinh.sh` |
 | Chia tải hai Manager | `docker-compose.ha.yml`, `frontend/nginx.ha.conf`, `scripts/chia_tai.sh`, `manager/app/services/core/{presence,background_lock,cluster_events}.py`, `manager/app/core/runtime_mode.py`, `manager/app/migrate.py` |
+| Trang "Máy chủ và dự phòng" (chỉ đọc), nhật ký chuyển máy | `manager/app/services/core/topology.py`, `routers/v1/system_router.py`, `models/failover_event.py`, `frontend/src/pages/SystemTopology.jsx`, `components/layout/TopologyBadge.jsx`; route thật ở `frontend/src/App.jsx`; docs/van-hanh/TRANG_MAY_CHU.md |
 | Bản đồ mã do công cụ sinh | `docs/graphify-out/GRAPH_REPORT.md` (chỉ là chỉ mục; mã nguồn mới là căn cứ) |

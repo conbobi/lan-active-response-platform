@@ -43,6 +43,9 @@ hoặc `OPERATOR_SESSION_KEY`, hoặc `nginx -t` báo lỗi. `tat` không xóa v
 
 ## 3. Manager nào đang giữ Agent nào
 
+Trên web: menu **Hệ thống → Máy chủ và dự phòng** hiện cùng thông tin này và tự làm mới 5 giây một lần
+([TRANG_MAY_CHU.md](TRANG_MAY_CHU.md)). Trên máy:
+
 `scripts/chia_tai.sh trang-thai` in:
 
 - trạng thái từng container;
