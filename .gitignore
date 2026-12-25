@@ -27,6 +27,8 @@ docs/graphify-out/cache/
 
 # Dấu vai trò máy chính / dự phòng (ghi lúc chạy, riêng từng máy)
 .larp_role/
+# Chứng chỉ và khóa của cổng TLS nội bộ (scripts/lan_tls/tao_chung_chi.sh) — không bao giờ vào git
+.larp_lan_tls/
 
 # SQLite database
 *.db

@@ -21,26 +21,25 @@ who_answers() {   # who_answers SỐ_LẦN — gọi /health qua Nginx, đếm t
     curl -s -o /dev/null -D - --max-time 4 http://127.0.0.1/health 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="x-manager:"{print $2; f=1} END{if(!f)print "(không có X-Manager)"}'
   done | sort | uniq -c | awk '{printf "%s×%s  ", $2, $1}'
 }
-must_be_writable_primary() {
-  [ "$(local_role)" = primary ] || die "PostgreSQL máy này không phải bản chính ($(role_vi "$(local_role)")) — không đổi chế độ lúc này."
-  if is_ts_ip "$PEER_IP"; then
-    [ "$(peer_role_retry 2)" = primary ] && die "Máy AWS đang là máy CHÍNH — không chạy docker compose up trên máy chính. Trả về trước: scripts/tra_ve_may_chinh.sh"
-  fi
-  return 0
-}
 
 status() {
   if ha_mode; then say "Chế độ: CHIA TẢI (hai Manager + worker) — khai báo bằng COMPOSE_FILE trong .env"
   else say "Chế độ: MỘT Manager (bản đã nghiệm thu) — .env không có COMPOSE_FILE chia tải"; fi
   say "PostgreSQL máy này: $(role_vi "$(local_role)")"
   for name in $(app_services); do printf '  %-12s %s\n' "$name" "$(service_health "$name")"; done
-  ha_mode || { [ "$(service_health manager2)$(service_health worker)" = nonenone ] || say "  LƯU Ý: còn container manager2/worker của chế độ chia tải — chạy: scripts/chia_tai.sh tat"; return 0; }
+  lan_tls_mode && say "Cổng TLS nội bộ cho Agent trong LAN: BẬT (xem scripts/lan_tls.sh trang-thai)" || say "Cổng TLS nội bộ cho Agent trong LAN: tắt"
+  if ! ha_mode; then
+    [ "$(service_health manager2)$(service_health worker)" = nonenone ] || say "  LƯU Ý: còn container manager2/worker của chế độ chia tải — chạy: scripts/chia_tai.sh tat"
+    say "Agent đang đi đường nào (theo log lần nối gần nhất của Manager):"; agent_paths
+    return 0
+  fi
   say "Nginx chia /health (20 lần): $(who_answers 20)"
   say "Manager nào đang giữ Agent nào (bảng agent_presence; 'tươi' = có heartbeat trong 15 giây):"
   psql_local "select '  ' || rpad(p.agent_id, 28) || ' → ' || rpad(p.manager_id, 10) || ' nối lúc ' || to_char(p.connected_at at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI:SS DD/MM')
                      || case when a.last_seen > now() - interval '15 seconds' then '  (tươi)' else '  (CŨ: heartbeat cuối ' || coalesce(to_char(a.last_seen at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI:SS'), '?') || ')' end
               from agent_presence p left join agents a on a.id = p.agent_id order by p.manager_id, p.agent_id" 2>/dev/null \
     || say "  (chưa đọc được bảng agent_presence)"
+  say "Agent đang đi đường nào (cột agent_presence.conn_path, Manager ghi từ header của Nginx):"; agent_paths
   say "Việc nền (khóa trong PostgreSQL): $(psql_local "select coalesce((select 'đang do một worker giữ, kết nối từ ' || host(a.client_addr) from pg_locks l join pg_stat_activity a on a.pid = l.pid where l.locktype = 'advisory' and l.classid = 823001 and l.granted limit 1), 'KHÔNG ai giữ — không có worker nào chạy việc nền')" 2>/dev/null)"
 }
 
@@ -61,7 +60,7 @@ bat)
   confirm "Bật chia tải: tạo bảng bằng service migrate, tạo lại manager, thêm manager2 và worker, đổi cấu hình Nginx. Web và Agent gián đoạn khoảng nửa phút." || die "Đã hủy, chưa đổi gì."
   T0="$(now_ms)"
   step "2. Ghi khai báo chế độ vào .env và bật"
-  env_set COMPOSE_FILE "$HA_COMPOSE_FILE"
+  set_compose_mode 1 "$(flag lan_tls_mode)"       # giữ nguyên khai báo cổng TLS nội bộ nếu đang bật
   "$LARP_ROOT/scripts/ghi_phien_ban.sh" || true      # phiên bản mã cho trang "Máy chủ và dự phòng"
   if ! "${COMPOSE[@]}" up -d --no-build; then
     say "LỖI khi bật. Quay về một Manager: scripts/chia_tai.sh tat --co"; exit 1
@@ -79,10 +78,10 @@ tat)
   T0="$(now_ms)"
   step "2. Gỡ các container chỉ có ở chế độ chia tải (không đụng volume nào)"
   "${HA[@]}" rm -sf worker manager2 migrate >/dev/null 2>&1 || true
-  step "3. Bỏ khai báo chế độ khỏi .env và chạy lại bằng docker-compose.yml"
-  tmp="$(mktemp "$ENV_FILE.XXXXXX")"; chmod 600 "$tmp"; grep -vE '^COMPOSE_FILE=' "$ENV_FILE" > "$tmp" || true; mv "$tmp" "$ENV_FILE"
+  step "3. Bỏ khai báo chia tải khỏi .env và chạy lại bằng docker-compose.yml"
+  set_compose_mode 0 "$(flag lan_tls_mode)"       # giữ nguyên khai báo cổng TLS nội bộ nếu đang bật
   "$LARP_ROOT/scripts/ghi_phien_ban.sh" || true      # phiên bản mã cho trang "Máy chủ và dự phòng"
-  "${SINGLE[@]}" up -d --no-build || die "docker compose up lỗi — xem: docker compose logs --tail 60 manager"
+  "${COMPOSE[@]}" up -d --no-build || die "docker compose up lỗi — xem: docker compose logs --tail 60 manager"
   wait_http http://127.0.0.1:8005/health 240 || die "Manager chưa đạt /health sau 240 giây."
   wait_http http://127.0.0.1/health 60 || die "Nginx chưa trả /health."
   say "Xong sau $(since)."; status ;;

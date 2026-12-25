@@ -132,6 +132,10 @@ services:
       - ATTACK_SIM_ENABLED=${ATTACK_SIM_ENABLED:-false}
       - NETWORK_LEGACY_ADMIN_TOKEN
       - NETWORK_SSH_PROBES
+      # Địa chỉ không bao giờ được chặn, phía Manager (rỗng = như trước). scripts/lan_tls.sh bat thêm địa chỉ nội bộ
+      # của máy chủ vào LARP_PROTECTED_CIDRS và tên miền công khai vào LARP_PROTECTED_HOSTS.
+      - LARP_PROTECTED_CIDRS
+      - LARP_PROTECTED_HOSTS
       - DEBUG=${LARP_MANAGER_DEBUG:-false}
     depends_on:
       db:

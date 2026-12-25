@@ -1,0 +1,20 @@
+# Cổng TLS NỘI BỘ cho Agent trong LAN (mặc định TẮT). Chỉ có hiệu lực khi dùng KÈM docker-compose.yml, ở cả chế độ một
+# Manager lẫn chia tải. Bật/tắt/xem: scripts/lan_tls.sh bat | tat | trang-thai (docs/van-hanh/AGENT_LAN.md).
+# Không dùng tệp này thì Nginx chỉ nghe cổng 80 như trước và không cổng nào được công bố thêm.
+#
+#   Agent trong LAN ──wss://LAN_TLS_ADDR:LAN_TLS_PORT──▶ frontend (Nginx, khối TLS) ──▶ manager | manager2
+#   Agent ngoài LAN / LAN hỏng ──wss://tên miền──▶ Cloudflare ──▶ cloudflared ──▶ frontend (cổng 80) ──▶ như trên
+#
+# Máy AWS dự phòng KHÔNG dùng tệp này: nó không có cổng nội bộ (scripts/standby/day_sang_aws.sh không chép các khóa
+# LAN_TLS_* sang, và docker-compose.standby.yml không đọc tệp này).
+
+services:
+  frontend:
+    ports:
+      # Chỉ công bố trên ĐÚNG địa chỉ mạng nội bộ của máy chủ, không phải mọi giao diện.
+      - "${LAN_TLS_ADDR:?Thiếu LAN_TLS_ADDR trong .env — bật bằng scripts/lan_tls.sh bat}:${LAN_TLS_PORT:-443}:443"
+    volumes:
+      # Khối server TLS của từng chế độ (single.conf / ha.conf); nginx.conf và nginx.ha.conf "include" đúng tệp của mình.
+      - ./frontend/lan_tls:/etc/nginx/larp_lan:ro
+      # Chỉ chứng chỉ và khóa của MÁY CHỦ; khóa của chứng chỉ gốc nằm ở .larp_lan_tls/ca và không vào container nào.
+      - ./.larp_lan_tls/nginx:/etc/nginx/larp_lan_tls:ro

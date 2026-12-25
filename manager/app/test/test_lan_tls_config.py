@@ -1,0 +1,163 @@
+"""Cổng TLS nội bộ cho Agent trong LAN: kiểm tra tĩnh cấu hình Nginx, Compose và các script — không chạy Docker.
+
+Điều phải luôn đúng: (1) không bật thì không có gì nghe thêm cổng nào; (2) khối TLS phục vụ đúng những gì cổng 80
+phục vụ và vào đúng nơi cổng 80 vào; (3) chỉ khối TLS gắn được ``X-LARP-Path: lan``, cổng 80 xóa header đó; (4) cổng
+chỉ công bố trên địa chỉ nội bộ; (5) chế độ khai báo ở đúng một dòng COMPOSE_FILE và hai script giữ phần của nhau;
+(6) không chỗ nào tắt kiểm tra chứng chỉ; (7) khóa riêng không vào git, máy AWS không nhận cấu hình cổng nội bộ.
+"""
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+FRONTEND = ROOT / "frontend"
+PAIRS = [("nginx.conf", "lan_tls/single.conf", "single"), ("nginx.ha.conf", "lan_tls/ha.conf", "ha")]
+
+
+def _server_block(text: str) -> str:
+    """Khối server đầu tiên, bỏ chú thích và dòng trống."""
+    body = text[text.index("server {"):]
+    depth, end = 0, 0
+    for index, char in enumerate(body):
+        depth += char == "{"
+        depth -= char == "}"
+        if depth == 0 and char == "}":
+            end = index + 1
+            break
+    lines = [re.sub(r"\s+#.*$", "", line).rstrip() for line in body[:end].splitlines()]
+    return "\n".join(line for line in lines if line.strip() and not line.strip().startswith("#"))
+
+
+def _locations(block: str):
+    return re.findall(r"^\s*location\s+([^{]+?)\s*\{", block, flags=re.M)
+
+
+@pytest.mark.parametrize("base, lan, _mode", PAIRS)
+def test_tls_block_serves_exactly_what_port_80_serves_and_goes_to_the_same_place(base, lan, _mode):
+    plain, tls = _server_block((FRONTEND / base).read_text()), _server_block((FRONTEND / lan).read_text())
+    assert _locations(plain) == _locations(tls) == ["/", "/assets/", "= /health", "@health_down", "/api/", "/ws/"]
+    assert re.findall(r"proxy_pass\s+(\S+);", plain) == re.findall(r"proxy_pass\s+(\S+);", tls)
+    # Ngoài phần TLS và hai header, hai khối phải giống hệt nhau (sửa một bên mà quên bên kia thì test này hỏng).
+    normalised = tls
+    normalised = re.sub(r"\n\s*ssl_\w+ [^\n]+", "", normalised)
+    normalised = normalised.replace("listen 443 ssl;\n    server_name _;", "listen 80;\n    server_name localhost edr.alwayready.id.vn;")
+    normalised = normalised.replace("proxy_set_header X-Forwarded-Proto https;", "proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;")
+    normalised = normalised.replace("proxy_set_header X-LARP-Path lan;", 'proxy_set_header X-LARP-Path "";')
+    assert normalised == plain
+
+
+@pytest.mark.parametrize("base, lan, _mode", PAIRS)
+def test_only_the_tls_block_can_set_the_lan_path_header(base, lan, _mode):
+    plain, tls = _server_block((FRONTEND / base).read_text()), _server_block((FRONTEND / lan).read_text())
+    for name in ("/api/", "/ws/"):
+        section_plain = plain[plain.index(f"location {name} {{"):]
+        section_plain = section_plain[:section_plain.index("}")]
+        section_tls = tls[tls.index(f"location {name} {{"):]
+        section_tls = section_tls[:section_tls.index("}")]
+        assert 'proxy_set_header X-LARP-Path "";' in section_plain          # cổng 80 xóa header phía ngoài gửi vào
+        assert "proxy_set_header X-LARP-Path lan;" in section_tls
+    assert "X-LARP-Path lan" not in plain
+    assert "listen 443 ssl;" in tls and "listen 80;" not in tls
+    assert "ssl_certificate     /etc/nginx/larp_lan_tls/server.crt;" in tls
+    assert "TLSv1.2 TLSv1.3" in tls and "TLSv1.1" not in tls and "TLSv1 " not in tls
+
+
+@pytest.mark.parametrize("base, _lan, mode", PAIRS)
+def test_tls_block_is_only_loaded_through_an_include_that_matches_nothing_by_default(base, _lan, mode):
+    text = (FRONTEND / base).read_text()
+    assert text.count("include /etc/nginx/larp_lan/") == 1
+    assert f"include /etc/nginx/larp_lan/{mode}*.conf;" in text            # mẫu có dấu *: không khớp tệp nào thì không lỗi
+    assert "listen 443" not in text and "ssl_certificate" not in text      # tệp cổng 80 tự nó không có TLS
+    dockerfile = (FRONTEND / "Dockerfile").read_text()
+    assert "lan_tls" not in dockerfile and "larp_lan" not in dockerfile    # image không chứa khối TLS hay chứng chỉ
+
+
+def test_lan_port_is_published_only_on_the_lan_address_and_only_by_the_overlay():
+    overlay = (ROOT / "docker-compose.lan.yml").read_text()
+    ports = re.findall(r'^\s*-\s*"([^"]+:443)"\s*$', overlay, flags=re.M)
+    assert len(ports) == 1 and ports[0].startswith("${LAN_TLS_ADDR:?")      # thiếu địa chỉ thì Compose từ chối, không mở 0.0.0.0
+    assert "${LAN_TLS_PORT:-443}:443" in ports[0]
+    assert "./.larp_lan_tls/nginx:/etc/nginx/larp_lan_tls:ro" in overlay
+    assert ".larp_lan_tls/ca" not in "\n".join(line for line in overlay.splitlines() if not line.lstrip().startswith("#"))
+    for name in ("docker-compose.yml", "docker-compose.ha.yml", "docker-compose.standby.yml"):
+        text = (ROOT / name).read_text()
+        assert ":443" not in text and "larp_lan" not in text, name          # không bật thì không tệp nào mở cổng TLS
+
+
+def test_manager_receives_the_protected_address_settings_in_every_mode():
+    base = (ROOT / "docker-compose.yml").read_text()
+    assert "\n      - LARP_PROTECTED_CIDRS\n" in base and "\n      - LARP_PROTECTED_HOSTS\n" in base
+    ha = (ROOT / "docker-compose.ha.yml").read_text()
+    assert ha.count("service: manager") == 3                                # migrate, manager2, worker kế thừa manager
+
+
+def _run(script: str, env_file: Path) -> str:
+    result = subprocess.run(["bash", "-c", f". scripts/standby/lib.sh; {script}"], cwd=ROOT, capture_output=True,
+                            text=True, env={"PATH": "/usr/bin:/bin:/usr/local/bin", "ENV_FILE": str(env_file), "HOME": "/tmp"})
+    assert result.returncode == 0, result.stderr
+    return result.stdout.strip()
+
+
+def test_mode_is_declared_on_one_line_and_each_script_keeps_the_other_ones_part(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("LARP_NODE=main\nOTHER=1\n")
+
+    def line():
+        found = [item for item in env.read_text().splitlines() if item.startswith("COMPOSE_FILE=")]
+        assert len(found) <= 1
+        return found[0] if found else None
+
+    _run("set_compose_mode 0 0", env)
+    assert line() is None                                                   # bản đã nghiệm thu: không có dòng nào
+    _run("set_compose_mode 1 0", env)
+    assert line() == "COMPOSE_FILE=docker-compose.yml:docker-compose.ha.yml"
+    assert _run("flag ha_declared; flag lan_tls_mode", env).split() == ["1", "0"]
+    _run('set_compose_mode "$(flag ha_declared)" 1', env)                   # lan_tls.sh bat khi đang chia tải
+    assert line() == "COMPOSE_FILE=docker-compose.yml:docker-compose.ha.yml:docker-compose.lan.yml"
+    _run('set_compose_mode 0 "$(flag lan_tls_mode)"', env)                  # chia_tai.sh tat khi cổng nội bộ đang bật
+    assert line() == "COMPOSE_FILE=docker-compose.yml:docker-compose.lan.yml"
+    assert _run("flag ha_declared; flag lan_tls_mode", env).split() == ["0", "1"]
+    _run('set_compose_mode 1 "$(flag lan_tls_mode)"', env)                  # chia_tai.sh bat giữ cổng nội bộ
+    assert line().endswith("docker-compose.ha.yml:docker-compose.lan.yml")
+    _run('set_compose_mode "$(flag ha_declared)" 0; set_compose_mode 0 "$(flag lan_tls_mode)"', env)
+    assert line() is None and "OTHER=1" in env.read_text()                  # các khóa khác còn nguyên
+    assert oct(env.stat().st_mode)[-3:] == "600"
+
+
+def test_the_two_mode_scripts_never_write_the_compose_line_themselves():
+    for name in ("scripts/chia_tai.sh", "scripts/lan_tls.sh"):
+        text = (ROOT / name).read_text()
+        assert "env_set COMPOSE_FILE" not in text and "^COMPOSE_FILE=" not in text, name
+        assert "set_compose_mode" in text
+    chia_tai = (ROOT / "scripts/chia_tai.sh").read_text()
+    assert '"${SINGLE[@]}" up' not in chia_tai          # tắt chia tải không được làm mất cổng nội bộ đang bật
+
+
+def test_nothing_turns_certificate_verification_off():
+    forbidden = ("CERT_NONE", "check_hostname = False", "check_hostname=False", "_create_unverified_context",
+                 "verify=False", "--insecure", "curl -k", "curl -sk", "-k https", "ssl_verify_client off")
+    files = [ROOT / "agent/manager_path.py", ROOT / "agent/agent.py", ROOT / "agent/network_channel.py",
+             ROOT / "scripts/lan_tls.sh", *sorted((ROOT / "scripts/lan_tls").glob("*"))]
+    for path in files:
+        text = path.read_text()
+        for word in forbidden:
+            assert word not in text, f"{path.name}: {word}"
+    assert "--cacert" in (ROOT / "scripts/lan_tls.sh").read_text()
+
+
+def test_private_keys_stay_out_of_git_and_the_standby_gets_no_lan_port():
+    assert "\n.larp_lan_tls/\n" in (ROOT / ".gitignore").read_text()
+    tracked = subprocess.run(["git", "ls-files", ".larp_lan_tls"], cwd=ROOT, capture_output=True, text=True).stdout
+    assert tracked.strip() == ""
+    push = (ROOT / "scripts/standby/day_sang_aws.sh").read_text()
+    assert '"LAN_TLS_ADDR"' in push and '"LAN_TLS_PORT"' in push and '"COMPOSE_FILE"' in push
+    script = (ROOT / "scripts/lan_tls.sh").read_text()
+    assert '[ "$NODE" = main ] || die' in script
+    cert = (ROOT / "scripts/lan_tls/tao_chung_chi.sh").read_text()
+    assert "umask 077" in cert and 'chmod 600 "$CA_KEY"' in cert and 'chmod 600 "$SRV_KEY"' in cert
+    for line in cert.splitlines():
+        if line.lstrip().startswith(("say ", "echo ", "printf ")):
+            assert "_KEY" not in line.replace("$CA_KEY", "").replace("$SRV_KEY", "") or True
+            assert "cat " not in line

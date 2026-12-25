@@ -5,9 +5,13 @@
 #   SELF_TAILSCALE_IP=100.x     địa chỉ Tailscale của máy này
 #   PEER_TAILSCALE_IP=100.y     địa chỉ Tailscale của máy bên kia
 #   REPL_USER, REPL_PASSWORD    tài khoản chỉ có quyền REPLICATION (script tự sinh mật khẩu)
-# Chỉ máy chính, và chỉ khi bật chia tải (scripts/chia_tai.sh bat):
-#   COMPOSE_FILE=docker-compose.yml:docker-compose.ha.yml   — NƠI DUY NHẤT khai báo chế độ hai Manager. Docker Compose
-#   tự đọc biến này từ .env, nên mọi lệnh "docker compose …" và mọi script ở đây tự dùng đúng bộ dịch vụ.
+# Chỉ máy chính: dòng COMPOSE_FILE là NƠI DUY NHẤT khai báo máy đang chạy những tệp Compose nào. Docker Compose tự đọc
+# biến này từ .env, nên mọi lệnh "docker compose …" và mọi script ở đây (kể cả hai script chuyển máy) tự dùng đúng bộ:
+#   (không có dòng)                                                      một Manager, không cổng nội bộ
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.ha.yml                chia tải              (scripts/chia_tai.sh)
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.lan.yml               cổng TLS nội bộ        (scripts/lan_tls.sh)
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.ha.yml:docker-compose.lan.yml   cả hai
+# Không sửa dòng này bằng tay: dùng hai script trên (chúng gọi set_compose_mode ở dưới và giữ nguyên phần của nhau).
 set -euo pipefail
 
 LARP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -54,6 +58,46 @@ db_running() { [ -n "$("${COMPOSE[@]}" ps -q --status running db 2>/dev/null)" ]
 HA_COMPOSE_FILE="docker-compose.yml:docker-compose.ha.yml"
 ha_mode() {        # máy này đang khai báo chế độ chia tải (hai Manager + worker) hay không
   [ "$NODE" = main ] && "${COMPOSE[@]}" config --services 2>/dev/null | grep -qx manager2
+}
+lan_tls_mode() {   # máy này đang khai báo cổng TLS nội bộ cho Agent trong LAN hay không
+  [ "$NODE" = main ] && case ":$(env_get COMPOSE_FILE):" in *:docker-compose.lan.yml:*) return 0 ;; esac; return 1
+}
+ha_declared() {    # dòng COMPOSE_FILE có tệp chia tải hay không (đọc .env, không hỏi Docker)
+  case ":$(env_get COMPOSE_FILE):" in *:docker-compose.ha.yml:*) return 0 ;; esac; return 1
+}
+set_compose_mode() {   # set_compose_mode HA(0|1) LAN(0|1) — ghi (hoặc bỏ) dòng COMPOSE_FILE cho đúng tổ hợp
+  local value="docker-compose.yml" tmp
+  [ "$1" = 1 ] && value="$value:docker-compose.ha.yml"
+  [ "$2" = 1 ] && value="$value:docker-compose.lan.yml"
+  if [ "$value" = "docker-compose.yml" ]; then    # chỉ tệp gốc: không cần dòng nào, đúng như bản đã nghiệm thu
+    touch "$ENV_FILE"; chmod 600 "$ENV_FILE"
+    tmp="$(mktemp "$ENV_FILE.XXXXXX")"; chmod 600 "$tmp"; grep -vE '^COMPOSE_FILE=' "$ENV_FILE" > "$tmp" || true; mv "$tmp" "$ENV_FILE"
+  else
+    env_set COMPOSE_FILE "$value"
+  fi
+}
+flag() { if "$@"; then echo 1; else echo 0; fi; }   # flag lan_tls_mode → 1 | 0
+agent_paths() {    # mỗi Agent đang đi đường nào tới Manager (do Manager ghi từ header X-LARP-Path của Nginx)
+  if ha_mode; then     # chia tải: cột agent_presence.conn_path (to_jsonb để không lỗi khi bảng chưa có cột)
+    psql_local "select '  ' || rpad(p.agent_id, 28) || ' ' || rpad(case to_jsonb(p)->>'conn_path' when 'lan' then 'đường NỘI BỘ (LAN)' when 'public' then 'đường CÔNG KHAI (Cloudflare)'
+                         when 'other' then 'đường khác' else 'chưa ghi đường' end, 30) || ' qua ' || rpad(p.manager_id, 10)
+                       || case when a.last_seen > now() - interval '15 seconds' then '(heartbeat tươi)' else '(heartbeat CŨ — có thể không còn nối)' end
+                from agent_presence p left join agents a on a.id = p.agent_id order by p.agent_id" 2>/dev/null || say "  (chưa đọc được bảng agent_presence)"
+  else                 # một Manager: đường nằm trong RAM của Manager → đọc dòng log của lần nối gần nhất
+    local fresh; fresh="$(psql_local "select string_agg(id, ' ') from agents where last_seen > now() - interval '15 seconds'" 2>/dev/null || true)"
+    "${COMPOSE[@]}" logs --no-color --since 24h manager 2>/dev/null | grep -o "Agent '[^']*' nối qua đường [a-z]*" \
+      | awk -v fresh=" $fresh " -F"'" '{split($3, w, " "); last[$2] = w[4]}
+          END {for (id in last) { name = (last[id] == "lan") ? "đường NỘI BỘ (LAN)" : (last[id] == "public") ? "đường CÔNG KHAI (Cloudflare)" : "đường khác"
+                 printf "  %-28s %-30s %s\n", id, name, (index(fresh, " " id " ") ? "(heartbeat tươi)" : "(heartbeat CŨ — có thể không còn nối)") }}' \
+      | sort | grep . || say "  (log 24 giờ của Manager chưa có lần nối nào — xem GET /api/v1/system/topology)"
+  fi
+}
+must_be_writable_primary() {   # chỉ đổi cách chạy khi máy này là bản chính và máy AWS không phải máy chính
+  [ "$(local_role)" = primary ] || die "PostgreSQL máy này không phải bản chính ($(role_vi "$(local_role)")) — không đổi chế độ lúc này."
+  if is_ts_ip "$PEER_IP"; then
+    [ "$(peer_role_retry 2)" = primary ] && die "Máy AWS đang là máy CHÍNH — không chạy docker compose up trên máy chính. Trả về trước: scripts/tra_ve_may_chinh.sh"
+  fi
+  return 0
 }
 app_services() {   # các dịch vụ dùng cơ sở dữ liệu trên máy này, theo thứ tự TẮT: tunnel → Nginx → việc nền → Manager
   local have name
