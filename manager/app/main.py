@@ -168,7 +168,7 @@ async def lifespan(app: FastAPI):
     try:
         if background_owner is not None:
             background_owner.cancel()
-        presence.stop()
+        await presence.stop()
         cluster_events.stop()
         if scheduler is not None:
             scheduler.stop_all()

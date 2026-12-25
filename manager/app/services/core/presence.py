@@ -49,6 +49,7 @@ _dirty_caps: Dict[str, Dict[str, Any]] = {}
 # agent_id → (conn_epoch, items, platform) đã ghi xuống lần gần nhất: heartbeat sau báo y hệt thì không ghi lại
 _persisted: Dict[str, tuple] = {}
 _task: Optional[asyncio.Task] = None
+_stopping: Optional[asyncio.Event] = None
 
 
 def shared() -> bool:
@@ -226,26 +227,45 @@ async def _loop(session_factory: Callable) -> None:
             await session.commit()
     except Exception:  # noqa: BLE001
         logger.warning("Không dọn được dòng presence cũ của Manager '%s'", manager_id())
-    while True:
+    stopping = _stopping
+    while stopping is not None and not stopping.is_set():
         await refresh_once(session_factory)
-        await asyncio.sleep(REFRESH_SECONDS)
+        try:     # ngủ một nhịp, hoặc dậy ngay khi được bảo dừng
+            await asyncio.wait_for(stopping.wait(), REFRESH_SECONDS)
+        except asyncio.TimeoutError:
+            pass
 
 
 def start(session_factory: Callable) -> Optional[asyncio.Task]:
     """Bật vòng làm mới (chỉ khi cờ bật). Gọi một lần lúc Manager khởi động."""
-    global _task
-    if not shared() or (_task is not None and not _task.done()):
+    global _task, _stopping
+    if not shared():
+        return _task
+    if _task is not None and not _task.done() and _task.get_loop() is asyncio.get_running_loop():
         return _task
     logger.info("LARP_SHARED_PRESENCE bật — Manager '%s' dùng chung danh sách Agent đang nối", manager_id())
+    _stopping = asyncio.Event()
     _task = asyncio.create_task(_loop(session_factory))
     return _task
 
 
-def stop() -> None:
-    global _task
-    if _task is not None:
-        _task.cancel()
-        _task = None
+async def stop(grace: float = 5.0) -> None:
+    """Dừng vòng làm mới lúc Manager tắt. Để nó làm xong thao tác cơ sở dữ liệu đang dở rồi tự thoát (hủy ngang một
+    thao tác đang chạy có thể để lại kết nối đóng dở); quá ``grace`` giây mới hủy."""
+    global _task, _stopping
+    task, stopping, _task, _stopping = _task, _stopping, None, None
+    if task is None:
+        return
+    if stopping is not None:
+        stopping.set()
+    try:
+        if task.get_loop() is asyncio.get_running_loop():
+            done, _ = await asyncio.wait({task}, timeout=grace)
+            if done:
+                return
+    except RuntimeError:
+        pass
+    task.cancel()
 
 
 def reset_for_tests() -> None:

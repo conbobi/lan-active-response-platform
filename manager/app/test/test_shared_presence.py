@@ -300,3 +300,43 @@ async def test_flag_off_keeps_the_old_pickup_path(factory, monkeypatch):
         await session.commit()
     assert [c.id for c in got] == ["cmd_1"] and got[0].status == CommandStatus.SENT
     assert await _command_status(factory) == CommandStatus.SENT
+
+
+# ── tắt cho sạch: không để thao tác cơ sở dữ liệu bị cắt ngang ───────────────────────────────────────────────────
+async def test_stop_lets_the_refresh_loop_finish_instead_of_cutting_it(factory):
+    import asyncio
+    task = presence.start(factory)
+    await asyncio.sleep(0.1)
+    assert not task.done()
+    await presence.stop()
+    assert task.done() and not task.cancelled()     # tự thoát sau khi làm xong lượt đang dở, không bị hủy ngang
+
+
+async def test_presence_row_is_removed_even_when_the_endpoint_is_cancelled_at_disconnect(factory, monkeypatch):
+    """Manager tắt lúc Agent còn nối: endpoint bị hủy đúng lúc dọn dẹp. Dòng presence vẫn phải được xóa và kết nối
+    cơ sở dữ liệu vẫn phải được trả về (trước đây thao tác bị cắt ngang, để lại một kết nối đóng dở)."""
+    import asyncio
+    monkeypatch.setattr(agent_ws, "AsyncSessionLocal", factory)
+    monkeypatch.setattr(agent_ws.network_service, "pull_network_command", AsyncMock(return_value=None))
+    release = asyncio.Event()
+    real_unregister = presence.unregister
+
+    async def slow_unregister(*args):
+        await release.wait()                        # giữ bước dọn dẹp lại để hủy endpoint đúng lúc này
+        return await real_unregister(*args)
+
+    monkeypatch.setattr(presence, "unregister", slow_unregister)
+    endpoint = asyncio.create_task(agent_ws.agent_websocket_endpoint(_socket([_heartbeat()])))
+    for _ in range(200):
+        await asyncio.sleep(0.01)
+        if await _row(factory) is not None and not connection_manager.active_connections.get(AGENT):
+            break
+    assert await _row(factory) is not None          # endpoint đang đứng ở bước dọn dẹp
+    endpoint.cancel()
+    await asyncio.gather(endpoint, return_exceptions=True)
+    release.set()
+    for _ in range(200):
+        await asyncio.sleep(0.01)
+        if await _row(factory) is None:
+            break
+    assert await _row(factory) is None

@@ -1220,7 +1220,13 @@ async def agent_websocket_endpoint(websocket: WebSocket):
         if connection_manager.authenticated_connections.get(agent_id) is websocket:
             connection_manager.authenticated_connections.pop(agent_id, None)
         if presence_epoch is not None:   # chỉ xóa dòng presence nếu nó vẫn là của chính kết nối này
-            await presence.unregister(AsyncSessionLocal, presence_agent_id, presence_epoch)
+            # Chạy trong một task riêng và che chắn: nếu chính endpoint này đang bị hủy (Manager tắt), thao tác cơ sở
+            # dữ liệu vẫn chạy trọn và trả kết nối về pool, không bị cắt ngang giữa chừng.
+            cleanup = asyncio.ensure_future(presence.unregister(AsyncSessionLocal, presence_agent_id, presence_epoch))
+            try:
+                await asyncio.shield(cleanup)
+            except asyncio.CancelledError:
+                pass
         # Xóa cửa sổ + FSM SYN flood của Agent này (giữ theo agent_id, dọn khi ngắt).
         try:
             from app.services.detection.synflood.detector import get_synflood_detector
