@@ -242,7 +242,9 @@ async def peer_facts(session_factory: Callable, ask: Optional[Callable] = None) 
     if local_primary and answer["db_role"] == "standby" and position and answer.get("lsn") and counted is not None:
         try:
             async with session_factory() as db:
-                caught_up = await db.scalar(text("select cast(:peer as pg_lsn) >= cast(:mine as pg_lsn)"),
+                # Hai lần cast: asyncpg không tự mã hóa chuỗi thành pg_lsn (lỗi DataError nếu cast thẳng).
+                caught_up = await db.scalar(text("select cast(cast(:peer as text) as pg_lsn) "
+                                                 ">= cast(cast(:mine as text) as pg_lsn)"),
                                             {"peer": answer["lsn"], "mine": position})
             if caught_up:
                 facts.update(incidents=counted, incidents_basis="wal_position")
