@@ -45,6 +45,7 @@ from app.models.qa_answer import QaAnswerCache, QaAnswerLog
 from app.models.cve_agent import CveCache, KevCache, CveAgentRule
 from app.models.telegram import TelegramSentIncident, TelegramRuntime
 from app.models.agent_presence import AgentPresence
+from app.models.failover_event import FailoverEvent
 
 __all__ = [
     "Base",
@@ -106,6 +107,7 @@ __all__ = [
     "TelegramSentIncident",
     "TelegramRuntime",
     "AgentPresence",
+    "FailoverEvent",
 ]
 from app.models.vuln_intel import (HostInventory, InventoryPackage, IntelRecord, PackageQueryCache, KevEntry,
                                    VulnFinding, VulnFindingHistory, IntelSyncRun, IntelSettings, IntelAuditLog,

@@ -81,9 +81,12 @@ say "Nginx đạt /health sau $(since)."
 step "4. Bật cloudflared sau cùng (cùng tunnel với máy chính)"
 "${COMPOSE[@]}" --profile active up -d --no-build cloudflared >/dev/null
 ok=0; for _ in $(seq 1 120); do [ "$(public_health 5)" = ok ] && { ok=1; break; }; sleep 1; done
+web_s=""; if [ "$ok" = 1 ]; then web_s="$(( ($(now_ms) - T0) / 1000 ))"; fi   # cho nhật ký chuyển máy
 [ "$ok" = 1 ] && say "Trang công khai $PUBLIC_URL có Manager trả lời sau $(since)." \
               || say "CẢNH BÁO: sau $(since) trang công khai chưa có Manager trả lời — xem: ${COMPOSE[*]} logs --tail 40 cloudflared"
 say ""
 say "Máy AWS đang là máy CHÍNH. Số sự cố: trước khi chuyển $before, hiện tại $(incident_count)."
 say "Khi máy chính bật lại, nó sẽ KHÔNG tự chạy Manager/tunnel. Trả về: scripts/tra_ve_may_chinh.sh (chạy trên máy chính)."
+# Bước cuối, việc chính đã xong: ghi nhật ký chuyển máy (ghi lỗi chỉ cảnh báo, không đổi kết quả của script).
+log_failover to_aws "$T0" "$web_s" "$before" "$(incident_count)" "do scripts/chuyen_sang_aws.sh ghi; số giây tính từ lúc người xác nhận tới khi trang công khai trả lời"
 [ "$ok" = 1 ]

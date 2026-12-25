@@ -136,6 +136,25 @@ s = json.load(open(sys.argv[1], encoding="utf-8"))
 print(f"{'ĐANG CHẠY' if s['state'] == 'running' else 'ĐANG GIỮ LẠI'} — {s['message']} (kiểm tra lúc {s['checked_at']})")
 PY
 }
+_sql_num() { case "${1:-}" in ''|*[!0-9.]*) echo null ;; *) echo "$1" ;; esac; }
+log_failover() {  # log_failover CHIỀU T0_MS WEB_GIÂY SỰ_CỐ_TRƯỚC SỰ_CỐ_SAU "ghi chú" — một dòng vào bảng failover_events
+  # Gọi ở bước cuối của script chuyển máy, sau khi việc chính đã xong. Lỗi ở đây chỉ in cảnh báo, không đổi mã thoát.
+  # Số nào không đo được thì để trống (NULL). "Agent nối lại" = heartbeat đầu tiên sau mốc T0, đợi tối đa 60 giây.
+  local dir="$1" t0="$2" web="${3:-}" before="${4:-}" after="${5:-}" note="${6:-}" agent="" id i sql
+  id="fo_$(date +%Y%m%d_%H%M%S)"
+  {
+    for i in $(seq 1 30); do
+      agent="$(psql_local "select round(extract(epoch from min(timestamp) - to_timestamp($t0 / 1000.0))::numeric, 1) from agent_history where timestamp > to_timestamp($t0 / 1000.0)" 2>/dev/null || true)"
+      [ -n "$agent" ] && break
+      sleep 2
+    done
+    sql="insert into failover_events (id, occurred_at, direction, web_outage_seconds, agent_reconnect_seconds, incidents_before, incidents_after, note)"
+    sql="$sql values ('$id', to_timestamp($t0 / 1000.0), '$dir', $(_sql_num "$web"), $(_sql_num "$agent"), $(_sql_num "$before"), $(_sql_num "$after"), '${note//\'/}')"
+    psql_local "$sql" >/dev/null 2>&1
+  } && say "Đã ghi nhật ký chuyển máy ($id) — xem ở trang 'Máy chủ và dự phòng'." \
+    || say "CẢNH BÁO: chưa ghi được nhật ký chuyển máy (bảng failover_events). Việc chuyển máy không bị ảnh hưởng."
+  return 0
+}
 confirm() {     # confirm "câu hỏi" — bắt người gõ đúng chữ CO
   local answer
   if [ "${ASSUME_YES:-0}" = 1 ]; then say "$1 → (đã xác nhận trước bằng cờ)"; return 0; fi

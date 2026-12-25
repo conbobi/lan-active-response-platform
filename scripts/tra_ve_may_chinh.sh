@@ -83,11 +83,14 @@ if ha_mode; then   # chia tải: máy chính chỉ coi là đã về khi CẢ ma
     || say "    CẢNH BÁO: chế độ chia tải nhưng chưa đủ Manager chạy — xem: scripts/chia_tai.sh trang-thai"
 fi
 ok=0; for _ in $(seq 1 150); do [ "$(public_health 5)" = ok ] && { ok=1; break; }; sleep 1; done
+web_s=""; if [ "$ok" = 1 ]; then web_s="$(( ($(now_ms) - T0) / 1000 ))"; fi   # cho nhật ký chuyển máy
 [ "$ok" = 1 ] && say "    Trang công khai có Manager trả lời sau $(since) — hết gián đoạn." || say "    CẢNH BÁO: sau $(since) trang công khai chưa có Manager trả lời (xem: docker compose logs --tail 40 cloudflared)."
 
 step "BƯỚC 3. Dựng lại máy AWS thành bản sao của máy chính (dịch vụ đã chạy lại, không gián đoạn)"
 if [ "$aws_final" = "$main_after" ]; then keep="--khong-giu-ban-cu"; else keep=""; fi
 ssh_peer "scripts/standby/tao_ban_sao.sh --co $keep" || die "Dựng lại bản sao ở máy AWS thất bại — máy chính vẫn chạy bình thường nhưng CHƯA có dự phòng. Chạy lại trên AWS: scripts/standby/tao_ban_sao.sh"
 [ "$(peer_role_retry 6)" = standby ] && { rm -f "$ALONE_MARK"; say "Máy AWS đã là bản sao của máy chính."; } || say "CẢNH BÁO: máy AWS chưa trả lời là bản sao."
+# Bước cuối, việc chính đã xong: ghi nhật ký chuyển máy (ghi lỗi chỉ cảnh báo, không đổi kết quả của script).
+log_failover to_main "$T0" "$web_s" "$aws_final" "$main_after" "do scripts/tra_ve_may_chinh.sh ghi; số giây tính từ lúc bắt đầu tắt Manager ở máy AWS tới khi trang công khai trả lời"
 say ""
 say "Xong. Máy chính là máy CHÍNH. Số sự cố: AWS lúc tắt $aws_final → máy chính $main_after. Gián đoạn (đo tới lúc trang công khai trả lời): xem dòng 'hết gián đoạn' ở trên."
