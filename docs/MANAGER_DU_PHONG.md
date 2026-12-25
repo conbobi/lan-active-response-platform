@@ -268,3 +268,33 @@ lỗi 5xx đều được Nginx đổi thành cùng một câu trả lời 503. 
 pool) giữ nguyên cho healthcheck của Docker và không đi qua Nginx.
 
 Các script chuyển máy dùng chính câu trả lời này để biết "trang công khai có Manager thật trả lời hay không".
+
+## 7. Thứ tự đưa vào chạy và nghiệm thu
+
+Tình trạng ngày 25/12/2026: máy chính đã chạy bản mới (PostgreSQL chỉ ở `127.0.0.1`, `db-gate`, `/health` mới,
+cloudflared có cổng gác tunnel, cổng gác vai trò **đang tắt**). Máy AWS mới **chưa tạo**, nên các bước dưới đây
+và sáu bài nghiệm thu chưa chạy.
+
+Sau khi tạo máy mới và đăng nhập Tailscale (mục 1):
+
+| # | Máy | Lệnh | Kết quả mong đợi |
+|---|---|---|---|
+| 1 | chính | ghi `PEER_TAILSCALE_IP=<100.x máy AWS>` vào `.env`, rồi `docker compose up -d db-gate` | log `db-gate`: đang nghe trên địa chỉ Tailscale, chỉ nhận máy AWS |
+| 2 | chính | `scripts/standby/day_sang_aws.sh` | image, mã, `.env` (600) sang máy AWS; ba khóa dùng chung giống nhau |
+| 3 | AWS | `cd ~/larp && docker compose -f docker-compose.standby.yml up -d db-gate && scripts/standby/tao_ban_sao.sh` | PostgreSQL AWS ở chế độ bản sao, trạng thái `streaming` |
+| 4 | chính | `scripts/standby/do_tre_ban_sao.sh --lan 5 --cach 10` | **Bài 1**: năm số đo độ trễ |
+| 5 | chính | ghi `ROLE_GUARD_ENABLED=true` và `ROLE_GUARD_MODE=ask-peer` vào `.env`, rồi `docker compose up -d manager` | log Manager: `CHO CHẠY (peer_is_standby)`; gián đoạn ~20 giây |
+
+Nghiệm thu (Agent thật trong lab 172.16.212.0/24 phải đang bật):
+
+| Bài | Cách làm | Ghi lại |
+|---|---|---|
+| 2 | máy chính: `docker compose down` (hoặc tắt nguồn) → AWS: `scripts/chuyen_sang_aws.sh` rồi `scripts/standby/do_agent_noi_lai.sh --tu <mốc>` → trả về bằng bài 6; lặp 3 lần | số giây script in ở từng mốc, số giây tới khi Agent nối lại, số sự cố trước/sau |
+| 3 | đang ở AWS: chặn rồi gỡ 5 địa chỉ thuộc 203.0.113.0/24 trên trang Chặn IP | số lần thành công |
+| 4 | đang ở AWS: bấm Chặn IP → Xác nhận trên Telegram | có chặn ngay không, có tin nhắn trùng không |
+| 5 | AWS đang là chính → máy chính: `docker compose up -d` (hoặc bật nguồn) | `.larp_role/status.json` = `holding / peer_is_primary`, tunnel máy chính không mở, có tin Telegram |
+| 6 | máy chính: `scripts/tra_ve_may_chinh.sh` | số sự cố AWS lúc tắt và máy chính sau khi thăng; số giây gián đoạn |
+
+"Tắt hẳn máy chính" bằng `docker compose down` cho máy AWS cùng một hình ảnh như tắt nguồn (PostgreSQL, cổng gác
+Tailscale và tunnel đều không còn trả lời), nhưng không kiểm được việc Docker tự khởi động lại container sau
+khi bật máy; muốn kiểm phần đó thì khởi động lại máy chính thật ở bài 5.
