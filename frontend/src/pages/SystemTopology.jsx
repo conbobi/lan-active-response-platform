@@ -138,15 +138,21 @@ export default function SystemTopology() {
             <div className="topo-machine-body">
               <Box tag="nginx" state={via.nginx ? 'running' : 'unknown'} title="Nginx"
                 lines={[via.nginx ? (ha ? 'chia xoay vòng cho hai Manager' : 'chuyển tiếp tới Manager') : null]} />
+              <Arrow />
               <div className="topo-col">
                 {webMembers.length ? webMembers.map((m) => <Box key={m.name} tag={`member:${m.name}`} state={m.state} title={memberTitle(m)} lines={memberLines(m)} />)
                   : <Box tag="member:none" state="unknown" title="Manager" />}
               </div>
-              {workers.map((m) => (
-                <Box key={m.name} tag={`member:${m.name}`} state={m.state} title={`Worker · ${m.name}`}
-                  lines={[m.alive ? `/health trả lời sau ${m.response_ms} ms` : `/health không trả lời (thử lúc ${clock(m.checked_at)})`,
-                    'việc nền và Telegram', background.holder === m.name ? 'đang giữ khóa việc nền' : 'KHÔNG giữ khóa việc nền']} />
-              ))}
+              {workers.length ? (
+                <div className="topo-col">
+                  {workers.map((m) => (
+                    <Box key={m.name} tag={`member:${m.name}`} state={m.state} title={`Worker · ${m.name}`}
+                      lines={[m.alive ? `/health trả lời sau ${m.response_ms} ms` : `/health không trả lời (thử lúc ${clock(m.checked_at)})`,
+                        'việc nền và Telegram, không nhận web', background.holder === m.name ? 'đang giữ khóa việc nền' : 'KHÔNG giữ khóa việc nền']} />
+                  ))}
+                </div>
+              ) : null}
+              <Arrow />
               <Box tag="db-local" state={node.state} title="PostgreSQL" lines={[DB_ROLE[node.db_role]]} />
             </div>
           </div>

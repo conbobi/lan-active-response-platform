@@ -29,6 +29,7 @@ MEMBER_TIMEOUT = 1.0     # hạn gọi /health của từng tiến trình
 PEER_TIMEOUT = 2.0       # hạn hỏi máy bên kia
 MEMBER_PORT = 8000
 EVENT_LIMIT = 10
+SINGLE_MANAGER_NAME = "manager"   # tên dịch vụ trong docker-compose.yml và docker-compose.standby.yml
 STARTED_AT = datetime.now(timezone.utc)
 
 NODE_LABELS = {"main": "Máy LAN (laptop)", "aws": "Máy AWS"}
@@ -419,9 +420,11 @@ async def snapshot(session_factory: Callable) -> Dict[str, Any]:
     from app.websocket.connection_manager import connection_manager
 
     shared = presence.shared()
-    manager_id = presence.manager_id()
     configured = members_config()
     mode = "ha" if (shared and configured) else "single"
+    # Một Manager không đặt LARP_MANAGER_ID nên presence.manager_id() là mã container (chuỗi hex khó đọc):
+    # hiện tên dịch vụ trong Compose, thứ người vận hành gõ trong `docker compose logs manager`.
+    manager_id = presence.manager_id() if (mode == "ha" or _env("LARP_MANAGER_ID")) else SINGLE_MANAGER_NAME
 
     async def local_part() -> Dict[str, Any]:
         if mode == "ha":

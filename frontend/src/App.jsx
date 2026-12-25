@@ -4,6 +4,7 @@ import Layout from './components/layout/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Agents from './pages/Agents';
+import SystemTopology from './pages/SystemTopology';
 import Incidents from './pages/Incidents';
 import ActionsHistory from './pages/ActionsHistory';
 import AccessControl from './pages/AccessControl';
@@ -40,6 +41,7 @@ export default function App() {
 
         {/* Management & Administration */}
         <Route path="/agents" element={<Agents />} />
+        <Route path="/system" element={<SystemTopology />} />
         <Route path="/detection" element={<DetectionRules />} />
         <Route path="/rules/detection" element={<DetectionRules />} />
         <Route path="/rules/process-chains" element={<DetectionRules initialTab="process-chains" />} />

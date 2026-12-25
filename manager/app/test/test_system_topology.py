@@ -317,3 +317,11 @@ def test_the_topology_route_is_read_only(lab):
     for verb in ("post", "put", "patch", "delete"):                 # kể cả Quản trị viên cũng không có thao tác ghi
         assert getattr(client, verb)("/api/v1/system/topology", headers=admin).status_code == 405, verb
         assert getattr(client, verb)("/api/v1/system/topology").status_code in (401, 403, 405), verb
+
+
+async def test_single_manager_is_shown_by_its_service_name_not_the_container_id(lab, monkeypatch):
+    _, factory = lab
+    monkeypatch.delenv("LARP_MANAGER_ID", raising=False)
+    out = await topology.snapshot(factory)
+    assert out["node"]["mode"] == "single" and out["node"]["manager_id"] == "manager"
+    assert [m["name"] for m in out["members"]] == ["manager"] and out["members"][0]["self"] is True
