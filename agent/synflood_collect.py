@@ -177,7 +177,7 @@ def main(argv=None):
     print("  Thời lượng:", args.duration, "giây | Ghi vào:", args.out)
     print("  sysctl   :", sysctl_snapshot())
     if info["label"] == 1:
-        print("  >> HÃY BẮT ĐẦU hping3 TRÊN MÁY TẤN CÔNG LAB NGAY (xem docs/HUONG_DAN_THU_DU_LIEU_SYN.md).")
+        print("  >> HÃY BẮT ĐẦU hping3 TRÊN MÁY TẤN CÔNG LAB NGAY (xem docs/van-hanh/HUONG_DAN_THU_DU_LIEU_SYN.md).")
     print("  Lấy mẫu mỗi 1 giây... (Ctrl+C để dừng sớm)")
 
     def tick(n, remaining, sample):

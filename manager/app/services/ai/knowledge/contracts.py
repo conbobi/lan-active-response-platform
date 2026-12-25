@@ -1,7 +1,7 @@
 """Shared types for the LARP security knowledge base, evidence-to-knowledge mapping and caches.
 
 Knowledge is reference material, never evidence: an incident's findings must cite its own evidence IDs,
-and knowledge chunks are cited separately by ``chunk_id`` (see docs/KNOWLEDGE_ARCHITECTURE.md).
+and knowledge chunks are cited separately by ``chunk_id`` (see docs/kien-truc/KNOWLEDGE_ARCHITECTURE.md).
 """
 from __future__ import annotations
 

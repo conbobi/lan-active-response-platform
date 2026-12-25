@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dựng docs/qa-improvement.md từ dữ liệu đo thật (docs/qa-improvement-data/{before,after}) + nhận xét từng câu.
+"""Dựng docs/bao-cao/qa-improvement.md từ dữ liệu đo thật (docs/bao-cao/qa-improvement-data/{before,after}) + nhận xét từng câu.
 
     python3 scripts/qa_eval/build_report.py
 
@@ -9,8 +9,8 @@ import html, json, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-DATA = os.path.join(ROOT, "docs", "qa-improvement-data")
-OUT = os.path.join(ROOT, "docs", "qa-improvement.md")
+DATA = os.path.join(ROOT, "docs", "bao-cao", "qa-improvement-data")
+OUT = os.path.join(ROOT, "docs", "bao-cao", "qa-improvement.md")
 
 
 def load(phase, name):

@@ -12,7 +12,7 @@ Mục tiêu: dữ liệu nội bộ của sự cố (IP, tiến trình, tài kho
 | Telegram: 3 câu tra CVE công khai | Mã nguồn + kiểm thử đơn vị (`test_telegram_bot.py`: câu hỏi gửi cho Agent A đã được che thông tin nội bộ) | Chuyển sang Agent A. Lượt đo chạy bot trong một tiến trình riêng nên log của manager không ghi 3 lời gọi này; phần này dựa trên kiểm thử đơn vị, chưa có log thật |
 
 So với lượt TRƯỚC: 18/30 câu hỏi–đáp sự cố trên web được trả lời bằng mô hình đám mây (cột nhà cung cấp trong
-`docs/qa-improvement-data/before/incident.json`), và hỏi tự do trên Telegram gửi câu hỏi kèm bản tóm lược sự cố
+`docs/bao-cao/qa-improvement-data/before/incident.json`), và hỏi tự do trên Telegram gửi câu hỏi kèm bản tóm lược sự cố
 tới mô hình đám mây (mã nguồn tại tag `truoc-qa-p4`).
 
 ## Chưa đạt sau đợt sửa

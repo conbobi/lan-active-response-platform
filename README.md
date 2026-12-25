@@ -28,7 +28,7 @@ Các EDR thương mại đắt và đóng. Công cụ mở thường chỉ làm 
 | | |
 |---|---|
 | 🔎 **Bằng chứng trước, kết luận sau** | Mỗi cảnh báo gắn với evidence ID: tiến trình (PID, cha, UID), socket, request HTTP, log đăng nhập. Điểm rủi ro do luật tất định tính, không do AI "đoán". |
-| 🧠 **AI chạy cục bộ, không gửi dữ liệu ra ngoài** | Model bảo mật Foundation-Sec-8B chạy trên Ollama ngay trong máy bạn. Mọi câu trả lời của AI đều qua bộ kiểm chứng; AI bịa thì kết luận bị từ chối. |
+| 🧠 **Dữ liệu sự cố không rời máy** | Phân tích và hỏi–đáp sự cố chạy bằng mô hình cục bộ trên Ollama; phần lớn câu trả lời do mã tính thẳng từ bằng chứng. Chỉ trợ lý tra cứu CVE dùng mô hình đám mây, và chỉ gửi câu hỏi cùng dữ liệu CVE công khai. Mọi câu trả lời của AI đều qua bộ kiểm chứng bằng mã. |
 | 🔗 **Ghép chuỗi tấn công** | Nhiều giai đoạn của một cuộc xâm nhập web được ghép thành **một** sự cố có dòng thời gian, thay vì hàng chục cảnh báo rời rạc. |
 | ↩️ **Phản ứng an toàn, hoàn tác được** | Chặn IP (nftables), kill tiến trình (khớp PID + thời điểm khởi chạy), cách ly file, cô lập máy. Mỗi hành động đều có duyệt, biên nhận và rollback. |
 | 🧩 **Quét lỗ hổng không cần exploit** | Đối chiếu package và phần mềm trên máy với OSV, NVD và CISA KEV. Phân biệt rõ "chỉ khớp phiên bản" và "đã xác minh điều kiện". |
@@ -104,7 +104,7 @@ flowchart LR
 | **AI** | Ollama chạy model GGUF cục bộ, dùng cho triage, trả lời câu hỏi về sự cố, sinh rule. | [`models/`](models/) |
 | **Lab** | Web app cố ý có lỗi để demo an toàn. | [`agent/vulnerable_web/`](agent/vulnerable_web/) |
 
-Muốn đọc sâu hơn, xem [Cơ chế AI và Decision Trace](docs/AI_REASONING_ORCHESTRATOR.md), [CVE Intelligence](docs/CVE_INTELLIGENCE.md), [Năng lực Agent](docs/AGENT_CAPABILITIES.md) và [Bản đồ mã nguồn](docs/CODE_MAP.md).
+Muốn đọc sâu hơn, xem [Cơ chế AI và Decision Trace](docs/kien-truc/AI_REASONING_ORCHESTRATOR.md), [CVE Intelligence](docs/kien-truc/CVE_INTELLIGENCE.md), [Năng lực Agent](docs/kien-truc/AGENT_CAPABILITIES.md) và [Bản đồ mã nguồn](docs/kien-truc/CODE_MAP.md).
 
 ---
 
@@ -210,7 +210,7 @@ Các bước:
 
 > ⚠️ Chỉ chạy trên máy bạn sở hữu hoặc được phép kiểm thử. Web lab và Metasploitable3 **cố ý có lỗ hổng** — không đưa ra Internet.
 
-Các kịch bản dưới đây dùng những công cụ kiểm thử xâm nhập phổ biến từ **VM tấn công** nhắm vào **IP máy nạn nhân** (không phải `127.0.0.1`). Các bước thao tác chi tiết và kết quả mong đợi nằm trong [**runbook demo SOC**](docs/SOC_DEMO_RUNBOOK.md).
+Các kịch bản dưới đây dùng những công cụ kiểm thử xâm nhập phổ biến từ **VM tấn công** nhắm vào **IP máy nạn nhân** (không phải `127.0.0.1`). Các bước thao tác chi tiết và kết quả mong đợi nằm trong [**runbook demo SOC**](docs/bao-ve/SOC_DEMO_RUNBOOK.md).
 
 | # | Kịch bản | Công cụ tiêu biểu | Bạn sẽ thấy trên Dashboard |
 |---|---|---|---|
@@ -260,12 +260,16 @@ cd frontend && npm run build && python tests/vuln_assessment_browser.py
 
 | Tài liệu | Nội dung |
 |---|---|
+| [docs/README.md](docs/README.md) | **Mục lục toàn bộ tài liệu** (vận hành, kiến trúc, bảo vệ, báo cáo) |
 | [USER_GUIDE.md](USER_GUIDE.md) | Hướng dẫn sử dụng chi tiết (tiếng Việt) |
-| [docs/SOC_DEMO_RUNBOOK.md](docs/SOC_DEMO_RUNBOOK.md) | Các bước demo end-to-end và kết quả mong đợi |
-| [docs/AI_REASONING_ORCHESTRATOR.md](docs/AI_REASONING_ORCHESTRATOR.md) | Cơ chế AI, Decision Trace, bộ kiểm chứng |
-| [docs/CVE_INTELLIGENCE.md](docs/CVE_INTELLIGENCE.md) | Đối chiếu lỗ hổng và mức xác nhận |
-| [docs/AGENT_CAPABILITIES.md](docs/AGENT_CAPABILITIES.md) | Năng lực Agent và mô hình quyền |
-| [docs/CODE_MAP.md](docs/CODE_MAP.md) | Bản đồ mã nguồn |
+| [docs/van-hanh/MANAGER_DU_PHONG.md](docs/van-hanh/MANAGER_DU_PHONG.md) | Máy dự phòng trên AWS: sao chép, chuyển máy, trả về |
+| [docs/van-hanh/TELEGRAM_BOT.md](docs/van-hanh/TELEGRAM_BOT.md) | Cảnh báo và ứng phó qua Telegram |
+| [docs/bao-ve/DEMO_HOI_DONG.md](docs/bao-ve/DEMO_HOI_DONG.md) | Kịch bản demo hiện hành |
+| [docs/bao-ve/SOC_DEMO_RUNBOOK.md](docs/bao-ve/SOC_DEMO_RUNBOOK.md) | Các bước demo end-to-end và kết quả mong đợi |
+| [docs/kien-truc/AI_REASONING_ORCHESTRATOR.md](docs/kien-truc/AI_REASONING_ORCHESTRATOR.md) | Cơ chế AI, Decision Trace, bộ kiểm chứng |
+| [docs/kien-truc/CVE_INTELLIGENCE.md](docs/kien-truc/CVE_INTELLIGENCE.md) | Đối chiếu lỗ hổng và mức xác nhận |
+| [docs/kien-truc/AGENT_CAPABILITIES.md](docs/kien-truc/AGENT_CAPABILITIES.md) | Năng lực Agent và mô hình quyền |
+| [docs/kien-truc/CODE_MAP.md](docs/kien-truc/CODE_MAP.md) | Bản đồ mã nguồn |
 
 ---
 
@@ -285,7 +289,7 @@ Gặp lỗi hay có ý tưởng? Hãy mở Issue.
 
 - LARP là công cụ **phòng thủ**. Web lab, Metasploitable3 và các script mô phỏng chỉ dùng trong môi trường cô lập bạn sở hữu.
 - Chỉ kiểm thử xâm nhập trên hệ thống bạn được phép.
-- Agent hiện chạy bằng quyền root; một vài công cụ demo (ví dụ `syn_flood`) nên gỡ khỏi bản dùng thật. Xem [docs/AGENT_CAPABILITIES.md](docs/AGENT_CAPABILITIES.md).
+- Agent hiện chạy bằng quyền root; một vài công cụ demo (ví dụ `syn_flood`) nên gỡ khỏi bản dùng thật. Xem [docs/kien-truc/AGENT_CAPABILITIES.md](docs/kien-truc/AGENT_CAPABILITIES.md).
 
 ---
 

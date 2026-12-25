@@ -14,13 +14,14 @@ LARP = LAN Active Response Platform: EDR dạng Agent–Manager cho mạng LAN c
 - Loại tin Agent gửi: HEARTBEAT, PROCESS_LIST, TELEMETRY_RISK, FLOW_STATS, FIM_ALERT, AUTH_EVENT, WEB_ACCESS_LOG, YARA_SCAN_ALERT. Manager gửi COMMAND, Agent trả COMMAND_ACK.
 - Trạng thái lệnh: PENDING → SENT → SUCCESS / FAILED / TIMEOUT.
 - Chế độ phản ứng: Monitor Only / Semi-Auto (mặc định) / Full Auto. Máy quan trọng vẫn cần duyệt dù Full Auto.
-- AI chạy cục bộ qua Ollama (CPU), không gửi dữ liệu ra ngoài.
+- AI: dữ liệu sự cố chỉ đi qua mô hình cục bộ (Ollama, CPU) — `AI_ANALYST_FORCE_LOCAL` mặc định là cục bộ. Chỉ trợ lý tra cứu CVE (Agent A) dùng mô hình đám mây và chỉ gửi câu hỏi cùng dữ liệu CVE công khai.
+- Có máy dự phòng trên AWS (PostgreSQL bản sao, Manager tắt sẵn): xem `docs/van-hanh/MANAGER_DU_PHONG.md` và `CLAUDE.md`.
  
 ## Quy tắc an toàn (vi phạm là lỗi nghiêm trọng)
 1. **Không đọc, in, log hay commit `.env`** hoặc bất kỳ secret nào (mật khẩu, token, JWT key). Cần biết biến nào tồn tại thì đọc `.env.example`. Biến mới thì thêm vào `.env.example` và `docker-compose`, kèm mô tả.
-2. **Không push, không merge vào main, không rebuild/restart docker** trừ khi người dùng nói rõ trong tin nhắn hiện tại.
-3. Làm việc trên nhánh `feature/...`; mỗi nhánh một mục tiêu; commit nhỏ, thông điệp rõ.
-4. Thử tấn công chỉ trong lab của chính người dùng (3 VM: Manager 10.10.10.10, Victim 10.10.10.101, Attacker 10.10.10.66, mạng Host-only 10.10.10.0/24). Không viết công cụ tấn công dùng được ngoài lab; không nhắm vào IP khác Victim.
+2. **Git theo lời người dùng trong phiên hiện tại.** Từ 12/2026 người dùng làm thẳng trên `main`: mỗi phần một commit, gắn tag trước khi sửa lớn, test đạt mới push. Khởi động lại là `docker compose down` rồi `up -d`; **không bao giờ `down -v`**, không xóa hay truncate `larpdb`.
+3. Chỉ `git add` đúng tệp của mình (có thể có phiên khác đang `git add -A` trên `main`); commit nhỏ, thông điệp rõ.
+4. Thử tấn công chỉ trong lab của chính người dùng, mạng **172.16.212.0/24**, do người dùng tự bắn (kịch bản và địa chỉ máy: `docs/bao-ve/DEMO_HOI_DONG.md`). Không viết công cụ tấn công dùng được ngoài lab; không nhắm vào IP khác máy nạn nhân. Địa chỉ dùng để thử chặn: 203.0.113.0/24.
 5. Lệnh phản ứng phải an toàn: `kill_process` phải kiểm lại **PID + thời điểm khởi tạo tiến trình** trước khi giết (tránh PID bị tái sử dụng); `block_ip` qua nftables, có cooldown, có rollback; không bao giờ chặn IP của Manager, gateway hay máy quản trị; không cho allowlist `0.0.0.0/0`.
 6. Mọi thao tác phản ứng và thay đổi cấu hình phải ghi audit (ai, lúc nào, vì sao).
  

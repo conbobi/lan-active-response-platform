@@ -1,7 +1,7 @@
 # Cải thiện hệ thống hỏi–đáp (web + Telegram) — trước và sau
 
 Tài liệu này so sánh **nguyên văn** câu trả lời của hệ thống trước và sau đợt sửa tháng 12/2026, trên cùng một bộ
-câu hỏi lấy từ `docs/ux-review.md`.
+câu hỏi lấy từ `docs/bao-cao/ux-review.md`.
 
 **Cách đo**
 
@@ -12,7 +12,7 @@ câu hỏi lấy từ `docs/ux-review.md`.
 - Web: gọi đúng API mà giao diện gọi (`/cve-agent/chat` dạng SSE, `/ai/incidents/{id}/questions`).
 - Telegram: chạy đúng hàm xử lý của bot (`handle_message`, `handle_callback`) bằng một bot ghi lại bên trong
   container — **không gửi gì tới Telegram thật và không bấm "Xác nhận"** (bước đó chặn IP thật).
-- Dữ liệu thô từng câu (thời gian, tầng trả lời, mô hình, trích dẫn) nằm ở `docs/qa-improvement-data/`.
+- Dữ liệu thô từng câu (thời gian, tầng trả lời, mô hình, trích dẫn) nằm ở `docs/bao-cao/qa-improvement-data/`.
 
 **Cách đọc**
 

@@ -19,7 +19,7 @@ from app.services.detection import sigma_runtime
 AGENT_FIELDS = ("Image", "ParentImage", "CommandLine", "ParentCommandLine", "ProcessName", "ParentProcessName",
                 "User")
 
-# Slot → Sigma field/modifier written by rule_assistant.compile_rule (documented in docs/AI_RULE_GENERATOR_PIPELINE.md).
+# Slot → Sigma field/modifier written by rule_assistant.compile_rule (documented in docs/kien-truc/AI_RULE_GENERATOR_PIPELINE.md).
 IR_TO_SIGMA: Dict[str, str] = {
     "parent": "ParentCommandLine|contains",
     "child": "Image|endswith",

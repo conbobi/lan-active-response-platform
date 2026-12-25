@@ -1,5 +1,8 @@
 # HƯỚNG DẪN SỬ DỤNG HỆ THỐNG LAN ACTIVE RESPONSE MANAGER (LARP)
 
+> **Lưu ý (25/12/2026):** tài liệu này viết ngày 30/11/2026. Các phần thêm sau đó — trợ lý CVE, soạn luật bằng AI,
+> bot Telegram, máy dự phòng trên AWS — xem [docs/README.md](docs/README.md).
+
 Chào mừng bạn đến với **LAN Active Response Platform (LARP)** – Hệ thống giám sát an ninh mạng nội bộ toàn diện, phân tích rủi ro theo thời gian thực (Real-time Telemetry Risk Assessment), tự động phát hiện chuỗi tiến trình độc hại và kích hoạt phản ứng phòng vệ chủ động (Active Response).
 
 Tài liệu này cung cấp hướng dẫn vận hành chi tiết dành cho Chuyên viên Quản trị Hệ thống (SysAdmin) và Kỹ sư Phân tích Trung tâm Điều hành An ninh Mạng (SOC Analyst).

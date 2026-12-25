@@ -3,7 +3,7 @@
 
     LARP_USER=... LARP_PASS=... python3 scripts/qa_eval/run_eval.py <before|after> [cve] [incident] [telegram]
 
-Kết quả: docs/qa-improvement-data/<before|after>/{cve,incident,telegram}.json. Mật khẩu chỉ đọc từ biến môi trường,
+Kết quả: docs/bao-cao/qa-improvement-data/<before|after>/{cve,incident,telegram}.json. Mật khẩu chỉ đọc từ biến môi trường,
 không ghi ra đâu. Chạy tuần tự (mô hình cục bộ chạy CPU, khoá đám mây có giới hạn tần suất).
 Telegram được chạy bằng bot ghi lại bên trong container manager: không gửi gì tới Telegram, không bấm Xác nhận."""
 import json, os, subprocess, sys, time, urllib.error, urllib.request
@@ -95,7 +95,7 @@ def ask_incident(incident_id, question, timeout=900):
 
 
 def save(phase, name, data):
-    d = os.path.join(ROOT, "docs", "qa-improvement-data", phase)
+    d = os.path.join(ROOT, "docs", "bao-cao", "qa-improvement-data", phase)
     os.makedirs(d, exist_ok=True)
     json.dump(data, open(os.path.join(d, name + ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 

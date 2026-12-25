@@ -1,4 +1,4 @@
-# Máy AWS dự phòng (docs/MANAGER_DU_PHONG.md). KHÔNG có Ollama.
+# Máy AWS dự phòng (docs/van-hanh/MANAGER_DU_PHONG.md). KHÔNG có Ollama.
 #   docker compose -f docker-compose.standby.yml up -d            → chỉ PostgreSQL bản sao + cổng gác (chạy liên tục)
 #   Manager, Nginx, cloudflared thuộc profile "active": đã cài sẵn nhưng TẮT, chỉ scripts/chuyen_sang_aws.sh bật.
 # manager / frontend / cloudflared / db-gate lấy nguyên định nghĩa từ docker-compose.yml (extends) để hai máy luôn

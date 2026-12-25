@@ -21,7 +21,7 @@ services:
 
   # Cổng gác: mở 5432 trên ĐÚNG địa chỉ Tailscale của máy này, chỉ nhận kết nối từ địa chỉ Tailscale của máy
   # bên kia rồi chuyển vào 127.0.0.1:5432. Chưa khai báo máy bên kia thì không mở cổng nào.
-  # Tách khỏi db để Tailscale lên chậm hay hỏng cũng không ảnh hưởng PostgreSQL. Xem docs/MANAGER_DU_PHONG.md.
+  # Tách khỏi db để Tailscale lên chậm hay hỏng cũng không ảnh hưởng PostgreSQL. Xem docs/van-hanh/MANAGER_DU_PHONG.md.
   db-gate:
     image: larp-manager:latest
     pull_policy: never
@@ -47,7 +47,7 @@ services:
     ports:
       - "8005:8000"
     # Cổng gác vai trò (manager/app/role_guard.py): khi ROLE_GUARD_ENABLED tắt (mặc định) thì chỉ gọi thẳng uvicorn
-    # như trước; khi bật, hỏi máy bên kia ai đang là chính rồi mới cho Manager chạy. Xem docs/MANAGER_DU_PHONG.md.
+    # như trước; khi bật, hỏi máy bên kia ai đang là chính rồi mới cho Manager chạy. Xem docs/van-hanh/MANAGER_DU_PHONG.md.
     command: [ "python", "-m", "app.role_guard" ]
     environment:
       - LARP_NODE
