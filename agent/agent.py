@@ -26,28 +26,12 @@ from conn_events import ConnEventListener
 from packet_probes import PacketProbeListener
 from network_channel import NetworkChannel, TOKEN as NETWORK_TOKEN, websocket_auth
 from firewall_control import SAFETY_VERSION
+import manager_path
 
 
 def _resolve_manager_url() -> str:
-    """Ưu tiên LAN nếu reachable, fallback public wss."""
-    explicit = os.getenv("MANAGER_URL")
-    if explicit:
-        return explicit
-
-    lan_url = os.getenv("LAN_MANAGER_URL")
-    if lan_url:
-        import socket
-        from urllib.parse import urlparse
-        try:
-            parsed = urlparse(lan_url.replace("ws://", "http://").replace("wss://", "https://"))
-            sock = socket.create_connection((parsed.hostname, parsed.port or 80), timeout=1.5)
-            sock.close()
-            print(f"[BOOTSTRAP] LAN manager reachable at {lan_url}", flush=True)
-            return lan_url
-        except Exception:
-            print("[BOOTSTRAP] LAN unreachable, fallback public wss", flush=True)
-
-    return "wss://edr.alwayready.id.vn/ws/agent"
+    """Đường công khai tới Manager. Đường nội bộ (LAN_MANAGER_URL) được chọn ở MỖI lần nối, xem manager_path.py."""
+    return manager_path.public_url()
 
 MANAGER_URL = _resolve_manager_url()
 
@@ -57,6 +41,9 @@ NETWORK = NetworkChannel(AGENT_ID) if NETWORK_TOKEN else None
 ws_request_lock = asyncio.Lock()
 ws_send_lock = asyncio.Lock()
 last_heartbeat_ack_time = time.time()
+# Số lệnh đã nhận trong một heartbeat mà chưa gửi xong COMMAND_ACK. Chỉ chuyển đường khi con số này bằng 0.
+pending_command_acks = 0
+PATHS = manager_path.PathSelector(AGENT_ID)
 _prev_net_io = None
 _prev_net_time = None
 def get_container_cpu_percent():
@@ -599,6 +586,36 @@ async def execute_command(websocket, cmd):
     result = await handler.execute(params, websocket)
     return result
 
+async def run_pending_commands(websocket, commands):
+    """Chạy các lệnh Manager vừa giao trong heartbeat và gửi COMMAND_ACK cho từng lệnh. ``pending_command_acks`` đếm
+    số lệnh đã nhận mà chưa biên nhận xong, để việc chuyển đường (manager_path) không cắt ngang một lệnh."""
+    global pending_command_acks
+    commands = list(commands or [])
+    pending_command_acks += len(commands)       # tăng trước lần await đầu tiên: không có khe hở sau khi nhận lệnh
+    try:
+        for cmd in commands:
+            try:
+                ack_payload = await execute_command(websocket, cmd)
+                ack_message = {
+                    "type": "COMMAND_ACK",
+                    "payload": {
+                        "command_id": cmd.get("command_id"),
+                        "status": "success" if ack_payload.get("status") == "success" else "failed",
+                        "validation": ack_payload.get("validation"),
+                        "killed_pids": ack_payload.get("killed_pids"),
+                        "receipt": ack_payload.get("receipt"),
+                        "error_message": ack_payload.get("message"),
+                        "executed_at": datetime.now(timezone.utc).isoformat()
+                    }
+                }
+                await send_ws_json_and_wait(websocket, ack_message)
+            finally:
+                pending_command_acks -= 1
+                commands = commands[1:]
+    finally:
+        pending_command_acks -= len(commands)   # lệnh chưa kịp chạy vì kết nối đứt giữa chừng
+
+
 async def send_stats(websocket):
     """Gửi heartbeat định kỳ mỗi 5s và nhận lệnh pending_commands."""
     global last_heartbeat_ack_time
@@ -619,21 +636,7 @@ async def send_stats(websocket):
                 if NETWORK and response.get("network_command"):
                     NETWORK.deliver(response["network_command"])
                 if "pending_commands" in response:
-                    for cmd in response["pending_commands"]:
-                        ack_payload = await execute_command(websocket, cmd)
-                        ack_message = {
-                            "type": "COMMAND_ACK",
-                            "payload": {
-                                "command_id": cmd.get("command_id"),
-                                "status": "success" if ack_payload.get("status") == "success" else "failed",
-                                "validation": ack_payload.get("validation"),
-                                "killed_pids": ack_payload.get("killed_pids"),
-                                "receipt": ack_payload.get("receipt"),
-                                "error_message": ack_payload.get("message"),
-                                "executed_at": datetime.now(timezone.utc).isoformat()
-                            }
-                        }
-                        await send_ws_json_and_wait(websocket, ack_message)
+                    await run_pending_commands(websocket, response["pending_commands"])
         except (websockets.exceptions.ConnectionClosed, ConnectionResetError, BrokenPipeError, EOFError, OSError):
             print(f"[{AGENT_ID}] WebSocket connection closed in send_stats loop.", flush=True)
             raise
@@ -1002,9 +1005,74 @@ async def watchdog_task():
             os._exit(1)
 
 def get_manager_ws_url():
-    url = urlsplit(MANAGER_URL)
-    query = [(key, value) for key, value in parse_qsl(url.query) if key != "agent_id"]
-    return urlunsplit(url._replace(query=urlencode([*query, ("agent_id", AGENT_ID)])))
+    return manager_path.with_agent_id(MANAGER_URL, AGENT_ID)
+
+
+def _connect_options():
+    return {
+        "ping_interval": 15,
+        # A Manager busy on CPU (local model inference) answered pings late through the tunnel; 15 s
+        # dropped the link every minute and lost the frames in flight.
+        "ping_timeout": float(os.getenv("LARP_WS_PING_TIMEOUT", "45")),
+    }
+
+
+async def open_manager_connection(public_ws_url, public_enrollment):
+    """Mở kết nối tới Manager cho MỘT lượt nối. Trả (websocket, đường đã dùng).
+
+    Có LAN_MANAGER_URL: thử đường nội bộ trước (wss, kiểm tra chứng chỉ bằng LARP_LAN_CA_FILE, hạn 3 giây cho cả TLS
+    lẫn nâng cấp WebSocket). Không được thì nối đường công khai ngay trong lượt này. Không có LAN_MANAGER_URL thì chỉ
+    có đường công khai, đúng như trước.
+    """
+    for path, base_url in PATHS.candidates():
+        if path == manager_path.PUBLIC:
+            print(f"[{AGENT_ID}] Connecting to Manager at {public_ws_url}...", flush=True)
+            ws = await websockets.connect(public_ws_url, open_timeout=10, **_connect_options(), **public_enrollment)
+            print(f"[{AGENT_ID}] Successfully connected to {public_ws_url}", flush=True)
+            return ws, path
+        lan_ws_url = manager_path.with_agent_id(base_url, AGENT_ID)
+        try:
+            context = manager_path.lan_ssl_context()          # thiếu/sai chứng chỉ gốc → không thử đường nội bộ
+            ws = await websockets.connect(lan_ws_url, ssl=context, open_timeout=manager_path.LAN_OPEN_TIMEOUT,
+                                          **_connect_options(), **websocket_auth(lan_ws_url))
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:  # noqa: BLE001 — mọi thất bại của đường nội bộ đều rơi về đường công khai
+            PATHS.lan_failed(manager_path.describe_failure(error))
+            continue
+        print(f"[{AGENT_ID}] Successfully connected to {lan_ws_url}", flush=True)
+        return ws, path
+    raise OSError("No Manager path is configured")
+
+
+class PathSwitch(Exception):
+    """Agent chủ động đóng kết nối công khai để quay về đường nội bộ."""
+
+
+async def lan_return_task(ws):
+    """Chỉ chạy khi đang ở đường công khai và có LAN_MANAGER_URL: cứ 60 giây thử đường nội bộ một lần; đạt hai lần
+    liên tiếp thì đóng kết nối này vào lúc không có lệnh nào chờ biên nhận, để vòng nối lại chọn đường nội bộ."""
+    while True:
+        await asyncio.sleep(manager_path.PROBE_INTERVAL)
+        try:
+            await asyncio.to_thread(manager_path.probe_lan)
+            ready = PATHS.probe_result(True)
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:  # noqa: BLE001
+            ready = PATHS.probe_result(False, manager_path.describe_failure(error))
+        if not ready:
+            continue
+        while True:
+            # Giữ ws_request_lock: không heartbeat hay COMMAND_ACK nào đang đi dở. Lệnh chỉ tới trong câu trả lời
+            # heartbeat, nên đóng lúc này không làm rơi lệnh nào; lệnh còn PENDING sẽ tới ở heartbeat đầu của kết nối mới.
+            async with ws_request_lock:
+                if pending_command_acks == 0 and not (NETWORK and NETWORK.busy):
+                    PATHS.request_switch()
+                    await ws.close(code=1000, reason="switch to LAN path")
+                    raise PathSwitch()
+            await asyncio.sleep(0.5)
+
 
 async def main_agent():
     global last_heartbeat_ack_time
@@ -1028,42 +1096,47 @@ async def main_agent():
         print(f"[{AGENT_ID}] syn_protect recover note: {e}", flush=True)
 
     while True:
+        ws = None
         try:
-            print(f"[{AGENT_ID}] Connecting to Manager at {ws_url}...", flush=True)
-            async with websockets.connect(
-                ws_url,
-                open_timeout=10,
-                ping_interval=15,
-                # A Manager busy on CPU (local model inference) answered pings late through the tunnel; 15 s
-                # dropped the link every minute and lost the frames in flight.
-                ping_timeout=float(os.getenv("LARP_WS_PING_TIMEOUT", "45")),
-                **enrollment,
-            ) as ws:
-                print(f"[{AGENT_ID}] Successfully connected to {ws_url}", flush=True)
-                for outbox in (AUTH_OUTBOX, WEB_OUTBOX):
-                    outbox.reconnected()  # frames sent just before the last disconnect may be lost
-                retry_delay = 2  # Reset exponential backoff upon successful connection
-                last_heartbeat_ack_time = time.time()  # Reset watchdog timer upon connect
-                workers = [
-                    send_stats(ws), send_risk_telemetry(ws), send_process_list(ws), send_flow_stats(ws),
-                    send_fim_alerts(ws), web_log_monitor_task(ws), watchdog_task(), send_process_events(ws),
-                    send_conn_events(ws), send_blocklist_state(ws), send_package_inventory(ws),
-                    send_net_window_stats(ws),
-                ]
-                if NETWORK:
-                    workers.append(NETWORK.run(partial(send_ws_json_no_wait, ws)))
-                tasks = [asyncio.create_task(worker) for worker in workers]
-                try:
-                    await asyncio.gather(*tasks)
-                finally:
-                    for task in tasks:
-                        task.cancel()
-                    await asyncio.gather(*tasks, return_exceptions=True)
+            ws, path = await open_manager_connection(ws_url, enrollment)
+            PATHS.connected(path)
+            for outbox in (AUTH_OUTBOX, WEB_OUTBOX):
+                outbox.reconnected()  # frames sent just before the last disconnect may be lost
+            retry_delay = 2  # Reset exponential backoff upon successful connection
+            last_heartbeat_ack_time = time.time()  # Reset watchdog timer upon connect
+            workers = [
+                send_stats(ws), send_risk_telemetry(ws), send_process_list(ws), send_flow_stats(ws),
+                send_fim_alerts(ws), web_log_monitor_task(ws), watchdog_task(), send_process_events(ws),
+                send_conn_events(ws), send_blocklist_state(ws), send_package_inventory(ws),
+                send_net_window_stats(ws),
+            ]
+            if NETWORK:
+                workers.append(NETWORK.run(partial(send_ws_json_no_wait, ws)))
+            if PATHS.enabled and path == manager_path.PUBLIC:
+                workers.append(lan_return_task(ws))
+            tasks = [asyncio.create_task(worker) for worker in workers]
+            try:
+                await asyncio.gather(*tasks)
+            finally:
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+        except PathSwitch:
+            pass
         except (websockets.exceptions.ConnectionClosed, ConnectionRefusedError, OSError) as e:
-            print(f"[{AGENT_ID}] Connection lost/refused: {e}. Reconnecting in {retry_delay}s...", flush=True)
+            if PATHS.switch_reason is None:     # không phải do Agent tự đóng để chuyển đường
+                print(f"[{AGENT_ID}] Connection lost/refused: {e}. Reconnecting in {retry_delay}s...", flush=True)
         except Exception as e:
             print(f"[{AGENT_ID}] Unexpected agent error: {e}. Reconnecting in {retry_delay}s...", flush=True)
+        finally:
+            if ws is not None:
+                try:
+                    await ws.close()
+                except Exception:  # noqa: BLE001 — kết nối đã đóng
+                    pass
 
+        if PATHS.take_switch():
+            continue          # chủ động chuyển về đường nội bộ: nối lại ngay, không chờ chu kỳ lùi
         await asyncio.sleep(retry_delay)
         retry_delay = min(retry_delay * 2, max_delay)
 

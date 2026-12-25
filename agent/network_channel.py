@@ -33,6 +33,12 @@ class NetworkChannel:
         self.monitor = NetworkMonitor()
         self.queue = asyncio.Queue(maxsize=1)
         self.seen = {}
+        self.handling = 0     # số lệnh mạng đang xử lý mà chưa gửi NETWORK_ACK
+
+    @property
+    def busy(self):
+        """Có lệnh mạng đã nhận mà chưa biên nhận xong (agent.py không chuyển đường trong lúc này)."""
+        return self.handling > 0 or not self.queue.empty()
 
     def deliver(self, command):
         if isinstance(command, dict) and not self.queue.full():
@@ -125,7 +131,11 @@ class NetworkChannel:
                     with suppress(asyncio.TimeoutError):
                         command = await asyncio.wait_for(self.queue.get(), delay)
                 if command:
-                    await self._handle(send, command)
+                    self.handling += 1
+                    try:
+                        await self._handle(send, command)
+                    finally:
+                        self.handling -= 1
                     next_snapshot = time.monotonic() + 25
                 if time.monotonic() >= next_snapshot:
                     await self._snapshot(send)
