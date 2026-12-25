@@ -19,7 +19,7 @@ from urllib.parse import quote
 
 import psutil
 
-from firewall_management import discover_ssh_port, manager_url, validate_anchors
+from firewall_management import discover_ssh_port, manager_port, manager_url, validate_anchors
 from network_events import atomic_json, state_directory
 from network_sources import CollectionError, read_setting, run, run_json, ufw_snapshot
 
@@ -197,7 +197,7 @@ def _profile():
     if strict:
         v4, v6 = (_trusted_read(path)[0].decode() for path in (STATIC_FILES[0], STATIC_FILES[1]))
         validate_anchors(defaults.get("DEFAULT_OUTPUT_POLICY"), v4, v6, networks, port,
-                         manager_url().port or 443)
+                         manager_port())
     return networks, port, ROLLBACK_SECONDS
 
 

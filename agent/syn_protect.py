@@ -54,6 +54,13 @@ def _default_state_path():
     return os.getenv("LARP_SYNPROTECT_STATE", "/var/lib/larp-agent/syn_protect.json")
 
 
+def _as_list(value):
+    """Một địa chỉ Manager (chuỗi) hoặc nhiều địa chỉ (list) → list; rỗng/None → []."""
+    if not value:
+        return []
+    return list(value) if isinstance(value, (list, tuple)) else [value]
+
+
 def _ip_family(ip):
     return "ip" if ipaddress.ip_address(ip).version == 4 else "ip6"
 
@@ -146,7 +153,7 @@ class SynProtect:
 
     # ── bật bảo vệ ───────────────────────────────────────────────────────────
     def enable(self, protect_id, manager_ip, sources=None, syn_limit=None, burst=None,
-               ttl_seconds=DEFAULT_TTL_SECONDS, port=None):
+               ttl_seconds=DEFAULT_TTL_SECONDS, port=None, manager_ips=None):
         """Bật giới hạn SYN theo TỪNG IP nguồn.
 
         - Có `sources`: chỉ giới hạn đúng các IP đó (chế độ "sources").
@@ -190,24 +197,33 @@ class SynProtect:
                 valid_manager = str(ipaddress.ip_address(str(manager_ip)))
             except ValueError:
                 valid_manager = None
+        # Mọi địa chỉ Manager được miễn giới hạn: địa chỉ lệnh gửi kèm + địa chỉ của CẢ HAI đường (công khai và nội bộ).
+        valid_managers = [valid_manager] if valid_manager else []
+        for extra in manager_ips or []:
+            try:
+                extra = str(ipaddress.ip_address(str(extra)))
+            except ValueError:
+                continue
+            if extra not in valid_managers:
+                valid_managers.append(extra)
 
         if backend == "iptables":
-            self._apply_iptables(protect_id, valid_manager, clean_sources, limit, burst, port, mode)
+            self._apply_iptables(protect_id, valid_managers, clean_sources, limit, burst, port, mode)
         else:
-            self._apply_nftables(protect_id, valid_manager, clean_sources, limit, burst, port, mode)
+            self._apply_nftables(protect_id, valid_managers, clean_sources, limit, burst, port, mode)
 
         now = self._now()
         new_state = {
             "active": True, "protect_id": str(protect_id), "backend": backend, "mode": mode,
-            "manager_ip": valid_manager, "sources": clean_sources, "port": port,
+            "manager_ip": valid_manager, "manager_ips": valid_managers, "sources": clean_sources, "port": port,
             "limit": limit, "burst": burst,
             "prev_syncookies": prev_syncookies, "applied_at": now, "expires_at": now + ttl,
             "ttl_seconds": ttl, "dry_run": self.dry_run,
         }
         self._write_state(new_state)
         return {"status": "dry_run" if self.dry_run else "applied", "protect_id": str(protect_id),
-                "backend": backend, "mode": mode, "manager_ip": valid_manager, "sources": clean_sources,
-                "port": port, "limit": limit, "burst": burst, "prev_syncookies": prev_syncookies,
+                "backend": backend, "mode": mode, "manager_ip": valid_manager, "manager_ips": valid_managers,
+                "sources": clean_sources, "port": port, "limit": limit, "burst": burst, "prev_syncookies": prev_syncookies,
                 "expires_at": new_state["expires_at"], "planned": list(self.planned)}
 
     def _apply_nftables(self, protect_id, manager_ip, sources, limit, burst, port=None, mode="sources"):
@@ -232,10 +248,10 @@ class SynProtect:
                 'meter larp_syn_meter { ip saddr limit rate over %d/second burst %d packets } '
                 'drop comment "%s"' % (FAMILY, TABLE, NFT_CHAIN, dport, limit, burst, comment))
         # Manager đi TRƯỚC: insert (chèn đầu) sau cùng để nằm trên các rule drop.
-        if manager_ip:
-            fam = _ip_family(manager_ip)
+        for address in _as_list(manager_ip):
+            fam = _ip_family(address)
             lines.append('insert rule %s %s %s %s saddr %s accept comment "%s:manager"' % (
-                FAMILY, TABLE, NFT_CHAIN, fam, manager_ip, comment))
+                FAMILY, TABLE, NFT_CHAIN, fam, address, comment))
         self._nft_script(lines)
 
     def _apply_iptables(self, protect_id, manager_ip, sources, limit, burst, port=None, mode="sources"):
@@ -260,9 +276,9 @@ class SynProtect:
                       "--hashlimit-burst", str(burst), "--hashlimit-mode", "srcip",
                       "--hashlimit-name", "synprot", "--hashlimit-htable-expire", "60000",
                       "-m", "comment", "--comment", comment, "-j", "DROP")
-        if manager_ip:
-            toolname = "iptables" if ipaddress.ip_address(manager_ip).version == 4 else "ip6tables"
-            self._cmd(toolname, "-I", IPT_CHAIN, "1", "-s", manager_ip,
+        for address in _as_list(manager_ip):
+            toolname = "iptables" if ipaddress.ip_address(address).version == 4 else "ip6tables"
+            self._cmd(toolname, "-I", IPT_CHAIN, "1", "-s", address,
                       "-m", "comment", "--comment", "%s:manager" % comment, "-j", "RETURN")
 
     # ── gỡ bảo vệ (chỉ đụng table/chain của riêng syn_protect) ───────────────

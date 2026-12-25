@@ -25,6 +25,7 @@ from urllib.parse import urlsplit
 
 import psutil
 
+import manager_path
 from network_sources import CollectionError, run, tool
 
 TABLE = "larp_blocklist"
@@ -188,21 +189,39 @@ class Blocklist:
             self._delete(rule)
 
     # ── safety ──────────────────────────────────────────────────────────────────────────────
-    def manager_endpoint(self):
-        url = urlsplit(self.manager_url)
-        if not url.hostname:
+    def manager_endpoints(self):
+        """Mọi đường tới Manager: [(host, port, "public"|"lan")] — đường của ``manager_url`` rồi tới LAN_MANAGER_URL.
+        Đường đang giữ kết nối WebSocket (nếu biết) đứng trước, để phép thử kênh quản trị hỏi nó trước."""
+        endpoints = manager_path.manager_endpoints(self.manager_url)
+        if not endpoints:
             raise CollectionError("Manager URL unavailable")
-        return url.hostname, url.port or (443 if url.scheme in ("wss", "https") else 80)
+        if isinstance(self.websocket_peer, tuple):
+            endpoints.sort(key=lambda item: item[0] != str(self.websocket_peer[0]))
+        return endpoints
+
+    def manager_endpoint(self):
+        host, port, _path = self.manager_endpoints()[0]
+        return host, port
 
     def probe_manager(self) -> Dict[str, Any]:
-        """TCP reachability of the Manager endpoint (the management path) from this host."""
-        host, port = self.manager_endpoint()
-        started = time.monotonic()
-        try:
-            with socket.create_connection((host, port), timeout=4):
-                return {"reachable": True, "endpoint": f"{host}:{port}", "ms": round((time.monotonic() - started) * 1000)}
-        except OSError as error:
-            return {"reachable": False, "endpoint": f"{host}:{port}", "error": type(error).__name__}
+        """TCP reachability of the Manager (the management path) from this host. Với hai đường (công khai + nội bộ):
+        kênh quản trị còn khi ÍT NHẤT MỘT đường còn nối được — mất Internet mà đường nội bộ còn thì vẫn quản trị được."""
+        tried = []
+        for host, port, path in self.manager_endpoints():
+            started = time.monotonic()
+            try:
+                with socket.create_connection((host, port), timeout=4):
+                    tried.append({"reachable": True, "endpoint": f"{host}:{port}", "path": path,
+                                  "ms": round((time.monotonic() - started) * 1000)})
+                    break
+            except OSError as error:
+                tried.append({"reachable": False, "endpoint": f"{host}:{port}", "path": path,
+                              "error": type(error).__name__})
+        result = {key: value for key, value in tried[-1].items() if key != "path"}
+        if len(tried) > 1 or manager_path.lan_url():
+            result["path"] = tried[-1]["path"]
+            result["paths"] = tried
+        return result
 
     def protected(self) -> Dict[str, str]:
         """Addresses that must never be blocked, with why."""
@@ -235,12 +254,18 @@ class Blocklist:
                         add(line.split()[1], "DNS resolver")
             except (OSError, IndexError):
                 continue
+        # Cả hai đường tới Manager cùng lúc, bất kể Agent đang đi đường nào. Đường này không phân giải được (mất
+        # Internet thì tên miền công khai không ra địa chỉ) không làm mất bảo vệ của đường kia.
         try:
-            host, port = self.manager_endpoint()
-            for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM):
-                add(info[4][0], "Manager (kênh quản trị)")
-        except (CollectionError, OSError):
-            pass
+            endpoints = self.manager_endpoints()
+        except CollectionError:
+            endpoints = []
+        for host, port, path in endpoints:
+            try:
+                for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM):
+                    add(info[4][0], "Manager (đường nội bộ)" if path == manager_path.LAN else "Manager (kênh quản trị)")
+            except OSError:
+                continue
         if isinstance(self.websocket_peer, tuple):
             add(self.websocket_peer[0], "đầu kết nối WebSocket tới Manager")
         for value in TAILSCALE_RESOLVERS:

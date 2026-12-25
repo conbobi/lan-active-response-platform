@@ -9,6 +9,9 @@ WorkingDirectory=/opt/larp-agent
 StateDirectory=larp-agent
 StateDirectoryMode=0700
 Environment=MANAGER_URL=wss://edr.alwayready.id.vn/ws/agent
+# Đường nội bộ (tùy chọn, mặc định không có): đặt LAN_MANAGER_URL=wss://<địa chỉ máy chủ trong LAN>/ws/agent và
+# LARP_LAN_CA_FILE=/etc/larp-agent/lan_ca.crt trong /etc/larp-agent/network.env. Cả hai dịch vụ (Agent và bộ tự hoàn tác
+# tường lửa) đọc cùng tệp đó, nên cùng biết cả hai đường về Manager. Xem docs/van-hanh/AGENT_LAN.md.
 EnvironmentFile=-/etc/larp-agent/network.env
 ExecStart=/opt/larp-agent/venv/bin/python /opt/larp-agent/firewall_control.py worker
 TimeoutStartSec=35s

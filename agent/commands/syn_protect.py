@@ -29,6 +29,16 @@ def _manager_ip_fallback():
         return None
 
 
+def _manager_ips():
+    """Địa chỉ của CẢ HAI đường tới Manager (công khai: các địa chỉ tên miền phân giải ra; nội bộ: LAN_MANAGER_URL),
+    bất kể Agent đang đi đường nào. Không phân giải được thì trả danh sách rỗng, không làm hỏng lệnh."""
+    try:
+        import manager_path
+        return [str(address) for address, _port, _path in manager_path.resolved_endpoints()]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 class SynProtectCommand(BaseCommand):
     name = "syn_protect"
 
@@ -37,12 +47,14 @@ class SynProtectCommand(BaseCommand):
         manager_ip = params.get("manager_ip") or _manager_ip_fallback()
         sources = params.get("sources") or ([params["ip"]] if params.get("ip") else [])
         ttl = int(params.get("ttl_seconds") or DEFAULT_TTL_SECONDS)
+        manager_ips = _manager_ips()
 
         def apply():
             with firewall_lock():
                 return SynProtect().enable(protect_id, manager_ip, sources,
                                            syn_limit=params.get("syn_limit"),
-                                           burst=params.get("burst"), ttl_seconds=ttl)
+                                           burst=params.get("burst"), ttl_seconds=ttl,
+                                           manager_ips=manager_ips)
         try:
             receipt = await asyncio.to_thread(apply)
         except (CollectionError, OSError, ValueError) as error:

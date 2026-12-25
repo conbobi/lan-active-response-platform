@@ -15,6 +15,17 @@ def manager_url():
     return manager
 
 
+def manager_port():
+    """Cổng TCP đi ra tới Manager mà bộ quy tắc neo của UFW phải luôn mở. Quy tắc neo mở theo CỔNG, không theo địa chỉ,
+    nên khi đường nội bộ (LAN_MANAGER_URL) dùng cùng cổng với đường công khai thì cả hai đường cùng được bảo vệ.
+    Khác cổng thì từ chối quản lý UFW: một giao dịch tường lửa không được phép cắt đường nội bộ."""
+    port = manager_url().port or 443
+    lan = urlsplit(os.environ.get("LAN_MANAGER_URL", "") or "")
+    if lan.hostname and (lan.port or (443 if lan.scheme == "wss" else 80)) != port:
+        raise CollectionError("LAN_MANAGER_URL must use the same TCP port as MANAGER_URL on a UFW-managed host")
+    return port
+
+
 def _socket_activation_ports():
     try:
         status = run("systemctl", "show", "ssh.socket", "--property=ActiveState", "--property=Listen", timeout=2)
