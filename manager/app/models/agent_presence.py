@@ -24,3 +24,5 @@ class AgentPresence(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     # {"items": [...], "reported_at": iso, "platform": "linux"} — những gì Agent tự báo trong heartbeat.
     capabilities: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    # Đường của kết nối: "lan" (cổng TLS nội bộ của Nginx) | "public" (Cloudflare) | "other". Rỗng với dòng cũ.
+    conn_path: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)

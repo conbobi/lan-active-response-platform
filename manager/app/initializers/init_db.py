@@ -28,6 +28,18 @@ def ensure_network_evidence_columns(connection):
             connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} JSON"))
 
 
+def ensure_presence_path_column(connection):
+    """agent_presence.conn_path (đường của kết nối Agent: lan | public | other) trên bảng tạo trước khi có cột này.
+    Chỉ thêm cột, cho phép rỗng."""
+    inspector = inspect(connection)
+    if not inspector.has_table("agent_presence"):
+        return  # create_all sẽ tạo bảng kèm cột
+    if connection.dialect.name == "postgresql":
+        connection.execute(text("ALTER TABLE agent_presence ADD COLUMN IF NOT EXISTS conn_path VARCHAR(16)"))
+    elif not any(column["name"] == "conn_path" for column in inspector.get_columns("agent_presence")):
+        connection.execute(text("ALTER TABLE agent_presence ADD COLUMN conn_path VARCHAR(16)"))
+
+
 def ensure_activity_schema(connection):
     inspector = inspect(connection)
     datetime_type = "TIMESTAMP WITH TIME ZONE" if connection.dialect.name == "postgresql" else "DATETIME"

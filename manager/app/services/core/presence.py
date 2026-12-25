@@ -111,8 +111,9 @@ def holder(agent_id: str) -> Optional[str]:
 
 
 # ── ghi/xóa dòng presence theo vòng đời kết nối ───────────────────────────────────────────────────────────────────
-async def register(session_factory: Callable, agent_id: str) -> int:
-    """Kết nối đã xác thực vừa được thiết lập ở Manager này: chiếm dòng presence, trả ``conn_epoch`` mới."""
+async def register(session_factory: Callable, agent_id: str, path: Optional[str] = None) -> int:
+    """Kết nối đã xác thực vừa được thiết lập ở Manager này: chiếm dòng presence, trả ``conn_epoch`` mới.
+    ``path`` là đường của kết nối ("lan" | "public" | "other"), do Manager suy từ header của Nginx."""
     me = manager_id()
     for attempt in (1, 2):
         try:
@@ -121,9 +122,10 @@ async def register(session_factory: Callable, agent_id: str) -> int:
                 epoch = max(_epoch_now(), (int(row.conn_epoch) + 1) if row else 0)
                 if row is None:
                     session.add(AgentPresence(agent_id=agent_id, manager_id=me, conn_epoch=epoch,
-                                              connected_at=_now(), capabilities=None))
+                                              connected_at=_now(), capabilities=None, conn_path=path))
                 else:
                     row.manager_id, row.conn_epoch, row.connected_at, row.capabilities = me, epoch, _now(), None
+                    row.conn_path = path
                 await session.commit()
             _local_epochs[agent_id] = epoch
             _dirty_caps.pop(agent_id, None)

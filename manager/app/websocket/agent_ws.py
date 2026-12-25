@@ -1078,6 +1078,16 @@ MESSAGE_HANDLERS = {
 }
 
 
+def connection_path(headers) -> str:
+    """"lan" khi kết nối vào qua cổng TLS nội bộ của Nginx; "public" khi vào qua Cloudflare Tunnel; còn lại "other"
+    (nối thẳng cổng 80 hoặc cổng của Manager). Chỉ khối TLS nội bộ của Nginx gắn được ``X-LARP-Path: lan``."""
+    if (headers.get("x-larp-path") or "").strip().lower() == "lan":
+        return "lan"
+    if headers.get("cf-ray") or headers.get("cf-connecting-ip"):
+        return "public"
+    return "other"
+
+
 async def agent_websocket_endpoint(websocket: WebSocket):
     """
     WebSocket endpoint for persistent bi-directional communications with agents.
@@ -1093,6 +1103,11 @@ async def agent_websocket_endpoint(websocket: WebSocket):
     await connection_manager.connect(agent_id, websocket)
     if authenticated:
         connection_manager.authenticated_connections[agent_id] = websocket
+    # Đường của kết nối này: đọc từ header do Nginx gắn (khối TLS nội bộ gắn X-LARP-Path: lan, khối cổng 80 xóa nó),
+    # không tin lời Agent tự khai.
+    conn_path = connection_path(websocket.headers)
+    connection_manager.connection_paths[agent_id] = conn_path
+    logger.info("Agent '%s' nối qua đường %s", agent_id, conn_path)
     if previous_socket is not None:
         try:
             await previous_socket.close(code=1008)
@@ -1102,7 +1117,7 @@ async def agent_websocket_endpoint(websocket: WebSocket):
     presence_agent_id, presence_epoch, presence_failed = agent_id, None, False
     if authenticated and presence.shared():
         try:
-            presence_epoch = await presence.register(AsyncSessionLocal, agent_id)
+            presence_epoch = await presence.register(AsyncSessionLocal, agent_id, path=conn_path)
         except Exception:  # noqa: BLE001 — không ghi được thì không nhận kết nối: Agent sẽ tự nối lại
             logger.exception("Không ghi được agent_presence cho Agent '%s' — đóng kết nối", agent_id)
             presence_failed = True
@@ -1217,6 +1232,7 @@ async def agent_websocket_endpoint(websocket: WebSocket):
     finally:
         if connection_manager.active_connections.get(agent_id) is websocket:
             connection_manager.disconnect(agent_id)
+            connection_manager.connection_paths.pop(agent_id, None)
         if connection_manager.authenticated_connections.get(agent_id) is websocket:
             connection_manager.authenticated_connections.pop(agent_id, None)
         if presence_epoch is not None:   # chỉ xóa dòng presence nếu nó vẫn là của chính kết nối này

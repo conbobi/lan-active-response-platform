@@ -16,6 +16,8 @@ class ConnectionManager:
             cls._instance = super().__new__(cls)
             cls._instance.active_connections: Dict[str, WebSocket] = {}
             cls._instance.authenticated_connections: Dict[str, WebSocket] = {}
+            # agent_id → đường của kết nối đang giữ ("lan" | "public" | "other"), suy từ header do Nginx gắn
+            cls._instance.connection_paths: Dict[str, str] = {}
         return cls._instance
 
     @classmethod

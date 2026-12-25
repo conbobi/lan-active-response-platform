@@ -31,6 +31,9 @@ PEER_TIMEOUT = 2.0       # hạn hỏi máy bên kia
 MEMBER_PORT = 8000
 EVENT_LIMIT = 10
 SINGLE_MANAGER_NAME = "manager"   # tên dịch vụ trong docker-compose.yml và docker-compose.standby.yml
+# Đường của một kết nối Agent (cột agent_presence.conn_path / connection_manager.connection_paths) → chữ hiển thị
+PATH_LABELS = {"lan": "nội bộ (LAN, qua cổng TLS của Nginx)", "public": "công khai (Cloudflare Tunnel)",
+               "other": "khác (không qua cổng TLS nội bộ, không qua Cloudflare)"}
 STARTED_AT = datetime.now(timezone.utc)
 
 NODE_LABELS = {"main": "Máy LAN (laptop)", "aws": "Máy AWS"}
@@ -187,6 +190,7 @@ async def local_facts(session_factory: Callable, shared: bool) -> Dict[str, Any]
                     "id": agent.id, "hostname": agent.hostname,
                     "status": str(getattr(agent.status, "value", agent.status) or "").lower(),
                     "presence_manager": row.manager_id if row is not None else None,
+                    "presence_path": getattr(row, "conn_path", None) if row is not None else None,
                     "connected_at": _iso(connected_at) if connected_at else None,
                     "last_seen": _iso(seen) if seen else None,
                     "heartbeat_age_seconds": round(age, 1) if age is not None else None,
@@ -278,7 +282,8 @@ async def peer_facts(session_factory: Callable, ask: Optional[Callable] = None) 
 
 def assemble(*, node: str, mode: str, manager_id: str, background_mode: str, version: Dict[str, Any],
              members: List[Dict[str, Any]], local: Dict[str, Any], peer: Dict[str, Any],
-             connected_here: Optional[set] = None, lock_holder: Optional[str] = None) -> Dict[str, Any]:
+             connected_here: Optional[set] = None, lock_holder: Optional[str] = None,
+             connected_paths: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Ghép các câu trả lời thành một JSON và gán trạng thái cho từng ô. Hàm thuần: kiểm thử được cho cả ba trường
     hợp (một Manager, chia tải, máy AWS đang là máy chính) mà không cần PostgreSQL hay máy bên kia."""
     now = _iso()
@@ -317,11 +322,16 @@ def assemble(*, node: str, mode: str, manager_id: str, background_mode: str, ver
             manager = a.get("presence_manager")
             # Dòng agent_presence còn đó tới khi Agent nối sang Manager khác; Manager giữ nó đã chết thì không còn nối.
             connected = bool(manager and a.get("fresh") and manager not in dead_members)
+            path = a.get("presence_path")
         else:
             connected = a["id"] in (connected_here or set())
             manager = manager_id if connected else None
+            path = (connected_paths or {}).get(a["id"])
+        path = path if connected and path in PATH_LABELS else None
         agents.append({
             "id": a["id"], "hostname": a.get("hostname"), "status": a.get("status"), "manager": manager,
+            # Đường của kết nối đang giữ, do Manager suy từ header của Nginx (không phải Agent tự khai).
+            "path": path, "path_label": PATH_LABELS.get(path),
             "connected": connected, "connected_at": a.get("connected_at") if mode == "ha" else None,
             "last_seen": a.get("last_seen"), "heartbeat_age_seconds": a.get("heartbeat_age_seconds"),
             "fresh": bool(a.get("fresh")),
@@ -473,4 +483,5 @@ async def snapshot(session_factory: Callable) -> Dict[str, Any]:
     return assemble(node=node_name(), mode=mode, manager_id=manager_id,
                     background_mode=runtime_mode.background_mode(), version=code_version(),
                     members=here["members"], local=here["local"], peer=peer,
-                    connected_here=set(connection_manager.active_connections), lock_holder=here["holder"])
+                    connected_here=set(connection_manager.active_connections), lock_holder=here["holder"],
+                    connected_paths=dict(getattr(connection_manager, "connection_paths", {})))

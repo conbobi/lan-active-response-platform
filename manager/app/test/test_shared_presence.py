@@ -252,7 +252,7 @@ async def test_superseded_connection_is_closed_and_gets_nothing(factory, monkeyp
     await _add_pending_command(factory)
     takeover = {}
 
-    async def register_then_lose(session_factory, agent_id):
+    async def register_then_lose(session_factory, agent_id, **_kwargs):
         epoch = await real_register(session_factory, agent_id)          # Manager 1 ghi dòng của mình…
         monkeypatch.setenv("LARP_MANAGER_ID", "manager2")
         takeover["epoch"] = await real_register(session_factory, agent_id)   # …rồi Agent nối sang Manager 2
