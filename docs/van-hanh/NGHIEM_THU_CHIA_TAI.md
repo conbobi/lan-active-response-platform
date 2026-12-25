@@ -217,8 +217,8 @@ luật chưa bật).
 | Bài | Kết quả |
 |---|---|
 | 1. `/health` 200 lần qua Nginx | **Đạt** (19:06:08): `manager` 100, `manager2` 100, cả 200 lần HTTP 200. Qua tên miền công khai 40 lần: 20 / 20 |
-| 2. Chặn rồi gỡ 40 địa chỉ | chưa chạy |
-| 3. `docker kill` Manager đang giữ Agent, 5 lần | chưa chạy |
+| 2. Chặn rồi gỡ 40 địa chỉ | **Đạt** (19:06:28–19:19:07, 203.0.113.41–80): chặn 40/40, gỡ 40/40, tất cả VERIFIED; mỗi địa chỉ đúng 1 lệnh `block_ip` và 1 lệnh `unblock_ip`, đều SUCCESS. Chi tiết từng lần ở dưới |
+| 3. `docker kill` Manager đang giữ Agent, 5 lần | **Đạt** (19:19:19–19:23:03): 0 yêu cầu web lỗi ở cả 5 lần; Agent nối lại sau 8,5 / 17,1 / 10,5 / 9,1 / 8,4 giây. Chi tiết ở dưới |
 | 4. Bật lại Manager vừa chết, chặn 40 địa chỉ | chưa chạy |
 | 5. Sự cố thật, Telegram | chưa chạy |
 | 6. Khởi động lại từng Manager rồi worker | chưa chạy |
@@ -226,3 +226,30 @@ luật chưa bật).
 | 8. Tắt chia tải, chạy lại bằng file Compose cũ | chưa chạy |
 | 9. Chuyển sang AWS rồi trả về ở chế độ hai Manager | chưa chạy (cần CO riêng) |
 | Chép image mới sang AWS | chưa chạy (cần CO riêng) |
+
+### Bài 2 — từng lần (giây tới khi Agent xác minh)
+
+Chặn 203.0.113.41 → 80: 3,9 · 9,4 · 5,4 · 5,5 · 5,6 · 5,4 · 5,4 · 5,5 · 5,5 · 10,0 · 5,7 · 5,5 · 5,5 · 5,5 · 5,5 · 5,5 · 5,5 ·
+15,4 · 10,4 · 10,4 · 10,6 · 10,5 · 10,2 · 10,4 · 10,7 · 10,2 · 10,6 · 10,4 · 10,2 · 10,4 · 10,6 · 10,2 · 10,6 · 10,1 · 10,6 ·
+10,3 · 10,7 · 10,3 · 10,2 · 10,4 (nhỏ nhất 3,9, trung vị 10,2, lớn nhất 15,4).
+
+Gỡ 203.0.113.41 → 80: 10,3 · 10,4 · 10,4 · 10,1 · 10,4 · 10,4 · 10,4 · 10,3 · 10,3 · 10,3 · 10,6 · 10,1 · 10,3 · 10,4 · 10,6 ·
+10,1 · 10,4 · 10,1 · 10,4 · 10,3 · 10,4 · 10,2 · 10,6 · 10,4 · 10,0 · 10,5 · 10,3 · 10,3 · 10,4 · 10,2 · 10,5 · 10,2 · 10,3 ·
+10,4 · 10,3 · 10,5 · 10,5 · 10,5 · 10,5 · 10,3 (nhỏ nhất 10,0, trung vị 10,4, lớn nhất 10,6).
+
+Agent ở `manager` suốt bài này. Yêu cầu web của script chia cho `manager` 1.271 lần và `manager2` 1.265 lần, tức khoảng một
+nửa số yêu cầu chặn rơi vào Manager không giữ Agent và vẫn chặn được. Thời gian cùng cỡ mốc Giai đoạn 0 (chặn
+5,8–11,0 s, gỡ 10,1–10,5 s): mỗi lần là một hoặc hai nhịp heartbeat 5 giây của Agent.
+
+### Bài 3 — từng lần
+
+| Lần | Giết lúc | Manager bị giết | Yêu cầu web (0,1 s một lần) | Lỗi | Agent nối lại vào Manager kia | Manager bị giết healthy lại |
+|---|---|---|---|---|---|---|
+| 1 | 19:19:22 | `manager` | 115 | 0 | 8,5 s | 28 s |
+| 2 | 19:20:05 | `manager2` | 173 | 0 | 17,1 s | 36 s |
+| 3 | 19:20:56 | `manager` | 134 | 0 | 10,5 s | 29 s |
+| 4 | 19:21:40 | `manager2` | 102 | 0 | 9,1 s | 29 s |
+| 5 | 19:22:24 | `manager` | 96 | 0 | 8,4 s | 27 s |
+
+Yêu cầu web là `/health` qua Nginx; Nginx chuyển sang Manager còn lại nên không lần nào lỗi. Số sự cố sau bài: 229.
+
