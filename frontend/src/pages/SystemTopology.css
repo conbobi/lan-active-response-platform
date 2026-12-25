@@ -25,9 +25,9 @@
 
 /* Sơ đồ */
 .topo-diagram { display: flex; align-items: stretch; gap: 0.5rem; overflow-x: auto; padding: 0.35rem 0.1rem; }
-.topo-col { display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; }
+.topo-col { display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; flex: 1 1 0; min-width: 118px; }
 .topo-box {
-  min-width: 148px; padding: 0.55rem 0.7rem; border-radius: var(--radius-md, 8px);
+  min-width: 118px; flex: 1 1 0; padding: 0.5rem 0.6rem; border-radius: var(--radius-md, 8px);
   background: var(--topo-bg); border: 1px solid var(--topo-bd); border-left: 4px solid var(--topo-dot);
 }
 .topo-box-title { font-size: 0.82rem; font-weight: 700; color: var(--text-primary); }
@@ -36,13 +36,16 @@
 
 .topo-arrow { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-muted); flex: none; }
 .topo-arrow-v { display: none; }
-.topo-arrow-wide { min-width: 132px; max-width: 170px; color: var(--topo-dot, var(--text-muted)); }
+.topo-arrow-wide { min-width: 96px; max-width: 124px; color: var(--topo-dot, var(--text-muted)); }
 .topo-arrow-label { font-size: 0.7rem; font-weight: 700; text-align: center; line-height: 1.35; color: var(--topo-fg, var(--text-secondary)); }
 
-.topo-machine { border: 1px dashed var(--border-strong); border-radius: var(--radius-md, 8px); padding: 0.55rem; background: var(--bg-subtle); display: flex; flex-direction: column; gap: 0.5rem; }
+.topo-machine { border: 1px dashed var(--border-strong); border-radius: var(--radius-md, 8px); padding: 0.55rem; background: var(--bg-subtle); display: flex; flex-direction: column; gap: 0.5rem; flex: 3.4 1 0; min-width: 0; }
+.topo-machine[data-machine="peer"] { flex: 1.25 1 0; min-width: 150px; }
+.topo-machine-side { flex: none; }
+.topo-col > .topo-box, .topo-machine-body-col > .topo-box { flex: none; }
 .topo-machine-title { font-size: 0.78rem; color: var(--text-secondary); display: flex; justify-content: space-between; gap: 0.75rem; }
 .topo-machine-title b { color: var(--text-primary); letter-spacing: 0.03em; }
-.topo-machine-body { display: flex; align-items: center; gap: 0.5rem; flex: 1; }
+.topo-machine-body { display: flex; align-items: center; gap: 0.4rem; flex: 1; }
 .topo-machine-body-col { flex-direction: column; align-items: stretch; justify-content: center; }
 
 /* Thẻ */

@@ -26,12 +26,12 @@ function Pill({ state, children }) {
   return <span className={`topo-pill topo-${info.cls}`}><i />{children || info.text}</span>;
 }
 
-function Box({ state, title, lines = [], tag }) {
+function Box({ state, title, lines = [], tag, stateText }) {
   const info = stateOf(state);
   return (
     <div className={`topo-box topo-${info.cls}`} data-state={state} data-box={tag || title}>
       <div className="topo-box-title">{title}</div>
-      <div className="topo-box-state"><i />{info.text}</div>
+      <div className="topo-box-state"><i />{stateText || info.text}</div>
       {lines.filter(Boolean).map((line) => <div className="topo-box-line" key={line}>{line}</div>)}
     </div>
   );
@@ -123,7 +123,9 @@ export default function SystemTopology() {
         </div>
         <div className="topo-diagram">
           <div className="topo-col">
-            <Box tag="agents" state={failed || loading ? 'unknown' : connected.length ? 'running' : 'off_ready'} title="Agent trên máy trạm"
+            <Box tag="agents" title="Agent trên máy trạm"
+              state={failed || loading ? 'unknown' : connected.length ? 'running' : agents.length ? 'error' : 'off_ready'}
+              stateText={failed || loading ? null : connected.length ? 'đang nối' : agents.length ? 'không Agent nào đang nối' : 'chưa có Agent'}
               lines={[failed || loading ? null : `${connected.length} / ${agents.length} đang nối`]} />
             <Box tag="admin" state={failed || loading ? 'unknown' : 'running'} title="Quản trị viên" lines={['trình duyệt đang mở trang này']} />
           </div>
@@ -143,18 +145,17 @@ export default function SystemTopology() {
                 {webMembers.length ? webMembers.map((m) => <Box key={m.name} tag={`member:${m.name}`} state={m.state} title={memberTitle(m)} lines={memberLines(m)} />)
                   : <Box tag="member:none" state="unknown" title="Manager" />}
               </div>
-              {workers.length ? (
-                <div className="topo-col">
-                  {workers.map((m) => (
-                    <Box key={m.name} tag={`member:${m.name}`} state={m.state} title={`Worker · ${m.name}`}
-                      lines={[m.alive ? `/health trả lời sau ${m.response_ms} ms` : `/health không trả lời (thử lúc ${clock(m.checked_at)})`,
-                        'việc nền và Telegram, không nhận web', background.holder === m.name ? 'đang giữ khóa việc nền' : 'KHÔNG giữ khóa việc nền']} />
-                  ))}
-                </div>
-              ) : null}
               <Arrow />
               <Box tag="db-local" state={node.state} title="PostgreSQL" lines={[DB_ROLE[node.db_role]]} />
             </div>
+            {workers.length ? (
+              <div className="topo-machine-body topo-machine-side">
+                {workers.map((m) => (
+                  <Box key={m.name} tag={`member:${m.name}`} state={m.state} title={`Worker · ${m.name}`}
+                    lines={[`${m.alive ? `/health trả lời sau ${m.response_ms} ms` : `/health không trả lời (thử lúc ${clock(m.checked_at)})`} · việc nền và Telegram, không nhận web · ${background.holder === m.name ? 'đang giữ khóa việc nền' : 'KHÔNG giữ khóa việc nền'}`]} />
+                ))}
+              </div>
+            ) : null}
           </div>
           <Arrow wide label={replicationLabel} state={replication.state} />
           <div className="topo-machine" data-machine="peer">
