@@ -222,7 +222,7 @@ luật chưa bật).
 | 2. Chặn rồi gỡ 40 địa chỉ | **Đạt** (19:06:28–19:19:07, 203.0.113.41–80): chặn 40/40, gỡ 40/40, tất cả VERIFIED; mỗi địa chỉ đúng 1 lệnh `block_ip` và 1 lệnh `unblock_ip`, đều SUCCESS. Chi tiết từng lần ở dưới |
 | 3. `docker kill` Manager đang giữ Agent, 5 lần | **Đạt** (19:19:19–19:23:03): 0 yêu cầu web lỗi ở cả 5 lần; Agent nối lại sau 8,5 / 17,1 / 10,5 / 9,1 / 8,4 giây. Chi tiết ở dưới |
 | 4. Bật lại Manager vừa chết, chặn 40 địa chỉ | **Đạt** (19:23:27–19:37:14, 203.0.113.81–120, ngay sau lần giết thứ 5): chặn 40/40, gỡ 40/40, tất cả VERIFIED; mỗi địa chỉ đúng 1 lệnh chặn và 1 lệnh gỡ, đều SUCCESS. Chặn 6,6–11,2 s (trung vị 10,4), gỡ 10,1–10,6 s (trung vị 10,3). Agent ở `manager2`; yêu cầu chia `manager` 1.366 / `manager2` 1.376 |
-| 5. Sự cố thật, Telegram | **đang dừng — chờ người tự bắn từ máy tấn công** (mốc 19:40: 229 sự cố, 32 cảnh báo Telegram đã gửi) |
+| 5. Sự cố thật, Telegram | **Một nửa đạt, một nửa chưa xác nhận được** (xem mục "Bài 5" bên dưới): 6 sự cố thật, mỗi sự cố đúng 1 cảnh báo Telegram; nhưng chưa có lệnh chặn nào từ Telegram xuất hiện trong cơ sở dữ liệu |
 | 6. Khởi động lại từng Manager rồi worker | **Đạt** (19:37:26–19:38:55): đăng nhập một lần, gọi `/api/v1/agents` 0,5 giây một lần bằng đúng token đó trong lúc `docker compose restart` lần lượt `manager`, `manager2`, `worker` (mỗi cái healthy sau 11 s): 176 yêu cầu, 176 lần HTTP 200, 0 lần 401, 0 lỗi; số sự cố 229 → 229; Agent chuyển sang Manager còn lại mỗi lần; worker lấy lại khóa việc nền |
 | 7. Bản sao ở AWS trong lúc chạy hai Manager | **Đạt** (19:06:31 / 19:07:21 / 19:08:10, trong lúc bài 2 đang chạy): streaming cả 3 lần; thiếu 0 / 0 / 0 byte; trễ do máy chủ tự đo 127 / 127 / 125 ms; trễ đo được gồm cả thời gian hỏi 1.320 / 1.437 / 1.249 ms; số sự cố 229 / 229; Manager, Nginx, tunnel ở AWS vẫn tắt |
 | 8. Tắt chia tải, chạy lại bằng file Compose cũ | chưa chạy |
@@ -254,4 +254,26 @@ nửa số yêu cầu chặn rơi vào Manager không giữ Agent và vẫn ch�
 | 5 | 19:22:24 | `manager` | 96 | 0 | 8,4 s | 27 s |
 
 Yêu cầu web là `/health` qua Nginx; Nginx chuyển sang Manager còn lại nên không lần nào lỗi. Số sự cố sau bài: 229.
+
+### Bài 5 — sự cố thật khi hai Manager chạy (người tự bắn, 19:49–19:54)
+
+| Sự cố | Tạo lúc | Cảnh báo Telegram gửi lúc | Có địa chỉ để chặn |
+|---|---|---|---|
+| `inc_95a70aa98ba7` Network service scanning (65) | 19:49:26 | 19:49:28 | có — 172.16.212.3 |
+| `inc_00f21f48795e` Web service scan (nmap) cổng 5000 (55) | 19:49:39 | 19:49:50 | có — 172.16.212.3 |
+| `inc_da86dfa16897` Ddos syn flood (85) | 19:49:44 | 19:49:51 | không |
+| `inc_0641aad14f8e` Webshell Detection on Linux (50) | 19:54:32 | 19:54:37 | không |
+| `inc_d88da82eafdc` High-Confidence Reverse Shell (74) | 19:54:35 | 19:54:38 | có — 172.16.212.3 |
+| `inc_d30e20b21a2e` High Risk Threat Spike (50) | 19:54:35 | 19:54:39 | không |
+
+- **Telegram báo đúng một lần: đạt.** 229 → 235 sự cố, 32 → 38 dòng `telegram_sent_incidents`, không sự cố nào có hai dòng.
+  Chỉ `worker` chạy bot; `manager` và `manager2` không đăng ký Telegram.
+- **Bấm Xác nhận thì chặn ngay, đúng một lệnh: CHƯA XÁC NHẬN ĐƯỢC.** Người thử báo đã bấm chặn trên Telegram, nhưng tới
+  19:59 cơ sở dữ liệu không có dòng `ip_blocks`, `ip_block_events` hay lệnh `block_ip` nào mới kể từ 19:39. Bot đã nhận đúng
+  2 lần bấm/tin kể từ 18:55 (offset `getUpdates` tăng 2) và không ghi lỗi nào. Đã kiểm bằng một tiến trình đọc trong
+  container `worker`: worker thấy Agent online, và ba sự cố có địa chỉ ở bảng trên đều cho ra 172.16.212.3. Chưa rõ hai
+  lần bấm đó là gì (ví dụ bấm vào cảnh báo không có địa chỉ thì bot chỉ trả "không có IP nguồn hợp lệ"); cần người thử
+  cho biết bot trả lời gì, hoặc bấm lại trên một trong ba cảnh báo có địa chỉ.
+- Log `worker` có 3 dòng `Telegram getUpdates failed: ConnectError` (19:42:11, 19:43:31, 19:57:49); lỗi cùng loại cũng có
+  ở chế độ một Manager (18:38:27).
 
