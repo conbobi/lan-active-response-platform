@@ -102,8 +102,9 @@ Manager một lần ở chế độ chia tải (20:57–20:58) để nạp mã m
 
 ## 5. Chưa làm, chưa kiểm
 
-- Chưa chép image và mã mới sang máy AWS (`scripts/standby/day_sang_aws.sh`): máy AWS chưa có trang này và chưa có
-  bảng trong mã của nó. Bảng `failover_events` thì đã có ở bản sao vì đi theo sao chép.
+- Máy AWS đã nhận image và mã có trang này lúc 21:28 ngày 25/12/2026 (commit `538095a`; xem cuối
+  [NGHIEM_THU_CHIA_TAI.md](NGHIEM_THU_CHIA_TAI.md)), nhưng trang chưa từng chạy thật ở đó vì Manager của AWS tắt.
+  Bảng `failover_events` có ở bản sao vì đi theo sao chép.
 - `log_failover` trong hai script chuyển máy mới chạy thử với lệnh ghi giả lập; chưa có lần chuyển máy thật nào
   sau khi thêm (bài 9 chưa chạy).
 - Bố cục sơ đồ sau lần chỉnh cuối (21:02) mới được chụp lại ở chế độ chia tải; ảnh chế độ một Manager là của bố cục

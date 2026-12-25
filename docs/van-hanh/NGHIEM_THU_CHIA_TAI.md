@@ -5,11 +5,12 @@ Mỗi lần đo một dòng. Giờ ghi theo giờ máy chính (UTC+7) trừ khi 
 
 ## TIẾN ĐỘ VÀ BƯỚC TIẾP THEO
 
-- **Trạng thái lúc ghi (25/12/2026, 20:06):** hệ thống thật đã về **một Manager** sau bài 8. Laptop là máy chính,
-  AWS là bản sao streaming, Manager ở AWS tắt.
-- **Đã xong:** Giai đoạn 0–4 và bài 1 đến 8, tất cả đạt (số đo từng lần ở các mục bên dưới).
-- **Đang dừng ở:** chờ người giao việc trả lời trước khi làm bài 9 (chuyển sang AWS rồi trả về ở chế độ hai Manager),
-  trước khi chép image sang AWS bằng `scripts/standby/day_sang_aws.sh`, và trước khi làm trang "Máy chủ và dự phòng".
+- **Trạng thái lúc ghi (25/12/2026, 21:30):** hệ thống thật đang ở chế độ **chia tải** (bật lại lúc 20:51 để nghiệm
+  thu trang "Máy chủ và dự phòng", người giao việc dặn để nguyên). Laptop là máy chính, AWS là bản sao streaming,
+  Manager ở AWS tắt.
+- **Đã xong:** Giai đoạn 0–4 và bài 1 đến 8, tất cả đạt; trang "Máy chủ và dự phòng"
+  ([TRANG_MAY_CHU.md](TRANG_MAY_CHU.md)); chép image và mã mới sang AWS (mục cuối tệp này).
+- **Đang dừng ở:** chờ người giao việc trả lời trước khi làm bài 9 (chuyển sang AWS rồi trả về ở chế độ hai Manager).
 - **Bật lại chia tải khi cần:** `scripts/chia_tai.sh bat` (lần đo 18:58: web gián đoạn 17–21 giây, Agent nối lại sau 28 giây).
 - **Quay lui bất cứ lúc nào:** `scripts/chia_tai.sh tat`. Mốc mã: tag `truoc-load-balancer` (commit `a0f1880`).
   Sao lưu: `~/larp-backups/larpdb-20261225-164612-truoc-load-balancer.dump` (77.610.004 byte, 77 bảng đọc lại được).
@@ -322,4 +323,33 @@ Chặn 5/5, gỡ 5/5, tất cả VERIFIED và SUCCESS. So với mốc Giai đo�
 
 Laptop là máy chính, chế độ một Manager. AWS là bản sao streaming, thiếu 0 byte, trễ do máy chủ tự đo 462 ms; Manager,
 Nginx, tunnel ở AWS tắt. Số sự cố hai máy 235 / 235. Agent `metasploitable3-ub1404` ACTIVE.
+
+## Chép image và mã mới sang AWS (25/12/2026, 21:27)
+
+Người giao việc trả lời CO. Lệnh: `scripts/standby/day_sang_aws.sh` trên laptop, 21:27:44 → 21:28:21 (37 giây), mã
+thoát 0. Trước khi chạy có thêm một dòng vào script (commit `538095a`): ghi `manager/.larp_version` trên máy AWS để
+trang "Máy chủ và dự phòng" ở đó biết phiên bản mã.
+
+| Kiểm tra | Trước | Sau |
+|---|---|---|
+| Mã trên máy AWS | `a2e6992` (trước đợt chia tải) | `538095a`, trùng `HEAD` của laptop lúc chép |
+| Image `larp-frontend` | `cbd7316b6f3e` | `2fec8caa13f9`, trùng laptop (101 MB, chép 6 giây) |
+| Image `larp-manager`, `larp-cloudflared`, `postgres:16-alpine` | đã đúng bản | không chép lại |
+| `NETWORK_AGENT_TOKENS`, `JWT_SECRET_KEY`, `OPERATOR_SESSION_KEY` | — | hai máy giống nhau (so bằng mã băm); `.env` quyền 600 |
+| Khóa chỉ dành cho máy chính trong `.env` của AWS (`COMPOSE_FILE`, `LARP_CLUSTER_EVENTS`, …) | — | 0 dòng; `LARP_NODE=aws` |
+| Container ở AWS | `db`, `db-gate` chạy; `manager`, `frontend`, `cloudflared` exited | y nguyên |
+| PostgreSQL ở AWS | bản sao | bản sao, `streaming`; 236 sự cố; 2 dòng `failover_events` |
+| Đĩa trống / RAM còn dùng được ở AWS | 11 GB | 11 GB / 1.289 MB |
+
+Độ trễ bản sao sau khi chép (`do_tre_ban_sao.sh`, 21:29:16 / 21:29:22 / 21:29:28): `streaming` 3/3, thiếu 0 byte,
+trễ do máy chủ tự đo 131 / 132 / 130 ms (đo được gồm cả thời gian hỏi: 1.368 / 1.173 / 1.097 ms).
+
+Nạp thử mã mới trong môi trường máy AWS bằng một container chạy một lần (`python -c "import app.main"`, không mở
+cổng, không nối cơ sở dữ liệu): nạp được; máy tự nhận `aws`, không khai báo thành viên chia tải, cờ dùng chung
+presence tắt, phiên bản `538095a`. Sau lần nạp thử các container vẫn như bảng trên. **Chưa kiểm được** API và trang
+mới chạy thật trên AWS: muốn kiểm phải bật Manager ở đó, tức là bài 9.
+
+Quan sát cùng lúc, chưa rõ nguyên nhân: 21:29:45, hơn một phút sau khi chép xong, kết nối WebSocket của Agent (qua
+Cloudflare, mở từ 21:02) đóng và Agent nối lại sau 2,4 giây, lần này vào `manager2`. Không container nào trên laptop
+khởi động lại quanh thời điểm đó.
 
