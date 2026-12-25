@@ -5,12 +5,14 @@ Mỗi lần đo một dòng. Giờ ghi theo giờ máy chính (UTC+7) trừ khi 
 
 ## TIẾN ĐỘ VÀ BƯỚC TIẾP THEO
 
-- **Trạng thái lúc ghi (25/12/2026, 19:00):** hệ thống thật vẫn chạy **một Manager**. Laptop là máy chính, AWS là
-  bản sao streaming, Manager ở AWS tắt.
-- **Đã xong:** Giai đoạn 0, mã Giai đoạn 1–3, mã Giai đoạn 4 để sẵn sau cờ tắt, diễn tập trên stack tạm; khôi phục
-  Agent máy nạn nhân sau sự việc 18:29 (mục riêng bên dưới); chặn rồi gỡ 5 địa chỉ ở chế độ một Manager đạt 5/5.
-- **Người giao việc đã trả lời CO (18:5x)** cho: `scripts/chia_tai.sh bat` → Giai đoạn 4 → bài 1–8. Bài 5 dừng để
-  người tự bắn từ máy tấn công. Sau bài 8 dừng và báo cáo; chưa làm bài 9, chưa chép image sang AWS.
+- **Trạng thái lúc ghi (25/12/2026, 19:40):** hệ thống thật đang ở chế độ **chia tải** (`manager` + `manager2` +
+  `worker`, `LARP_CLUSTER_EVENTS=1`). Laptop là máy chính, AWS là bản sao streaming, Manager ở AWS tắt.
+- **Đã xong:** Giai đoạn 0–4; bài 1, 2, 3, 4, 6, 7 đều đạt.
+- **Đang dừng ở bài 5:** chờ người tự bắn một tấn công thật từ máy tấn công (172.16.212.3) vào máy nạn nhân
+  (172.16.212.4), rồi bấm 🚫 Chặn IP → ✅ Xác nhận trên Telegram. Mốc trước khi bắn: 229 sự cố, 32 cảnh báo Telegram
+  đã gửi, 104 lệnh `block_ip`.
+- **Sau bài 5:** bài 8 (`scripts/chia_tai.sh tat`, chặn rồi gỡ 5 địa chỉ), rồi dừng và báo cáo. Chưa làm bài 9, chưa chép
+  image sang AWS, chưa làm trang "Máy chủ và dự phòng" cho tới khi người giao việc trả lời.
 - **Quay lui bất cứ lúc nào:** `scripts/chia_tai.sh tat`. Mốc mã: tag `truoc-load-balancer` (commit `a0f1880`).
   Sao lưu: `~/larp-backups/larpdb-20261225-164612-truoc-load-balancer.dump` (77.610.004 byte, 77 bảng đọc lại được).
 
@@ -219,9 +221,9 @@ luật chưa bật).
 | 1. `/health` 200 lần qua Nginx | **Đạt** (19:06:08): `manager` 100, `manager2` 100, cả 200 lần HTTP 200. Qua tên miền công khai 40 lần: 20 / 20 |
 | 2. Chặn rồi gỡ 40 địa chỉ | **Đạt** (19:06:28–19:19:07, 203.0.113.41–80): chặn 40/40, gỡ 40/40, tất cả VERIFIED; mỗi địa chỉ đúng 1 lệnh `block_ip` và 1 lệnh `unblock_ip`, đều SUCCESS. Chi tiết từng lần ở dưới |
 | 3. `docker kill` Manager đang giữ Agent, 5 lần | **Đạt** (19:19:19–19:23:03): 0 yêu cầu web lỗi ở cả 5 lần; Agent nối lại sau 8,5 / 17,1 / 10,5 / 9,1 / 8,4 giây. Chi tiết ở dưới |
-| 4. Bật lại Manager vừa chết, chặn 40 địa chỉ | chưa chạy |
-| 5. Sự cố thật, Telegram | chưa chạy |
-| 6. Khởi động lại từng Manager rồi worker | chưa chạy |
+| 4. Bật lại Manager vừa chết, chặn 40 địa chỉ | **Đạt** (19:23:27–19:37:14, 203.0.113.81–120, ngay sau lần giết thứ 5): chặn 40/40, gỡ 40/40, tất cả VERIFIED; mỗi địa chỉ đúng 1 lệnh chặn và 1 lệnh gỡ, đều SUCCESS. Chặn 6,6–11,2 s (trung vị 10,4), gỡ 10,1–10,6 s (trung vị 10,3). Agent ở `manager2`; yêu cầu chia `manager` 1.366 / `manager2` 1.376 |
+| 5. Sự cố thật, Telegram | **đang dừng — chờ người tự bắn từ máy tấn công** (mốc 19:40: 229 sự cố, 32 cảnh báo Telegram đã gửi) |
+| 6. Khởi động lại từng Manager rồi worker | **Đạt** (19:37:26–19:38:55): đăng nhập một lần, gọi `/api/v1/agents` 0,5 giây một lần bằng đúng token đó trong lúc `docker compose restart` lần lượt `manager`, `manager2`, `worker` (mỗi cái healthy sau 11 s): 176 yêu cầu, 176 lần HTTP 200, 0 lần 401, 0 lỗi; số sự cố 229 → 229; Agent chuyển sang Manager còn lại mỗi lần; worker lấy lại khóa việc nền |
 | 7. Bản sao ở AWS trong lúc chạy hai Manager | **Đạt** (19:06:31 / 19:07:21 / 19:08:10, trong lúc bài 2 đang chạy): streaming cả 3 lần; thiếu 0 / 0 / 0 byte; trễ do máy chủ tự đo 127 / 127 / 125 ms; trễ đo được gồm cả thời gian hỏi 1.320 / 1.437 / 1.249 ms; số sự cố 229 / 229; Manager, Nginx, tunnel ở AWS vẫn tắt |
 | 8. Tắt chia tải, chạy lại bằng file Compose cũ | chưa chạy |
 | 9. Chuyển sang AWS rồi trả về ở chế độ hai Manager | chưa chạy (cần CO riêng) |
