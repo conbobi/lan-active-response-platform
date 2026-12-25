@@ -12,6 +12,8 @@ from app.core.config import settings
 from app.core.deps import get_db, get_session
 from app.core.network_security import authenticate_operator_request, token_matches
 from app.core.database import get_pool_status
+from app.core import runtime_mode
+from app.services.core import presence
 from app.api.healthz import router as healthz_router
 from app.models.soc_auth import SocUser
 from app.services.auth.jwt_service import uses_ephemeral_key
@@ -43,16 +45,8 @@ logging.basicConfig(
 logger = logging.getLogger("larp_manager")
 
 
-# ===== Lifespan DUY NHẤT =====
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """
-    Startup order:
-      1. Tạo tất cả bảng (idempotent — không xóa dữ liệu cũ)
-      2. Seed data (rules, policies, groups — idempotent)
-      3. Khởi động background tasks
-    """
-    # ── STEP 1: Tạo bảng ─────────────────────────────────────
+async def create_schema() -> None:
+    """Tạo tất cả bảng (idempotent — không xóa dữ liệu cũ). Dùng lúc khởi động và trong service ``migrate``."""
     logger.info("[STARTUP] Creating database tables (if not exist)...")
     try:
         async with engine.begin() as conn:
@@ -69,15 +63,8 @@ async def lifespan(app: FastAPI):
         logger.error(f"[STARTUP] ✗ Failed to create tables: {e}")
         raise  # Không start app nếu không tạo được bảng
 
-    # Work that was RUNNING when the previous Manager process stopped can never finish: close it durably.
-    try:
-        from app.core.database import AsyncSessionLocal
-        from app.services.vuln_intel.assessment import recover_interrupted
-        await recover_interrupted(AsyncSessionLocal)
-    except Exception as e:
-        logger.error(f"[STARTUP] vulnerability work recovery failed: {e}")
 
-    # ── STEP 2: Seed data ────────────────────────────────────
+async def seed_data() -> None:
     logger.info("[STARTUP] Seeding initial data (rules, policies, groups)...")
     try:
         await init_db()
@@ -86,7 +73,9 @@ async def lifespan(app: FastAPI):
         # Seed fail không nên block app (có thể rules đã tồn tại)
         logger.warning(f"[STARTUP] Seed warning: {e}")
 
-    # ── STEP 3: Background tasks ─────────────────────────────
+
+async def start_jobs():
+    """Việc nền định kỳ + lịch CVE + bot Telegram. Trả về Scheduler để dừng lúc tắt."""
     logger.info("[STARTUP] Starting background tasks...")
     scheduler = await start_background_tasks()
     # CVE lookup agent: periodic public CVE/KEV load (no-op unless AI_CVE_AGENT_ENABLED).
@@ -103,6 +92,63 @@ async def lifespan(app: FastAPI):
         register_telegram(scheduler, _TgSessions)
     except Exception as e:  # noqa: BLE001 - a dormant feature must never block startup
         logger.warning(f"[STARTUP] Telegram alert bot not started: {e}")
+    return scheduler
+
+
+# ===== Lifespan DUY NHẤT =====
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Startup order:
+      1. Tạo tất cả bảng (idempotent — không xóa dữ liệu cũ)
+      2. Seed data (rules, policies, groups — idempotent)
+      3. Khởi động background tasks
+    """
+    # Nhiều Manager (chia tải): LARP_BACKGROUND / LARP_SCHEMA_INIT / LARP_SHARED_PRESENCE. Không đặt biến nào thì
+    # mode == "on", tự tạo bảng, không dùng chung danh sách Agent — đúng thứ tự khởi động như trước nay.
+    mode = runtime_mode.background_mode()
+    runtime_mode.require_shared_keys(settings)
+    from app.core.database import AsyncSessionLocal
+
+    # ── STEP 1: Tạo bảng ─────────────────────────────────────
+    if runtime_mode.schema_init():
+        await create_schema()
+    else:
+        logger.info("[STARTUP] LARP_SCHEMA_INIT=off — bảng do service 'migrate' tạo, tiến trình này không tự tạo.")
+
+    # Work that was RUNNING when the previous Manager process stopped can never finish: close it durably.
+    if mode == "on":
+        try:
+            from app.services.vuln_intel.assessment import recover_interrupted
+            await recover_interrupted(AsyncSessionLocal)
+        except Exception as e:
+            logger.error(f"[STARTUP] vulnerability work recovery failed: {e}")
+
+    # ── STEP 2: Seed data ────────────────────────────────────
+    if runtime_mode.schema_init():
+        await seed_data()
+
+    # ── STEP 3: Background tasks ─────────────────────────────
+    scheduler, background_owner = None, None
+    if mode == "on":
+        scheduler = await start_jobs()
+    elif mode == "only":
+        # Worker: chỉ MỘT tiến trình được chạy việc nền (advisory lock). Việc RUNNING của tiến trình đã chết được
+        # đóng theo heartbeat cũ (only_stale): các Manager web vẫn đang sống và có thể đang chạy việc của chúng.
+        from app.services.core import background_lock
+
+        async def start_worker_jobs():
+            try:
+                from app.services.vuln_intel.assessment import recover_interrupted
+                await recover_interrupted(AsyncSessionLocal, only_stale=True)
+            except Exception as e:
+                logger.error(f"[STARTUP] vulnerability work recovery failed: {e}")
+            return await start_jobs()
+
+        background_owner = background_lock.start(engine, start_worker_jobs, lambda running: running.stop_all())
+    else:
+        logger.info("[STARTUP] LARP_BACKGROUND=off — tiến trình này chỉ nhận Agent và web; việc nền do worker chạy.")
+    presence.start(AsyncSessionLocal)      # không làm gì khi LARP_SHARED_PRESENCE tắt
     # Load the AI model into RAM now (one-token request, background, failures only logged).
     from app.services.ai.ollama_json import start_warmup
     app.state.ai_warmup = start_warmup()
@@ -118,7 +164,11 @@ async def lifespan(app: FastAPI):
     # ── SHUTDOWN ─────────────────────────────────────────────
     logger.info("🛑 Shutting down LAN Active Response Manager...")
     try:
-        scheduler.stop_all()
+        if background_owner is not None:
+            background_owner.cancel()
+        presence.stop()
+        if scheduler is not None:
+            scheduler.stop_all()
     except Exception as e:
         logger.warning(f"[SHUTDOWN] {e}")
 
@@ -145,6 +195,8 @@ async def request_id_middleware(request: Request, call_next):
     request.state.request_id = request_id
     response = await call_next(request)
     response.headers["X-Request-ID"] = request_id
+    if presence.shared():   # nhiều Manager: cho biết Manager nào trả lời (không có khi chạy một Manager)
+        response.headers["X-Manager"] = presence.manager_id()
     return response
 
 
@@ -304,19 +356,21 @@ from app.api.routes.rules import router as ai_rules_router
 from app.api.routes.dashboard import router as ai_dashboard_router
 from app.routers.v1.detection_rule_router import router as detection_rule_router
 
-# Core Risk Rules (bảng detection_rules) PHẢI đăng ký TRƯỚC ai_rules_router: literal
-# /rules/detection khớp router này trước khi rơi vào /rules/{rule_id} (UUID) của AI rules.
-app.include_router(detection_rule_router, prefix="/api/rules/detection", tags=["Detection Rules"])
-app.include_router(detection_rule_router, prefix="/api/v1/rules/detection", tags=["Detection Rules"])
+# LARP_BACKGROUND=only (worker chạy việc nền): không có API, không nhận Agent, không có /ws — chỉ /health, /healthz.
+if runtime_mode.background_mode() != "only":
+    # Core Risk Rules (bảng detection_rules) PHẢI đăng ký TRƯỚC ai_rules_router: literal
+    # /rules/detection khớp router này trước khi rơi vào /rules/{rule_id} (UUID) của AI rules.
+    app.include_router(detection_rule_router, prefix="/api/rules/detection", tags=["Detection Rules"])
+    app.include_router(detection_rule_router, prefix="/api/v1/rules/detection", tags=["Detection Rules"])
 
-app.include_router(ai_rules_router, prefix="/api/rules", tags=["AI Rules"])
-app.include_router(ai_rules_router, prefix="/api/v1/rules", tags=["AI Rules"])
-app.include_router(ai_dashboard_router, prefix="/api/dashboard", tags=["AI Dashboard"])
-app.include_router(ai_dashboard_router, prefix="/api/v1/dashboard", tags=["AI Dashboard"])
-app.include_router(api_router, prefix=settings.API_V1_STR)
+    app.include_router(ai_rules_router, prefix="/api/rules", tags=["AI Rules"])
+    app.include_router(ai_rules_router, prefix="/api/v1/rules", tags=["AI Rules"])
+    app.include_router(ai_dashboard_router, prefix="/api/dashboard", tags=["AI Dashboard"])
+    app.include_router(ai_dashboard_router, prefix="/api/v1/dashboard", tags=["AI Dashboard"])
+    app.include_router(api_router, prefix=settings.API_V1_STR)
 
-app.add_api_websocket_route("/ws/agent", agent_websocket_endpoint)
-app.include_router(dashboard_ws_router)
+    app.add_api_websocket_route("/ws/agent", agent_websocket_endpoint)
+    app.include_router(dashboard_ws_router)
 
 app.include_router(healthz_router)   # /healthz: chỉ trả trạng thái, dùng cho Nginx /health và script chuyển máy
 

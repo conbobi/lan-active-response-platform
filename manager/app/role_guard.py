@@ -169,10 +169,11 @@ def write_status(state: str, decision: Decision | None, local: str, peer: str, s
             directory.chmod(0o1777)   # để người dùng trên máy chủ (không phải root) ghi được dấu xác nhận
         except OSError:
             pass
-        tmp = directory / "status.json.tmp"
+        name = _env("ROLE_STATUS_NAME", "status.json")   # chia tải: mỗi container một tệp, không ghi đè nhau
+        tmp = directory / (name + ".tmp")
         tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         tmp.chmod(0o644)
-        tmp.replace(directory / "status.json")
+        tmp.replace(directory / name)
     except OSError:
         pass
 
@@ -181,10 +182,38 @@ def log(text: str) -> None:
     print(f"[role-guard] {text}", flush=True)
 
 
+def first_to_notify(text: str, window: float = 300.0) -> bool:
+    """Nhiều container cùng chạy cổng gác trên một máy (chia tải): chỉ container ĐẦU TIÊN báo một nội dung trong
+    ``window`` giây được gửi; các container còn lại thấy dấu trong thư mục vai trò dùng chung và im lặng."""
+    import fcntl
+    import hashlib
+
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    try:
+        directory = role_dir()
+        directory.mkdir(parents=True, exist_ok=True)
+        with open(directory / "notify.lock", "a+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            record = directory / "last_notify.json"
+            try:
+                last = json.loads(record.read_text())
+            except (OSError, ValueError):
+                last = {}
+            if last.get("digest") == digest and time.time() - float(last.get("at") or 0) < window:
+                return False
+            record.write_text(json.dumps({"digest": digest, "at": time.time()}))
+            return True
+    except OSError:
+        return True     # không ghi được dấu: thà báo trùng còn hơn không báo
+
+
 def notify(text: str) -> None:
     """Báo người quản trị qua Telegram. Không bao giờ ghi token ra log, kể cả khi lỗi."""
     token, chat = _env("TELEGRAM_BOT_TOKEN"), _env("TELEGRAM_ADMIN_CHAT_ID")
     if not token or not chat:
+        return
+    if _env("ROLE_GUARD_NOTIFY_ONCE").lower() in ("1", "true", "yes", "on") and not first_to_notify(text):
+        log("tin Telegram này đã được một container khác trên máy gửi — không gửi lại")
         return
     node = "máy AWS (dự phòng)" if _env("LARP_NODE") == "aws" else "máy chính"
     body = urllib.parse.urlencode({"chat_id": chat, "text": f"[LARP · {node}] {text}"}).encode()

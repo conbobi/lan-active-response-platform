@@ -37,6 +37,10 @@ class Settings(BaseSettings):
 
     # Database configuration
     DATABASE_URL: str = "sqlite+aiosqlite:///./larp_manager.db"
+    # Số kết nối PostgreSQL mỗi tiến trình Manager được giữ. Mặc định như trước nay (20 + 20). Chạy ba tiến trình
+    # (chia tải) thì hạ xuống để tổng không vượt max_connections của PostgreSQL (mặc định 100).
+    DB_POOL_SIZE: int = Field(default=20, ge=2, le=100)
+    DB_MAX_OVERFLOW: int = Field(default=20, ge=0, le=100)
 
     # Security & Execution
     SECRET_KEY: str = "larp-manager-secret-key-change-in-production"
