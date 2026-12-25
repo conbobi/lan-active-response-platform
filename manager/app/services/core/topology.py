@@ -14,6 +14,7 @@ Bốn trạng thái của một ô trên trang:
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import re
 import time
@@ -49,6 +50,8 @@ LOCK_HOLDER_SQL = (
     "where l.locktype = 'advisory' and l.classid = :a and l.objid = :b and l.granted limit 1")
 POSITION_SQL = ("select (case when pg_is_in_recovery() then pg_last_wal_replay_lsn() "
                 "else pg_current_wal_lsn() end)::text")
+
+logger = logging.getLogger("larp.topology")
 
 _cache: Dict[str, Any] = {}
 _locks: Dict[str, asyncio.Lock] = {}
@@ -113,6 +116,23 @@ async def probe_member(name: str, host: str) -> Dict[str, Any]:
         alive = False
     return {"name": name, "alive": alive, "checked_at": _iso(),
             "response_ms": round((time.monotonic() - began) * 1000) if alive else None}
+
+
+async def probe_members(targets: List[tuple]) -> List[Dict[str, Any]]:
+    """Hỏi mọi tiến trình cùng lúc. Một tiến trình không trả lời thì tin ngay (một Manager chết phải đỏ nhanh).
+    Từ hai tiến trình trở lên cùng không trả lời trong một lượt thì đáng ngờ là lượt hỏi bị nghẽn chứ không phải
+    cả cụm chết (đã gặp ngày 25/12: lượt hỏi ngay sau khi Nginx chuyển yêu cầu khỏi Manager vừa bị giết báo chết cả
+    ba): hỏi lại riêng các tiến trình đó một lần rồi mới kết luận."""
+    results = list(await asyncio.gather(*(probe_member(name, host) for name, host in targets)))
+    failed = [i for i, r in enumerate(results) if not r["alive"]]
+    if len(failed) > 1:
+        again = await asyncio.gather(*(probe_member(*targets[i]) for i in failed))
+        for i, r in zip(failed, again):
+            results[i] = r
+        rescued = [targets[i][0] for i, r in zip(failed, again) if r["alive"]]
+        if rescued:
+            logger.info("topology: hỏi lại /health, %s trả lời ở lần hai", ", ".join(rescued))
+    return results
 
 
 async def _resolve(name: str) -> List[str]:
@@ -290,11 +310,13 @@ def assemble(*, node: str, mode: str, manager_id: str, background_mode: str, ver
                                  else "tiến trình này không chạy việc nền")}
 
     # Agent
+    dead_members = {m["name"] for m in out_members if not m["alive"]}
     agents = []
     for a in (local.get("agents") or []) if local_ok else []:
         if mode == "ha":
             manager = a.get("presence_manager")
-            connected = bool(manager and a.get("fresh"))
+            # Dòng agent_presence còn đó tới khi Agent nối sang Manager khác; Manager giữ nó đã chết thì không còn nối.
+            connected = bool(manager and a.get("fresh") and manager not in dead_members)
         else:
             connected = a["id"] in (connected_here or set())
             manager = manager_id if connected else None
@@ -428,7 +450,7 @@ async def snapshot(session_factory: Callable) -> Dict[str, Any]:
 
     async def local_part() -> Dict[str, Any]:
         if mode == "ha":
-            probes = await asyncio.gather(*(probe_member(m["name"], m["name"]) for m in configured))
+            probes = await probe_members([(m["name"], m["name"]) for m in configured])
             members = [{**m, **p} for m, p in zip(configured, probes)]
         else:   # một Manager: chỉ có chính tiến trình này, hỏi qua cổng nội bộ của nó
             probe = await probe_member(manager_id, "127.0.0.1")
@@ -437,14 +459,17 @@ async def snapshot(session_factory: Callable) -> Dict[str, Any]:
         holder = None
         address = local.get("lock_holder_addr") if local.get("ok") else None
         if mode == "ha" and address:
-            for member in configured:
-                if address in await _resolve(member["name"]):
-                    holder = member["name"]
+            for _attempt in range(2):
+                for member in configured:
+                    if address in await _resolve(member["name"]):
+                        holder = member["name"]
+                        break
+                if holder:
                     break
         return {"members": members, "local": local, "holder": holder}
 
-    here = await _cached("local", LOCAL_TTL, local_part)
-    peer = await _cached("peer", PEER_TTL, lambda: peer_facts(session_factory))
+    here, peer = await asyncio.gather(_cached("local", LOCAL_TTL, local_part),
+                                      _cached("peer", PEER_TTL, lambda: peer_facts(session_factory)))
     return assemble(node=node_name(), mode=mode, manager_id=manager_id,
                     background_mode=runtime_mode.background_mode(), version=code_version(),
                     members=here["members"], local=here["local"], peer=peer,

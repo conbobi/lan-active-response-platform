@@ -325,3 +325,40 @@ async def test_single_manager_is_shown_by_its_service_name_not_the_container_id(
     out = await topology.snapshot(factory)
     assert out["node"]["mode"] == "single" and out["node"]["manager_id"] == "manager"
     assert [m["name"] for m in out["members"]] == ["manager"] and out["members"][0]["self"] is True
+
+
+def test_an_agent_is_not_shown_connected_to_a_manager_that_is_dead():
+    fresh = {"id": "victim", "hostname": "victim", "status": "active", "presence_manager": "manager",
+             "connected_at": "2026-12-25T12:59:15+00:00", "last_seen": "2026-12-25T13:00:00+00:00",
+             "heartbeat_age_seconds": 6.0, "fresh": True}
+    out = topology.assemble(node="main", mode="ha", manager_id="manager2", background_mode="off", version=VERSION,
+                            members=[_member("manager", alive=False), _member("manager2"),
+                                     _member("worker", "background")], local=_local(agents=[fresh]), peer=_peer(),
+                            lock_holder="worker")
+    assert out["agents"][0]["manager"] == "manager" and out["agents"][0]["connected"] is False
+
+
+async def test_one_silent_member_is_believed_at_once_but_several_are_asked_again(monkeypatch):
+    calls = []
+    answers = {"manager": [False], "manager2": [True], "worker": [True]}
+
+    async def fake(name, host):
+        calls.append(name)
+        queue = answers[name]
+        alive = queue.pop(0) if len(queue) > 1 else queue[0]
+        return {"name": name, "alive": alive, "response_ms": 3 if alive else None, "checked_at": "t"}
+
+    monkeypatch.setattr(topology, "probe_member", fake)
+    targets = [("manager", "manager"), ("manager2", "manager2"), ("worker", "worker")]
+    out = await topology.probe_members(targets)
+    assert [r["alive"] for r in out] == [False, True, True] and calls == ["manager", "manager2", "worker"]
+
+    calls.clear()
+    answers.update({"manager": [False], "manager2": [False, True], "worker": [False, True]})   # lượt hỏi bị nghẽn
+    out = await topology.probe_members(targets)
+    assert [r["alive"] for r in out] == [False, True, True]
+    assert calls == ["manager", "manager2", "worker", "manager", "manager2", "worker"]
+
+    calls.clear()
+    answers.update({"manager": [False], "manager2": [False], "worker": [False]})               # chết thật cả ba
+    assert [r["alive"] for r in await topology.probe_members(targets)] == [False, False, False]
