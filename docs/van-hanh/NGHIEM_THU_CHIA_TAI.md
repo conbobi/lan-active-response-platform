@@ -156,28 +156,73 @@ Agent chỉ mất kết nối tạm thời là mất Agent đó cho tới khi c�
 
 Chặn 5/5, gỡ 5/5, tất cả VERIFIED, mọi lệnh SUCCESS. Điều kiện để bật chia tải (người giao việc đặt ra) đã đạt.
 
-## Ước lượng gián đoạn khi bật
+## Bật chia tải trên hệ thống thật (25/12/2026, 18:58)
 
-Chưa đo. `scripts/chia_tai.sh bat` chạy `migrate` trong lúc Manager cũ vẫn phục vụ, rồi tạo lại `manager` và `frontend`.
-Web và Agent gián đoạn trong lúc `manager` được tạo lại: ước lượng **20–40 giây** cho web; Agent nối lại sau đó, ước
-lượng trong vòng 1 phút. Căn cứ: lần trả về máy chính ngày 25/12 web gián đoạn 33–34 giây và Agent nối lại sau 43 giây.
-Số thật sẽ được đo bằng một tiến trình gọi `/health` mỗi giây lúc bật.
+`scripts/chia_tai.sh bat`, người giao việc đã trả lời CO. Ước lượng trước đó: web 20–40 giây, Agent dưới 1 phút.
+
+| Mốc | Giờ |
+|---|---|
+| Lệnh bắt đầu | 18:58:44 |
+| `migrate` chạy (Manager cũ vẫn phục vụ) | 18:58:48 → 18:58:53 |
+| Lần gọi `/health` qua Nginx cuối cùng còn đạt | 18:58:47,3 |
+| `manager`, `manager2`, `worker` khởi động xong (log "startup complete") | 18:58:57 |
+| Nginx mới khởi động | 18:59:04 |
+| Yêu cầu đầu tiên từ tên miền công khai được Nginx mới phục vụ (HTTP 200) | 18:59:08,1 |
+| Heartbeat cuối của Agent trước khi ngắt → heartbeat đầu sau khi nối lại (vào `manager2`) | 18:58:41,8 → 18:59:16,0 |
+| Script báo xong | 18:59:20 (34 giây) |
+
+- **Web gián đoạn: khoảng 17–21 giây** (18:58:47,3 → Nginx lên 18:59:04; yêu cầu thật đầu tiên được phục vụ lúc 18:59:08,1).
+- **Agent: nối lại sau 28 giây** kể từ lúc Manager cũ bị dừng (18:58:47 → 18:59:15,9); khoảng trống heartbeat 34,1 giây.
+- Số sự cố trước và sau: 229 / 229.
+- **Hỏng trong lúc đo:** tiến trình theo dõi mỗi giây (`scripts/chia_tai/theo_doi.sh`) tự dừng lúc 18:58:48 vì `curl` trả mã
+  7 khi Nginx đang được tạo lại. Vì vậy các mốc trên lấy từ log Docker, log Nginx và bảng `agent_history`, không phải từ
+  vết mỗi giây. Đã sửa script (lỗi `curl` không còn dừng vòng theo dõi); lần đo kế tiếp (bật LISTEN/NOTIFY) chạy đủ.
 
 ## Giai đoạn 4 — tin thời gian thực
 
-Chưa đo (cần hai Manager chạy thật).
+**Cách đo.** Mở `/ws/dashboard` thẳng vào từng Manager (trong mạng Docker) trong 45 giây, đếm tin theo loại; trong lúc
+đó chặn rồi gỡ một địa chỉ thử qua Nginx. Chỉ đếm loại tin, không ghi nội dung.
+
+| Lần | `LARP_CLUSTER_EVENTS` | Agent ở | Địa chỉ thử | Tin tới trình duyệt ở `manager` | ở `manager2` |
+|---|---|---|---|---|---|
+| 19:00:38 | 0 (tắt) | `manager2` | 203.0.113.36 | **1** (ACCESS_CONTROL_UPDATED 1, ACTIVITY_UPDATED 0) | 12 (5 + 7) |
+| 19:03:26 | 1 (bật) | `manager` | 203.0.113.37 | 12 (5 + 7) | 13 (6 + 7) |
+
+- **Có mất tin khi tắt:** trình duyệt nối vào Manager không giữ Agent chỉ nhận 1 trên 12 tin. Vì vậy đã bật
+  `LARP_CLUSTER_EVENTS=1` (dòng trong `.env` máy chính, 19:01:51–19:02:55), tạo lại lần lượt `manager2`, `manager`,
+  `worker` (mỗi cái healthy sau 11–12 giây). Trong lúc đó 79 lần gọi `/health` mỗi giây: 0 lỗi, trang công khai 0 lần hỏng;
+  Agent tự chuyển sang Manager còn lại trong khoảng 7 giây mỗi lần.
+- **Sau khi bật:** hai bên nhận 12 và 13 tin. Chênh 1 tin ACCESS_CONTROL_UPDATED: kênh giữa hai Manager gộp các mã trùng nhau
+  trong 150 ms thành một (theo thiết kế; đây là tin "hãy tải lại", không mang dữ liệu). Chưa truy từng tin để khẳng định
+  đúng tin nào bị gộp.
+- Kênh chỉ chở mã sự kiện (loại tin, mã Agent, mã job), không chở nội dung sự cố.
+
+**Tiến trình soạn luật (SSE), 19:05:04, cờ bật.** Tạo một job soạn luật thật trên `manager2` (mô tả công khai về
+redis-server sinh shell, không có dữ liệu sự cố), nghe `/rule/job/<id>/stream` trên cả hai Manager:
+
+| Sự kiện | `manager` (không chạy job) | `manager2` (chạy job) |
+|---|---|---|
+| `snapshot` | 3 | 1 |
+| `step` | 2 | 9 |
+| `status` | 1 | 3 |
+| `draft` / `validation` | 0 / 0 | 1 / 1 |
+| `done` | 1 (sau 36,9 s) | 1 (sau 36,8 s) |
+
+Người xem ở Manager kia nhận được tiến trình và kết thúc cùng lúc, nhưng thô hơn: thay vì từng bước, họ nhận ảnh chụp
+trạng thái job đọc lại từ cơ sở dữ liệu. **Chưa đo SSE khi cờ tắt.** Job thử để lại: `b0e43b7b…` (nháp chờ duyệt,
+luật chưa bật).
 
 ## Giai đoạn 5 — nghiệm thu với Agent thật
 
 | Bài | Kết quả |
 |---|---|
-| 1. `/health` 200 lần qua Nginx | chưa chạy |
+| 1. `/health` 200 lần qua Nginx | **Đạt** (19:06:08): `manager` 100, `manager2` 100, cả 200 lần HTTP 200. Qua tên miền công khai 40 lần: 20 / 20 |
 | 2. Chặn rồi gỡ 40 địa chỉ | chưa chạy |
 | 3. `docker kill` Manager đang giữ Agent, 5 lần | chưa chạy |
 | 4. Bật lại Manager vừa chết, chặn 40 địa chỉ | chưa chạy |
 | 5. Sự cố thật, Telegram | chưa chạy |
 | 6. Khởi động lại từng Manager rồi worker | chưa chạy |
-| 7. Bản sao ở AWS trong lúc chạy hai Manager | chưa chạy |
+| 7. Bản sao ở AWS trong lúc chạy hai Manager | **Đạt** (19:06:31 / 19:07:21 / 19:08:10, trong lúc bài 2 đang chạy): streaming cả 3 lần; thiếu 0 / 0 / 0 byte; trễ do máy chủ tự đo 127 / 127 / 125 ms; trễ đo được gồm cả thời gian hỏi 1.320 / 1.437 / 1.249 ms; số sự cố 229 / 229; Manager, Nginx, tunnel ở AWS vẫn tắt |
 | 8. Tắt chia tải, chạy lại bằng file Compose cũ | chưa chạy |
 | 9. Chuyển sang AWS rồi trả về ở chế độ hai Manager | chưa chạy (cần CO riêng) |
 | Chép image mới sang AWS | chưa chạy (cần CO riêng) |
