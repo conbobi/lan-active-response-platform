@@ -76,7 +76,8 @@ async def flow_detail(
 
 
 def _network_online(agent_id):
-    return agent_id in connection_manager.authenticated_connections
+    from app.services.core import presence   # tắt LARP_SHARED_PRESENCE: chỉ đọc RAM của Manager này, như trước
+    return presence.is_online(agent_id)
 
 
 @router.get("/agents/{agent_id}/probe", status_code=204, include_in_schema=False)

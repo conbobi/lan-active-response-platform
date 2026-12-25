@@ -52,8 +52,8 @@ def utc(value: Optional[datetime]) -> Optional[datetime]:
 
 
 def online(agent_id: str) -> bool:
-    from app.websocket.agent_ws import connection_manager
-    return agent_id in connection_manager.authenticated_connections
+    from app.services.core import presence   # tắt LARP_SHARED_PRESENCE: chỉ đọc RAM của Manager này, như trước
+    return presence.is_online(agent_id)
 
 
 def target(ip: str) -> str:

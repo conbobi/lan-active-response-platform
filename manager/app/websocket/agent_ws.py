@@ -50,6 +50,7 @@ from app.repositories.web_access_log_repository import WebAccessLogRepository
 from app.core.database import AsyncSessionLocal
 from app.core.network_security import authenticate_agent, is_enrolled
 from app.services.agent import network_service
+from app.services.core import presence
 
 logger = logging.getLogger(__name__)
 
@@ -1097,8 +1098,19 @@ async def agent_websocket_endpoint(websocket: WebSocket):
             await previous_socket.close(code=1008)
         except (RuntimeError, WebSocketDisconnect):
             logger.debug("Previous Agent socket already closed")
+    # Nhiều Manager (LARP_SHARED_PRESENCE): ghi "Manager này đang giữ Agent" vào cơ sở dữ liệu. Tắt cờ: không làm gì.
+    presence_agent_id, presence_epoch, presence_failed = agent_id, None, False
+    if authenticated and presence.shared():
+        try:
+            presence_epoch = await presence.register(AsyncSessionLocal, agent_id)
+        except Exception:  # noqa: BLE001 — không ghi được thì không nhận kết nối: Agent sẽ tự nối lại
+            logger.exception("Không ghi được agent_presence cho Agent '%s' — đóng kết nối", agent_id)
+            presence_failed = True
 
     try:
+        if presence_failed:
+            await websocket.close(code=1013)
+            return
         while True:
             raw_text = await websocket.receive_text()
             if connection_manager.active_connections.get(agent_id, websocket) is not websocket:
@@ -1129,6 +1141,7 @@ async def agent_websocket_endpoint(websocket: WebSocket):
 
             response_payload = None
             committed = False
+            superseded = False
             dashboard_events = []
             new_incident_ids = []
             incident_alerts = []
@@ -1144,6 +1157,11 @@ async def agent_websocket_endpoint(websocket: WebSocket):
                         await network_service.acknowledge(session, agent_id, payload)
                     elif msg_type == "NETWORK_TRANSACTION":
                         await network_service.record_transaction(session, agent_id, payload.get("transaction", {}))
+                    elif (msg_type == "HEARTBEAT" and presence_epoch is not None
+                          and not await presence.owns(session, agent_id, presence_epoch)):
+                        # Agent đã nối sang Manager khác (hoặc dòng presence không còn là của kết nối này): đây là
+                        # kết nối cũ. Không xử lý, không lấy lệnh PENDING, không gửi gì — đóng nó.
+                        superseded = True
                     elif msg_type == "HEARTBEAT":
                         response_payload, heartbeat_id = await _handle_heartbeat(agent_id, data, session)
                         if heartbeat_id != agent_id:
@@ -1174,6 +1192,11 @@ async def agent_websocket_endpoint(websocket: WebSocket):
                     if not network_message:
                         response_payload = {"error": "Message processing failed"}
 
+            if superseded:
+                logger.warning("Agent '%s': kết nối này không còn là kết nối hiện hành (đã nối sang Manager khác) — đóng",
+                               agent_id)
+                await websocket.close(code=1012)
+                break
             if response_payload:
                 await websocket.send_json(response_payload)
             if committed:
@@ -1196,6 +1219,8 @@ async def agent_websocket_endpoint(websocket: WebSocket):
             connection_manager.disconnect(agent_id)
         if connection_manager.authenticated_connections.get(agent_id) is websocket:
             connection_manager.authenticated_connections.pop(agent_id, None)
+        if presence_epoch is not None:   # chỉ xóa dòng presence nếu nó vẫn là của chính kết nối này
+            await presence.unregister(AsyncSessionLocal, presence_agent_id, presence_epoch)
         # Xóa cửa sổ + FSM SYN flood của Agent này (giữ theo agent_id, dọn khi ngắt).
         try:
             from app.services.detection.synflood.detector import get_synflood_detector

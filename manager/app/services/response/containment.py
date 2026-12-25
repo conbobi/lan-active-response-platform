@@ -71,16 +71,29 @@ def iso(value):
 def record_capabilities(agent_id: str, items: Any) -> None:
     if isinstance(items, list) and all(isinstance(i, str) for i in items):
         CAPABILITIES[agent_id] = {"items": set(items[:100]), "reported_at": now().isoformat()}
+        from app.services.core import presence   # nhiều Manager: Manager kia cũng cần biết (không làm gì khi tắt cờ)
+        presence.note_facts(agent_id, items=items[:100], reported_at=CAPABILITIES[agent_id]["reported_at"])
+
+
+def capabilities_of(agent_id: str) -> Dict[str, Any]:
+    """Capabilities Agent đã báo: từ RAM của Manager này, hoặc (LARP_SHARED_PRESENCE) từ Manager đang giữ Agent."""
+    entry = CAPABILITIES.get(agent_id)
+    if entry is None:
+        from app.services.core import presence
+        remote = presence.remote_capabilities(agent_id)
+        if remote and remote.get("items") is not None:
+            entry = {"items": set(remote["items"]), "reported_at": remote.get("reported_at")}
+    return entry or {}
 
 
 def capable(agent_id: str, kind: str) -> bool:
     _, needed, _ = KINDS[kind]
-    return needed is None or needed in (CAPABILITIES.get(agent_id) or {}).get("items", set())
+    return needed is None or needed in capabilities_of(agent_id).get("items", set())
 
 
 def online(agent_id: str) -> bool:
-    from app.websocket.agent_ws import connection_manager
-    return agent_id in connection_manager.authenticated_connections
+    from app.services.core import presence   # tắt LARP_SHARED_PRESENCE: chỉ đọc RAM của Manager này, như trước
+    return presence.is_online(agent_id)
 
 
 async def event(db, action_id, name, actor, **detail):
@@ -611,8 +624,8 @@ async def overview(db, incident: Incident) -> Dict[str, Any]:
     blocks = [await access_control.load_view(db, b) for b in (await db.scalars(
         select(access_control.IpBlock).where(access_control.IpBlock.incident_id == incident.id))).all()]
     caps = {kind: capable(incident.agent_id, kind) for kind in KINDS}
-    caps["block_ip"] = "block_ip" in (CAPABILITIES.get(incident.agent_id) or {}).get("items", set())
-    caps["isolate"] = "isolate" in (CAPABILITIES.get(incident.agent_id) or {}).get("items", set())
+    caps["block_ip"] = "block_ip" in capabilities_of(incident.agent_id).get("items", set())
+    caps["isolate"] = "isolate" in capabilities_of(incident.agent_id).get("items", set())
     agent_row = await db.get(Agent, incident.agent_id)
     agent_isolated = bool(getattr(agent_row, "is_isolated", False))
     cover = covered_by(processes)
@@ -637,6 +650,6 @@ async def overview(db, incident: Incident) -> Dict[str, Any]:
                    for c in chain.get("conditions") or []],
         "inferred_requests": chain.get("inferred_requests") or [],
         "processes": processes, "network": network, "files": files, "actions": views, "ip_blocks": blocks,
-        "capabilities": caps, "capabilities_reported_at": (CAPABILITIES.get(incident.agent_id) or {}).get("reported_at"),
+        "capabilities": caps, "capabilities_reported_at": capabilities_of(incident.agent_id).get("reported_at"),
         "agent_online": online(incident.agent_id),
     }

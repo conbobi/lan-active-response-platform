@@ -49,7 +49,19 @@ DONE = ("ASSESSMENT_COMPLETED_WITH_FINDINGS", "ASSESSMENT_COMPLETED_NO_MATCH", "
 RETRYABLE = ("ASSESSMENT_FAILED", "ASSESSMENT_INTERRUPTED")
 RUNNING_STALE_AFTER = timedelta(minutes=45)  # a RUNNING row older than this was interrupted (Manager restart)
 
-PLATFORMS: Dict[str, str] = {}          # agent_id → platform from its heartbeats (this Manager process)
+class _Platforms(dict):
+    """agent_id → platform from its heartbeats (this Manager process). With LARP_SHARED_PRESENCE, an Agent held by
+    another Manager is looked up in the shared presence row; with the flag off this is a plain dict."""
+
+    def get(self, key, default=None):
+        value = super().get(key)
+        if value is None:
+            from app.services.core import presence
+            value = (presence.remote_capabilities(key) or {}).get("platform")
+        return default if value is None else value
+
+
+PLATFORMS: Dict[str, str] = _Platforms()
 _first_seen: Dict[str, float] = {}
 _last_check: Dict[str, float] = {}
 _locks: Dict[str, asyncio.Lock] = {}
@@ -76,13 +88,13 @@ def _lock(agent_id: str) -> asyncio.Lock:
 
 # ── Agent facts ────────────────────────────────────────────────────────────────────────────────────────────────
 def is_online(agent_id: str) -> bool:
-    from app.websocket.connection_manager import connection_manager
-    return agent_id in connection_manager.active_connections
+    from app.services.core import presence   # tắt LARP_SHARED_PRESENCE: chỉ đọc RAM của Manager này, như trước
+    return presence.is_connected(agent_id)
 
 
 def capabilities(agent_id: str) -> Optional[set]:
-    from app.services.response.containment import CAPABILITIES
-    entry = CAPABILITIES.get(agent_id)
+    from app.services.response.containment import capabilities_of
+    entry = capabilities_of(agent_id)
     return set(entry["items"]) if entry else None
 
 
@@ -477,6 +489,8 @@ def on_heartbeat(agent_id: str, platform: Optional[str]) -> None:
     (first after a grace period, then at most every few minutes). Never blocks the handler."""
     if platform:
         PLATFORMS[agent_id] = str(platform).lower()[:16]
+        from app.services.core import presence   # nhiều Manager: Manager kia cũng cần biết (không làm gì khi tắt cờ)
+        presence.note_facts(agent_id, platform=PLATFORMS[agent_id])
     now = time.monotonic()
     first = _first_seen.setdefault(agent_id, now)
     if now - first < ONBOARDING_GRACE or now - _last_check.get(agent_id, 0.0) < RECHECK_SECONDS:

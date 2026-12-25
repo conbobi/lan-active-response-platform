@@ -1,13 +1,16 @@
 import asyncio
 import logging
 from typing import Dict, List, Optional
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import set_committed_value
 from app.repositories.command_repository import CommandRepository
 from app.schemas.command_ack import CommandAckDTO
 from app.schemas.enums import CommandStatus
 from app.models.command import Command
 from app.core.network_security import is_reserved_action
 from app.core.response_safety import KILL_ACTIONS, PROTECTED_COMMANDS
+from app.services.core import presence
 
 logger = logging.getLogger(__name__)
 
@@ -43,12 +46,29 @@ class CommandDispatcher:
             ):
                 cmd.acknowledge(CommandStatus.FAILED, "Legacy or unconfirmed response blocked")
                 continue
-            cmd.send_to_agent()
+            if presence.shared():
+                # Nhiều Manager: NHẬN lệnh bằng một câu UPDATE có điều kiện. Hai Manager cùng lấy thì cơ sở dữ liệu
+                # chỉ cho đúng một bên đổi PENDING → SENT; bên còn lại nhận 0 dòng và không gửi. Tắt cờ: như trước.
+                if not await self._claim(session, cmd):
+                    continue
+            else:
+                cmd.send_to_agent()
             pending.append(cmd)
         await session.flush()
         # Clear in-memory queue for this agent
         self._agent_queues.pop(agent_id, None)
         return pending
+
+    @staticmethod
+    async def _claim(session: AsyncSession, cmd: Command) -> bool:
+        """PENDING → SENT chỉ khi lệnh vẫn đang PENDING trong cơ sở dữ liệu. Trả True nếu tiến trình này nhận được."""
+        result = await session.execute(
+            update(Command).where(Command.id == cmd.id, Command.status == CommandStatus.PENDING)
+            .values(status=CommandStatus.SENT).execution_options(synchronize_session=False))
+        if result.rowcount != 1:
+            return False
+        set_committed_value(cmd, "status", CommandStatus.SENT)   # đối tượng trong RAM khớp với dòng vừa đổi
+        return True
 
     async def verify_execution(self, ack_data: CommandAckDTO, session: AsyncSession) -> Optional[Command]:
         """Verify command execution acknowledgement from agent."""

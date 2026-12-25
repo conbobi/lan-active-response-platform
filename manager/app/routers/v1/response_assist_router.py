@@ -31,6 +31,7 @@ from app.services.response.waf_reconciliation import reconcile
 from app.services.response.manager_investigation import reconcile_watch, record_guidance
 from app.services.response import response_plan
 from app.websocket.connection_manager import connection_manager
+from app.services.core import presence
 
 router = APIRouter(tags=["AI Response Assist"])
 logger = logging.getLogger(__name__)
@@ -131,7 +132,7 @@ async def proposals(incident_id: str, authorization: str | None = Header(None), 
         logger.exception("Response plan failed for incident %s", incident.id)
         analysis, plan = None, []
     return {"can_execute": config is None or config.role in {"admin", "operator"},
-            "agent_online": is_enrolled(incident.agent_id) and incident.agent_id in connection_manager.authenticated_connections,
+            "agent_online": is_enrolled(incident.agent_id) and presence.is_online(incident.agent_id),
             "investigation": investigation, "policy_decision": decision(proposal.action_type if proposal else COLLECT, proposal),
             "actions": views, "analysis": analysis, "plan": plan,
             "historical": response_plan.is_historical(incident), "mock_mode": mock_mode()}
@@ -347,7 +348,7 @@ async def _transition(action_id, operation, authorization, db):
         stamp = network_service.now().timestamp()
         action.snapshot = {"start": stamp, "deadline": stamp + (current.proposed_ttl_seconds or 180)}
     elif operation == "execute" and action.action_type == COLLECT:
-        if not is_enrolled(action.agent_id) or action.agent_id not in connection_manager.authenticated_connections:
+        if not is_enrolled(action.agent_id) or not presence.is_online(action.agent_id):
             raise OutcomeHTTPException(409, "Authenticated Agent is offline", oc.AGENT_OFFLINE)
         start = monotonic()
         records = await related_records(db, incident, investigation)
