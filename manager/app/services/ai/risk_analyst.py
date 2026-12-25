@@ -815,6 +815,8 @@ FALLBACK_LIMITATIONS = {
     "fast_path": "Câu hỏi được trả lời ngay từ dữ liệu đã lưu, không gọi AI; phần kết luận là tổng hợp từ dữ liệu, không phải AI.",
     "llm_timeout": "Mô hình không trả lời kịp; phần kết luận do hệ thống tổng hợp từ dữ liệu, không phải AI.",
     "llm_error": "Mô hình không trả lời được; phần kết luận do hệ thống tổng hợp từ dữ liệu, không phải AI.",
+    "llm_unavailable": ("Mô hình AI tạm thời không có trên máy đang chạy (ví dụ khi hệ thống đang chạy ở máy dự phòng); "
+                        "phần kết luận do hệ thống tính từ bằng chứng, không phải AI."),
     "llm_busy": "AI đang bận trả lời câu hỏi khác; phần kết luận do hệ thống tổng hợp từ dữ liệu, không phải AI.",
     "verification_failed": ("Kết luận của mô hình bị từ chối sau {attempts} lần vì không qua kiểm chứng; "
                             "phần kết luận do hệ thống tổng hợp từ dữ liệu, không phải AI."),
@@ -826,6 +828,19 @@ FALLBACK_LIMITATIONS = {
 def _is_timeout(exc: BaseException) -> bool:
     return isinstance(exc, (TimeoutError, httpx.TimeoutException)) or isinstance(
         exc.__cause__, (TimeoutError, httpx.TimeoutException)) or "timed out" in str(exc)
+
+
+_UNREACHABLE_MARKERS = ("connection refused", "all connection attempts failed", "name or service not known",
+                        "temporary failure in name resolution", "no address associated")
+
+
+def _is_unreachable(exc: BaseException) -> bool:
+    """The model service cannot be reached at all — e.g. the standby Manager, which has no local model."""
+    if isinstance(exc, (httpx.ConnectError, ConnectionRefusedError)) or isinstance(
+            exc.__cause__, (httpx.ConnectError, ConnectionRefusedError)):
+        return True
+    text = str(exc).lower()
+    return any(marker in text for marker in _UNREACHABLE_MARKERS)
 
 
 def _ns_to_ms(value: Any) -> Optional[int]:
@@ -1222,11 +1237,15 @@ async def _answer(rec, incident_id, question, session_factory, model, url, previ
                     logger.warning("Q&A cache store failed for %s", rec.run_id, exc_info=True)
         except GenerationError as exc:
             timeout = _is_timeout(exc)
-            status, error_code = ("TIMEOUT", "OLLAMA_TIMEOUT") if timeout else ("FAILED", "MODEL_ERROR")
-            fallback_reason = "llm_timeout" if timeout else "llm_error"
+            unreachable = not timeout and _is_unreachable(exc)
+            status, error_code = (("TIMEOUT", "OLLAMA_TIMEOUT") if timeout else
+                                  ("FAILED", "MODEL_UNAVAILABLE") if unreachable else ("FAILED", "MODEL_ERROR"))
+            fallback_reason = "llm_timeout" if timeout else "llm_unavailable" if unreachable else "llm_error"
             await rec.fail_stage("ANSWER_GENERATION", status=status, error_code=error_code,
                                  source_type="AI_INFERENCE",
                                  summary=("Mô hình vượt thời gian chờ; không có kết luận AI." if timeout else
+                                          "Mô hình AI tạm thời không có trên máy đang chạy; trả lời bằng phần tính từ "
+                                          "bằng chứng." if unreachable else
                                           "Mô hình không trả về câu trả lời hợp lệ; không có kết luận AI."),
                                  safe_result={"error": str(exc)[:200]})
         except asyncio.CancelledError:

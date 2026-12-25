@@ -129,3 +129,37 @@ scripts/standby/do_tre_ban_sao.sh --canh-bao 60      # mã thoát 2 nếu mất 
 "Trễ đo được" là thời gian từ lúc máy chính ghi xong một giao dịch tới lúc bản sao phát lại xong đúng giao dịch
 đó (script ghi một giao dịch rỗng rồi hỏi bản sao cho tới khi thấy). Số này gồm cả thời gian mỗi lượt hỏi qua
 Tailscale, nên là cận trên của độ trễ thật.
+
+## 3. Cài sẵn Manager ở máy AWS
+
+`docker-compose.standby.yml` không có Ollama. Mặc định chỉ chạy `db` (bản sao) và `db-gate`; `manager`, `frontend`
+(Nginx) và `cloudflared` thuộc profile `active` nên **đã cài sẵn nhưng tắt** — chỉ `scripts/chuyen_sang_aws.sh` bật.
+Các dịch vụ này lấy nguyên định nghĩa từ `docker-compose.yml` (`extends`), nên hai máy luôn cùng danh sách biến
+môi trường; tệp standby chỉ ghi phần khác: không build, không mount `docker.sock`, cổng chỉ ở `127.0.0.1`.
+
+Đưa sang máy AWS (chạy trên máy chính, đi qua Tailscale):
+
+```bash
+scripts/standby/day_sang_aws.sh
+```
+
+Script này: chép mã ở đúng commit đang dùng (`git archive HEAD`, ghi mã commit vào `.larp_version`); chép image
+đã build ở máy chính (`docker save | ssh docker load` — máy AWS 2 GB RAM không build); tạo `.env` cho máy AWS từ
+`.env` máy chính, đặt quyền 600, rồi so dấu vân tay của `NETWORK_AGENT_TOKENS`, `JWT_SECRET_KEY`,
+`OPERATOR_SESSION_KEY` giữa hai máy mà không in giá trị. Nếu máy chính chưa có `JWT_SECRET_KEY` /
+`OPERATOR_SESSION_KEY` (đang dùng khóa tạm), script tự sinh — khi đó cần `docker compose up -d manager` trên máy
+chính và mọi người đăng nhập lại một lần.
+
+Chạy lại script này sau mỗi lần cập nhật mã ở máy chính, để máy dự phòng không bị lệch phiên bản.
+
+### Khi không có Ollama
+
+Máy AWS đặt `AI_ANALYST_FORCE_LOCAL=true` và trỏ `OLLAMA_URL` tới một địa chỉ từ chối kết nối ngay:
+
+- Câu hỏi về sự cố mà cây ý định trả lời được (là gì, nguy hiểm cỡ nào, vào đường nào, nên làm gì…): trả lời như
+  bình thường, vì phần này tính từ bằng chứng, không cần mô hình.
+- Câu cần mô hình: trả lời bằng phần tính từ bằng chứng và ghi rõ *"Mô hình AI tạm thời không có trên máy đang
+  chạy"* (lý do `llm_unavailable`). Không tự chuyển sang Gemini — đã có kiểm thử đơn vị chặn mọi lời gọi đám mây.
+- Trợ lý CVE (dữ liệu công khai) vẫn dùng mô hình đám mây như ở máy chính.
+- Không dùng được trên máy dự phòng: làm giàu luật từ kho PoC (`poc_corpora` không chép sang) và giám sát container
+  qua `docker.sock`.

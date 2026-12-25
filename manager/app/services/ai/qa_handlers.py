@@ -33,6 +33,7 @@ SOURCE_FACT = "Địa chỉ IP nguồn"
 FALLBACK_OPENERS = {
     "llm_timeout": "AI không trả lời kịp, nên đây là tóm tắt chung từ dữ liệu",
     "llm_error": "AI gặp lỗi khi trả lời, nên đây là tóm tắt chung từ dữ liệu",
+    "llm_unavailable": "Mô hình AI tạm thời không có trên máy đang chạy, nên đây là tóm tắt chung từ dữ liệu",
     "llm_busy": "AI đang bận với một câu hỏi khác, nên đây là tóm tắt chung từ dữ liệu",
     "verification_failed": "Câu trả lời của AI không qua kiểm chứng, nên đây là tóm tắt chung từ dữ liệu",
     "cancelled": "Phân tích AI đã bị hủy, nên đây là tóm tắt chung từ dữ liệu",

@@ -124,7 +124,7 @@ async def similar_questions(session, incident_id: str, question: str, *, limit: 
 
 # ── statistics for the Admin page ─────────────────────────────────────────────────────────────────────────────
 TIERS = ("1", "2", "3", "fallback")
-MODEL_ATTEMPT_REASONS = {"llm_timeout", "llm_error", "verification_failed", "cancelled"}
+MODEL_ATTEMPT_REASONS = {"llm_timeout", "llm_error", "llm_unavailable", "verification_failed", "cancelled"}
 
 
 def _p95(values: List[int]) -> Optional[int]:

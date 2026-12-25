@@ -1,0 +1,78 @@
+# Máy AWS dự phòng (docs/MANAGER_DU_PHONG.md). KHÔNG có Ollama.
+#   docker compose -f docker-compose.standby.yml up -d            → chỉ PostgreSQL bản sao + cổng gác (chạy liên tục)
+#   Manager, Nginx, cloudflared thuộc profile "active": đã cài sẵn nhưng TẮT, chỉ scripts/chuyen_sang_aws.sh bật.
+# manager / frontend / cloudflared / db-gate lấy nguyên định nghĩa từ docker-compose.yml (extends) để hai máy luôn
+# dùng cùng danh sách biến môi trường; ở đây chỉ ghi phần khác đi. Image được build ở máy chính rồi chép sang
+# (scripts/standby/day_sang_aws.sh) — máy này không build.
+name: larp-standby
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-larp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?thiếu POSTGRES_PASSWORD trong .env}
+      POSTGRES_DB: ${POSTGRES_DB:-larpdb}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - larp-net
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-larp} -d ${POSTGRES_DB:-larpdb}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  db-gate:
+    extends:
+      file: docker-compose.yml
+      service: db-gate
+
+  manager:
+    extends:
+      file: docker-compose.yml
+      service: manager
+    profiles: [ "active" ]
+    build: !reset null
+    image: larp-manager:latest
+    pull_policy: never
+    ports: !override
+      - "127.0.0.1:8005:8000"
+    depends_on: !override
+      db:
+        condition: service_healthy
+    volumes: !override
+      - ./manager:/app
+      - ./agent:/app/agent:ro
+      - ./models:/models:ro
+    environment:
+      - LARP_NODE=aws
+      # Không có Ollama trên máy này: địa chỉ từ chối kết nối ngay, để câu hỏi về sự cố rơi về phần tính từ bằng
+      # chứng thay vì chờ hết thời gian. Phân tích sự cố luôn ở chế độ cục bộ — không tự chuyển sang mô hình đám mây.
+      - OLLAMA_URL=http://127.0.0.1:9
+      - AI_ANALYST_FORCE_LOCAL=true
+      - AI_WARMUP_ON_START=false
+
+  frontend:
+    extends:
+      file: docker-compose.yml
+      service: frontend
+    profiles: [ "active" ]
+    build: !reset null
+    image: larp-frontend:latest
+    pull_policy: never
+    ports: !override
+      - "127.0.0.1:80:80"
+    depends_on: !override
+      manager:
+        condition: service_healthy
+
+networks:
+  larp-net:
+    driver: bridge
+
+volumes:
+  pgdata:

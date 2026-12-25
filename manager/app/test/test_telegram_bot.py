@@ -905,3 +905,55 @@ async def test_quick_question_buttons_are_the_four_plain_questions_and_answer_at
     async with sf() as s:
         tiers = [(r.result or {}).get("tier") for r in (await s.scalars(select(AIAnalysisRun))).all()]
     assert tiers == ["1", "1", "1", "1"]
+
+
+# ── Máy dự phòng không có Ollama: vẫn trả lời từ bằng chứng, nói rõ mô hình tạm không có, không sang đám mây ──
+
+async def test_without_a_local_model_the_answer_comes_from_evidence_and_never_from_the_cloud(sf, agent_c, monkeypatch):
+    from app.services.ai import risk_analyst
+    from app.services.ai.ollama_json import GenerationError
+
+    monkeypatch.setenv("AI_ANALYST_FORCE_LOCAL", "true")              # as set on the standby Manager
+    local_calls = []
+
+    async def no_ollama(*args, **kwargs):                             # what a host without Ollama does: refuse
+        local_calls.append(1)
+        try:
+            raise httpx.ConnectError("All connection attempts failed")
+        except httpx.ConnectError as exc:
+            raise GenerationError(f"Ollama chat generation failed: {exc}") from exc
+
+    monkeypatch.setattr(risk_analyst, "generate_json", no_ollama)
+    inc = await _seed_reverse_shell(sf)
+
+    # A question the intent tree cannot answer on its own, so the model would normally be asked.
+    result = await tqa_mod.ask_agent_c(sf, "Vì sao nhóm vận hành ca đêm không nhận ra điều này sớm hơn hai tuần trước?",
+                                       incident_id=inc)
+
+    assert local_calls, "the question must have reached the (missing) local model"
+    assert agent_c["calls"] == []                                     # no cloud call of any kind
+    assert result and result["fallback_reason"] == "llm_unavailable"
+    assert result["conclusion_source"] != "AI_INFERENCE"
+    assert "kênh điều khiển từ xa" in result["conclusion"]            # still answered from the incident's evidence
+    said = " ".join([result["conclusion"]] + [str(x) for x in result.get("limitations") or []])
+    assert "tạm thời không có" in said                                # and it says the model is temporarily missing
+    assert "gemini" not in str(result.get("model_name") or "").lower()
+
+
+def test_unreachable_model_is_told_apart_from_a_model_error():
+    from app.services.ai import risk_analyst
+    from app.services.ai.ollama_json import GenerationError
+
+    def wrapped(cause):
+        try:
+            raise cause
+        except Exception as exc:  # noqa: BLE001
+            try:
+                raise GenerationError(f"Ollama chat generation failed: {exc}") from exc
+            except GenerationError as final:
+                return final
+
+    assert risk_analyst._is_unreachable(wrapped(httpx.ConnectError("All connection attempts failed")))
+    assert risk_analyst._is_unreachable(wrapped(ConnectionRefusedError(111, "Connection refused")))
+    assert not risk_analyst._is_unreachable(GenerationError("Model output is not JSON"))
+    assert not risk_analyst._is_unreachable(GenerationError("Model output was truncated at the token limit"))

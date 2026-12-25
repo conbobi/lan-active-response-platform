@@ -396,6 +396,7 @@ def h_plain_clarify(ctx: QAContext, detail: Dict[str, Any]) -> List[Dict[str, An
 PLAIN_FALLBACK_OPENERS = {
     "llm_timeout": "Trợ lý chưa trả lời kịp câu này",
     "llm_error": "Trợ lý gặp lỗi khi trả lời câu này",
+    "llm_unavailable": "Mô hình AI tạm thời không có trên máy đang chạy",
     "llm_busy": "Trợ lý đang bận trả lời một câu khác",
     "queued": "Trợ lý đang bận trả lời một câu khác",
     "verification_failed": "Tôi chưa trả lời chắc được câu này từ bằng chứng của sự cố",

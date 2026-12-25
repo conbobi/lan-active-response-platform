@@ -63,6 +63,7 @@ function fallbackNote(result) {
   return {
     llm_timeout: `Mô hình AI chưa trả lời kịp${seconds}; câu trả lời dưới đây tổng hợp từ dữ liệu sự cố.`,
     llm_error: 'Mô hình AI tạm thời không phản hồi; câu trả lời dưới đây tổng hợp từ dữ liệu sự cố.',
+    llm_unavailable: 'Mô hình AI tạm thời không có trên máy đang chạy; câu trả lời dưới đây tính từ bằng chứng của sự cố.',
     llm_busy: 'Mô hình AI đang bận một câu hỏi khác; câu trả lời dưới đây tổng hợp từ dữ liệu sự cố.',
     verification_failed: 'Câu trả lời của mô hình chưa qua kiểm chứng nên dùng bản tổng hợp từ dữ liệu sự cố.',
     cancelled: 'Đã hủy phân tích AI; hiển thị bản tổng hợp từ dữ liệu sự cố.',
