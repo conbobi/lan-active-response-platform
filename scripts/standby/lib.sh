@@ -5,6 +5,9 @@
 #   SELF_TAILSCALE_IP=100.x     địa chỉ Tailscale của máy này
 #   PEER_TAILSCALE_IP=100.y     địa chỉ Tailscale của máy bên kia
 #   REPL_USER, REPL_PASSWORD    tài khoản chỉ có quyền REPLICATION (script tự sinh mật khẩu)
+# Chỉ máy chính, và chỉ khi bật chia tải (scripts/chia_tai.sh bat):
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.ha.yml   — NƠI DUY NHẤT khai báo chế độ hai Manager. Docker Compose
+#   tự đọc biến này từ .env, nên mọi lệnh "docker compose …" và mọi script ở đây tự dùng đúng bộ dịch vụ.
 set -euo pipefail
 
 LARP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -48,6 +51,32 @@ need_peer() {
   is_ts_ip "$PEER_IP" || die "Chưa khai báo PEER_TAILSCALE_IP hợp lệ trong .env (địa chỉ 100.x của máy bên kia)."
 }
 db_running() { [ -n "$("${COMPOSE[@]}" ps -q --status running db 2>/dev/null)" ]; }
+HA_COMPOSE_FILE="docker-compose.yml:docker-compose.ha.yml"
+ha_mode() {        # máy này đang khai báo chế độ chia tải (hai Manager + worker) hay không
+  [ "$NODE" = main ] && "${COMPOSE[@]}" config --services 2>/dev/null | grep -qx manager2
+}
+app_services() {   # các dịch vụ dùng cơ sở dữ liệu trên máy này, theo thứ tự TẮT: tunnel → Nginx → việc nền → Manager
+  local have name
+  have="$("${COMPOSE[@]}" --profile active config --services 2>/dev/null)"
+  for name in cloudflared frontend worker manager2 manager; do grep -qx "$name" <<<"$have" && printf '%s ' "$name"; done
+  return 0
+}
+manager_services() {  # các tiến trình Manager của chế độ hiện tại (một Manager: manager; chia tải: manager manager2 worker)
+  local name; for name in manager manager2 worker; do case " $(app_services) " in *" $name "*) printf '%s ' "$name" ;; esac; done
+}
+service_health() {    # service_health TÊN → healthy | starting | unhealthy | running | exited | none
+  local id; id="$("${COMPOSE[@]}" ps -aq "$1" 2>/dev/null | head -1)"
+  [ -n "$id" ] || { echo none; return 0; }
+  docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id" 2>/dev/null || echo none
+}
+wait_managers() {     # wait_managers GIÂY — đợi MỌI tiến trình Manager của chế độ hiện tại đạt healthy
+  local i name bad
+  for i in $(seq 1 "$1"); do
+    bad=""; for name in $(manager_services); do [ "$(service_health "$name")" = healthy ] || bad="$bad $name"; done
+    [ -z "$bad" ] && return 0; sleep 1
+  done
+  say "    Chưa healthy sau $1 giây:$bad"; return 1
+}
 psql_local() {  # psql_local "SQL" — chạy trên PostgreSQL của máy này bằng socket nội bộ
   "${COMPOSE[@]}" exec -T db psql -U "$PGUSER_APP" -d "$PGDB_APP" -v ON_ERROR_STOP=1 -AtX -c "$1"
 }

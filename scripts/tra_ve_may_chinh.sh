@@ -78,6 +78,10 @@ printf '%s %s nguoi-xac-nhan=%s ly-do=tra-ve-may-chinh\n' "$(cat /proc/sys/kerne
 wait_http http://127.0.0.1:8005/health 240 || die "Manager máy chính không đạt /health sau 240 giây. Xem: docker compose logs --tail 80 manager"
 say "    Manager máy chính đạt /health sau $(since)."
 "${COMPOSE[@]}" up -d --no-build >/dev/null
+if ha_mode; then   # chia tải: máy chính chỉ coi là đã về khi CẢ manager, manager2 và worker cùng chạy
+  wait_managers 180 && say "    Chế độ chia tải: $(manager_services)đều healthy." \
+    || say "    CẢNH BÁO: chế độ chia tải nhưng chưa đủ Manager chạy — xem: scripts/chia_tai.sh trang-thai"
+fi
 ok=0; for _ in $(seq 1 150); do [ "$(public_health 5)" = ok ] && { ok=1; break; }; sleep 1; done
 [ "$ok" = 1 ] && say "    Trang công khai có Manager trả lời sau $(since) — hết gián đoạn." || say "    CẢNH BÁO: sau $(since) trang công khai chưa có Manager trả lời (xem: docker compose logs --tail 40 cloudflared)."
 

@@ -1,0 +1,88 @@
+# Chế độ CHIA TẢI: hai Manager nhận web và Agent sau Nginx, một worker chạy việc nền và Telegram.
+# Chỉ có hiệu lực khi được dùng KÈM docker-compose.yml. Cách bật/tắt: scripts/chia_tai.sh (docs/van-hanh/CHIA_TAI.md).
+# Không dùng tệp này thì hệ thống chạy đúng như bản một Manager đã nghiệm thu ngày 25/12/2026.
+#
+#   cloudflared → frontend (Nginx, nginx.ha.conf) → manager | manager2        worker: việc nền + Telegram
+#                                                        └──── cùng một PostgreSQL bản chính ────┘
+#
+# Máy AWS dự phòng KHÔNG dùng tệp này (docker-compose.standby.yml giữ nguyên một Manager cài sẵn và tắt).
+
+x-ha-env: &ha-env
+  # Cả ba tiến trình phải ký và đọc cùng một phiên đăng nhập: thiếu một trong hai khóa thì không khởi động.
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Chế độ chia tải cần JWT_SECRET_KEY trong .env}
+  OPERATOR_SESSION_KEY: ${OPERATOR_SESSION_KEY:?Chế độ chia tải cần OPERATOR_SESSION_KEY trong .env}
+  LARP_SHARED_PRESENCE: "1"          # mọi tiến trình biết Agent nào đang nối (bảng agent_presence)
+  LARP_SCHEMA_INIT: "off"            # bảng do service migrate tạo một lần, không tiến trình nào tự tạo
+  LARP_CLUSTER_EVENTS: ${LARP_CLUSTER_EVENTS:-0}   # tin thời gian thực giữa hai Manager (LISTEN/NOTIFY, chỉ chở mã)
+  ROLE_GUARD_NOTIFY_ONCE: "1"        # ba cổng gác vai trò, một tin Telegram
+  DB_POOL_SIZE: ${HA_DB_POOL_SIZE:-10}             # 3 tiến trình × (10 + 10) < max_connections=100 của PostgreSQL
+  DB_MAX_OVERFLOW: ${HA_DB_MAX_OVERFLOW:-10}
+
+services:
+  # Tạo bảng và dữ liệu gốc MỘT LẦN rồi thoát. Từ chối chạy trên PostgreSQL đang là bản sao và khi cổng gác vai trò
+  # không cho máy này làm máy chính (xem manager/app/migrate.py).
+  migrate:
+    extends:
+      file: docker-compose.yml
+      service: manager
+    command: [ "python", "-m", "app.migrate" ]
+    restart: "no"
+    ports: !reset []
+    healthcheck:
+      disable: true
+    depends_on: !override
+      db:
+        condition: service_healthy
+    environment:
+      <<: *ha-env
+      LARP_MANAGER_ID: migrate
+      LARP_SCHEMA_INIT: "on"
+
+  manager:
+    environment:
+      <<: *ha-env
+      LARP_MANAGER_ID: manager
+      LARP_BACKGROUND: "off"         # chỉ nhận Agent và web
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  manager2:
+    extends:
+      file: docker-compose.yml
+      service: manager
+    ports: !reset []                 # cổng 8005 của máy chỉ một container giữ được
+    environment:
+      <<: *ha-env
+      LARP_MANAGER_ID: manager2
+      LARP_BACKGROUND: "off"
+      ROLE_STATUS_NAME: status.manager2.json
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    extends:
+      file: docker-compose.yml
+      service: manager
+    ports: !reset []
+    environment:
+      <<: *ha-env
+      LARP_MANAGER_ID: worker
+      LARP_BACKGROUND: "only"        # việc nền, lịch CVE, Telegram; không nhận Agent, không có API
+      ROLE_STATUS_NAME: status.worker.json
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    volumes:
+      - ./frontend/nginx.ha.conf:/etc/nginx/conf.d/default.conf:ro

@@ -28,7 +28,8 @@ if [ "$has_data" = 1 ]; then
 fi
 
 step "2. Dừng các dịch vụ dùng cơ sở dữ liệu trên máy này"
-"${COMPOSE[@]}" --profile active stop cloudflared frontend manager 2>/dev/null || true
+# shellcheck disable=SC2046  # danh sách dịch vụ theo chế độ của máy này (chia tải: thêm worker, manager2)
+"${COMPOSE[@]}" --profile active stop $(app_services) 2>/dev/null || true
 rm -f "$PROMOTED_MARK" 2>/dev/null || true   # một máy sắp thành bản sao không còn là "máy được người chuyển sang"
 "${COMPOSE[@]}" stop db 2>/dev/null || true
 

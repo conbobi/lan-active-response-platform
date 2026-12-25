@@ -37,7 +37,7 @@ else
     primary)
       conns="$(peer_app_connections)"
       say "Máy chính CÒN CHẠY: PostgreSQL trả lời, đang có $conns kết nối tới cơ sở dữ liệu ứng dụng."
-      [ "$PLANNED" = 1 ] || { say "KHÔNG CHUYỂN. Nếu muốn chuyển có chủ đích: trên máy chính chạy"; say "    docker compose stop cloudflared manager"; say "rồi chạy lại script này với --may-chinh-da-tat-manager."; exit 2; }
+      [ "$PLANNED" = 1 ] || { say "KHÔNG CHUYỂN. Nếu muốn chuyển có chủ đích: trên máy chính chạy"; say "    docker compose stop cloudflared frontend manager     (đang chia tải: thêm manager2 worker)"; say "rồi chạy lại script này với --may-chinh-da-tat-manager."; exit 2; }
       [ "$web" = ok ] && die "Trang công khai vẫn có Manager trả lời — cloudflared/Manager ở máy chính chưa tắt. Không chuyển."
       [ "$conns" = 0 ] || die "Máy chính còn $conns kết nối tới cơ sở dữ liệu — Manager chưa tắt hẳn. Không chuyển."
       target="$(psql_peer 'select pg_current_wal_lsn()')"

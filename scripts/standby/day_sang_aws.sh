@@ -28,11 +28,11 @@ for key in JWT_SECRET_KEY OPERATOR_SESSION_KEY; do
     restart_needed=1
   fi
 done
-[ "$restart_needed" = 0 ] || say "LƯU Ý: chạy 'docker compose up -d manager' trên máy chính để Manager dùng khóa mới (mọi người đăng nhập lại một lần)."
+[ "$restart_needed" = 0 ] || say "LƯU Ý: chạy 'docker compose up -d' trên máy chính để Manager dùng khóa mới (mọi người đăng nhập lại một lần)."
 
 step "3. Mã nguồn ở commit đang dùng"
 COMMIT="$(git rev-parse HEAD)"
-dirty="$(git status --porcelain -- manager agent frontend scripts docker-compose.yml docker-compose.standby.yml deploy | grep -v '^??' || true)"
+dirty="$(git status --porcelain -- manager agent frontend scripts docker-compose.yml docker-compose.ha.yml docker-compose.standby.yml deploy | grep -v '^??' || true)"
 [ -z "$dirty" ] || { say "CẢNH BÁO: có thay đổi chưa commit; máy AWS chỉ nhận bản đã commit ($COMMIT):"; printf '%s\n' "$dirty" | head -8; }
 git archive --format=tar HEAD | "${SSH[@]}" "mkdir -p '$REMOTE_DIR/.larp_role' && tar -x -C '$REMOTE_DIR' && echo '$COMMIT' > '$REMOTE_DIR/.larp_version'"
 mkdir -p models
@@ -55,7 +55,10 @@ python3 - "$ENV_FILE" "$SELF_IP" "$PEER_IP" <<'PY' | "${SSH[@]}" "umask 077 && c
 import sys
 path, main_ip, aws_ip = sys.argv[1:4]
 machine_specific = {"LARP_NODE", "SELF_TAILSCALE_IP", "PEER_TAILSCALE_IP", "ROLE_GUARD_MODE", "ROLE_GUARD_ENABLED",
-                    "STANDBY_SSH_USER", "STANDBY_SSH_KEY", "STANDBY_REMOTE_DIR"}
+                    "STANDBY_SSH_USER", "STANDBY_SSH_KEY", "STANDBY_REMOTE_DIR",
+                    # chia tải chỉ có ở máy chính: máy AWS luôn là MỘT Manager cài sẵn và tắt
+                    "COMPOSE_FILE", "LARP_CLUSTER_EVENTS", "HA_DB_POOL_SIZE", "HA_DB_MAX_OVERFLOW",
+                    "LARP_BACKGROUND", "LARP_SHARED_PRESENCE", "LARP_SCHEMA_INIT", "LARP_MANAGER_ID"}
 for line in open(path, encoding="utf-8").read().splitlines():
     if line.split("=", 1)[0].strip() not in machine_specific:
         print(line)
