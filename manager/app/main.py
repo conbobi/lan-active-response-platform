@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.deps import get_db, get_session
 from app.core.network_security import authenticate_operator_request, token_matches
 from app.core.database import get_pool_status
+from app.api.healthz import router as healthz_router
 from app.models.soc_auth import SocUser
 from app.services.auth.jwt_service import uses_ephemeral_key
 from app.initializers.init_db import ensure_activity_schema, ensure_ai_run_schema, ensure_asset_criticality_columns, ensure_cve_agent_job_schema, ensure_network_evidence_columns, ensure_process_instance_column, ensure_vuln_intel_schema, init_db
@@ -316,6 +317,9 @@ app.include_router(api_router, prefix=settings.API_V1_STR)
 
 app.add_api_websocket_route("/ws/agent", agent_websocket_endpoint)
 app.include_router(dashboard_ws_router)
+
+app.include_router(healthz_router)   # /healthz: chỉ trả trạng thái, dùng cho Nginx /health và script chuyển máy
+
 
 @app.get("/health", tags=["System"])
 async def health():

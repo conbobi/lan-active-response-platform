@@ -252,3 +252,19 @@ giữ lại thay vì bỏ.
 Dữ liệu cũ của máy chính (bước 1) có thể chứa vài giây ghi cuối cùng chưa kịp sang AWS trước khi máy chính chết —
 sao chép không đồng bộ chấp nhận mất phần này. Volume sao lưu giữ lại để tra cứu; xóa tay khi không cần nữa
 (`docker volume ls | grep truoc_ban_sao`).
+
+## 6. `/health` qua Nginx
+
+Trước đây `/health` qua Nginx (và qua tunnel) rơi vào trang React nên luôn trả 200 dù Manager đã chết. Nay:
+
+| Đường | Trả về |
+|---|---|
+| `GET /health` qua Nginx hoặc tunnel, Manager phục vụ được | `200 {"status":"ok"}` |
+| Manager chết, bị cổng gác giữ lại, hoặc không nối được cơ sở dữ liệu | `503 {"status":"unavailable"}` |
+
+Nginx chuyển `/health` tới `/healthz` của Manager (`manager/app/api/healthz.py`), endpoint này thử `SELECT 1`
+(tối đa 3 giây) và chỉ trả trạng thái: không tên dự án, không phiên bản, không thông số pool hay lỗi kết nối. Mọi
+lỗi 5xx đều được Nginx đổi thành cùng một câu trả lời 503. `/health` nội bộ của Manager (cổng 8005, có thông số
+pool) giữ nguyên cho healthcheck của Docker và không đi qua Nginx.
+
+Các script chuyển máy dùng chính câu trả lời này để biết "trang công khai có Manager thật trả lời hay không".
