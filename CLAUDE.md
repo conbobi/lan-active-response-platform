@@ -64,6 +64,16 @@ không tự bật luật, không tự chặn.
   Manager; AWS đang là chính hoặc không hỏi được thì không tự chạy và báo Telegram.
 - Sau khi đổi mã ở máy chính: `scripts/standby/day_sang_aws.sh` để máy dự phòng cùng phiên bản.
 
+## Chia tải hai Manager (tóm tắt — chi tiết ở docs/van-hanh/CHIA_TAI.md)
+
+- Mặc định TẮT. Chỉ có trên máy chính: `manager` + `manager2` sau Nginx, `worker` chạy việc nền và Telegram,
+  `migrate` tạo bảng một lần. Máy AWS luôn là một Manager cài sẵn và tắt.
+- Chế độ khai báo ở đúng một chỗ: dòng `COMPOSE_FILE=docker-compose.yml:docker-compose.ha.yml` trong `.env` máy chính.
+  Bật/tắt/xem bằng `scripts/chia_tai.sh bat|tat|trang-thai`; không sửa dòng đó bằng tay.
+- Cờ do `docker-compose.ha.yml` đặt: `LARP_SHARED_PRESENCE` (bảng `agent_presence`), `LARP_BACKGROUND=on|off|only`,
+  `LARP_SCHEMA_INIT`, `LARP_CLUSTER_EVENTS` (LISTEN/NOTIFY, chỉ chở mã sự kiện). Tắt hết thì mã chạy như bản một Manager.
+- Hỏi "Agent có đang nối không" phải qua `app/services/core/presence.py`, không đọc thẳng RAM của `connection_manager`.
+
 ## Bản đồ nhanh
 
 | Cần sửa gì | Xem ở đâu |
@@ -75,4 +85,5 @@ không tự bật luật, không tự chặn.
 | Ứng phó, chặn IP, chính sách | `manager/app/services/response/` |
 | Telegram | `manager/app/services/telegram/` |
 | Sao chép, chuyển máy | `scripts/standby/`, `scripts/chuyen_sang_aws.sh`, `scripts/tra_ve_may_chinh.sh` |
+| Chia tải hai Manager | `docker-compose.ha.yml`, `frontend/nginx.ha.conf`, `scripts/chia_tai.sh`, `manager/app/services/core/{presence,background_lock,cluster_events}.py`, `manager/app/core/runtime_mode.py`, `manager/app/migrate.py` |
 | Bản đồ mã do công cụ sinh | `docs/graphify-out/GRAPH_REPORT.md` (chỉ là chỉ mục; mã nguồn mới là căn cứ) |

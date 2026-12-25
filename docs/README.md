@@ -10,6 +10,7 @@ Sắp xếp lại ngày 25/12/2026. Bốn thư mục theo mục đích đọc; m
 | Demo trước hội đồng | [bao-ve/DEMO_HOI_DONG.md](bao-ve/DEMO_HOI_DONG.md) |
 | Ôn câu hỏi về AI | [bao-ve/ON_TAP_AI_HOI_DONG.md](bao-ve/ON_TAP_AI_HOI_DONG.md) |
 | Máy chính hỏng, chuyển sang AWS | [van-hanh/MANAGER_DU_PHONG.md](van-hanh/MANAGER_DU_PHONG.md), mục 4 |
+| Bật, tắt hai Manager chia tải; một Manager chết | [van-hanh/CHIA_TAI.md](van-hanh/CHIA_TAI.md) |
 | Dùng bot Telegram | [van-hanh/TELEGRAM_BOT.md](van-hanh/TELEGRAM_BOT.md) |
 | Hiểu các AI agent chạy thế nào | [kien-truc/AI_AGENTS_LUONG_HOAT_DONG.md](kien-truc/AI_AGENTS_LUONG_HOAT_DONG.md) |
 | Số liệu trước/sau của hỏi–đáp | [bao-cao/qa-improvement.md](bao-cao/qa-improvement.md) |
@@ -19,6 +20,8 @@ Sắp xếp lại ngày 25/12/2026. Bốn thư mục theo mục đích đọc; m
 | Tài liệu | Nội dung | Cập nhật |
 |---|---|---|
 | [MANAGER_DU_PHONG.md](van-hanh/MANAGER_DU_PHONG.md) | Máy AWS dự phòng: sao chép PostgreSQL, chuyển máy, trả về, `/health`, kết quả nghiệm thu | 25/12/2026 |
+| [CHIA_TAI.md](van-hanh/CHIA_TAI.md) | Hai Manager sau Nginx + worker trên máy chính: bật, tắt, xem Manager nào giữ Agent nào, giới hạn | 25/12/2026 |
+| [NGHIEM_THU_CHIA_TAI.md](van-hanh/NGHIEM_THU_CHIA_TAI.md) | Nhật ký đo và nghiệm thu chia tải, từng lần đo một dòng | 25/12/2026 |
 | [TELEGRAM_BOT.md](van-hanh/TELEGRAM_BOT.md) | Cảnh báo, nút Phân tích và Chặn IP, hỏi tự do | 24/12/2026 |
 | [HUONG_DAN_SYN_PROTECT.md](van-hanh/HUONG_DAN_SYN_PROTECT.md) | Bật và kiểm tra chống SYN flood | 19/12/2026 |
 | [HUONG_DAN_THU_DU_LIEU_SYN.md](van-hanh/HUONG_DAN_THU_DU_LIEU_SYN.md) | Thu dữ liệu SYN để huấn luyện mô hình học máy | 19/12/2026 |
