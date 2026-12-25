@@ -92,6 +92,20 @@ agent_paths() {    # mỗi Agent đang đi đường nào tới Manager (do Mana
       | sort | grep . || say "  (log 24 giờ của Manager chưa có lần nối nào — xem GET /api/v1/system/topology)"
   fi
 }
+guard_would_hold() {   # Manager khởi động lại LÚC NÀY có bị cổng gác vai trò giữ không? (0 = sẽ bị giữ)
+  case "$(env_get ROLE_GUARD_ENABLED | tr 'A-Z' 'a-z')" in 1|true|yes|on) ;; *) return 1 ;; esac
+  is_ts_ip "$PEER_IP" || return 1
+  [ "$(peer_role_retry 2)" = standby ] && return 1
+  [ -r "$ALONE_MARK" ] && [ "$(awk '{print $1; exit}' "$ALONE_MARK")" = "$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)" ] && return 1
+  return 0
+}
+managers_to_recreate() {   # các tiến trình Manager mà "docker compose up -d" sẽ tạo lại lúc này (rỗng = không cái nào)
+  "${COMPOSE[@]}" up -d --no-build --dry-run 2>&1 | sed -nE 's/.*-(manager2?|worker)-1 +(Recreate|Create)$/\1/p; s/.*-(manager2?|worker)-1 +(Recreate|Create) .*/\1/p' | sort -u | tr '\n' ' '
+}
+must_allow_manager_restart() {   # dừng TRƯỚC khi tạo lại Manager nếu cổng gác sẽ giữ nó (không hỏi được máy AWS)
+  guard_would_hold || return 0
+  die "Không hỏi được máy AWS (Tailscale $PEER_IP): Manager nào khởi động lại lúc này sẽ bị cổng gác vai trò GIỮ và hệ thống ngừng. Chưa đổi gì. Đợi máy AWS hỏi được (scripts/standby/hoi_vai_tro.sh), hoặc người quản trị xác nhận máy AWS không phải máy chính: scripts/standby/cho_may_chinh_chay.sh"
+}
 must_be_writable_primary() {   # chỉ đổi cách chạy khi máy này là bản chính và máy AWS không phải máy chính
   [ "$(local_role)" = primary ] || die "PostgreSQL máy này không phải bản chính ($(role_vi "$(local_role)")) — không đổi chế độ lúc này."
   if is_ts_ip "$PEER_IP"; then

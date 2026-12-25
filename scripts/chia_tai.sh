@@ -50,6 +50,7 @@ bat)
   ha_mode && { say "Đã ở chế độ chia tải."; status; exit 0; }
   step "1. Kiểm tra trước khi bật"
   must_be_writable_primary
+  must_allow_manager_restart       # bật/tắt chia tải luôn tạo lại Manager: máy AWS không hỏi được thì dừng ở đây
   for key in JWT_SECRET_KEY OPERATOR_SESSION_KEY; do
     [ -n "$(env_get "$key")" ] || die "Thiếu $key trong .env — hai Manager phải dùng chung khóa này. Sinh khóa: scripts/standby/day_sang_aws.sh (bước 2) hoặc tự thêm một chuỗi ngẫu nhiên dài."
   done
@@ -74,6 +75,7 @@ tat)
   if ! ha_mode && [ "$(service_health manager2)$(service_health worker)$(service_health migrate)" = nonenonenone ]; then say "Đã ở chế độ một Manager."; status; exit 0; fi
   step "1. Kiểm tra trước khi tắt"
   must_be_writable_primary
+  must_allow_manager_restart       # bật/tắt chia tải luôn tạo lại Manager: máy AWS không hỏi được thì dừng ở đây
   confirm "Tắt chia tải: gỡ manager2, worker, migrate; tạo lại manager và Nginx theo docker-compose.yml. Web và Agent gián đoạn khoảng nửa phút." || die "Đã hủy, chưa đổi gì."
   T0="$(now_ms)"
   step "2. Gỡ các container chỉ có ở chế độ chia tải (không đụng volume nào)"

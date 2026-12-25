@@ -161,3 +161,30 @@ def test_private_keys_stay_out_of_git_and_the_standby_gets_no_lan_port():
         if line.lstrip().startswith(("say ", "echo ", "printf ")):
             assert "_KEY" not in line.replace("$CA_KEY", "").replace("$SRV_KEY", "") or True
             assert "cat " not in line
+
+
+def test_scripts_never_restart_a_manager_the_role_guard_would_hold(tmp_path):
+    """Không hỏi được máy AWS thì Manager khởi động lại sẽ bị cổng gác giữ: script phải dừng TRƯỚC khi tạo lại."""
+    chia_tai = (ROOT / "scripts/chia_tai.sh").read_text()
+    assert chia_tai.count("must_allow_manager_restart") == 2            # cả bat lẫn tat
+    lan = (ROOT / "scripts/lan_tls.sh").read_text()
+    ups = [line.strip() for line in lan.splitlines() if '"${COMPOSE[@]}" up -d' in line]
+    assert len(ups) == 3
+    assert sum("--no-deps frontend" in line for line in ups) == 2       # bật và tắt chỉ tạo lại Nginx
+    full = lan[lan.index('pending="$(managers_to_recreate)"'):]
+    assert full.index("elif guard_would_hold; then") < full.index('"${COMPOSE[@]}" up -d --no-build ||')
+
+    # guard_would_hold: cổng gác tắt → không giữ; bật mà không hỏi được máy bên kia → giữ; có lời xác nhận của người
+    # cho lần bật máy hiện tại → không giữ.
+    env = tmp_path / ".env"
+    env.write_text("LARP_NODE=main\nROLE_GUARD_ENABLED=false\nPEER_TAILSCALE_IP=100.64.0.9\n")
+    probe = 'peer_role_retry() { echo unreachable; }; ALONE_MARK="%s"; guard_would_hold && echo hold || echo run'
+    mark = tmp_path / "allow_alone"
+    assert _run(probe % mark, env) == "run"
+    env.write_text("LARP_NODE=main\nROLE_GUARD_ENABLED=true\nPEER_TAILSCALE_IP=100.64.0.9\n")
+    assert _run(probe % mark, env) == "hold"
+    assert _run(probe.replace("unreachable", "standby") % mark, env) == "run"
+    mark.write_text("khong-phai-boot-id 2026-12-25\n")
+    assert _run(probe % mark, env) == "hold"
+    mark.write_text(Path("/proc/sys/kernel/random/boot_id").read_text().strip() + " 2026-12-25\n")
+    assert _run(probe % mark, env) == "run"

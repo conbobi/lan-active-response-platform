@@ -88,7 +88,7 @@ bat)
   [ -n "$port" ] || port=443
   out="$(nginx_check)" || { say "$out" | tail -3; die "nginx -t báo cấu hình cổng TLS nội bộ lỗi — chưa đổi gì."; }
   say "Địa chỉ $addr, cổng $port; chứng chỉ hợp lệ; nginx -t đạt (chế độ $(mode_conf)). Số sự cố hiện tại: $(incident_count)."
-  confirm "Bật cổng TLS nội bộ https://$addr:$port — Nginx được tạo lại; lần đầu Manager cũng được tạo lại để nhận danh sách địa chỉ bảo vệ. Web và Agent gián đoạn tới khoảng nửa phút." || die "Đã hủy, chưa đổi gì."
+  confirm "Bật cổng TLS nội bộ https://$addr:$port — Nginx được tạo lại (web và Agent gián đoạn vài giây); nếu Manager chưa có danh sách địa chỉ bảo vệ thì Manager cũng được tạo lại (thêm khoảng nửa phút)." || die "Đã hủy, chưa đổi gì."
   T0="$(now_ms)"
   step "2. Ghi khai báo vào .env và bật"
   env_set LAN_TLS_ADDR "$addr"; env_set LAN_TLS_PORT "$port"
@@ -96,12 +96,25 @@ bat)
   [ "$(env_get LARP_PROTECTED_HOSTS)" = "$PUBLIC_HOST" ] || env_set LARP_PROTECTED_HOSTS "$PUBLIC_HOST"   # … và địa chỉ công khai
   set_compose_mode "$(flag ha_declared)" 1
   "${COMPOSE[@]}" config -q || { set_compose_mode "$(flag ha_declared)" 0; die "Cấu hình Compose không hợp lệ — đã bỏ khai báo, chưa tạo lại gì."; }
-  if ! "${COMPOSE[@]}" up -d --no-build; then
-    say "LỖI khi bật. Tắt lại: scripts/lan_tls.sh tat --co"; exit 1
+  # Nginx trước, và CHỈ Nginx: mở/đóng một cổng TLS không cần khởi động lại Manager.
+  if ! "${COMPOSE[@]}" up -d --no-build --no-deps frontend; then
+    say "LỖI khi tạo lại Nginx. Tắt lại: scripts/lan_tls.sh tat --co"; exit 1
   fi
-  step "3. Đợi Manager và Nginx"
-  wait_managers 240 || die "Chưa đủ Manager healthy — xem: docker compose logs --tail 60 manager. Tắt lại: scripts/lan_tls.sh tat --co"
-  wait_http http://127.0.0.1/health 60 || die "Nginx chưa trả /health ở cổng 80."
+  wait_http http://127.0.0.1/health 60 || die "Nginx chưa trả /health ở cổng 80. Tắt lại: scripts/lan_tls.sh tat --co"
+  step "3. Manager nhận danh sách địa chỉ bảo vệ và mã ghi đường đi"
+  pending="$(managers_to_recreate)"
+  if [ -z "$pending" ]; then
+    say "Các Manager đã chạy đúng cấu hình hiện tại — không tạo lại."
+  elif guard_would_hold; then
+    say "CẢNH BÁO: CHƯA tạo lại Manager ($pending). Không hỏi được máy AWS, nên Manager khởi động lại lúc này sẽ bị cổng gác"
+    say "  vai trò giữ và hệ thống ngừng. Cổng nội bộ vẫn dùng được, nhưng cho tới khi Manager được tạo lại thì: Manager chưa"
+    say "  từ chối lệnh chặn địa chỉ nội bộ của máy chủ (phía Agent vẫn từ chối), và chưa ghi Agent đi đường nào."
+    say "  Khi máy AWS hỏi được, chạy lại: scripts/lan_tls.sh bat --co"
+  else
+    "${COMPOSE[@]}" up -d --no-build || die "docker compose up lỗi — xem: docker compose logs --tail 60 manager"
+    wait_managers 240 || die "Chưa đủ Manager healthy — xem: docker compose logs --tail 60 manager. Tắt lại: scripts/lan_tls.sh tat --co"
+    wait_http http://127.0.0.1/health 60 || die "Nginx chưa trả /health ở cổng 80."
+  fi
   for i in $(seq 1 30); do [ "$(lan_health "$addr" "$port")" = 200 ] && break; sleep 1; done
   [ "$(lan_health "$addr" "$port")" = 200 ] || die "Cổng nội bộ https://$addr:$port chưa trả /health (có kiểm tra chứng chỉ). Xem: docker compose logs --tail 40 frontend"
   say "Xong sau $(since)."; status
@@ -115,9 +128,9 @@ tat)
   must_be_writable_primary
   confirm "Tắt cổng TLS nội bộ: Nginx được tạo lại và chỉ còn nghe cổng 80. Agent đang đi đường nội bộ sẽ tự nối lại qua Cloudflare." || die "Đã hủy, chưa đổi gì."
   T0="$(now_ms)"
-  step "2. Bỏ khai báo khỏi .env và tạo lại Nginx (danh sách địa chỉ bảo vệ của Manager được giữ nguyên)"
+  step "2. Bỏ khai báo khỏi .env và tạo lại Nginx (không đụng Manager; danh sách địa chỉ bảo vệ được giữ nguyên)"
   set_compose_mode "$(flag ha_declared)" 0
-  "${COMPOSE[@]}" up -d --no-build || die "docker compose up lỗi — xem: docker compose logs --tail 40 frontend"
+  "${COMPOSE[@]}" up -d --no-build --no-deps frontend || die "docker compose up lỗi — xem: docker compose logs --tail 40 frontend"
   wait_http http://127.0.0.1/health 120 || die "Nginx chưa trả /health ở cổng 80."
   say "Xong sau $(since)."; status ;;
 
