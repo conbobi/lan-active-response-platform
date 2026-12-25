@@ -107,6 +107,7 @@ Không phải nghiệm thu. Stack tách biệt: PostgreSQL tạm trong RAM, mạ
 | Chặn 20 địa chỉ qua Nginx | 20/20 DISPATCHED (10 yêu cầu rơi vào Manager không giữ Agent); Agent nhận 20 lệnh cho 20 địa chỉ, không lệnh nào hai lần |
 | Agent nối thêm vào Manager kia khi kết nối cũ còn mở | kết nối cũ bị đóng mã 1012, nhận 0 lệnh; kết nối mới nhận đúng 1 lệnh; dòng presence của kết nối mới còn nguyên |
 | Tin dashboard sang Manager kia (`LARP_CLUSTER_EVENTS=1`) | trình duyệt nối mỗi Manager đều nhận tin của Manager kia; tin chuyển tiếp không chứa nội dung |
+| Một Manager, **mọi cờ tắt**, mã mới (18:27, stack tạm khác) | khởi động đúng thứ tự cũ (tạo bảng → dữ liệu gốc → việc nền), `/health` sau 4 s; không có khóa việc nền, không có kết nối LISTEN, không có dòng presence, không có header `X-Manager` |
 | `docker kill` Manager đang giữ Agent | 334 yêu cầu web trong 45 giây, 0 lỗi; Agent giả lập nối lại sau 1 giây (nó thử lại mỗi giây, Agent thật có nhịp riêng); sau đó chặn 10/10 |
 
 ## Ước lượng gián đoạn khi bật
