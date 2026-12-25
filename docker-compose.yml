@@ -6,8 +6,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-larp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?thiếu POSTGRES_PASSWORD trong .env}
       POSTGRES_DB: ${POSTGRES_DB:-larpdb}
+    # PostgreSQL không mở ra LAN/Internet: chỉ 127.0.0.1. Máy dự phòng đi qua dịch vụ db-gate bên dưới.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
@@ -18,8 +19,30 @@ services:
       timeout: 5s
       retries: 5
 
+  # Cổng gác: mở 5432 trên ĐÚNG địa chỉ Tailscale của máy này, chỉ nhận kết nối từ địa chỉ Tailscale của máy
+  # bên kia rồi chuyển vào 127.0.0.1:5432. Chưa khai báo máy bên kia thì không mở cổng nào.
+  # Tách khỏi db để Tailscale lên chậm hay hỏng cũng không ảnh hưởng PostgreSQL. Xem docs/MANAGER_DU_PHONG.md.
+  db-gate:
+    image: larp-manager:latest
+    pull_policy: never
+    restart: unless-stopped
+    network_mode: host
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ "ALL" ]
+    security_opt: [ "no-new-privileges:true" ]
+    working_dir: /gate
+    command: [ "python", "-u", "/gate/tcp_gate.py" ]
+    environment:
+      - GATE_BIND=${SELF_TAILSCALE_IP:-}
+      - GATE_ALLOW=${PEER_TAILSCALE_IP:-}
+      - GATE_TARGET=127.0.0.1:5432
+    volumes:
+      - ./scripts/standby/tcp_gate.py:/gate/tcp_gate.py:ro
+
   manager:
     build: ./manager
+    image: larp-manager:latest
     restart: unless-stopped
     ports:
       - "8005:8000"
@@ -142,6 +165,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    image: larp-frontend:latest
     restart: unless-stopped
     # Chỉ cổng 80. Không map 5173: cổng đó dành cho `npm run dev`, map trùng làm container không khởi động được.
     ports:

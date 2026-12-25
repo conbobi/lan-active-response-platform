@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Hàm dùng chung cho các script Manager dự phòng. Không script nào in giá trị bí mật ra màn hình.
+# Mỗi máy khai báo trong .env của chính nó:
+#   LARP_NODE=main|aws          máy này là máy chính (LAN) hay máy AWS
+#   SELF_TAILSCALE_IP=100.x     địa chỉ Tailscale của máy này
+#   PEER_TAILSCALE_IP=100.y     địa chỉ Tailscale của máy bên kia
+#   REPL_USER, REPL_PASSWORD    tài khoản chỉ có quyền REPLICATION (script tự sinh mật khẩu)
+set -euo pipefail
+
+LARP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$LARP_ROOT"
+ENV_FILE="${ENV_FILE:-$LARP_ROOT/.env}"
+PG_IMAGE="postgres:16-alpine"
+SLOT_NAME="larp_standby"
+
+say()  { printf '%s\n' "$*"; }
+step() { printf '\n== %s\n' "$*"; }
+die()  { printf 'LỖI: %s\n' "$*" >&2; exit 1; }
+now_ms() { date +%s%3N; }
+
+env_get() {  # env_get KEY [mặc định] — đọc một khóa từ .env, không source cả tệp
+  local line
+  line="$(grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -1 || true)"
+  if [ -z "$line" ]; then printf '%s' "${2:-}"; return 0; fi
+  line="${line#*=}"; line="${line%\"}"; line="${line#\"}"; line="${line%\'}"; line="${line#\'}"
+  printf '%s' "$line"
+}
+env_set() {  # env_set KEY VALUE — ghi/đổi một khóa trong .env (quyền 600), không in giá trị
+  local key="$1" value="$2" tmp
+  touch "$ENV_FILE"; chmod 600 "$ENV_FILE"
+  tmp="$(mktemp "$ENV_FILE.XXXXXX")"; chmod 600 "$tmp"
+  grep -vE "^$key=" "$ENV_FILE" > "$tmp" || true
+  printf '%s=%s\n' "$key" "$value" >> "$tmp"
+  mv "$tmp" "$ENV_FILE"
+}
+is_ts_ip() { [[ "$1" =~ ^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}$ ]]; }
+
+NODE="$(env_get LARP_NODE main)"
+SELF_IP="$(env_get SELF_TAILSCALE_IP)"
+PEER_IP="$(env_get PEER_TAILSCALE_IP)"
+REPL_USER="$(env_get REPL_USER larp_repl)"
+PGUSER_APP="$(env_get POSTGRES_USER larp)"
+PGDB_APP="$(env_get POSTGRES_DB larpdb)"
+if [ "$NODE" = "aws" ]; then COMPOSE=(docker compose -f docker-compose.standby.yml); else COMPOSE=(docker compose); fi
+
+need_peer() {
+  is_ts_ip "$SELF_IP" || die "Chưa khai báo SELF_TAILSCALE_IP hợp lệ trong .env (địa chỉ 100.x của máy này: tailscale ip -4)."
+  is_ts_ip "$PEER_IP" || die "Chưa khai báo PEER_TAILSCALE_IP hợp lệ trong .env (địa chỉ 100.x của máy bên kia)."
+}
+db_running() { [ -n "$("${COMPOSE[@]}" ps -q --status running db 2>/dev/null)" ]; }
+psql_local() {  # psql_local "SQL" — chạy trên PostgreSQL của máy này bằng socket nội bộ
+  "${COMPOSE[@]}" exec -T db psql -U "$PGUSER_APP" -d "$PGDB_APP" -v ON_ERROR_STOP=1 -AtX -c "$1"
+}
+# PEER_HOST / PEER_DOCKER_NET chỉ dùng khi diễn tập hai "máy" trên cùng một máy thật; bình thường để trống.
+PEER_HOST="${PEER_HOST:-$PEER_IP}"
+NET_ARGS=(); [ -n "${PEER_DOCKER_NET:-}" ] && NET_ARGS=(--network "$PEER_DOCKER_NET")
+psql_peer() {   # psql_peer "SQL" — hỏi PostgreSQL máy bên kia qua Tailscale bằng tài khoản sao chép (không ghi được gì)
+  PGPASSWORD="$(env_get REPL_PASSWORD)" docker run --rm "${NET_ARGS[@]}" -e PGPASSWORD "$PG_IMAGE" \
+    psql "host=$PEER_HOST port=5432 user=$REPL_USER dbname=postgres connect_timeout=${PEER_TIMEOUT:-6}" -v ON_ERROR_STOP=1 -AtX -c "$1"
+}
+project_name() { "${COMPOSE[@]}" config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])'; }
+pg_volume() { printf '%s_pgdata' "$(project_name)"; }
+wait_db() {     # wait_db [giây] — đợi PostgreSQL của máy này nhận kết nối
+  local i; for i in $(seq 1 "${1:-60}"); do
+    "${COMPOSE[@]}" exec -T db pg_isready -q -U "$PGUSER_APP" -d "$PGDB_APP" 2>/dev/null && return 0; sleep 1
+  done; return 1
+}
+local_role() {  # primary | standby | down
+  db_running || { echo down; return 0; }
+  case "$(psql_local 'select pg_is_in_recovery()' 2>/dev/null || true)" in t) echo standby ;; f) echo primary ;; *) echo down ;; esac
+}
+peer_role() {   # primary | standby | unreachable
+  case "$(psql_peer 'select pg_is_in_recovery()' 2>/dev/null || true)" in t) echo standby ;; f) echo primary ;; *) echo unreachable ;; esac
+}
+role_vi() { case "$1" in primary) echo "CHÍNH (đang nhận ghi)" ;; standby) echo "bản sao (chỉ đọc)" ;; down) echo "PostgreSQL không chạy" ;; *) echo "không hỏi được" ;; esac; }
+confirm() {     # confirm "câu hỏi" — bắt người gõ đúng chữ CO
+  local answer
+  if [ "${ASSUME_YES:-0}" = 1 ]; then say "$1 → (đã xác nhận trước bằng cờ)"; return 0; fi
+  read -r -p "$1 Gõ CO để tiếp tục: " answer
+  [ "$answer" = "CO" ]
+}

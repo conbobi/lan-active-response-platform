@@ -54,9 +54,6 @@ if ! command -v tailscale >/dev/null; then
 fi
 $SUDO systemctl enable --now tailscaled >/dev/null
 
-say "Docker chỉ được bind cổng PostgreSQL vào địa chỉ Tailscale, kể cả khi Tailscale lên sau Docker lúc khởi động"
-echo 'net.ipv4.ip_nonlocal_bind=1' | $SUDO tee /etc/sysctl.d/90-larp-nonlocal-bind.conf >/dev/null && $SUDO sysctl -q --system
-
 say "Xong. Kết quả"
 docker --version; docker compose version; tailscale version | head -1
 free -m | sed -n 2,3p; df -h / | tail -1

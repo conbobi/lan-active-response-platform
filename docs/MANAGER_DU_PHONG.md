@@ -68,3 +68,64 @@ Làm đúng thứ tự, vì token còn hiệu lực thì máy cũ vẫn đăng n
    ```
 4. Trong Tailscale: xóa thiết bị `ip-172-31-32-238`.
 5. Sau cùng mới **Terminate** máy cũ trên AWS và xóa Security Group cũ của nó.
+
+## 2. Sao chép PostgreSQL
+
+Dùng streaming replication có sẵn của PostgreSQL 16, kiểu **không đồng bộ** (`synchronous_standby_names` để
+trống): máy chính ghi xong là trả lời ngay, không chờ máy AWS, nên AWS chậm hay mất mạng không làm chậm máy chính.
+
+| Thành phần | Cấu hình |
+|---|---|
+| Tài khoản sao chép | `larp_repl`: chỉ `LOGIN` + `REPLICATION`, không phải superuser, không tạo được database hay role |
+| Cổng PostgreSQL | Docker chỉ công bố ở `127.0.0.1:5432` (trước đây là `0.0.0.0:5432`) |
+| Cổng trên Tailscale | dịch vụ `db-gate` mở `5432` trên đúng địa chỉ Tailscale của máy và **chỉ nhận kết nối từ địa chỉ Tailscale của máy bên kia** |
+| `pg_hba.conf` | bỏ dòng mặc định `host all all all`; chỉ mạng compose của máy; quyền sao chép chỉ cho `larp_repl` |
+| Replication slot | `larp_standby`, tạo lúc dựng bản sao |
+| `max_slot_wal_keep_size` | `4GB` — bản sao tắt lâu thì máy chính chỉ giữ tối đa 4 GB WAL rồi bỏ slot; đĩa máy chính không đầy, bản sao phải dựng lại |
+
+**Vì sao lọc địa chỉ Tailscale ở `db-gate` chứ không ở `pg_hba.conf`.** Đã thử thật trên máy chính (25/12/2026):
+kết nối đi qua Tailscale tới cổng do Docker công bố hiện ra trong PostgreSQL với địa chỉ nguồn `172.18.0.1`
+(cổng nối Docker), không phải địa chỉ `100.x` của máy gọi. Một dòng `pg_hba.conf` ghi địa chỉ Tailscale vì thế
+không bao giờ khớp. `db-gate` chạy ở mạng của máy nên thấy địa chỉ nguồn thật; kết quả thử: máy được phép đi
+tới PostgreSQL, một máy khác trong tailnet bị ngắt ngay và được ghi log, LAN và loopback không tới được cổng này.
+Nên thêm một lớp nữa bằng ACL của Tailscale (bạn tự đặt trong trang quản trị):
+
+```json
+{"action": "accept", "src": ["<địa chỉ Tailscale máy AWS>"], "dst": ["<địa chỉ Tailscale máy chính>:5432"]},
+{"action": "accept", "src": ["<địa chỉ Tailscale máy chính>"], "dst": ["<địa chỉ Tailscale máy AWS>:5432,22"]}
+```
+
+### Thiết lập
+
+Trên **máy chính** (đã chạy ngày 25/12/2026; chạy lại được, chỉ reload chứ không khởi động lại PostgreSQL):
+
+```bash
+scripts/standby/thiet_lap_sao_chep.sh     # sao lưu pg_dump vào ~/larp-backups trước, rồi mới đổi cấu hình
+```
+
+Khi đã có máy AWS, khai báo trong `.env` của **mỗi máy** (máy AWS thì đảo hai địa chỉ và đặt `LARP_NODE=aws`):
+
+```
+LARP_NODE=main
+SELF_TAILSCALE_IP=<100.x của máy này>
+PEER_TAILSCALE_IP=<100.x của máy bên kia>
+```
+
+rồi `docker compose up -d db-gate` trên máy chính. Trên **máy AWS**:
+
+```bash
+scripts/standby/tao_ban_sao.sh            # pg_basebackup từ máy chính + tạo slot + chạy ở chế độ chỉ đọc
+```
+
+### Theo dõi độ trễ
+
+```bash
+scripts/standby/hoi_vai_tro.sh                       # máy nào đang là chính
+scripts/standby/do_tre_ban_sao.sh                    # một lần
+scripts/standby/do_tre_ban_sao.sh --lan 5 --cach 10  # đo 5 lần
+scripts/standby/do_tre_ban_sao.sh --canh-bao 60      # mã thoát 2 nếu mất kết nối hoặc trễ quá 60 giây (cho cron)
+```
+
+"Trễ đo được" là thời gian từ lúc máy chính ghi xong một giao dịch tới lúc bản sao phát lại xong đúng giao dịch
+đó (script ghi một giao dịch rỗng rồi hỏi bản sao cho tới khi thấy). Số này gồm cả thời gian mỗi lượt hỏi qua
+Tailscale, nên là cận trên của độ trễ thật.
