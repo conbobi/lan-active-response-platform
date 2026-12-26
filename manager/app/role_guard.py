@@ -13,6 +13,12 @@ Khi Manager đang chạy, cổng gác vẫn hỏi định kỳ; nếu thấy bê
 gỡ) thì dừng Manager. Không hỏi được bên kia KHÔNG làm dừng Manager đang chạy — mất mạng vài phút không gây
 gián đoạn.
 
+``ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE`` (mặc định tắt, CHỈ có tác dụng ở chế độ ``ask-peer``): người quản trị khai báo
+trước rằng máy bên kia chỉ là máy dự phòng, nên máy chính bật lại lúc không hỏi được bên kia thì tự chạy Manager, không
+cần ai chạy ``scripts/standby/cho_may_chinh_chay.sh``. Cờ này chỉ đổi nhánh "không hỏi được": thấy bên kia là bản chính thì
+vẫn không chạy, và Manager đang chạy vẫn bị dừng. Trước khi chạy một mình, cổng gác hỏi lại bên kia trong
+``ROLE_GUARD_ALONE_CONFIRM_SECONDS`` giây (mặc định 15) để không kết luận vội lúc Tailscale chưa kịp lên sau khi bật máy.
+
 ``ROLE_GUARD_ENABLED`` mặc định tắt: khi tắt, tệp này chỉ gọi thẳng uvicorn như trước.
 Chỉ dùng thư viện chuẩn và asyncpg; không import phần còn lại của ứng dụng.
 """
@@ -35,7 +41,7 @@ UVICORN_CMD = ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000",
 BOOT_ID_FILE = "/proc/sys/kernel/random/boot_id"
 
 # Vai trò của một PostgreSQL: primary | standby | down (máy này) | unreachable (máy bên kia) | none (chưa khai báo)
-START_CODES = {"peer_is_standby", "no_peer_configured", "human_override", "promoted_by_human"}
+START_CODES = {"peer_is_standby", "no_peer_configured", "human_override", "alone_by_policy", "promoted_by_human"}
 # Chỉ những lý do CHẮC CHẮN mới làm dừng một Manager đang chạy. "Không hỏi được" không nằm trong số này.
 FENCE_CODES = {"peer_is_primary", "not_promoted", "local_is_standby"}
 
@@ -43,6 +49,7 @@ MESSAGES = {
     "peer_is_standby": "Máy bên kia là bản sao — máy này là máy chính, cho Manager chạy.",
     "no_peer_configured": "Chưa khai báo máy dự phòng (PEER_TAILSCALE_IP trống) — chạy như hệ thống một máy.",
     "human_override": "Không hỏi được máy bên kia, nhưng người quản trị đã xác nhận cho máy này chạy một mình.",
+    "alone_by_policy": ("Chạy một mình theo cấu hình vì không hỏi được AWS; sẽ tự dừng nếu thấy AWS là máy chính."),
     "promoted_by_human": "Người quản trị đã chuyển vai trò chính sang máy này — cho Manager chạy.",
     "peer_is_primary": ("Máy bên kia ĐANG LÀ MÁY CHÍNH. Manager ở máy này KHÔNG chạy để tránh hai máy cùng ghi. "
                         "Trả về máy chính bằng scripts/tra_ve_may_chinh.sh."),
@@ -154,6 +161,28 @@ def alone_override_valid() -> bool:
     return bool(current) and bool(recorded) and recorded[0] == current
 
 
+def alone_policy_enabled(mode: str) -> bool:
+    """Cờ "tự chạy một mình khi không hỏi được máy bên kia". Chỉ máy chính (ask-peer) mới dùng được: máy dự phòng
+    (promoted-marker) không bao giờ tự nhận mình là chính, dù ai đó có lỡ đặt cờ này ở đó."""
+    return mode == "ask-peer" and _env("ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE").lower() in ("1", "true", "yes", "on")
+
+
+def alone_confirm_seconds() -> float:
+    try:
+        return min(120.0, max(0.0, float(_env("ROLE_GUARD_ALONE_CONFIRM_SECONDS", "15"))))
+    except ValueError:
+        return 15.0
+
+
+def resolve(mode: str, local: str, peer: str, promoted: bool, override: bool, policy: bool) -> Decision:
+    """Ghép lời xác nhận tay và cờ cấu hình thành ``alone_ok`` rồi gọi ``decide``. Khi được chạy nhờ CỜ (không có lời xác
+    nhận tay của lần bật máy này) thì trả mã riêng ``alone_by_policy`` để log, trạng thái và Telegram phân biệt được."""
+    decision = decide(mode, local, peer, promoted, alone_ok=override or policy)
+    if decision.code == "human_override" and not override:
+        return Decision(True, "alone_by_policy")
+    return decision
+
+
 def write_status(state: str, decision: Decision | None, local: str, peer: str, since: float) -> None:
     payload = {
         "node": _env("LARP_NODE", "main"), "mode": _env("ROLE_GUARD_MODE", "ask-peer"), "state": state,
@@ -219,22 +248,38 @@ def notify(text: str) -> None:
     body = urllib.parse.urlencode({"chat_id": chat, "text": f"[LARP · {node}] {text}"}).encode()
     try:
         urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=body, timeout=8).close()
+        log("đã gửi một tin Telegram cho người quản trị")
     except Exception as exc:  # noqa: BLE001
         log(f"không gửi được Telegram ({type(exc).__name__})")
 
 
-async def observe() -> tuple[Decision, str, str]:
+async def confirm_unreachable(wait: float, step: float = 5.0) -> str:
+    """Hỏi lại máy bên kia cho tới khi có câu trả lời chắc chắn hoặc hết ``wait`` giây. Dùng TRƯỚC khi tự chạy một mình:
+    lúc máy vừa bật, Tailscale có thể chưa lên và lần hỏi đầu hỏng không có nghĩa là máy bên kia đã tắt."""
+    deadline = time.monotonic() + wait
+    while time.monotonic() < deadline:
+        await asyncio.sleep(min(step, max(0.0, deadline - time.monotonic())))
+        peer = await peer_role()
+        if peer != "unreachable":
+            return peer
+    return "unreachable"
+
+
+async def observe(before_start: bool = False) -> tuple[Decision, str, str]:
     mode = _env("ROLE_GUARD_MODE", "ask-peer")
     local = await local_role()
     peer = "none" if mode == "promoted-marker" else await peer_role()
-    decision = decide(mode, local, peer, promoted_marker_present(), alone_override_valid())
+    override, policy = alone_override_valid(), alone_policy_enabled(mode)
+    if before_start and policy and not override and local == "primary" and peer == "unreachable":
+        peer = await confirm_unreachable(alone_confirm_seconds())
+    decision = resolve(mode, local, peer, promoted_marker_present(), override, policy)
     return decision, local, peer
 
 
 async def hold_until_allowed(interval: float) -> Decision:
     last_code, since = None, time.time()
     while True:
-        decision, local, peer = await observe()
+        decision, local, peer = await observe(before_start=True)
         if decision.start:
             return decision
         if decision.code != last_code:
@@ -263,6 +308,8 @@ async def run_and_watch(interval: float) -> int:
         stop.cancel()
         decision = hold.result()
         log(f"CHO CHẠY ({decision.code}): {decision.message}")
+        if decision.code == "alone_by_policy":      # người quản trị phải luôn biết hệ thống đang chạy một mình
+            await asyncio.to_thread(notify, decision.message)
         started = time.time()
         child = subprocess.Popen(UVICORN_CMD)
         write_status("running", decision, "primary", "-", started)

@@ -98,7 +98,13 @@ agent_paths() {    # mỗi Agent đang đi đường nào tới Manager (do Mana
 guard_would_hold() {   # Manager khởi động lại LÚC NÀY có bị cổng gác vai trò giữ không? (0 = sẽ bị giữ)
   case "$(env_get ROLE_GUARD_ENABLED | tr 'A-Z' 'a-z')" in 1|true|yes|on) ;; *) return 1 ;; esac
   is_ts_ip "$PEER_IP" || return 1
-  [ "$(peer_role_retry 2)" = standby ] && return 1
+  local peer; peer="$(peer_role_retry 2)"
+  [ "$peer" = standby ] && return 1
+  # Cờ "tự chạy một mình khi không hỏi được máy bên kia" (chỉ ask-peer): không hỏi được thì Manager vẫn chạy; thấy
+  # máy bên kia là bản chính thì vẫn bị giữ.
+  if [ "$peer" != primary ] && [ "$(env_get ROLE_GUARD_MODE ask-peer)" = ask-peer ]; then
+    case "$(env_get ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE | tr 'A-Z' 'a-z')" in 1|true|yes|on) return 1 ;; esac
+  fi
   [ -r "$ALONE_MARK" ] && [ "$(awk '{print $1; exit}' "$ALONE_MARK")" = "$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)" ] && return 1
   return 0
 }

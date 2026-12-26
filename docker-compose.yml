@@ -54,6 +54,8 @@ services:
       - ROLE_GUARD_ENABLED
       - ROLE_GUARD_MODE
       - ROLE_GUARD_INTERVAL_SECONDS
+      - ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE      # CHỈ máy chính; docker-compose.standby.yml cố ý không chuyển biến này
+      - ROLE_GUARD_ALONE_CONFIRM_SECONDS
       - PEER_TAILSCALE_IP
       - REPL_USER
       - REPL_PASSWORD

@@ -207,3 +207,17 @@ def test_scripts_never_restart_a_manager_the_role_guard_would_hold(tmp_path):
     assert _run(probe % mark, env) == "hold"
     mark.write_text(Path("/proc/sys/kernel/random/boot_id").read_text().strip() + " 2026-12-25\n")
     assert _run(probe % mark, env) == "run"
+
+    # Cờ "tự chạy một mình khi không hỏi được máy AWS" (chỉ ask-peer): không hỏi được → Manager vẫn chạy, script không
+    # cần dừng; nhưng thấy máy AWS là bản chính thì vẫn bị giữ, và ở chế độ khác ask-peer thì cờ không có tác dụng.
+    gone = tmp_path / "khong-co-dau"
+    env.write_text("LARP_NODE=main\nROLE_GUARD_ENABLED=true\nPEER_TAILSCALE_IP=100.64.0.9\n"
+                   "ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE=on\n")
+    assert _run(probe % gone, env) == "run"
+    assert _run(probe.replace("unreachable", "primary") % gone, env) == "hold"
+    env.write_text("LARP_NODE=main\nROLE_GUARD_ENABLED=true\nPEER_TAILSCALE_IP=100.64.0.9\n"
+                   "ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE=on\nROLE_GUARD_MODE=promoted-marker\n")
+    assert _run(probe % gone, env) == "hold"
+    env.write_text("LARP_NODE=main\nROLE_GUARD_ENABLED=true\nPEER_TAILSCALE_IP=100.64.0.9\n"
+                   "ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE=off\n")
+    assert _run(probe % gone, env) == "hold"

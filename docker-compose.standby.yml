@@ -56,6 +56,8 @@ services:
       - OLLAMA_URL=http://127.0.0.1:9
       - AI_ANALYST_FORCE_LOCAL=true
       - AI_WARMUP_ON_START=false
+      # Máy dự phòng KHÔNG BAO GIỜ tự chạy một mình: đặt cứng là tắt, dù .env của máy này có lỡ mang khóa đó.
+      - ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE=off
 
   frontend:
     extends:

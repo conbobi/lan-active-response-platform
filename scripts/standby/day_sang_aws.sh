@@ -63,7 +63,10 @@ machine_specific = {"LARP_NODE", "SELF_TAILSCALE_IP", "PEER_TAILSCALE_IP", "ROLE
                     "COMPOSE_FILE", "LARP_CLUSTER_EVENTS", "HA_DB_POOL_SIZE", "HA_DB_MAX_OVERFLOW",
                     "LARP_BACKGROUND", "LARP_SHARED_PRESENCE", "LARP_SCHEMA_INIT", "LARP_MANAGER_ID",
                     # cổng TLS nội bộ cho Agent trong LAN chỉ có ở máy chính: máy AWS không có cổng nội bộ
-                    "LAN_TLS_ADDR", "LAN_TLS_PORT", "LAN_TLS_MODE"}
+                    "LAN_TLS_ADDR", "LAN_TLS_PORT", "LAN_TLS_MODE",
+                    # "tự chạy một mình khi không hỏi được máy bên kia" là quyết định CHỈ của máy chính: không bao giờ
+                    # chép sang máy AWS (máy AWS chỉ chạy Manager sau khi người chạy scripts/chuyen_sang_aws.sh)
+                    "ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE", "ROLE_GUARD_ALONE_CONFIRM_SECONDS"}
 for line in open(path, encoding="utf-8").read().splitlines():
     if line.split("=", 1)[0].strip() not in machine_specific:
         print(line)

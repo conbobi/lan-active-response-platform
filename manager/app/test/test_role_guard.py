@@ -208,3 +208,190 @@ async def test_a_blip_while_running_keeps_the_manager_up(tmp_path, monkeypatch):
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
+
+
+# ── Cờ ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE: máy chính tự chạy lại khi không hỏi được máy dự phòng ────────────
+
+ON, OFF = "on", ""
+
+
+def _resolve(monkeypatch, flag, mode, local, peer, *, promoted=False, override=False):
+    """Đi đúng đường mã thật: đọc cờ từ môi trường → alone_ok → decide()."""
+    monkeypatch.setenv("ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE", flag)
+    return rg.resolve(mode, local, peer, promoted, override, rg.alone_policy_enabled(mode))
+
+
+def test_flag_is_off_by_default_and_only_a_clear_yes_turns_it_on(monkeypatch):
+    monkeypatch.delenv("ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE", raising=False)
+    assert not rg.alone_policy_enabled("ask-peer")
+    for value in ("", "0", "off", "false", "no", "maybe"):
+        monkeypatch.setenv("ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE", value)
+        assert not rg.alone_policy_enabled("ask-peer"), value
+    for value in ("1", "on", "ON", "true", "yes"):
+        monkeypatch.setenv("ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE", value)
+        assert rg.alone_policy_enabled("ask-peer"), value
+
+
+def test_flag_off_and_peer_unreachable_still_holds_exactly_as_before(monkeypatch):
+    d = _resolve(monkeypatch, OFF, "ask-peer", "primary", "unreachable")
+    assert not d.start and d.code == "peer_unreachable"
+    assert not rg.should_fence(d)                       # và vẫn không làm dừng một Manager đang chạy
+
+
+def test_flag_on_and_peer_unreachable_lets_the_main_machine_run_with_its_own_code(monkeypatch):
+    d = _resolve(monkeypatch, ON, "ask-peer", "primary", "unreachable")
+    assert d.start and d.code == "alone_by_policy"
+    assert "alone_by_policy" in rg.START_CODES and "alone_by_policy" not in rg.FENCE_CODES
+    assert "không hỏi được AWS" in d.message and "tự dừng nếu thấy AWS là máy chính" in d.message
+
+
+def test_flag_on_never_beats_a_peer_that_says_it_is_primary(monkeypatch):
+    d = _resolve(monkeypatch, ON, "ask-peer", "primary", "primary")
+    assert not d.start and d.code == "peer_is_primary"
+    assert rg.should_fence(d)                           # Manager đang chạy vẫn bị dừng, bất kể cờ
+    d = _resolve(monkeypatch, ON, "ask-peer", "primary", "primary", override=True)
+    assert not d.start and rg.should_fence(d)
+
+
+@pytest.mark.parametrize("peer", ["standby", "primary", "unreachable", "none"])
+def test_flag_on_changes_nothing_on_the_standby_machine(monkeypatch, peer):
+    monkeypatch.setenv("ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE", ON)
+    assert not rg.alone_policy_enabled("promoted-marker")
+    d = _resolve(monkeypatch, ON, "promoted-marker", "primary", peer)
+    assert not d.start and d.code == "not_promoted"     # máy AWS chỉ chạy khi có dấu chuyển máy
+    d = _resolve(monkeypatch, ON, "promoted-marker", "primary", peer, promoted=True)
+    assert d.start and d.code == "promoted_by_human"
+
+
+@pytest.mark.parametrize("peer", ["standby", "primary", "unreachable", "none"])
+def test_flag_on_and_local_replica_still_holds(monkeypatch, peer):
+    d = _resolve(monkeypatch, ON, "ask-peer", "standby", peer)
+    assert not d.start and d.code == "local_is_standby"
+
+
+def test_flag_on_keeps_every_other_branch_and_the_hand_written_mark(monkeypatch):
+    assert _resolve(monkeypatch, ON, "ask-peer", "primary", "standby").code == "peer_is_standby"
+    assert _resolve(monkeypatch, ON, "ask-peer", "primary", "none").code == "no_peer_configured"
+    assert _resolve(monkeypatch, ON, "ask-peer", "down", "unreachable").code == "local_db_down"
+    assert _resolve(monkeypatch, ON, "auto", "primary", "unreachable").code == "bad_mode"
+    # có lời xác nhận tay của lần bật máy này thì vẫn ghi là human_override, có cờ hay không
+    assert _resolve(monkeypatch, ON, "ask-peer", "primary", "unreachable", override=True).code == "human_override"
+    assert _resolve(monkeypatch, OFF, "ask-peer", "primary", "unreachable", override=True).code == "human_override"
+
+
+def _fake_world(monkeypatch, tmp_path, peer_answers, mode="ask-peer"):
+    monkeypatch.setenv("ROLE_DIR", str(tmp_path))
+    monkeypatch.setenv("ROLE_GUARD_MODE", mode)
+    monkeypatch.setenv("PEER_TAILSCALE_IP", "100.64.0.9")
+    monkeypatch.setenv("ROLE_GUARD_ALONE_CONFIRM_SECONDS", "0.05")
+    answers, last, asked = iter(peer_answers), {"peer": "unreachable"}, []
+
+    async def fake_peer():
+        last["peer"] = next(answers, last["peer"])
+        asked.append(last["peer"])
+        return last["peer"]
+
+    async def fake_local():
+        return "primary"
+
+    children, alerts = [], []
+    monkeypatch.setattr(rg, "peer_role", fake_peer)
+    monkeypatch.setattr(rg, "local_role", fake_local)
+    monkeypatch.setattr(rg, "notify", alerts.append)
+    monkeypatch.setattr(rg.subprocess, "Popen", lambda cmd: children.append(FakeChild()) or children[-1])
+    real_confirm = rg.confirm_unreachable
+    monkeypatch.setattr(rg, "confirm_unreachable", lambda wait, step=0.01: real_confirm(wait, step))
+    return children, alerts, asked
+
+
+async def _stop(task):
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+async def test_flag_on_restart_with_the_peer_off_starts_alone_and_tells_the_admin_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE", ON)
+    children, alerts, asked = _fake_world(monkeypatch, tmp_path, ["unreachable"] * 1000)
+    task = asyncio.ensure_future(rg.run_and_watch(0.01))
+    await asyncio.sleep(0.4)
+    assert len(children) == 1 and not children[0].terminated      # tự chạy, không cần dấu tay, và không tự dừng
+    assert alerts == [rg.MESSAGES["alone_by_policy"]]             # đúng MỘT tin, không có tin "CHƯA chạy" nào
+    assert len(asked) >= 3                                        # đã hỏi lại trước khi kết luận là không hỏi được
+    status = (tmp_path / "status.json").read_text(encoding="utf-8")
+    assert '"state": "running"' in status and '"code": "alone_by_policy"' in status
+    await _stop(task)
+
+
+async def test_flag_on_but_the_peer_answers_primary_during_the_recheck_so_it_never_starts(tmp_path, monkeypatch):
+    """Vừa bật máy, lần hỏi đầu hỏng (Tailscale chưa lên); lần hỏi lại thấy AWS là máy chính → KHÔNG chạy."""
+    monkeypatch.setenv("ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE", ON)
+    children, alerts, _ = _fake_world(monkeypatch, tmp_path, ["unreachable", "primary"])
+    task = asyncio.ensure_future(rg.run_and_watch(0.01))
+    await asyncio.sleep(0.3)
+    assert children == []
+    assert alerts and all("ĐANG LÀ MÁY CHÍNH" in a for a in alerts)
+    assert '"code": "peer_is_primary"' in (tmp_path / "status.json").read_text(encoding="utf-8")
+    await _stop(task)
+
+
+async def test_flag_on_running_alone_is_fenced_as_soon_as_the_peer_is_seen_as_primary(tmp_path, monkeypatch):
+    monkeypatch.setenv("ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE", ON)
+    children, alerts, _ = _fake_world(monkeypatch, tmp_path, ["unreachable"] * 12 + ["primary"])
+    task = asyncio.ensure_future(rg.run_and_watch(0.01))
+    for _ in range(300):
+        await asyncio.sleep(0.01)
+        if children and children[0].terminated:
+            break
+    assert len(children) == 1 and children[0].terminated          # đã chạy một mình, rồi bị dừng
+    assert alerts[0] == rg.MESSAGES["alone_by_policy"]
+    assert any("Dừng Manager" in a and "ĐANG LÀ MÁY CHÍNH" in a for a in alerts)
+    await asyncio.sleep(0.05)
+    assert len(children) == 1                                     # và không chạy lại khi AWS còn là máy chính
+    await _stop(task)
+
+
+async def test_flag_off_restart_with_the_peer_off_holds_and_never_rechecks_early(tmp_path, monkeypatch):
+    monkeypatch.setenv("ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE", OFF)
+    children, alerts, _ = _fake_world(monkeypatch, tmp_path, ["unreachable"] * 1000)
+    confirmed = []
+    monkeypatch.setattr(rg, "confirm_unreachable", lambda *a, **k: confirmed.append(a) or _never())
+    task = asyncio.ensure_future(rg.run_and_watch(0.01))
+    await asyncio.sleep(0.2)
+    assert children == [] and confirmed == []                     # cờ tắt: không chạy, không đi đường mã mới
+    assert alerts == [rg.MESSAGES["peer_unreachable"]]
+    assert '"code": "peer_unreachable"' in (tmp_path / "status.json").read_text(encoding="utf-8")
+    await _stop(task)
+
+
+async def _never():
+    raise AssertionError("không được gọi khi cờ tắt")
+
+
+async def test_flag_on_does_nothing_for_the_standby_machine_without_the_promotion_mark(tmp_path, monkeypatch):
+    monkeypatch.setenv("ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE", ON)
+    children, alerts, asked = _fake_world(monkeypatch, tmp_path, ["unreachable"] * 1000, mode="promoted-marker")
+    task = asyncio.ensure_future(rg.run_and_watch(0.01))
+    await asyncio.sleep(0.2)
+    assert children == [] and asked == []                         # máy AWS không hỏi ai và không tự chạy
+    assert '"code": "not_promoted"' in (tmp_path / "status.json").read_text(encoding="utf-8")
+    await _stop(task)
+
+
+def test_three_guards_on_one_machine_send_the_alone_message_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("ROLE_DIR", str(tmp_path))
+    text = rg.MESSAGES["alone_by_policy"]
+    assert [rg.first_to_notify(text) for _ in range(3)] == [True, False, False]
+
+
+def test_the_flag_reaches_only_the_main_machine():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    base = (root / "docker-compose.yml").read_text()
+    assert "\n      - ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE " in base         # chuyển từ .env của máy chính vào container
+    standby = (root / "docker-compose.standby.yml").read_text()
+    assert "\n      - ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE=off\n" in standby  # máy AWS: đặt cứng là tắt
+    push = (root / "scripts/standby/day_sang_aws.sh").read_text()
+    assert '"ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE"' in push                  # không bao giờ chép sang .env máy AWS
+    example = (root / ".env.example").read_text()
+    assert "\n# ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE=on" in example          # mặc định: không đặt = tắt
