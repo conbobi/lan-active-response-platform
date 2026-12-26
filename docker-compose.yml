@@ -97,6 +97,7 @@ services:
       - RESPONSE_BLOCK_CONFIRM_APPROVES_ENABLED
       - ACCESS_CONTROL_REAPPLY_MISSING     # tự gửi lại lệnh chặn khi Agent báo luật đã mất (máy trạm khởi động lại); mặc định tắt
       - TELEGRAM_AGENT_C_ENABLED
+      - TELEGRAM_BLOCK_RELATED_ENABLED     # "Chặn IP" trên cảnh báo không có địa chỉ: gợi ý sự cố liên quan cùng máy
       - AI_CVE_DEMO_RELEVANT
       - AI_CVE_POC_ENRICH_ENABLED
       - AI_CVE_POC_CACHE_DIR

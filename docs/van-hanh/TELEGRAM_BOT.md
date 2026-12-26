@@ -14,7 +14,12 @@ chat quản trị (`TELEGRAM_ADMIN_CHAT_ID`); tin và nút bấm từ chat khác
    45 giây. "Đã chặn xong" chỉ được gửi khi trạng thái tường lửa là đang chặn.
 4. Địa chỉ **đã có lệnh chặn từ trước**: bot không trả lời từ bản ghi. Nó yêu cầu máy trạm đọc lại tường lửa (luật mất
    vì máy khởi động lại thì áp lại) rồi mới nhắn kết quả. Chi tiết và sự cố 26/12/2026: [CHAN_IP.md](CHAN_IP.md).
-5. Bấm **Hủy** thì không có gì được tạo. Máy trạm đang offline thì bot báo "Chưa chặn được" và cũng không để lại
+5. Cảnh báo **không ghi địa chỉ nguồn** (ví dụ "Webshell Detection on Linux", "High Risk Threat Spike"): mặc định bot
+   chỉ báo "Sự cố này không có IP nguồn hợp lệ để chặn". Với `TELEGRAM_BLOCK_RELATED_ENABLED=true`, bot liệt kê sự cố
+   khác trên cùng máy, trong 10 phút quanh đó, có địa chỉ đã xác minh (sự cố cùng chuỗi tiến trình xếp trước), mỗi địa
+   chỉ một nút. Nút đó mở bước xác nhận của chính sự cố có địa chỉ; chưa có gì bị chặn cho tới khi bấm Xác nhận. Bot
+   không lấy địa chỉ từ dòng lệnh của tiến trình.
+6. Bấm **Hủy** thì không có gì được tạo. Máy trạm đang offline thì bot báo "Chưa chặn được" và cũng không để lại
    yêu cầu treo.
 
 Dấu vết: bản ghi chặn có người yêu cầu và người duyệt là `telegram:admin`, nhật ký của lần chặn có thêm dòng

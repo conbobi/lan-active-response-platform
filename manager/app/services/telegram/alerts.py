@@ -17,7 +17,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func, select
@@ -55,6 +55,8 @@ APPROVAL_SOURCE = "Telegram (admin)"      # nguồn duyệt ghi trong nhật ký
 # Sau khi gửi lệnh chặn, bot chờ máy trạm xác nhận tối đa ngần này giây rồi nhắn kết quả thật (0 = không chờ).
 BLOCK_OUTCOME_WAIT_SECONDS = 45.0
 BLOCK_OUTCOME_POLL_SECONDS = 2.0
+RELATED_WINDOW = timedelta(minutes=10)     # sự cố "liên quan" = cùng máy, cách sự cố đang xem không quá ngần này
+RELATED_MAX = 3                            # số địa chỉ gợi ý tối đa trong một tin
 _background: set = set()                   # giữ tham chiếu để tác vụ chờ kết quả không bị thu hồi giữa chừng
 # Câu trả lời chưa xong sau ngần này giây (mô hình cục bộ chạy CPU) thì bot nhắn "đang phân tích…" và gửi kết quả sau.
 INTERIM_AFTER_SECONDS = 2.5
@@ -658,8 +660,93 @@ async def _blockable_ip(db, incident):
     return None, None, (reason or "Sự cố này không có IP nguồn hợp lệ để chặn")
 
 
+def _evidence_pids(evidence: Dict[str, Any]) -> set:
+    """Các PID mà bằng chứng của một sự cố nêu tên: tiến trình, tiến trình cha, các tiến trình giữ socket."""
+    pids = set()
+    for key in ("process", "parent"):
+        node = evidence.get(key)
+        if isinstance(node, dict):
+            pids.update(p for p in (node.get("pid"), node.get("parent_pid")) if isinstance(p, int))
+    net = evidence.get("network")
+    if isinstance(net, dict):
+        if isinstance(net.get("pid"), int):
+            pids.add(net["pid"])
+        for holder in net.get("holders") or []:
+            if isinstance(holder, dict):
+                pids.update(p for p in (holder.get("pid"), holder.get("parent_pid")) if isinstance(p, int))
+    return pids
+
+
+async def _related_blockable(db, incident: Incident) -> List[Dict[str, Any]]:
+    """Sự cố KHÁC trên cùng máy, trong RELATED_WINDOW quanh sự cố này, có địa chỉ chặn được (theo đúng logic gợi ý có
+    sẵn, áp cho chính sự cố đó). Chỉ đọc. Không suy địa chỉ từ dòng lệnh hay từ bất cứ thứ gì chưa được xác minh.
+    Sự cố có chung PID với sự cố này (cùng chuỗi tiến trình) xếp trước, rồi tới sự cố gần nhất về thời gian."""
+    if not incident.agent_id or incident.created_at is None:
+        return []
+    rows = (await db.execute(
+        select(Incident).where(
+            Incident.agent_id == incident.agent_id,
+            Incident.id != incident.id,
+            Incident.created_at >= incident.created_at - RELATED_WINDOW,
+            Incident.created_at <= incident.created_at + RELATED_WINDOW,
+        ).order_by(Incident.created_at.desc()).limit(40)
+    )).scalars().all()
+    own_process = (incident.detection_evidence or {}).get("process")
+    own_pid = own_process.get("pid") if isinstance(own_process, dict) else None
+    found: List[Dict[str, Any]] = []
+    for other in rows:
+        try:
+            ip, basis, _ = await _blockable_ip(db, other)
+        except Exception:  # noqa: BLE001 - một sự cố lỗi không được làm hỏng cả gợi ý
+            continue
+        if ip is None:
+            continue
+        same_chain = isinstance(own_pid, int) and own_pid in _evidence_pids(other.detection_evidence or {})
+        gap = abs((other.created_at - incident.created_at).total_seconds())
+        found.append({"ip": ip, "basis": basis, "incident": other, "same_chain": same_chain, "gap": gap,
+                      "pid": own_pid if same_chain else None})
+    found.sort(key=lambda item: (not item["same_chain"], item["gap"]))
+    picked, seen = [], set()
+    for item in found:
+        if item["ip"] in seen:
+            continue
+        seen.add(item["ip"])
+        picked.append(item)
+        if len(picked) >= RELATED_MAX:
+            break
+    return picked
+
+
+def related_block_keyboard(related: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Mỗi nút mở bước XÁC NHẬN chặn của chính sự cố có địa chỉ (callback "b:" có sẵn) — chưa chặn gì."""
+    return {"inline_keyboard": [
+        [{"text": f"🚫 Chặn {item['ip']} (sự cố {item['incident'].created_at.strftime('%H:%M:%S')})",
+          "callback_data": f"b:{item['incident'].id}"}]
+        for item in related
+    ]}
+
+
+def _related_block_text(incident_id: str, related: List[Dict[str, Any]]) -> str:
+    lines = [
+        "🚫 <b>Chặn IP</b>",
+        "Sự cố này không ghi địa chỉ nguồn đã xác minh, nên không chặn trực tiếp từ đây được.",
+        f"Mã: <code>{_esc(incident_id)}</code>",
+        _DIVIDER,
+        "Sự cố khác <b>trên cùng máy</b>, trong 10 phút quanh đó, có địa chỉ để chặn:",
+    ]
+    for item in related:
+        other = item["incident"]
+        link = (f" · cùng chuỗi tiến trình (PID {item['pid']})" if item["same_chain"] else "")
+        lines.append(f"• <code>{_esc(item['ip'])}</code> — {_esc((other.title or '')[:70])} "
+                     f"(🕒 {other.created_at.strftime('%H:%M:%S')}){link}")
+    lines.append("")
+    lines.append("Bấm nút bên dưới để mở bước xác nhận chặn theo sự cố đó. Chưa có gì bị chặn.")
+    return "\n".join(lines)
+
+
 async def _handle_block(session_factory, bot, cq, admin_chat_id, incident_id) -> None:
     """Step 1 of the block: ask the admin to confirm. Creates NOTHING — the real block waits for Xác nhận."""
+    related: List[Dict[str, Any]] = []
     async with session_factory() as db:
         incident = await db.get(Incident, incident_id)
         if incident is None:
@@ -669,6 +756,17 @@ async def _handle_block(session_factory, bot, cq, admin_chat_id, incident_id) ->
             await bot.answer_callback(cq["id"], "Sự cố không gắn Agent — không thể chặn", show_alert=True)
             return
         ip, basis, blocked_reason = await _blockable_ip(db, incident)
+        if ip is None and settings.TELEGRAM_BLOCK_RELATED_ENABLED:
+            try:
+                related = await _related_blockable(db, incident)
+            except Exception:  # noqa: BLE001 - gợi ý hỏng thì quay về câu trả lời cũ, không chặn gì
+                logger.warning("related block lookup failed for %s", incident_id, exc_info=False)
+                related = []
+    if ip is None and related:
+        await bot.answer_callback(cq["id"], "Sự cố này không ghi địa chỉ nguồn — xem gợi ý từ sự cố liên quan")
+        await bot.send_message(admin_chat_id, _related_block_text(incident_id, related),
+                               reply_markup=related_block_keyboard(related))
+        return
     if ip is None:
         await bot.answer_callback(cq["id"], blocked_reason[:190], show_alert=True)
         await bot.send_message(admin_chat_id,

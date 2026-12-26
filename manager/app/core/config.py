@@ -121,6 +121,10 @@ class Settings(BaseSettings):
     # với web; câu tra CVE/công khai được chuyển sang Agent A; câu phải chờ mô hình thì bot nhắn "đang phân tích…"
     # rồi gửi kết quả sau. Tắt = hành vi cũ (thẻ phân tích đọc bản triage đã lưu).
     TELEGRAM_AGENT_C_ENABLED: bool = False
+    # Bấm "Chặn IP" trên một cảnh báo không ghi địa chỉ nguồn (ví dụ "Webshell Detection" chỉ có tiến trình): thay vì
+    # chỉ báo "không có IP", bot liệt kê sự cố KHÁC trên cùng máy, trong 10 phút quanh đó, có địa chỉ đã xác minh, kèm
+    # nút mở bước xác nhận chặn theo đúng sự cố đó. Không đoán địa chỉ, không tự chặn. Tắt = hành vi cũ.
+    TELEGRAM_BLOCK_RELATED_ENABLED: bool = False
 
     # Telegram incident alert bot (off by default so pushing to main does not touch the running demo).
     # Secrets come from .env and are marked repr=False so they never appear in a Settings repr or a log line.
