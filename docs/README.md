@@ -21,12 +21,12 @@ Sắp xếp lại ngày 25/12/2026. Bốn thư mục theo mục đích đọc; m
 
 | Tài liệu | Nội dung | Cập nhật |
 |---|---|---|
-| [MANAGER_DU_PHONG.md](van-hanh/MANAGER_DU_PHONG.md) | Máy AWS dự phòng: sao chép PostgreSQL, chuyển máy, trả về, `/health`, kết quả nghiệm thu | 25/12/2026 |
+| [MANAGER_DU_PHONG.md](van-hanh/MANAGER_DU_PHONG.md) | Máy AWS dự phòng: sao chép PostgreSQL, chuyển máy, trả về, `/health`, cờ tự chạy lại khi không hỏi được máy AWS, kết quả nghiệm thu | 26/12/2026 |
 | [CHIA_TAI.md](van-hanh/CHIA_TAI.md) | Hai Manager sau Nginx + worker trên máy chính: bật, tắt, xem Manager nào giữ Agent nào, giới hạn | 25/12/2026 |
 | [NGHIEM_THU_CHIA_TAI.md](van-hanh/NGHIEM_THU_CHIA_TAI.md) | Nhật ký đo và nghiệm thu chia tải, từng lần đo một dòng | 25/12/2026 |
 | [TRANG_MAY_CHU.md](van-hanh/TRANG_MAY_CHU.md) | Trang "Máy chủ và dự phòng" (chỉ để xem): cách đọc, API, nhật ký chuyển máy, kết quả nghiệm thu | 25/12/2026 |
-| [AGENT_LAN.md](van-hanh/AGENT_LAN.md) | Cổng TLS nội bộ (container `frontend-lan`) cho Agent trong LAN: bật, tắt, chứng chỉ, xem đường đi, quay lui Agent | 25/12/2026 |
-| [NGHIEM_THU_AGENT_LAN.md](van-hanh/NGHIEM_THU_AGENT_LAN.md) | Nhật ký đo Agent trong LAN, từng lần đo một dòng; việc còn lại khi máy AWS bật lại | 25/12/2026 |
+| [AGENT_LAN.md](van-hanh/AGENT_LAN.md) | Cổng TLS nội bộ (container `frontend-lan`) cho Agent trong LAN: bật, tắt, chứng chỉ, xem đường đi, quay lui Agent | 26/12/2026 |
+| [NGHIEM_THU_AGENT_LAN.md](van-hanh/NGHIEM_THU_AGENT_LAN.md) | Nhật ký đo Agent trong LAN, từng lần đo một dòng; việc còn lại khi máy AWS bật lại | 26/12/2026 |
 | [TELEGRAM_BOT.md](van-hanh/TELEGRAM_BOT.md) | Cảnh báo, nút Phân tích và Chặn IP, hỏi tự do | 24/12/2026 |
 | [HUONG_DAN_SYN_PROTECT.md](van-hanh/HUONG_DAN_SYN_PROTECT.md) | Bật và kiểm tra chống SYN flood | 19/12/2026 |
 | [HUONG_DAN_THU_DU_LIEU_SYN.md](van-hanh/HUONG_DAN_THU_DU_LIEU_SYN.md) | Thu dữ liệu SYN để huấn luyện mô hình học máy | 19/12/2026 |

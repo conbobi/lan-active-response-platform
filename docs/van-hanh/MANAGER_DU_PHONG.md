@@ -220,7 +220,7 @@ việc "hai máy cùng ghi":
 
 | Máy | Chế độ | Manager được chạy khi | Không chạy khi |
 |---|---|---|---|
-| Máy chính | `ask-peer` | PostgreSQL máy AWS trả lời "tôi là bản sao" | Máy AWS trả lời "tôi là bản chính"; **hoặc không hỏi được**; hoặc PostgreSQL máy chính đang là bản sao |
+| Máy chính | `ask-peer` | PostgreSQL máy AWS trả lời "tôi là bản sao" | Máy AWS trả lời "tôi là bản chính"; **hoặc không hỏi được** (trừ khi bật cờ ở mục "Tự chạy lại khi không hỏi được máy AWS"); hoặc PostgreSQL máy chính đang là bản sao |
 | Máy AWS | `promoted-marker` | PostgreSQL máy AWS là bản chính **và** có dấu `.larp_role/promoted` do người chạy `chuyen_sang_aws.sh` ghi | Mọi trường hợp khác — máy AWS không bao giờ tự nhận là chính |
 
 Khi bị giữ lại, cổng gác báo Telegram một lần cho mỗi lý do, ghi `.larp_role/status.json`, và hỏi lại mỗi 30 giây.
@@ -247,6 +247,107 @@ scripts/standby/cho_may_chinh_chay.sh   # gõ CO để xác nhận; chỉ có gi
 ```
 
 Script từ chối nếu máy AWS trả lời là bản chính, hoặc nếu trang công khai đang có một Manager khác trả lời.
+
+### Tự chạy lại khi không hỏi được máy AWS (cờ, mặc định tắt)
+
+Dấu của `cho_may_chinh_chay.sh` mất mỗi lần máy bật lại. Nếu máy chính khởi động lại đúng lúc máy AWS không hỏi được
+(sự việc đêm 25–26/12/2026), Manager bị giữ với mã `peer_unreachable`, tunnel không mở, Cloudflare báo lỗi 1033, và hệ
+thống dừng tới khi có người chạy script. Cờ dưới đây bỏ bước bấm tay đó:
+
+```
+ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE=on        # trong .env của MÁY CHÍNH; không đặt = tắt
+ROLE_GUARD_ALONE_CONFIRM_SECONDS=15            # tùy chọn, 0–120
+```
+
+| Máy chính quan sát được | Cờ tắt (mặc định) | Cờ bật |
+|---|---|---|
+| Máy AWS là bản sao | chạy | chạy |
+| Máy AWS **là bản chính** | không chạy; Manager đang chạy bị dừng | **không chạy; Manager đang chạy bị dừng** (không đổi) |
+| **Không hỏi được** máy AWS, Manager chưa chạy | giữ (`peer_unreachable`), chờ `cho_may_chinh_chay.sh` | hỏi lại trong 15 giây; vẫn không hỏi được thì **tự chạy** (`alone_by_policy`) và báo Telegram một lần |
+| Không hỏi được máy AWS, Manager đang chạy | tiếp tục chạy | tiếp tục chạy |
+| PostgreSQL máy chính là bản sao | không chạy | không chạy (không đổi) |
+
+- **Chỉ máy chính dùng được cờ này.** Mã chỉ nhận cờ ở chế độ `ask-peer`. Máy AWS không nhận nó theo ba lớp:
+  `day_sang_aws.sh` không chép khóa này sang, `docker-compose.standby.yml` đặt cứng là tắt, và chế độ `promoted-marker`
+  bỏ qua cờ. Máy AWS vẫn chỉ chạy Manager sau khi người chạy `scripts/chuyen_sang_aws.sh`.
+- **Hàm quyết định `decide()` không đổi.** Cờ chỉ đổi giá trị `alone_ok` truyền vào, tức chỉ đổi nhánh "không hỏi được".
+- **Trạng thái và thông báo.** `.larp_role/status.json` ghi `alone_by_policy`: "Chạy một mình theo cấu hình vì không hỏi
+  được AWS; sẽ tự dừng nếu thấy AWS là máy chính." Ba cổng gác của chế độ chia tải chỉ gửi một tin Telegram.
+- **Hỏi lại trước khi chạy một mình.** Lúc máy vừa bật, Tailscale có thể chưa lên và lần hỏi đầu hỏng. Cổng gác hỏi lại 5
+  giây một lần trong `ROLE_GUARD_ALONE_CONFIRM_SECONDS` giây; có câu trả lời "bản chính" trong khoảng đó thì không chạy.
+- Các script đổi chế độ (`chia_tai.sh`, `lan_tls.sh`) hiểu cờ này: bật cờ thì chúng không còn từ chối tạo lại Manager
+  chỉ vì không hỏi được máy AWS.
+
+**Rủi ro còn lại, vì vậy cờ mặc định tắt.** Cờ đổi "không biết thì không chạy" thành "không biết thì chạy". Nếu ai đó đã
+chuyển vai trò chính sang máy AWS, rồi máy chính bật lại đúng lúc **không hỏi được** máy AWS, thì máy chính chạy Manager
+trên dữ liệu cũ của nó, mở tunnel, và **hai máy cùng ghi** vào hai cơ sở dữ liệu khác nhau:
+
+- Thời gian chạy song song bằng **cả khoảng thời gian máy chính không hỏi được máy AWS**, cộng tối đa một chu kỳ hỏi
+  (30 giây) sau khi hỏi được lại. Nếu chỉ là Tailscale lên chậm vài giây lúc bật máy thì 15 giây hỏi lại đã chặn được;
+  nếu đường Tailscale giữa hai máy đứt lâu trong khi máy AWS vẫn phục vụ Internet thì chạy song song lâu bấy nhiêu.
+- Khi thấy máy AWS là bản chính, cổng gác dừng Manager ở máy chính và báo Telegram. Dữ liệu máy chính ghi trong lúc đó
+  không tự gộp vào máy AWS.
+
+Cách dùng an toàn: chỉ bật cờ khi máy AWS thuần là máy dự phòng. **Ngay sau khi chạy `scripts/chuyen_sang_aws.sh`, bỏ
+dòng cờ khỏi `.env` của máy chính** (hoặc để máy chính tắt hẳn) cho tới khi trả về bằng `scripts/tra_ve_may_chinh.sh`.
+
+Bật: thêm dòng cờ vào `.env` máy chính rồi tạo lại các Manager theo đúng chế độ đang dùng
+(`docker compose up -d --no-build manager manager2 worker` ở chế độ chia tải). Tắt: xóa dòng đó rồi tạo lại như trên.
+
+#### Đo thật ngày 26/12/2026 (máy chính, chế độ chia tải, cổng nội bộ bật, mã `7245877`)
+
+Cờ đã bật trên máy chính từ 11:05 ngày 26/12/2026. Lúc đo, máy AWS **đã chạy lại và hỏi được**, nên "không hỏi được" được
+dựng bằng cách dừng riêng container `db-gate` ở máy AWS (cổng mà máy chính dùng để hỏi vai trò) trong 78 giây; máy AWS
+không tắt và bản sao vẫn `streaming` suốt lúc đó. Dấu tay `.larp_role/allow_alone` được cất tạm để không che cờ.
+
+| Việc | Số đo |
+|---|---|
+| Tạo lại ba Manager với image mới (11:05:58) | ba tiến trình healthy sau 21,9 s; cổng 80 không trả 200 trong 18 s |
+| Dựng lại sự cố: `docker compose stop manager manager2 worker` (11:07:33) rồi `start` (11:07:37), **không chạy lệnh nào khác** | cổng 80 trả 200 sau **29 s** kể từ lệnh `start`; trang công khai sau **31 s**; Docker ghi cả ba healthy sau **36,6 s** |
+| Agent thật trong lab | nối lại qua đường nội bộ lúc 11:08:17, tức 40 s sau lệnh `start` |
+| Mã trạng thái | cả ba ghi `alone_by_policy` |
+| Tin Telegram | **đúng một** dòng "đã gửi" (từ `worker`); `manager` và `manager2` ghi "đã được một container khác gửi" |
+| Bật lại `db-gate` ở máy AWS (11:08:46) | 14 s sau cả ba về `peer_is_standby`; bản sao `streaming`, thiếu 0 byte |
+| Chặn rồi gỡ `203.0.113.220`–`222` qua web | 3/3 và 3/3, 5,0–5,2 s, mỗi địa chỉ đúng một lệnh chặn và một lệnh gỡ |
+| Pytest cả bộ (125 tệp, mỗi tệp một tiến trình) | 1.569 đạt; tập ca hỏng trùng mốc 25/12 (10 hỏng, 2 tệp lỗi nạp, 1 tệp quá giờ). Chạy 3 tệp song song có thêm 2 ca hỏng do tải (`test_threat_memory`, `test_qa_benchmark`); chạy riêng từng tệp thì hai ca đó đạt |
+
+Trong 29 giây đó có 15 giây là cổng gác hỏi lại máy AWS trước khi chạy một mình; phần còn lại là Manager khởi động.
+Trường hợp "máy AWS là bản chính" không thử bằng chuyển máy thật; nó được kiểm bằng `app/test/test_role_guard.py`
+(46 ca đạt). Chưa thử bằng một lần tắt nguồn laptop thật khi máy AWS tắt thật.
+
+#### Chặn nguyên nhân gốc: laptop tự tắt qua đêm
+
+Nhật ký hệ thống đêm 25–26/12/2026 cho thấy máy **không ngủ** mà **mất nguồn đột ngột**: 22:31 trình quản lý nguồn của
+XFCE gọi treo máy vì 15 phút không hoạt động (bị chặn do `sleep.target` đã che), 04:12 có lệnh ngủ đông (hỏng vì cùng
+lý do), và nhật ký đứt giữa chừng lúc 04:22, không có trình tự tắt máy. Máy tắt tới 09:49. Pin chỉ còn 14 % dung lượng
+thiết kế (9,7 Wh), nên mất điện lưới vài phút là tắt. Đây là suy luận từ nhật ký, chưa chứng minh được điện lưới đã mất.
+
+Đã làm (cài đặt của người dùng, không cần quyền root):
+
+```bash
+xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/inactivity-on-ac -s 14    # 14 = không bao giờ; trước là 15 (phút)
+# hoàn tác:
+xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/inactivity-on-ac -s 15
+```
+
+Có sẵn từ trước: `sleep.target`, `suspend.target`, `hybrid-sleep.target` đã bị che; đóng nắp chỉ khóa màn hình; Docker và
+Tailscale tự chạy khi bật máy.
+
+Cần quyền root, người quản trị tự chạy:
+
+```bash
+# 1. Che nốt hai đường ngủ đông còn mở
+sudo systemctl mask hibernate.target suspend-then-hibernate.target
+#    hoàn tác: sudo systemctl unmask hibernate.target suspend-then-hibernate.target
+
+# 2. Pin cạn thì tắt máy sạch thay vì gọi một kiểu ngủ đã bị che (PostgreSQL được đóng đúng cách)
+sudo sed -i.bak 's/^CriticalPowerAction=.*/CriticalPowerAction=PowerOff/' /etc/UPower/UPower.conf
+sudo systemctl restart upower
+#    hoàn tác: sudo cp /etc/UPower/UPower.conf.bak /etc/UPower/UPower.conf && sudo systemctl restart upower
+```
+
+Ngoài hệ điều hành: trong BIOS của máy (Dell Latitude 5411: Power Management → AC Behavior → Wake on AC) bật tự khởi
+động khi có điện lại. Có mục đó cộng với cờ ở trên thì mất điện rồi có lại, hệ thống tự lên mà không cần ai bấm.
 
 ### Trả về máy chính
 

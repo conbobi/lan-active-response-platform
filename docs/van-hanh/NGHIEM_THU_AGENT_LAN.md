@@ -16,6 +16,26 @@ Agent thật: `metasploitable3-ub1404` (máy nạn nhân lab, 192.168.0.135 trê
   chép image và mã sang AWS.
 - **Không quay lui lần nào.** Không cổng tự kiểm nào hỏng.
 
+### Bổ sung ngày 26/12/2026 (sau khi máy AWS hỏi được lại)
+
+Sáng 26/12 máy AWS chạy lại, bản sao `streaming`, thiếu 0 byte. Ba tiến trình Manager được tạo lại lúc 11:05:58 (trong đợt
+bật cờ `ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE`, xem [MANAGER_DU_PHONG.md](MANAGER_DU_PHONG.md) mục 5), nên các phần còn nợ
+ở trên đã đo được:
+
+| Phần còn nợ | Kết quả | Số đo |
+|---|---|---|
+| Manager chạy mã và cấu hình mới (bài 1) | Đạt | cả ba container có `LARP_PROTECTED_CIDRS`, `LARP_PROTECTED_HOSTS`; `migrate` đã thêm cột `agent_presence.conn_path` |
+| Hiển thị đường đi (bài 2) | Đạt | API `/api/v1/system/topology` trả `path: lan`; `chia_tai.sh trang-thai` ghi "đường NỘI BỘ (LAN) qua manager2" |
+| Manager từ chối chặn đường về chính nó (bài 5, phía Manager) | Đạt | `thu_chan_duong_ve.py`: `192.168.0.1`, `104.21.77.59`, `172.67.204.217` đều bị từ chối với HTTP 409 |
+| Bài 4: `docker kill` Manager đang giữ Agent (`manager2`, 11:12:04) | **Không đạt nguyên văn** | Agent nối lại sau 11,3 s vào `manager`, nhưng qua **đường công khai**; 119 s sau tự về đường nội bộ (11:14:15). Web: 1/29 lần gọi cổng 80 lỗi, trang công khai 0 lỗi |
+| Chép mã và image sang AWS | xem cuối tệp | — |
+
+Lý do bài 4 không đạt nguyên văn: log của Agent ghi "quá 3 giây chưa xong bắt tay TLS và nâng cấp WebSocket". Cùng lúc đó
+phép dò từ chính máy chủ tới `https://192.168.0.1/health` hỏng 4 lần trong 15 giây sau lệnh `docker kill`. Đây là hiện
+tượng đã ghi ở lab VMware: Docker gỡ hay tạo container mạng bridge làm `vmnet8` đứt vài giây. Phần chọn đường của Agent
+làm đúng thiết kế (đường nội bộ không kịp thì đi công khai ngay, 60 giây thử lại, hai lần liên tiếp được thì về). Chưa đo
+được trên một mạng LAN thật không qua `vmnet8`.
+
 ### Việc cần làm khi máy AWS bật lại, theo thứ tự
 
 ```bash

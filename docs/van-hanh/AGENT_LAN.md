@@ -66,6 +66,9 @@ ghi đường đi; `bat` tự làm việc đó (web và Agent gián đoạn kho�
 
 ### Khi không hỏi được máy AWS
 
+(Mục này chỉ đúng khi cờ `ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE` tắt; bật cờ đó thì Manager tự chạy và `bat` tạo lại
+Manager như thường. Xem [MANAGER_DU_PHONG.md](MANAGER_DU_PHONG.md), mục 5.)
+
 Manager nào khởi động lại lúc không hỏi được máy AWS sẽ bị cổng gác vai trò giữ, và hệ thống ngừng. Vì vậy `bat` không
 tạo lại Manager trong trường hợp đó, chỉ in cảnh báo. Cổng nội bộ vẫn dùng được, nhưng cho tới khi Manager được tạo lại:
 
@@ -74,6 +77,9 @@ tạo lại Manager trong trường hợp đó, chỉ in cảnh báo. Cổng n�
 
 Khi máy AWS hỏi được, chạy lại `scripts/lan_tls.sh bat --co`. `scripts/chia_tai.sh bat|tat` cũng dừng trước khi đổi gì nếu
 cổng gác sẽ giữ Manager.
+
+Trên máy chính hiện nay (từ 11:05 ngày 26/12/2026) các Manager đã được tạo lại: hai điểm trên không còn, Manager từ chối
+chặn địa chỉ của chính nó và ghi đúng đường đi của Agent.
 
 ## Bật trên Agent
 

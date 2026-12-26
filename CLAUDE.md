@@ -2,7 +2,7 @@
 
 LARP = LAN Active Response Platform: EDR dạng Agent–Manager cho mạng LAN nhỏ không có SOC. Đồ án tốt nghiệp;
 chỉ có một vai người dùng là quản trị viên, thường không rành kỹ thuật. Ưu tiên: đúng, giải thích được, demo được.
-Cập nhật lần cuối: 25/12/2026. Mục lục tài liệu: [docs/README.md](docs/README.md).
+Cập nhật lần cuối: 26/12/2026. Mục lục tài liệu: [docs/README.md](docs/README.md).
 
 ## Kiến trúc
 
@@ -62,6 +62,9 @@ không tự bật luật, không tự chặn.
   `scripts/tra_ve_may_chinh.sh` trên máy chính.
 - Cổng gác vai trò (`manager/app/role_guard.py`, `ROLE_GUARD_ENABLED`): máy chính hỏi máy AWS trước khi chạy
   Manager; AWS đang là chính hoặc không hỏi được thì không tự chạy và báo Telegram.
+- `ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE=on` (mặc định tắt, CHỈ máy chính/`ask-peer`): không hỏi được máy AWS thì máy
+  chính hỏi lại 15 giây rồi tự chạy (`alone_by_policy`, báo Telegram một lần); thấy AWS là bản chính thì vẫn giữ/dừng.
+  Không bao giờ đặt trên máy AWS. Sau khi chuyển sang AWS phải bỏ cờ này ở máy chính cho tới khi trả về.
 - Sau khi đổi mã ở máy chính: `scripts/standby/day_sang_aws.sh` để máy dự phòng cùng phiên bản.
 
 ## Chia tải hai Manager (tóm tắt — chi tiết ở docs/van-hanh/CHIA_TAI.md)
@@ -82,8 +85,8 @@ không tự bật luật, không tự chặn.
   chỉ), không được thì đi Cloudflare, 60 giây thử lại. Không thêm tùy chọn nào tắt kiểm tra chứng chỉ.
 - Khóa riêng ở `.larp_lan_tls/` (ngoài git, ngoài image). Lab đang dùng `192.168.0.1` (vmnet8) vì laptop không có giao
   diện 172.16.212.0/24.
-- Không hỏi được máy AWS thì KHÔNG tạo lại/khởi động lại Manager (cổng gác sẽ giữ nó): `lan_tls.sh` và `chia_tai.sh` tự
-  dừng; đừng chạy `docker compose up -d` trần.
+- Không hỏi được máy AWS mà cờ `ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE` tắt thì KHÔNG tạo lại/khởi động lại Manager (cổng
+  gác sẽ giữ nó): `lan_tls.sh` và `chia_tai.sh` tự dừng. `docker compose up -d` trần luôn theo đúng dòng `COMPOSE_FILE`.
 - Lab VMware: Docker tạo container mạng bridge làm `vmnet8` đứt ~4 giây; khi đo Agent, chạy script với `PEER_DOCKER_NET=host`.
 
 ## Bản đồ nhanh
