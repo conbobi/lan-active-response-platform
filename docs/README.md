@@ -27,7 +27,8 @@ Sắp xếp lại ngày 25/12/2026. Bốn thư mục theo mục đích đọc; m
 | [TRANG_MAY_CHU.md](van-hanh/TRANG_MAY_CHU.md) | Trang "Máy chủ và dự phòng" (chỉ để xem): cách đọc, API, nhật ký chuyển máy, kết quả nghiệm thu | 25/12/2026 |
 | [AGENT_LAN.md](van-hanh/AGENT_LAN.md) | Cổng TLS nội bộ (container `frontend-lan`) cho Agent trong LAN: bật, tắt, chứng chỉ, xem đường đi, quay lui Agent | 26/12/2026 |
 | [NGHIEM_THU_AGENT_LAN.md](van-hanh/NGHIEM_THU_AGENT_LAN.md) | Nhật ký đo Agent trong LAN, từng lần đo một dòng; việc còn lại khi máy AWS bật lại | 26/12/2026 |
-| [TELEGRAM_BOT.md](van-hanh/TELEGRAM_BOT.md) | Cảnh báo, nút Phân tích và Chặn IP, hỏi tự do | 24/12/2026 |
+| [CHAN_IP.md](van-hanh/CHAN_IP.md) | Chặn IP: luật nằm ở đâu, khi nào được gọi là "đã chặn", cờ tự áp lại sau khởi động lại, sự cố và nghiệm thu 26/12 | 26/12/2026 |
+| [TELEGRAM_BOT.md](van-hanh/TELEGRAM_BOT.md) | Cảnh báo, nút Phân tích và Chặn IP, hỏi tự do | 26/12/2026 |
 | [HUONG_DAN_SYN_PROTECT.md](van-hanh/HUONG_DAN_SYN_PROTECT.md) | Bật và kiểm tra chống SYN flood | 19/12/2026 |
 | [HUONG_DAN_THU_DU_LIEU_SYN.md](van-hanh/HUONG_DAN_THU_DU_LIEU_SYN.md) | Thu dữ liệu SYN để huấn luyện mô hình học máy | 19/12/2026 |
 | [tuan1-dung-lab.md](van-hanh/tuan1-dung-lab.md) | Dựng lab 3 máy cho thành viên nhóm | 09/12/2026 |

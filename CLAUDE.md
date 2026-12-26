@@ -36,7 +36,9 @@ không tự bật luật, không tự chặn.
    `.env.example`; script đọc từng khóa bằng `env_get` trong `scripts/standby/lib.sh`.
 2. **Không bao giờ `docker compose down -v`**, không truncate `larpdb`. Khởi động lại là `docker compose down` rồi
    `docker compose up -d`. Sao lưu `pg_dump` trước khi đổi cấu hình PostgreSQL (`~/larp-backups/`).
-3. **Không sửa phần thực thi chặn IP** (`block_ip`, nftables). Chỉ gọi `request_block` / `approve_block` có sẵn.
+3. **Không sửa phần thực thi chặn IP** (`block_ip`, nftables/iptables) khi người dùng không yêu cầu. Chỉ gọi
+   `request_block` / `approve_block` / `reassert_block` có sẵn. "Đã chặn" chỉ được nói theo biên nhận của Agent sau khi
+   nó đọc lại tường lửa, không theo bản ghi cũ (docs/van-hanh/CHAN_IP.md).
 4. **Dữ liệu sự cố không lên mô hình đám mây**, trên web lẫn Telegram, trên cả hai máy.
 5. **Tính năng mới đặt sau cờ, mặc định tắt**; bảng mới thì có migration, không phá bảng cũ.
 6. **Số đo phải là số thật.** Lần nào hỏng thì ghi là hỏng; chưa chạy thì ghi là chưa chạy.
@@ -97,7 +99,7 @@ không tự bật luật, không tự chặn.
 | Hỏi–đáp sự cố (cây ý định, cache, mô hình) | `manager/app/services/ai/qa_*.py`, `risk_analyst.py` |
 | Trợ lý CVE | `manager/app/services/cve_agent/`, `services/vuln_intel/` |
 | Soạn luật bằng AI | `manager/app/services/ai/harvest_service.py`, `rule_generator.py`; trang `frontend/src/pages/AIHarvestPlayground.jsx` |
-| Ứng phó, chặn IP, chính sách | `manager/app/services/response/` |
+| Ứng phó, chặn IP, chính sách | `manager/app/services/response/`; phía Agent: `agent/ip_blocklist.py`, `agent/commands/ip_block.py`; docs/van-hanh/CHAN_IP.md |
 | Telegram | `manager/app/services/telegram/` |
 | Sao chép, chuyển máy | `scripts/standby/`, `scripts/chuyen_sang_aws.sh`, `scripts/tra_ve_may_chinh.sh` |
 | Chia tải hai Manager | `docker-compose.ha.yml`, `frontend/nginx.ha.conf`, `scripts/chia_tai.sh`, `manager/app/services/core/{presence,background_lock,cluster_events}.py`, `manager/app/core/runtime_mode.py`, `manager/app/migrate.py` |

@@ -9,9 +9,12 @@ chat quản trị (`TELEGRAM_ADMIN_CHAT_ID`); tin và nút bấm từ chat khác
 2. Bấm **✅ Xác nhận**. Đây chính là bước duyệt của quản trị viên: bot gọi `request_block()` rồi
    `approve_block()` (hai hàm có sẵn của `access_control`), lệnh chặn được gửi tới máy trạm ngay. Không có bước
    duyệt nào khác trên web.
-3. Bot báo "Đã gửi lệnh chặn", rồi nhắn tiếp kết quả thật khi máy trạm trả lời: "Đã chặn xong" (máy xác nhận luật
-   tường lửa), "Chặn chưa thành công" (kèm lý do máy báo), hoặc "Chưa nhận được xác nhận" sau 45 giây.
-4. Bấm **Hủy** thì không có gì được tạo. Máy trạm đang offline thì bot báo "Chưa chặn được" và cũng không để lại
+3. Bot báo "Đã gửi lệnh chặn", rồi nhắn tiếp kết quả thật khi máy trạm trả lời: "Đã chặn xong" (máy vừa đọc lại
+   tường lửa và thấy luật ở cả hai chiều), "CHƯA chặn được" (kèm lý do máy báo), hoặc "Chưa nhận được xác nhận" sau
+   45 giây. "Đã chặn xong" chỉ được gửi khi trạng thái tường lửa là đang chặn.
+4. Địa chỉ **đã có lệnh chặn từ trước**: bot không trả lời từ bản ghi. Nó yêu cầu máy trạm đọc lại tường lửa (luật mất
+   vì máy khởi động lại thì áp lại) rồi mới nhắn kết quả. Chi tiết và sự cố 26/12/2026: [CHAN_IP.md](CHAN_IP.md).
+5. Bấm **Hủy** thì không có gì được tạo. Máy trạm đang offline thì bot báo "Chưa chặn được" và cũng không để lại
    yêu cầu treo.
 
 Dấu vết: bản ghi chặn có người yêu cầu và người duyệt là `telegram:admin`, nhật ký của lần chặn có thêm dòng
