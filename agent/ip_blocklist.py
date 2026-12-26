@@ -44,6 +44,13 @@ VERIFY_WINDOW_MAX = 3600
 Runner = Callable[..., str]
 
 
+def firewall_backend_available() -> bool:
+    """Máy này có công cụ tường lửa mà LARP dùng được không (nft, hoặc iptables trên Linux cũ như Ubuntu 14.04).
+    Bộ báo trạng thái định kỳ dựa vào đây: máy chỉ có iptables cũng phải báo, nếu không Manager không bao giờ biết
+    luật đã mất sau khi máy khởi động lại."""
+    return bool(tool("nft") or tool("iptables"))
+
+
 class Blocklist:
     def __init__(self, runner: Runner = run, manager_url: Optional[str] = None, websocket_peer=None,
                  probe: Optional[Callable[[], Dict[str, Any]]] = None, backend: Optional[str] = None):
@@ -340,9 +347,17 @@ class Blocklist:
             raise CollectionError("block_id không hợp lệ")
         ip = self._target(ip)
         family = "ip" if ipaddress.ip_address(ip).version == 4 else "ip6"
+        try:
+            self._backend()
+        except CollectionError:
+            return {"status": "failed", "code": "FIREWALL_UNAVAILABLE", "ip": ip, "rule_verified": False,
+                    "message": "Máy này không có công cụ tường lửa (nft hoặc iptables) nên không áp được luật chặn"}
         existing = self._owned(self.rules(), "larp-block", block_id)
-        if existing:  # idempotent replay: same block_id never adds rules twice
+        if existing and set(CHAINS) <= {r["chain"] for r in existing if r["verdict"] == "drop" and r["ip"] == ip}:
+            # idempotent replay: same block_id never adds rules twice
             return self._receipt("already_applied", block_id, ip, existing, self.probe(), self.probe())
+        if existing:  # nửa luật còn sót (một chiều): gỡ sạch rồi áp lại đủ hai chiều
+            self._delete_many(existing)
         refusal = self.refusal(ip)
         if refusal:
             return {"status": "failed", "code": "PROTECTED_TARGET", "message": refusal, "ip": ip}
@@ -351,18 +366,30 @@ class Blocklist:
             return {"status": "failed", "code": "MANAGEMENT_UNVERIFIED", "ip": ip, "management_before": before,
                     "message": "Không xác minh được kênh quản trị tới Manager; không áp dụng chặn"}
         sessions_before = self.sessions(ip)
-        self.ensure_table(ip)
         comment = f"larp-block:{block_id}"
-        if self._backend() == "iptables":
-            tool_name = self._ipt_tool(ip)
-            self.run(tool_name, "-A", IPT_CHAINS["input"], "-s", ip, "-m", "comment", "--comment", comment, "-j", "DROP")
-            self.run(tool_name, "-A", IPT_CHAINS["output"], "-d", ip, "-m", "comment", "--comment", comment, "-j", "DROP")
-        else:
-            self._nft(script="\n".join((
-                f'add rule {FAMILY} {TABLE} input {family} saddr {ip} counter drop comment "{comment}"',
-                f'add rule {FAMILY} {TABLE} output {family} daddr {ip} counter drop comment "{comment}"',
-            )) + "\n")
-        applied = self._owned(self.rules(), "larp-block", block_id)
+        try:
+            self.ensure_table(ip)
+            if self._backend() == "iptables":
+                tool_name = self._ipt_tool(ip)
+                self.run(tool_name, "-A", IPT_CHAINS["input"], "-s", ip, "-m", "comment", "--comment", comment, "-j", "DROP")
+                self.run(tool_name, "-A", IPT_CHAINS["output"], "-d", ip, "-m", "comment", "--comment", comment, "-j", "DROP")
+            else:
+                self._nft(script="\n".join((
+                    f'add rule {FAMILY} {TABLE} input {family} saddr {ip} counter drop comment "{comment}"',
+                    f'add rule {FAMILY} {TABLE} output {family} daddr {ip} counter drop comment "{comment}"',
+                )) + "\n")
+            applied = self._owned(self.rules(), "larp-block", block_id)
+        except CollectionError as error:
+            # Lệnh tường lửa hỏng giữa chừng: không để lại luật một chiều, và KHÔNG báo thành công.
+            rolled_back = False
+            try:
+                self._delete_many(self._owned(self.rules(), "larp-block", block_id))
+                rolled_back = not self._owned(self.rules(), "larp-block", block_id)
+            except CollectionError:
+                pass
+            return {"status": "failed", "code": "APPLY_FAILED", "ip": ip, "block_id": block_id, "rule_verified": False,
+                    "backend": self._backend(), "rolled_back": rolled_back, "management_before": before,
+                    "message": f"Không áp được luật chặn lên tường lửa ({self._backend()}): {str(error)[:200]}"}
         after = self.probe()
         if not after.get("reachable"):
             self._delete_many(applied)

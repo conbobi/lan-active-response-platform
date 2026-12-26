@@ -256,6 +256,65 @@ def test_iptables_fallback_block_verify_unblock_and_rollback(monkeypatch):
     assert ipt.chains["LARP_BLOCK_IN"] == [] and ipt.chains["LARP_BLOCK_OUT"] == []
 
 
+# ── Máy chỉ có iptables (Ubuntu 14.04): luật mất sau khi khởi động lại, áp lỗi thì phải báo thất bại ─────────────
+def test_reporting_is_available_on_an_iptables_only_host(monkeypatch):
+    monkeypatch.setattr(ib, "tool", lambda name: "/sbin/iptables" if name == "iptables" else None)
+    assert ib.firewall_backend_available() is True      # không có nft vẫn phải báo trạng thái định kỳ
+    monkeypatch.setattr(ib, "tool", lambda name: None)
+    assert ib.firewall_backend_available() is False
+
+
+def test_iptables_rules_lost_after_reboot_are_reported_absent_and_replay_applies_them_again():
+    ipt = FakeIptables()
+    block_id = new_id()
+    bl = blocklist(ipt)
+    assert bl.block(block_id, TARGET)["outcome"] == "applied"
+
+    ipt.chains.clear(); ipt.jumps.clear()               # máy khởi động lại: iptables trống trơn
+    state = blocklist(ipt).status()
+    assert state["backend"] == "iptables" and state["blocks"] == {}     # báo đúng là không còn luật
+
+    again = blocklist(ipt).block(block_id, TARGET)       # Manager gửi lại đúng block_id cũ
+    assert again["status"] == "success" and again["outcome"] == "applied" and again["rule_verified"]
+    assert len(ipt.chains["LARP_BLOCK_IN"]) == 1 and len(ipt.chains["LARP_BLOCK_OUT"]) == 1
+    assert ("INPUT", "LARP_BLOCK_IN") in ipt.jumps and ("OUTPUT", "LARP_BLOCK_OUT") in ipt.jumps
+
+
+def test_iptables_half_applied_block_is_completed_on_replay():
+    ipt = FakeIptables()
+    block_id = new_id()
+    bl = blocklist(ipt)
+    bl.block(block_id, TARGET)
+    ipt.chains["LARP_BLOCK_OUT"].clear()                 # chỉ còn chiều vào
+    again = blocklist(ipt).block(block_id, TARGET)
+    assert again["status"] == "success" and again["rule_verified"] and again["chains"] == ["input", "output"]
+    assert len(ipt.chains["LARP_BLOCK_IN"]) == 1 and len(ipt.chains["LARP_BLOCK_OUT"]) == 1
+
+
+def test_iptables_failure_while_applying_reports_failure_and_leaves_no_half_rule():
+    class Broken(FakeIptables):
+        def __call__(self, name, *args, **kwargs):
+            if name == "iptables" and args[:2] == ("-A", "LARP_BLOCK_OUT"):
+                raise CollectionError("iptables: Permission denied (you must be root)")
+            return super().__call__(name, *args, **kwargs)
+
+    ipt = Broken()
+    receipt = blocklist(ipt).block(new_id(), TARGET)
+    assert receipt["status"] == "failed" and receipt["code"] == "APPLY_FAILED"
+    assert receipt["rule_verified"] is False and receipt["rolled_back"] is True
+    assert "Permission denied" in receipt["message"]
+    assert ipt.chains["LARP_BLOCK_IN"] == []             # luật chiều vào đã thêm được gỡ lại
+
+
+def test_no_firewall_tool_at_all_is_a_failure_not_a_success(monkeypatch):
+    monkeypatch.setattr(ib, "tool", lambda name: None)   # không nft, không iptables (hoặc bị đổi tên)
+    bl = ib.Blocklist(manager_url="wss://manager.example/ws/agent",
+                      probe=lambda: {"reachable": True, "endpoint": "manager.example:443"})
+    receipt = bl.block(new_id(), TARGET)
+    assert receipt["status"] == "failed" and receipt["code"] == "FIREWALL_UNAVAILABLE"
+    assert receipt["rule_verified"] is False and "công cụ tường lửa" in receipt["message"]
+
+
 @pytest.mark.skipif(os.getenv("LARP_NFT_LIVE") != "1" or os.geteuid() != 0, reason="needs root in a disposable netns")
 def test_live_nftables_block_counts_dropped_packets_and_unblock_restores():
     bl = ib.Blocklist(manager_url="wss://manager.invalid/ws/agent", probe=lambda: {"reachable": True})

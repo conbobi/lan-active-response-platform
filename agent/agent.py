@@ -824,12 +824,13 @@ async def send_conn_events(websocket):
 
 
 async def send_blocklist_state(websocket):
-    """Report LARP-owned firewall blocks (nftables) every 60 s so the Manager can reconcile after restarts."""
-    from ip_blocklist import Blocklist
-    from network_sources import tool
+    """Report LARP-owned firewall blocks (nftables, or iptables on legacy hosts) every 60 s so the Manager can
+    reconcile after restarts. Máy chỉ có iptables cũng phải báo: luật iptables mất khi máy khởi động lại, và nếu
+    không báo thì Manager giữ mãi trạng thái "đã chặn" cho một luật không còn."""
+    from ip_blocklist import Blocklist, firewall_backend_available
     await asyncio.sleep(10)
     while True:
-        if platform.system() == "Linux" and tool("nft"):
+        if platform.system() == "Linux" and firewall_backend_available():
             try:
                 def read():
                     from firewall_control import firewall_lock
