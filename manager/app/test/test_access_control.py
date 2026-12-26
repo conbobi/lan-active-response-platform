@@ -339,3 +339,155 @@ async def test_confirm_while_agent_offline_keeps_the_request_and_says_why(env, m
     view = confirm(client).json()
     assert view["status"] == "PENDING_APPROVAL" and "offline" in view["approve_error"]
     assert await commands(factory, "block_ip") == []
+
+
+# ── Lỗi 26/12/2026: "báo chặn thành công nhưng không chặn thật" ─────────────────────────────────────────────────
+# Máy được bảo vệ khởi động lại thì luật iptables mất, nhưng bản ghi vẫn VERIFIED/BLOCKED và yêu cầu chặn lại được
+# trả lời ngay từ bản ghi, không lệnh nào được gửi. Các ca dưới dùng đúng adapter của Agent trên tường lửa giả.
+async def get_block(factory, block_id):
+    async with factory() as db:
+        return await db.get(IpBlock, block_id)
+
+
+@pytest.mark.asyncio
+async def test_blocking_again_after_the_host_rebooted_reapplies_the_rule_before_claiming_success(env):
+    client, factory, _, nft, agent = env
+    view = await blocked(client, factory, agent)
+    nft.rules.clear()                                        # máy khởi động lại: tường lửa không còn luật nào
+
+    again = request(client).json()                           # người dùng bấm chặn lại cùng địa chỉ
+    assert again["id"] == view["id"]                         # không tạo lệnh chặn thứ hai
+    assert again["status"] == "DISPATCHED" and again["effective_state"] == "BLOCKING"
+    assert again["verification"]["rule_verified"] is False   # chưa có biên nhận mới thì chưa phải "đã chặn"
+    cmds = await commands(factory, "block_ip")
+    assert len(cmds) == 2 and cmds[-1].payload["block_id"] == view["id"] and cmds[-1].payload["reassert"] is True
+
+    receipt = await run_agent(factory, agent, "block_ip")
+    assert receipt["outcome"] == "applied"                   # Agent áp lại thật
+    assert {r["comment"] for r in nft.rules} == {f"larp-block:{view['id']}"} and len(nft.rules) == 2
+    final = client.get(f"{API}/blocks/{view['id']}", headers=ANALYST).json()
+    assert final["status"] == "VERIFIED" and final["effective_state"] == "BLOCKED"
+    assert [h["event"] for h in final["history"]][-2:] == ["dispatched", "verified"]
+
+
+@pytest.mark.asyncio
+async def test_blocking_again_while_the_rule_is_still_there_only_verifies_it(env):
+    client, factory, _, nft, agent = env
+    view = await blocked(client, factory, agent)
+    assert request(client).json()["status"] == "DISPATCHED"
+    receipt = await run_agent(factory, agent, "block_ip")
+    assert receipt["outcome"] == "already_applied" and len(nft.rules) == 2      # không thêm luật trùng
+    assert (await get_block(factory, view["id"])).effective_state == "BLOCKED"
+
+
+@pytest.mark.asyncio
+async def test_blocking_again_while_the_agent_is_offline_says_the_state_is_unconfirmed(env):
+    client, factory, state, nft, agent = env
+    view = await blocked(client, factory, agent)
+    state["online"] = False
+    again = request(client).json()
+    assert "offline" in again["approve_error"] and "chưa chắc còn đúng" in again["approve_error"]
+    assert len(await commands(factory, "block_ip")) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("receipt,effect", [
+    ({"status": "failed", "code": "FIREWALL_UNAVAILABLE", "rule_verified": False,
+      "message": "Máy này không có công cụ tường lửa (nft hoặc iptables) nên không áp được luật chặn"}, "NOT_BLOCKED"),
+    ({"status": "failed", "code": "APPLY_FAILED", "rule_verified": False, "rolled_back": True,
+      "message": "Không áp được luật chặn lên tường lửa (iptables): Permission denied"}, "NOT_BLOCKED"),
+    ({"status": "failed", "code": "APPLY_FAILED", "rule_verified": False, "rolled_back": False,
+      "message": "Không áp được luật chặn lên tường lửa (iptables): Permission denied"}, "UNKNOWN"),
+    # Agent nói "success" nhưng luật không đọc lại được ở đủ hai chiều: không được coi là đã chặn.
+    ({"status": "success", "rule_verified": False, "ip": ATTACKER, "message": None}, "UNKNOWN"),
+])
+async def test_a_block_the_agent_could_not_apply_is_recorded_as_failed_never_as_blocked(env, receipt, effect):
+    client, factory, _, nft, agent = env
+    block = request(client).json()
+    client.post(f"{API}/blocks/{block['id']}/approve", headers=ADMIN)
+    cmd = (await commands(factory, "block_ip"))[-1]
+    async with factory() as db:
+        await agent_ws._handle_command_ack(AGENT, {"payload": {
+            "command_id": cmd.id, "status": receipt["status"], "receipt": receipt,
+            "error_message": receipt.get("message")}}, db)
+        await db.commit()
+    view = client.get(f"{API}/blocks/{block['id']}", headers=ANALYST).json()
+    assert view["status"] == "FAILED" and view["effective_state"] == effect
+    assert view["verification"]["rule_verified"] is False and view["can"]["unblock"] is (effect == "UNKNOWN")
+    if receipt.get("message"):
+        assert receipt["message"][:30] in view["error"]
+
+
+@pytest.mark.asyncio
+async def test_periodic_state_without_the_rule_stops_claiming_blocked(env, monkeypatch):
+    """Cờ tự áp lại TẮT (mặc định): Agent báo không còn luật thì bản ghi phải thành "Chưa chặn"."""
+    client, factory, _, nft, agent = env
+    monkeypatch.delenv("ACCESS_CONTROL_REAPPLY_MISSING", raising=False)
+    view = await blocked(client, factory, agent)
+    nft.rules.clear()
+    async with factory() as db:
+        await ac.reconcile(db, AGENT, agent.status())
+        await db.commit()
+    final = client.get(f"{API}/blocks/{view['id']}", headers=ANALYST).json()
+    assert final["effective_state"] == "NOT_BLOCKED" and final["verification"]["rule_verified"] is False
+    assert final["history"][-1]["event"] == "state_not_blocked"
+    assert len(await commands(factory, "block_ip")) == 1     # không tự gửi lại khi cờ tắt
+    # và lần chặn tiếp theo là một lệnh chặn MỚI, được áp thật
+    fresh = request(client).json()
+    assert fresh["id"] != view["id"] and fresh["status"] == "PENDING_APPROVAL"
+
+
+@pytest.mark.asyncio
+async def test_with_the_flag_a_missing_rule_is_reapplied_automatically_and_bounded(env, monkeypatch):
+    client, factory, _, nft, agent = env
+    monkeypatch.setenv("ACCESS_CONTROL_REAPPLY_MISSING", "on")
+    view = await blocked(client, factory, agent)
+    for attempt in range(1, ac.REAPPLY_LIMIT + 1):
+        nft.rules.clear()                                    # luật lại mất (máy khởi động lại lần nữa)
+        async with factory() as db:
+            await ac.reconcile(db, AGENT, agent.status())
+            await db.commit()
+        block = await get_block(factory, view["id"])
+        assert (block.status, block.effective_state) == ("DISPATCHED", "BLOCKING")
+        assert len(await commands(factory, "block_ip")) == 1 + attempt
+        await run_agent(factory, agent, "block_ip")
+        assert (await get_block(factory, view["id"])).effective_state == "BLOCKED" and len(nft.rules) == 2
+    nft.rules.clear()                                        # quá giới hạn: có thứ khác đang xóa luật → dừng, ghi đúng
+    async with factory() as db:
+        await ac.reconcile(db, AGENT, agent.status())
+        await db.commit()
+    assert (await get_block(factory, view["id"])).effective_state == "NOT_BLOCKED"
+    assert len(await commands(factory, "block_ip")) == 1 + ac.REAPPLY_LIMIT
+
+
+@pytest.mark.asyncio
+async def test_the_flag_never_reapplies_a_block_someone_asked_to_remove(env, monkeypatch):
+    client, factory, _, nft, agent = env
+    monkeypatch.setenv("ACCESS_CONTROL_REAPPLY_MISSING", "on")
+    view = await blocked(client, factory, agent)
+    client.post(f"{API}/blocks/{view['id']}/unblock", headers=ADMIN, json={"reason": "Khôi phục lab"})   # chờ duyệt
+    nft.rules.clear()
+    async with factory() as db:
+        await ac.reconcile(db, AGENT, agent.status())
+        await db.commit()
+    assert (await get_block(factory, view["id"])).effective_state == "NOT_BLOCKED"
+    assert len(await commands(factory, "block_ip")) == 1
+
+
+@pytest.mark.asyncio
+async def test_an_unblock_whose_command_never_arrived_does_not_lock_the_block_forever(env):
+    """Lệnh gỡ không có biên nhận (TIMEOUT) trong khi luật vẫn còn: trước đây yêu cầu gỡ sau trả về chính bản ghi
+    treo đó và không lệnh nào được gửi nữa."""
+    client, factory, _, nft, agent = env
+    view = await blocked(client, factory, agent)
+    pending = client.post(f"{API}/blocks/{view['id']}/unblock", headers=ADMIN, json={"reason": "Khôi phục lab"}).json()
+    client.post(f"{API}/unblocks/{pending['unblock']['id']}/approve", headers=ADMIN)
+    async with factory() as db:                               # lệnh gỡ mất trên đường đi, hết hạn chờ
+        await db.execute(update(ac.IpUnblock).values(dispatched_at=datetime.now(timezone.utc) - timedelta(minutes=10)))
+        await ac.expire(db, AGENT)
+        await ac.reconcile(db, AGENT, agent.status())         # Agent báo: luật vẫn còn
+        await db.commit()
+    now_view = client.get(f"{API}/blocks/{view['id']}", headers=ADMIN).json()
+    assert now_view["effective_state"] == "BLOCKED" and now_view["can"]["unblock"] is True
+    retry = client.post(f"{API}/blocks/{view['id']}/unblock", headers=ADMIN, json={"reason": "Khôi phục lab"}).json()
+    assert retry["unblock"]["id"] != pending["unblock"]["id"] and retry["unblock"]["status"] == "PENDING_APPROVAL"

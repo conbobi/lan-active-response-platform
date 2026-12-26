@@ -102,6 +102,13 @@ async def request_block(body: BlockRequest, authorization: Optional[str] = Heade
     actor = await _auth(db, authorization, body.agent_id, REQUEST_ROLES)
     block = await ac.request_block(db, body.agent_id, body.target_ip, body.incident_id, body.reason, actor)
     approve_error = None
+    if block.status not in ac.IN_FLIGHT and block.effective_state in ac.REASSERTABLE:
+        # IP này đã có bản ghi "đang chặn" từ trước. Bản ghi có thể đã cũ (máy trạm khởi động lại thì luật mất), nên
+        # không trả lời từ bản ghi: gửi lại đúng lệnh đó để Agent đọc tường lửa thật, luật mất thì áp lại.
+        try:
+            block = await ac.reassert_block(db, block.id, actor)
+        except HTTPException as exc:
+            approve_error = str(exc.detail)
     if body.approve and settings.RESPONSE_BLOCK_CONFIRM_APPROVES_ENABLED and block.status == "PENDING_APPROVAL":
         # Chặn do NGƯỜI khởi tạo: bước xác nhận trong hộp thoại chính là bước duyệt. Chỉ gọi hai hàm có sẵn
         # request_block/approve_block; người không có quyền duyệt (hoặc Agent offline) thì yêu cầu vẫn ở lại

@@ -701,27 +701,36 @@ async def _report_block_outcome(session_factory, bot, admin_chat_id, block_id: s
             status = getattr(block, "status", None)
             effect = getattr(block, "effective_state", None)
             error = getattr(block, "error", None)
-        if effect in ("BLOCKED", "PARTIALLY_BLOCKED") or status == "VERIFIED":
+            receipt = getattr(block, "receipt", None) or {}
+        # "Đã chặn" CHỈ khi trạng thái tường lửa (từ biên nhận của máy trạm) là đang chặn. Trạng thái lệnh VERIFIED
+        # một mình không đủ: một lệnh từng xác minh mà luật đã mất không phải là đang chặn.
+        if effect in ("BLOCKED", "PARTIALLY_BLOCKED"):
             partial = effect == "PARTIALLY_BLOCKED"
-            await bot.send_message(
-                admin_chat_id,
-                (f"✅ <b>Đã chặn xong</b> <code>{_esc(ip)}</code>\n"
-                 + ("Máy trạm xác nhận luật tường lửa mới chặn được một chiều — nên kiểm tra lại trên web."
-                    if partial else "Máy trạm xác nhận luật tường lửa đang có hiệu lực.")),
-                reply_markup=unblock_keyboard(block_id))
+            lines = [f"✅ <b>Đã chặn xong</b> <code>{_esc(ip)}</code>",
+                     ("Máy trạm xác nhận luật tường lửa mới chặn được một chiều — nên kiểm tra lại trên web."
+                      if partial else "Máy trạm vừa đọc lại tường lửa: luật chặn đang có hiệu lực ở cả hai chiều.")]
+            if receipt.get("outcome") == "already_applied":
+                lines.append("Luật này đã có sẵn từ trước; máy trạm vừa kiểm tra lại và xác nhận vẫn còn.")
+            sessions = receipt.get("sessions_after") if isinstance(receipt.get("sessions_after"), list) else []
+            if sessions:
+                lines.append(f"⚠️ Còn {len(sessions)} kết nối cũ tới IP này. Gói tin của chúng đã bị chặn hai chiều "
+                             "(phiên bị treo), nhưng tiến trình trên máy vẫn còn — xử lý tiến trình bằng ⚡ Lệnh Agent.")
+            await bot.send_message(admin_chat_id, "\n".join(lines), reply_markup=unblock_keyboard(block_id))
             return "blocked"
         if status in ("FAILED", "VERIFICATION_FAILED", "REJECTED"):
             await bot.send_message(
                 admin_chat_id,
-                (f"❌ <b>Chặn chưa thành công</b> <code>{_esc(ip)}</code>\n"
+                (f"❌ <b>CHƯA chặn được</b> <code>{_esc(ip)}</code>\n"
                  f"Máy trạm báo: {_esc((error or 'không rõ lý do')[:300])}\n"
-                 "Bạn có thể bấm lại 🚫 Chặn IP trên cảnh báo, hoặc cô lập máy bằng ⚡ Lệnh Agent."))
+                 "IP này hiện <b>không bị chặn</b>. Bạn có thể bấm lại 🚫 Chặn IP trên cảnh báo, "
+                 "hoặc cô lập máy bằng ⚡ Lệnh Agent."))
             return "failed"
         if waited >= wait:
             await bot.send_message(
                 admin_chat_id,
                 (f"⏳ <b>Chưa nhận được xác nhận</b> cho lệnh chặn <code>{_esc(ip)}</code> sau {int(wait)} giây.\n"
-                 "Lệnh đã gửi tới máy trạm và có thể vẫn đang chạy. Gõ /blocks để xem trạng thái hiện tại."))
+                 "<b>Chưa thể coi là đã chặn.</b> Lệnh đã gửi tới máy trạm và có thể vẫn đang chạy. "
+                 "Gõ /blocks để xem trạng thái hiện tại."))
             return "pending"
         await asyncio.sleep(poll)
         waited += poll
@@ -761,7 +770,14 @@ async def _handle_block_confirm(session_factory, bot, cq, admin_chat_id, inciden
         try:
             block = await ac.request_block(db, incident.agent_id, ip, incident.id, reason, _ACTOR)
             was_pending = block.status == "PENDING_APPROVAL"     # False = IP này đã có lệnh chặn từ trước
-            block = await ac.approve_block(db, block.id, _ACTOR)
+            rechecking = False
+            if was_pending:
+                block = await ac.approve_block(db, block.id, _ACTOR)
+            elif block.status not in ac.IN_FLIGHT and block.effective_state in ac.REASSERTABLE:
+                # Bản ghi nói "đang chặn", nhưng máy trạm có thể đã khởi động lại và mất luật. Không trả lời từ bản
+                # ghi: gửi lại đúng lệnh đó để máy trạm đọc tường lửa thật, luật mất thì áp lại.
+                block = await ac.reassert_block(db, block.id, _ACTOR)
+                rechecking = block.status == "DISPATCHED"
             block_id, status = block.id, getattr(block, "status", "DISPATCHED")
             effect = getattr(block, "effective_state", None)
             if was_pending:
@@ -776,15 +792,15 @@ async def _handle_block_confirm(session_factory, bot, cq, admin_chat_id, inciden
                                    f"🚫 <b>Chưa chặn được</b> <code>{_esc(ip)}</code>\n{_esc(detail)}")
             return
     if not was_pending:
-        already = effect in ("BLOCKED", "PARTIALLY_BLOCKED")
-        await bot.answer_callback(cq["id"], f"{ip} đã có lệnh chặn")
+        await bot.answer_callback(cq["id"], f"{ip} đã có lệnh chặn — đang kiểm tra lại")
         await bot.send_message(
             admin_chat_id,
-            (f"ℹ️ <b>{'Đang chặn' if already else 'Đã có lệnh chặn'}</b> <code>{_esc(ip)}</code> từ trước — "
-             "không tạo thêm lệnh mới.\nBấm <b>♻️ Gỡ chặn</b> bên dưới khi cần thu hồi."),
+            (f"ℹ️ <code>{_esc(ip)}</code> <b>đã có lệnh chặn từ trước</b> — không tạo lệnh mới.\n"
+             + ("Tôi đang yêu cầu máy trạm đọc lại tường lửa (luật mất thì áp lại) và sẽ nhắn kết quả thật ngay."
+                if rechecking else "Lệnh đó đang được thực thi; tôi sẽ nhắn kết quả thật khi máy trạm trả lời.")
+             + "\nBấm <b>♻️ Gỡ chặn</b> bên dưới khi cần thu hồi."),
             reply_markup=unblock_keyboard(block_id))
-        if not already:
-            _watch_block_outcome(session_factory, bot, admin_chat_id, block_id, ip)
+        _watch_block_outcome(session_factory, bot, admin_chat_id, block_id, ip)
         return
     await bot.answer_callback(cq["id"], f"Đã gửi lệnh chặn {ip}")
     await bot.send_message(

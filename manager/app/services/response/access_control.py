@@ -40,6 +40,17 @@ ACTIONS = {BLOCK, UNBLOCK, STATUS}
 DISPATCH_TIMEOUT = timedelta(seconds=int(os.getenv("ACCESS_CONTROL_TIMEOUT_SECONDS", "90")))
 OPEN_UNBLOCK = {"PENDING_APPROVAL", "APPROVED", "DISPATCHED", "TIMEOUT"}
 ACTIVE_EFFECT = {"BLOCKING", "BLOCKED", "PARTIALLY_BLOCKED", "UNKNOWN", "UNBLOCKING"}
+# Trạng thái mà bản ghi NÓI là đang chặn (hoặc không rõ): muốn tin thì phải hỏi lại tường lửa trên Agent.
+REASSERTABLE = {"BLOCKED", "PARTIALLY_BLOCKED", "UNKNOWN"}
+IN_FLIGHT = {"PENDING_APPROVAL", "APPROVED", "DISPATCHED"}
+REAPPLY_LIMIT = 3                      # số lần tự áp lại tối đa cho một lệnh chặn trong REAPPLY_WINDOW
+REAPPLY_WINDOW = timedelta(minutes=10)
+
+
+def reapply_missing_enabled() -> bool:
+    """ACCESS_CONTROL_REAPPLY_MISSING (mặc định tắt): Agent báo luật của một lệnh chặn ĐÃ DUYỆT không còn trên tường
+    lửa (máy được bảo vệ khởi động lại) thì Manager tự gửi lại lệnh chặn đó. Tắt: chỉ ghi đúng là "Chưa chặn"."""
+    return os.getenv("ACCESS_CONTROL_REAPPLY_MISSING", "").strip().lower() in ("1", "true", "yes", "on")
 
 
 def now() -> datetime:
@@ -223,6 +234,47 @@ async def approve_block(db, block_id, actor) -> IpBlock:
     return block
 
 
+async def reassert_block(db, block_id, actor, cause: str = "operator_request") -> IpBlock:
+    """Hỏi lại tường lửa thật cho một lệnh chặn ĐÃ CÓ BẢN GHI, bằng cách gửi lại ``block_ip`` với đúng block_id cũ.
+
+    Agent xử lý lặp an toàn: luật còn đủ hai chiều thì chỉ xác nhận (``already_applied``); luật đã mất (máy khởi
+    động lại — iptables không giữ luật qua khởi động lại) thì áp lại. Bản ghi chuyển về DISPATCHED/BLOCKING và CHỈ
+    trở lại VERIFIED/BLOCKED khi có biên nhận mới từ Agent; không có biên nhận thì thành TIMEOUT/UNKNOWN như mọi lệnh.
+    Không tạo lệnh chặn mới, không cần phê duyệt mới: lệnh này đã được duyệt và chưa ai gỡ."""
+    block = await _get(db, IpBlock, block_id)
+    if block.status in IN_FLIGHT:
+        return block                                    # đang chờ duyệt / đang thực thi: không gửi thêm
+    if block.effective_state not in REASSERTABLE:
+        raise HTTPException(409, "Lệnh chặn này không còn hiệu lực; hãy tạo yêu cầu chặn mới")
+    if not online(block.agent_id):
+        raise HTTPException(409, "Agent đang offline: không kiểm tra lại được luật chặn trên máy trạm. Trạng thái "
+                                 "đang hiển thị là của lần xác minh gần nhất, chưa chắc còn đúng.")
+    for unblock in (await db.scalars(select(IpUnblock).where(
+            IpUnblock.block_id == block.id, IpUnblock.status.in_(OPEN_UNBLOCK)))).all():
+        if unblock.status != "TIMEOUT":
+            raise HTTPException(409, "Đang có yêu cầu bỏ chặn cho IP này; xử lý xong yêu cầu đó rồi mới chặn lại")
+        # Lệnh gỡ không có biên nhận và người dùng nay muốn chặn: đóng yêu cầu gỡ treo để không khóa các thao tác sau.
+        await db.execute(update(IpUnblock).where(IpUnblock.id == unblock.id, IpUnblock.status == "TIMEOUT").values(
+            status="FAILED", error="Không nhận được biên nhận gỡ chặn; đã thay bằng yêu cầu chặn lại"))
+    stamp = now()
+    previous = {"status": block.status, "effective_state": block.effective_state}
+    if not await _cas(db, IpBlock, block.id, block.status, status="DISPATCHED", dispatched_at=stamp,
+                      effective_state="BLOCKING", updated_at=stamp, error=None):
+        await db.refresh(block)
+        return block
+    cmd = _dispatch(db, block.agent_id, BLOCK, {"block_id": block.id, "ip": block.target_ip, "action_id": block.id,
+                                                "idempotency_key": block.id, "incident_id": block.incident_id,
+                                                "reassert": True})
+    await db.execute(update(IpBlock).where(IpBlock.id == block.id).values(command_id=cmd.id))
+    # Tên sự kiện "dispatched" là tên giao diện đã biết ("Gửi lệnh chặn tới Agent"); cause cho biết đây là lần gửi lại.
+    await event(db, block.id, "dispatched", actor, command_id=cmd.id, cause=cause, reassert=True, previous=previous)
+    await db.flush()
+    await command_dispatcher.push_command(cmd.id, block.agent_id)
+    await db.refresh(block)
+    await _broadcast_access_event("reasserted", block, {"actor": actor, "command_id": cmd.id, "cause": cause})
+    return block
+
+
 async def reject_block(db, block_id, actor, reason=None) -> IpBlock:
     block = await _get(db, IpBlock, block_id)
     if block.status == "REJECTED":
@@ -333,11 +385,13 @@ async def handle_ack(db, agent_id: str, cmd: Command, payload: Dict[str, Any]) -
         if verified:
             values.update(status="VERIFIED", effective_state="BLOCKED", verified_at=stamp,
                           firewall_rules=receipt.get("rules"), error=None,
+                          firewall_backend=str(receipt.get("backend") or block.firewall_backend or "nftables")[:16],
                           last_verification={"source": "execution_receipt", "observed_at": stamp.isoformat(),
                                              "complete": True, "packets": 0})
         else:
             code = receipt.get("code") or "EXECUTION_FAILED"
-            refused = code in ("PROTECTED_TARGET", "MANAGEMENT_UNVERIFIED") or receipt.get("rolled_back") is True
+            refused = (code in ("PROTECTED_TARGET", "MANAGEMENT_UNVERIFIED", "FIREWALL_UNAVAILABLE")
+                       or receipt.get("rolled_back") is True)
             values.update(status="FAILED", effective_state="NOT_BLOCKED" if refused else "UNKNOWN",
                           error=f"{code}: {receipt.get('message') or cmd.error_message or ''}"[:512])
         await db.execute(update(IpBlock).where(IpBlock.id == block.id).values(**values))
@@ -397,6 +451,15 @@ async def reconcile(db, agent_id: str, state: Dict[str, Any], source: str = "per
                                             "sessions": int(entry.get("sessions") or 0)}}
             if block.status in ("DISPATCHED", "TIMEOUT"):
                 values.update(status="VERIFIED", verified_at=stamp)  # receipt lost, firewall shows it applied
+            # Lệnh gỡ không có biên nhận mà luật vẫn còn trên Agent: lệnh gỡ đã không tới nơi. Đóng nó lại, nếu
+            # không yêu cầu gỡ sau sẽ trả về chính bản ghi treo này và không lệnh nào được gửi nữa.
+            stuck = (await db.scalars(select(IpUnblock).where(
+                IpUnblock.block_id == block.id, IpUnblock.status == "TIMEOUT"))).all()
+            for unblock in stuck:
+                await db.execute(update(IpUnblock).where(IpUnblock.id == unblock.id, IpUnblock.status == "TIMEOUT").values(
+                    status="FAILED", error="Lệnh gỡ không tới máy trạm: luật chặn vẫn còn trên tường lửa"))
+                await event(db, block.id, "unblock_failed", "agent", unblock_id=unblock.id, source=source,
+                            note="Luật vẫn còn trên Agent sau khi lệnh gỡ hết hạn chờ")
             if packets > int(previous.get("packets") or 0) and block.traffic_verified_at is None:
                 values["traffic_verified_at"] = stamp
             await db.execute(update(IpBlock).where(IpBlock.id == block.id).values(**values))
@@ -410,6 +473,8 @@ async def reconcile(db, agent_id: str, state: Dict[str, Any], source: str = "per
                 continue  # still being applied
             done = (await db.scalars(select(IpUnblock).where(
                 IpUnblock.block_id == block.id, IpUnblock.status.in_(["VERIFIED", "SUCCEEDED"])))).first()
+            if not done and await _reapply_missing(db, block, source):
+                continue  # đã gửi lại lệnh chặn; kết quả về theo biên nhận như mọi lệnh
             new_state = "UNBLOCKED" if done else "NOT_BLOCKED"
             await db.execute(update(IpBlock).where(IpBlock.id == block.id).values(
                 effective_state=new_state, updated_at=stamp,
@@ -417,6 +482,36 @@ async def reconcile(db, agent_id: str, state: Dict[str, Any], source: str = "per
             await event(db, block.id, "state_" + new_state.lower(), "agent", source=source,
                         note=None if done else "Rule không còn trên Agent dù LARP chưa bỏ chặn")
     await _verify_access(db, agent_id, verifications, source)
+
+
+async def _reapply_missing(db, block: IpBlock, source: str) -> bool:
+    """Luật của một lệnh chặn đã xác minh không còn trên Agent dù LARP chưa gỡ (máy khởi động lại). Khi cờ
+    ACCESS_CONTROL_REAPPLY_MISSING bật: gửi lại đúng lệnh đó. Trả True nếu đã gửi. Không áp lại khi có bất kỳ yêu
+    cầu gỡ nào đang mở, khi lệnh chặn đã hết hạn, hoặc khi đã áp lại quá REAPPLY_LIMIT lần trong REAPPLY_WINDOW
+    (có thứ gì đó khác đang xóa luật — khi đó ghi đúng là chưa chặn và để người xem xét)."""
+    if not reapply_missing_enabled():
+        return False
+    if block.status != "VERIFIED" or block.effective_state not in ("BLOCKED", "PARTIALLY_BLOCKED"):
+        return False
+    if block.expires_at is not None and utc(block.expires_at) <= now():
+        return False
+    if (await db.scalars(select(IpUnblock).where(
+            IpUnblock.block_id == block.id, IpUnblock.status.in_(OPEN_UNBLOCK)))).first() is not None:
+        return False
+    recent = (await db.scalars(select(IpBlockEvent).where(
+        IpBlockEvent.block_id == block.id, IpBlockEvent.event == "dispatched",
+        IpBlockEvent.at >= now() - REAPPLY_WINDOW))).all()
+    if len([e for e in recent if (e.detail or {}).get("cause") == "rule_missing_on_agent"]) >= REAPPLY_LIMIT:
+        return False
+    try:
+        sent = await reassert_block(db, block.id, "system", cause="rule_missing_on_agent")
+    except HTTPException:
+        return False
+    if sent.status != "DISPATCHED":
+        return False
+    await event(db, block.id, "state_not_blocked", "agent", source=source, reapplied=True,
+                note="Luật không còn trên Agent dù LARP chưa bỏ chặn — đã tự gửi lại lệnh chặn")
+    return True
 
 
 async def _verify_access(db, agent_id, verifications, source):
@@ -539,7 +634,7 @@ def block_view(b: IpBlock, unblocks: List[IpUnblock], events: List[IpBlockEvent]
     channel, channel_label = block_channel(b)
     return {
         "id": b.id, "agent_id": b.agent_id, "incident_id": b.incident_id, "target_ip": b.target_ip,
-        "reason": b.reason, "backend": b.firewall_backend, "enforcement_layer": "Agent Firewall (nftables)",
+        "reason": b.reason, "backend": b.firewall_backend, "enforcement_layer": f"Agent Firewall ({b.firewall_backend or 'nftables'})",
         "status": b.status, "status_label": STATUS_LABEL.get(b.status, b.status),
         "effective_state": b.effective_state, "effective_label": EFFECT_LABEL.get(b.effective_state, b.effective_state),
         "source": source, "source_label": source_label, "policy_id": policy_id, "policy_name": policy_name,
@@ -553,7 +648,8 @@ def block_view(b: IpBlock, unblocks: List[IpUnblock], events: List[IpBlockEvent]
         "traffic_verified_at": iso(b.traffic_verified_at), "expires_at": iso(b.expires_at), "error": b.error,
         "agent_online": is_online,
         "verification": {
-            "rule_verified": b.effective_state in ("BLOCKED", "PARTIALLY_BLOCKED") or b.status == "VERIFIED",
+            # Chỉ theo trạng thái tường lửa: một lệnh từng VERIFIED mà luật đã mất thì KHÔNG còn là "đã xác minh".
+            "rule_verified": b.effective_state in ("BLOCKED", "PARTIALLY_BLOCKED"),
             "traffic_blocked_packets": packets_blocked, "observed_at": verification.get("observed_at"),
             "source": verification.get("source"),
             "management_preserved": bool((b.receipt or {}).get("management_after", {}).get("reachable")),

@@ -24,6 +24,7 @@ from app.models.base import Base
 from app.models.agent import Agent
 from app.models.incident import Incident
 from app.models.ai_analysis import AIAnalysis
+from app.models.command import Command
 from app.models.ip_block import IpBlock, IpBlockEvent, IpUnblock
 from app.models.telegram import TelegramRuntime, TelegramSentIncident
 from app.schemas.enums import IncidentSeverity, IncidentStatus
@@ -674,8 +675,11 @@ async def test_second_confirm_reports_the_existing_block_instead_of_a_new_one(sf
 
 @pytest.mark.parametrize("status,effect,error,expected,phrase", [
     ("VERIFIED", "BLOCKED", None, "blocked", "Đã chặn xong"),
-    ("FAILED", "NOT_BLOCKED", "nft: permission denied", "failed", "Chặn chưa thành công"),
+    ("FAILED", "NOT_BLOCKED", "nft: permission denied", "failed", "CHƯA chặn được"),
     ("DISPATCHED", "BLOCKING", None, "pending", "Chưa nhận được xác nhận"),
+    # Lệnh từng VERIFIED nhưng tường lửa không còn luật (máy trạm khởi động lại): KHÔNG được báo "Đã chặn xong".
+    ("VERIFIED", "NOT_BLOCKED", None, "pending", "Chưa thể coi là đã chặn"),
+    ("VERIFIED", "UNKNOWN", None, "pending", "Chưa thể coi là đã chặn"),
 ])
 async def test_outcome_message_reports_what_the_agent_really_did(sf, monkeypatch, status, effect, error, expected, phrase):
     await _seed_agent(sf)
@@ -696,6 +700,55 @@ async def test_outcome_message_reports_what_the_agent_really_did(sf, monkeypatch
     assert outcome == expected and phrase in fake.sent[-1]["text"]
     if error:
         assert "permission denied" in fake.sent[-1]["text"]
+
+
+async def test_confirm_on_a_recorded_block_asks_the_agent_again_instead_of_answering_from_the_record(sf, monkeypatch):
+    """Lỗi 26/12: máy trạm khởi động lại nên mất luật, bản ghi vẫn "đang chặn", bot trả lời "Đang chặn ... từ trước"
+    mà không gửi lệnh nào. Nay: Xác nhận lần nữa phải gửi lại đúng lệnh đó để máy trạm đọc tường lửa thật."""
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
+    _online(monkeypatch)
+    fake = FakeTelegram()
+    bot = fake.bot()
+    await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="bc"), ADMIN)
+    async with sf() as s:                                   # biên nhận đầu tiên: đã chặn và xác minh
+        block = (await s.scalars(select(IpBlock))).one()
+        block.status, block.effective_state = "VERIFIED", "BLOCKED"
+        await s.commit()
+        block_id = block.id
+
+    await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="bc"), ADMIN)
+
+    async with sf() as s:
+        assert await s.scalar(select(func.count()).select_from(IpBlock)) == 1      # không tạo lệnh chặn mới
+        block = await s.get(IpBlock, block_id)
+        assert (block.status, block.effective_state) == ("DISPATCHED", "BLOCKING")  # chờ biên nhận mới
+        cmds = (await s.scalars(select(Command).where(Command.action == "block_ip"))).all()
+        assert len(cmds) == 2 and {c.payload["block_id"] for c in cmds} == {block_id}
+        assert block.command_id in {c.id for c in cmds} and any(c.payload.get("reassert") for c in cmds)
+    text = fake.sent[-1]["text"]
+    assert "đọc lại tường lửa" in text and "Đang chặn" not in text and "Đã chặn xong" not in text
+
+
+async def test_recheck_result_tells_the_rule_was_already_there_and_counts_open_sessions(sf, monkeypatch):
+    await _seed_agent(sf)
+    await _seed_incident(sf, "inc_b", source_ip="192.168.0.128")
+    _online(monkeypatch)
+    fake = FakeTelegram()
+    bot = fake.bot()
+    await alerts.handle_callback(sf, bot, _callback("inc_b", ADMIN, action="bc"), ADMIN)
+    async with sf() as s:
+        block = (await s.scalars(select(IpBlock))).one()
+        block.status, block.effective_state = "VERIFIED", "BLOCKED"
+        block.receipt = {"outcome": "already_applied", "sessions_after": [{"pid": 8018, "local": "10.0.0.5:44321",
+                                                                           "remote_port": 4444}]}
+        await s.commit()
+        block_id = block.id
+    outcome = await alerts._report_block_outcome(sf, bot, ADMIN, block_id, "192.168.0.128",
+                                                 wait_seconds=0, poll_seconds=0)
+    text = fake.sent[-1]["text"]
+    assert outcome == "blocked" and "Đã chặn xong" in text
+    assert "kiểm tra lại" in text and "Còn 1 kết nối cũ" in text
 
 
 def test_actor_labels_are_readable():
