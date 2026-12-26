@@ -28,7 +28,7 @@ bật cờ `ROLE_GUARD_ALONE_IF_PEER_UNREACHABLE`, xem [MANAGER_DU_PHONG.md](MAN
 | Hiển thị đường đi (bài 2) | Đạt | API `/api/v1/system/topology` trả `path: lan`; `chia_tai.sh trang-thai` ghi "đường NỘI BỘ (LAN) qua manager2" |
 | Manager từ chối chặn đường về chính nó (bài 5, phía Manager) | Đạt | `thu_chan_duong_ve.py`: `192.168.0.1`, `104.21.77.59`, `172.67.204.217` đều bị từ chối với HTTP 409 |
 | Bài 4: `docker kill` Manager đang giữ Agent (`manager2`, 11:12:04) | **Không đạt nguyên văn** | Agent nối lại sau 11,3 s vào `manager`, nhưng qua **đường công khai**; 119 s sau tự về đường nội bộ (11:14:15). Web: 1/29 lần gọi cổng 80 lỗi, trang công khai 0 lỗi |
-| Chép mã và image sang AWS | xem cuối tệp | — |
+| Chép mã và image sang AWS (`day_sang_aws.sh`, 11:15:13 → 11:17:41) | Đạt | 148 s; mã `3477c89`; image `larp-manager` 2.199 MB chép 106 s, `larp-frontend` 101 MB chép 8 s. Sau đó: Manager, Nginx, tunnel ở AWS vẫn tắt; `.env` của AWS không có dòng cờ `ROLE_GUARD_ALONE…`; bản sao `streaming`, thiếu 0 byte 3/3, trễ 142 / 124 / 148 ms |
 
 Lý do bài 4 không đạt nguyên văn: log của Agent ghi "quá 3 giây chưa xong bắt tay TLS và nâng cấp WebSocket". Cùng lúc đó
 phép dò từ chính máy chủ tới `https://192.168.0.1/health` hỏng 4 lần trong 15 giây sau lệnh `docker kill`. Đây là hiện
